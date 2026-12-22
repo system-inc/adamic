@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/adamic/go/internal/leak_check"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -45,11 +46,10 @@ func allocatorSlabProduct(test *testing.T) string {
 	}
 	inputs := build_cache.Inputs{
 		Name: "allocator-slab-sizes",
-		Files: append(
-			compiler_inputs.Lowering(),
+		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, nodeCode, []string{
 			"go/tests/oracle/allocator_witnesses_test.go",
 			"go/tests/oracle/testdata/slab_sizes.a",
-		),
+		}),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:   append(request.Portable, code, "ADAMIC_SLABS=1"),
 		Toolchain: []string{

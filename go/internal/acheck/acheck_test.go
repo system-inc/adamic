@@ -392,14 +392,7 @@ func darwin(root, program string, code int) (bool, error) {
 	if code != platform.MissingExitCode {
 		return false, nil
 	}
-	graph := apple_imports.New(func(file string) bool {
-		info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(file)))
-		return statError == nil && info.Mode().IsRegular()
-	}, func(file string) (string, error) {
-		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
-		return string(content), readError
-	})
-	return graph.Reaches(program)
+	return apple_imports.OnDisk(root).Reaches(program)
 }
 
 func judge(expect string, code int, stderr string) string {

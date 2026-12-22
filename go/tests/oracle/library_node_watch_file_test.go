@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -182,10 +183,13 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		value, set := os.LookupEnv(name)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
-	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: append(
+	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: slices.Concat(
 		compiler_inputs.Lowering(),
-		"go/tests/oracle/library_node_watch_file_test.go",
-		"go/tests/oracle/testdata/host_watch_file/"+fixture+".a",
+		loweringCode,
+		[]string{
+			"go/tests/oracle/library_node_watch_file_test.go",
+			"go/tests/oracle/testdata/host_watch_file/" + fixture + ".a",
+		},
 	),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:   flags,

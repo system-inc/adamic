@@ -213,10 +213,14 @@ func TestMovesCleanupAgreesWithNode(test *testing.T) {
 	parallelFixtureUnit(test, "go/tests/oracle/testdata/moves/accepted/cleanup.a", "asan", "all", -1)
 }
 
+// moveSourceFiles are what the moves products are built from beside the compiler: the program and the test code that
+// lowers it, builds it and emits it.
+var moveSourceFiles = slices.Concat(loweringCode, []string{moveObjectsPath, "go/tests/oracle/moves_test.go"})
+
 func moveSourceInputs() build_cache.Inputs {
 	return build_cache.Inputs{
 		Name:      "moves-source",
-		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
+		Files:     slices.Concat(compiler_inputs.Lowering(), moveSourceFiles),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
@@ -261,10 +265,28 @@ func TestProduct_MovesSource(test *testing.T) {
 
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
-	if checkKeyError := compiler_inputs.CheckKey([]string{moveObjectsPath}, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKey(moveSourceFiles, func(root string) (string, error) {
 		return build_cache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
+	}
+}
+
+// Mutant: moves_test.go taken out of moveSourceFiles, and an edit to the recipe keeps every moves product's key.
+func TestTheMovesProductsAreKeyedByTheCodeThatBuildsThem(test *testing.T) {
+	test.Parallel()
+	inputs := moveSourceInputs()
+	for _, file := range []string{
+		"go/tests/oracle/testdata/moves/accepted/objects.a",
+		"go/tests/oracle/moves_test.go",
+		"go/tests/oracle/oracle_test.go",
+		"go/tests/oracle/cache_test.go",
+	} {
+		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
+			return build_cache.Key(root, inputs)
+		}); checkKeyError != nil {
+			test.Error(checkKeyError)
+		}
 	}
 }
 
@@ -289,6 +311,7 @@ func moveBinary(test *testing.T, build string) string {
 	options, allocator := moveBuildOptions(build)
 	inputs := moveSourceInputs()
 	inputs.Name = "moves-native-" + build
+	inputs.Files = append(inputs.Files, "go/tests/oracle/parallel_test.go")
 	inputs.Flags = append(native_runtime.Flags(options), "allocator="+allocator)
 	if options.Split {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("split=true jobs=%d", options.Jobs))

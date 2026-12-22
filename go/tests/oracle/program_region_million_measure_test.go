@@ -22,6 +22,8 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
 		Files: []string{
 			"go/tests/oracle/program_region_million_measure_test.go",
+			"go/tests/oracle/program_region_products_test.go",
+			"go/tests/oracle/program_region_test.go",
 			"go/tests/oracle/testdata/program_region/million.a",
 			"go/compiler/lower",
 			"go/compiler/native",

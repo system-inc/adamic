@@ -1,7 +1,9 @@
 package apple_imports
 
 import (
+	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -127,6 +129,31 @@ func (graph *Graph) local(from, specifier string) string {
 		}
 	}
 	return ""
+}
+
+// Files is file and every file of the tree its relative imports lead to, however deep, each once and sorted. A file the
+// tree doesn't hold is an error; an import that names none is the loader's to refuse, and leads nowhere here.
+func (graph *Graph) Files(file string) ([]string, error) {
+	if !graph.exists(file) {
+		return nil, fmt.Errorf("%s isn't a file of the tree", file)
+	}
+	files := []string{file}
+	for index := 0; index < len(files); index++ {
+		imports, specifiersError := graph.Specifiers(files[index])
+		if specifiersError != nil {
+			return nil, specifiersError
+		}
+		for _, specifier := range imports {
+			if !strings.HasPrefix(specifier, "./") && !strings.HasPrefix(specifier, "../") {
+				continue
+			}
+			if local := graph.local(files[index], specifier); local != "" && !slices.Contains(files, local) {
+				files = append(files, local)
+			}
+		}
+	}
+	slices.Sort(files)
+	return files, nil
 }
 
 // Reaches says whether file, or a file its relative imports lead to in the tree, imports an apple/ module.

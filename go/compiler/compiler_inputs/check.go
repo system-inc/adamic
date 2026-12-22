@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -22,36 +23,11 @@ const (
 // must move it: the key names the compiler, never tsc whole. It writes nothing outside a temporary directory it
 // removes.
 func CheckKey(own []string, key func(root string) (string, error)) (checkError error) {
-	root, temporaryDirectoryError := os.MkdirTemp("", "compilerinputs-")
-	if temporaryDirectoryError != nil {
-		return temporaryDirectoryError
+	root, write, standInError := standIn(append(Lowering(), own...))
+	if standInError != nil {
+		return standInError
 	}
-	defer func() {
-		if removeError := os.RemoveAll(root); removeError != nil {
-			checkError = errors.Join(checkError, fmt.Errorf("removing the stand-in %s: %w", root, removeError))
-		}
-	}()
-	write := func(name, content string) error {
-		path := filepath.Join(root, filepath.FromSlash(name))
-		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
-			return createDirectoryError
-		}
-		return os.WriteFile(path, []byte(content), 0o644)
-	}
-	for _, entry := range append(Lowering(), own...) {
-		name := entry
-		if filepath.Ext(entry) == "" {
-			name = entry + "/stand-in.go"
-		}
-		if writeError := write(name, name); writeError != nil {
-			return writeError
-		}
-	}
-	for _, name := range []string{linkedFile, baselineFile} {
-		if writeError := write(name, name); writeError != nil {
-			return writeError
-		}
-	}
+	defer func() { checkError = errors.Join(checkError, removeStandIn(root)) }()
 	before, keyError := key(root)
 	if keyError != nil {
 		return keyError
@@ -77,6 +53,66 @@ func CheckKey(own []string, key func(root string) (string, error)) (checkError e
 			"an edit to a linked tsc package (%s) kept the key: it doesn't name the compiler",
 			strings.TrimSuffix(linkedFile, "/scanner.go"),
 		)
+	}
+	return nil
+}
+
+// CheckKeyMovesWith says a product's key moves with file, a path relative to the repository its build reads: key(root)
+// is its key in a stand-in repository at root holding one file under each of files, the product's declared Files, and
+// file itself, which is edited there. It writes nothing outside a temporary directory it removes.
+func CheckKeyMovesWith(file string, files []string, key func(root string) (string, error)) (checkError error) {
+	root, write, standInError := standIn(append(slices.Clone(files), file))
+	if standInError != nil {
+		return standInError
+	}
+	defer func() { checkError = errors.Join(checkError, removeStandIn(root)) }()
+	before, keyError := key(root)
+	if keyError != nil {
+		return keyError
+	}
+	if writeError := write(file, "edited"); writeError != nil {
+		return writeError
+	}
+	after, keyError := key(root)
+	if keyError != nil {
+		return keyError
+	}
+	if after == before {
+		return fmt.Errorf("an edit to %s, which the product is built from, kept its key: it isn't declared", file)
+	}
+	return nil
+}
+
+// standIn is a repository in a temporary directory, its root and what writes a file of it by its path from there. It
+// holds names, a path with an extension as a file and any other as a directory with one file in it, and the two files
+// CheckKey edits, each holding its own name.
+func standIn(names []string) (string, func(name, content string) error, error) {
+	root, temporaryDirectoryError := os.MkdirTemp("", "compilerinputs-")
+	if temporaryDirectoryError != nil {
+		return "", nil, temporaryDirectoryError
+	}
+	write := func(name, content string) error {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			return createDirectoryError
+		}
+		return os.WriteFile(path, []byte(content), 0o644)
+	}
+	for _, name := range append(slices.Clone(names), linkedFile, baselineFile) {
+		if filepath.Ext(name) == "" {
+			name += "/stand-in.go"
+		}
+		if writeError := write(name, name); writeError != nil {
+			return "", nil, errors.Join(writeError, removeStandIn(root))
+		}
+	}
+	return root, write, nil
+}
+
+// removeStandIn removes the stand-in repository at root.
+func removeStandIn(root string) error {
+	if removeError := os.RemoveAll(root); removeError != nil {
+		return fmt.Errorf("removing the stand-in %s: %w", root, removeError)
 	}
 	return nil
 }
