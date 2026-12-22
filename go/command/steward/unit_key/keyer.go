@@ -47,6 +47,9 @@ type Keyer struct {
 	// inventoried are the compilers whose guard-only lines leave their consumers' keys, InventoriedCompilers as Open
 	// sets them.
 	inventoried map[string]bool
+	// keepsEveryLine are the packages that keep every line of their compilers, ConsumersKeepingEveryLine as Open sets
+	// them.
+	keepsEveryLine map[string]bool
 
 	run Runner
 
@@ -108,6 +111,10 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 	keyer.inventoried = map[string]bool{}
 	for _, compiler := range InventoriedCompilers {
 		keyer.inventoried[compiler] = true
+	}
+	keyer.keepsEveryLine = map[string]bool{}
+	for _, consumer := range ConsumersKeepingEveryLine {
+		keyer.keepsEveryLine[consumer] = true
 	}
 	for _, source := range []struct {
 		name    string
