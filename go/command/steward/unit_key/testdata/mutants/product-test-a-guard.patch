@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/reference_graph.go
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -253,7 +253,7 @@
+ 	case name == "init" || testFile && name == "TestMain":
+ 		return productRoot
+ 	case testFile && runsAs(name, productPrefix):
+-		return productRoot
++		return guardRoot
+ 	case testFile && (runsAs(name, "Test") || runsAs(name, "Benchmark") || runsAs(name, "Fuzz") ||
+ 		runsAs(name, "Example")):
+ 		return guardRoot
