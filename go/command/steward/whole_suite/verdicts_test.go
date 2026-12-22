@@ -280,9 +280,12 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 		narrow := findingsOf(cold, KeyTooNarrowRule)
 		says := libraryPackage + " failed fresh under the key " + recorded.Key + ", which holds its pass recorded at " +
 			fixture.base
-		if len(narrow) != 1 || !strings.HasPrefix(narrow[0].Message, says) || narrow[0].File != nil {
-			test.Errorf("the cold merge's KeyTooNarrow findings are %+v, want the one saying %q\n%s", narrow, says,
-				cold.Said())
+		names := []string{recorded.PassLine, "key " + recorded.Key, "package " + libraryPackage,
+			"commit " + fixture.base}
+		if len(narrow) != 1 || !strings.HasPrefix(narrow[0].Message, says) || narrow[0].File != nil ||
+			!slices.Equal(narrow[0].Lines, names) {
+			test.Errorf("the cold merge's KeyTooNarrow findings are %+v, want the one saying %q with the lines %q\n%s",
+				narrow, says, names, cold.Said())
 		}
 		counted := "Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the " +
 			"shared view"
@@ -307,6 +310,29 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 				narrow, warm.Said())
 		}
 	})
+}
+
+// A KeyTooNarrow Finding's lines name the pass a run contradicted, letter for letter as Loom's server reads them to
+// drop it: go test's line, then the key, the package and the pass's own commit. Mutants: the package named before the
+// key; the commit's word changed.
+func TestVerdictsNarrowKeyFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
+	test.Parallel()
+	finding := narrowKeyFinding(verdictPass{
+		Key:      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+		Package:  "github.com/system-inc/adamic/go/internal/split",
+		PassLine: "ok  \tgithub.com/system-inc/adamic/go/internal/split\t0.010s",
+		Commit:   "89abcdef0123456789abcdef0123456789abcdef",
+	})
+	want := []string{
+		"ok  \tgithub.com/system-inc/adamic/go/internal/split\t0.010s",
+		"key 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+		"package github.com/system-inc/adamic/go/internal/split",
+		"commit 89abcdef0123456789abcdef0123456789abcdef",
+	}
+	if finding.Rule != "KeyTooNarrow" || !slices.Equal(finding.Lines, want) {
+		test.Errorf("the finding is a %s with the lines %q, want a KeyTooNarrow with %q", finding.Rule, finding.Lines,
+			want)
+	}
 }
 
 // A cold Integrate's comparison is a KeyTooNarrow Finding for each keyed package that failed fresh, in a test or
@@ -387,10 +413,8 @@ func TestVerdictsColdIntegrateTellsAKeyTooNarrowOnlyForAFailedPackageUnderItsPas
 	findings, said, failed := narrowKeysOf(verdictPlan{keys: keys, compared: shared}, events)
 	told := []string{}
 	for _, finding := range findings {
-		if finding.Rule != KeyTooNarrowRule || finding.File != nil || !slices.Equal(finding.Lines,
-			[]string{"ok  \t" + strings.Fields(finding.Message)[0] + "\t0.010s"}) {
-			test.Errorf("a finding is %+v, want a %s about no file holding its pass's line", finding,
-				KeyTooNarrowRule)
+		if finding.Rule != KeyTooNarrowRule || finding.File != nil {
+			test.Errorf("a finding is %+v, want a %s about no file", finding, KeyTooNarrowRule)
 		}
 		told = append(told, finding.Message)
 	}
