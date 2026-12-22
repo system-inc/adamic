@@ -587,8 +587,9 @@ func TestWholeSuiteFindingsSayWhyAPackageFailedOutsideAnyTest(test *testing.T) {
 }
 
 // A fill judges main's tip, the base the runner names, and its suite runs over the base's tree, never the commit the
-// checkout is at, which is the runner's lay of steward's build alone. Mutant: the commit read as the checkout's
-// (Context's Candidate, the checkout's own commit with none named), which says later.
+// checkout is at, which is the runner's lay of steward's build alone. Laid no verdicts cache, it says it compares
+// nothing, and passes. Mutants: the commit read as the checkout's (Context's Candidate, the checkout's own commit with
+// none named), which says later; a fill laid no cache saying nothing of it.
 func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -603,6 +604,10 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 		if seen().judged != "base\n" {
 			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
 				seen().judged)
+		}
+		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no verdicts cache is laid for it"
+		if !strings.Contains(run.StandardOutput, comparesNothing) {
+			test.Errorf("the fill doesn't say %q\n%s", comparesNothing, run.Said())
 		}
 	})
 }
