@@ -33,7 +33,9 @@ import (
 // (watching). A test whose step should run no tool hands a runner that runs none.
 
 // sandboxedJobStandIn is the fixture's go/setup/sandboxed-job.sh. It names the build cache in the job's `TMPDIR` as
-// the real one does with no runner's scratch named. Its sandboxed_products takes each package as the real one does,
+// the real one does with no runner's scratch named. Its sandboxed_typescript_source refuses a copy already there that
+// the variable doesn't name, as the real one does, so a script run twice over one tree meets it here too. Its
+// sandboxed_products takes each package as the real one does,
 // `./<path>` from the tree's root, a directory there, and refuses any other; with `ADAMIC_BUILD_OUTPUT_DIR` named it
 // writes a product there and says so, as go/compiler/build_cache writes every product it makes to the output
 // directory and only reads the cache.
@@ -45,7 +47,16 @@ sandboxed_repositories() {
 	fi
 	echo "sandboxed-job: submodules at their pins"
 }
-sandboxed_typescript_source() { echo "sandboxed-job: the image's TypeScript source copied"; }
+sandboxed_typescript_source() {
+	local copy="$TMPDIR/typescript-source"
+	[ "${ADAMIC_TYPESCRIPT_SOURCE-}" != "$copy" ] || return 0
+	if [ -e "$copy" ]; then
+		echo "sandboxed-job: $copy is already there, and isn't ADAMIC_TYPESCRIPT_SOURCE" >&2
+		return 1
+	fi
+	mkdir "$copy" && export ADAMIC_TYPESCRIPT_SOURCE="$copy" || return 1
+	echo "sandboxed-job: the image's TypeScript source copied"
+}
 sandboxed_npm() { echo "sandboxed-job: npm installed offline in $# projects"; }
 sandboxed_products() {
 	local package
@@ -587,8 +598,9 @@ func TestWholeSuiteFindingsSayWhyAPackageFailedOutsideAnyTest(test *testing.T) {
 }
 
 // A fill judges main's tip, the base the runner names, and its suite runs over the base's tree, never the commit the
-// checkout is at, which is the runner's lay of steward's build alone. Mutant: the commit read as the checkout's
-// (Context's Candidate, the checkout's own commit with none named), which says later.
+// checkout is at, which is the runner's lay of steward's build alone. Laid no verdicts cache, it says it compares
+// nothing, and passes. Mutants: the commit read as the checkout's (Context's Candidate, the checkout's own commit with
+// none named), which says later; a fill laid no cache saying nothing of it.
 func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -603,6 +615,10 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 		if seen().judged != "base\n" {
 			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
 				seen().judged)
+		}
+		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no verdicts cache is laid for it"
+		if !strings.Contains(run.StandardOutput, comparesNothing) {
+			test.Errorf("the fill doesn't say %q\n%s", comparesNothing, run.Said())
 		}
 	})
 }

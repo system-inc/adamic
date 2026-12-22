@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -173,7 +173,7 @@
+ 		return verdictPlan{}
+ 	}
+ 	if shared == "" {
+-		if compares {
++		if compares && shared != "" {
+ 			verdictsSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
+ 				"nothing of the passes main holds", runReason)
+ 		}
