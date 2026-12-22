@@ -56,7 +56,7 @@ var logTracked = map[string]bool{
 func TestEachReadIsHeldToTheBuildThatMadeIt(test *testing.T) {
 	test.Parallel()
 	declaredShort := strings.ReplaceAll(logOf, `"files":["go/lib/own"]`, `"files":["go/lib/own","go/lib/testdata/on"]`)
-	builds, buildsError := BuildsOf(strings.NewReader(declaredShort), "/tree", "go/lib", logTracked)
+	builds, buildsError := BuildsOf(strings.NewReader(declaredShort), "/tree", "go/lib", logTracked, "/kept")
 	if buildsError != nil {
 		test.Fatal(buildsError)
 	}
@@ -95,7 +95,8 @@ func TestALogThatCantBeHeldWholeIsAnError(test *testing.T) {
 		"unopened": "in 7\t\t\nopen own/a.txt\n",
 		"labels":   "in 1\nopen own/a.txt\n",
 	} {
-		if builds, buildsError := BuildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked); buildsError == nil {
+		builds, buildsError := BuildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked, "/kept")
+		if buildsError == nil {
 			test.Errorf("%s: %d builds and no error", name, len(builds))
 		}
 	}
@@ -121,6 +122,76 @@ func TestAFrameIsInTheFunctionItIsWrittenIn(test *testing.T) {
 	} {
 		if in := inFunction(row.frame, row.name); in != row.in {
 			test.Errorf("%s in %s is %t, want %t", row.frame, row.name, in, row.in)
+		}
+	}
+}
+
+// A build is heard to read each other product it asks for or opens, by its folder in the run's cache, at the line that
+// did, and not its own, nor one its test asked for, nor what the cache keeps beside a product. Mutant: a product's
+// folder passed over as any place outside the tree is.
+func TestABuildIsHeardToReadAnotherProduct(test *testing.T) {
+	test.Parallel()
+	one, two, own := strings.Repeat("1", 64), strings.Repeat("2", 64), strings.Repeat("a", 64)
+	log := strings.NewReplacer("ONE", one, "TWO", two, "OWN", own).Replace(`# test log
+in \tTestProduct_A\tgo/lib.product /tree/go/lib/lib.go:3;
+stat /kept/local/TWO
+getenv ADAMIC_BUILD_ASKED {"window":"1","key":"OWN","name":"reader"}
+in 1\t\t
+getenv ADAMIC_BUILD_OPENS {"window":"1","key":"OWN","name":"reader"}
+in 1\t\tgo/compiler/build_cache.get /tree/go/compiler/build_cache/a.go:9;go/lib.product /tree/go/lib/lib.go:7;
+stat /kept/local/ONE.lock
+stat /kept/local/ONE
+in 1\t\tgo/lib.product.func1 /tree/go/lib/lib.go:8;
+open /kept/local/ONE/said
+open /kept/local/OWN/said
+open /kept/native-units/x
+`)
+	log = strings.ReplaceAll(log, "\\t", "\t")
+	builds, buildsError := BuildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked, "/kept")
+	if buildsError != nil {
+		test.Fatal(buildsError)
+	}
+	want := map[string]string{one: "go/lib/lib.go:7"}
+	if len(builds) != 1 || !maps.Equal(builds[0].products, want) {
+		test.Errorf("the builds are %+v, want one that read %v", builds, want)
+	}
+}
+
+// A build holds another product by its key in a flag, or by declaring all that one does, a file by a folder above it
+// and its name by a flag that says it, and what it lacks is named otherwise. Another key's flag holds nothing, and
+// neither does a module chosen in another graph. Mutants: any product's flag taken for this one's; the name left
+// uncompared; the tools left uncompared.
+func TestABuildHoldsAnotherProductByItsKeyOrByAllItDeclares(test *testing.T) {
+	test.Parallel()
+	other := &Build{Name: "other", Key: "k1", Files: []string{"go/lib/a.go"}, Flags: []string{"-O2"},
+		Toolchain: []string{"clang 20"}, Modules: []string{"module graph work", "module graph work example.test/m"}}
+	all := Build{Name: "reader", Files: []string{"go/lib"}, Flags: []string{"-g", "-O2", "other"},
+		Toolchain: []string{"clang 20", "node 24"}, Modules: slices.Clone(other.Modules)}
+	without := func(change func(built *Build)) *Build {
+		changed := all
+		change(&changed)
+		return &changed
+	}
+	for _, row := range []struct {
+		name  string
+		built *Build
+		lacks string
+	}{
+		{"its key", &Build{Flags: []string{"product other k1"}}, ""},
+		{"all it declares", &all, ""},
+		{"another key", without(func(built *Build) {
+			built.Files, built.Flags = nil, []string{"-O2", "other", "product other k0"}
+		}), "1 file"},
+		{"all but its name", without(func(built *Build) { built.Flags = []string{"-O2", "other v1"} }), "1 name"},
+		{"no flag of it", without(func(built *Build) { built.Flags = []string{"other"} }), "1 flag"},
+		{"no tool of it", without(func(built *Build) { built.Toolchain = nil }), "1 tool"},
+		{"no module of it", without(func(built *Build) { built.Modules = nil }), "2 modules"},
+		{"its module in another graph", without(func(built *Build) {
+			built.Modules = []string{"module graph work", "module graph go/lib", "module graph go/lib example.test/m"}
+		}), "1 module"},
+	} {
+		if lacks := row.built.lacks(other); (lacks == "") != (row.lacks == "") || !strings.HasPrefix(lacks, row.lacks) {
+			test.Errorf("%s: it lacks %q, want %q", row.name, lacks, row.lacks)
 		}
 	}
 }

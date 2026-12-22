@@ -1,0 +1,12 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -68,9 +68,6 @@
+ 		theirs  []string
+ 		isTheir func(one string) bool
+ 	}{
+-		{"name", []string{other.Name}, func(one string) bool {
+-			return one == built.Name || slices.Contains(built.Flags, one)
+-		}},
+ 		{"file", other.Files, built.declares},
+ 		{"flag", other.Flags, func(one string) bool { return slices.Contains(built.Flags, one) }},
+ 		{"tool", other.Toolchain, func(one string) bool { return slices.Contains(built.Toolchain, one) }},
