@@ -1,7 +1,7 @@
 --- a/go/command/steward/whole_suite/test_reads.go
 +++ b/go/command/steward/whole_suite/test_reads.go
 @@ -151,7 +151,7 @@
- 		"part alone holds, %d reads held, %d doubts", len(report.Units), len(ended), len(none),
+ 		"keys hash whole, %d reads held, %d doubts", len(report.Units), len(ended), len(none),
  		counts[audit_reads.FindingFile], counts[audit_reads.FindingLookup], counts[audit_reads.FindingListing],
  		counts[audit_reads.FindingModules], report.Held, len(doubts))
 -	return slices.Concat([]string{said}, lines)

@@ -4,9 +4,10 @@ package audit_reads
 type FindingKind string
 
 const (
-	// FindingFile is a tracked file read by content that the unit's declared parts don't hold.
+	// FindingFile is a tracked file read by content that the key doesn't hold in the unit's declared parts, a module
+	// file it holds by entries alone among them.
 	FindingFile FindingKind = "File"
-	// FindingModules is one the key holds all the same, in its modules part alone: a file of the module graph.
+	// FindingModules is one the key holds all the same: a module file its modules part hashes whole.
 	FindingModules FindingKind = "Modules"
 	// FindingLookup is a path looked up that no part of the key holds.
 	FindingLookup FindingKind = "Lookup"
