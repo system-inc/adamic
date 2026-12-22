@@ -9,6 +9,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 )
 
 // These scanner comparisons belong to the ahead-of-time product phase, not a
@@ -31,17 +32,22 @@ var cycleEqualityProducts = map[string]string{
 	"go/tests/oracle/testdata/moves/accepted/objects.a":                      "MovesObjects",
 }
 
-// Own the entry's sibling modules as well as the shared source roots. Keep this
-// separate from compiler_inputs: fixture imports must remain keyed even if the
-// compiler's input list becomes narrower.
-func cycleEqualityProgramFiles(path string) []string {
+// Own the entry's sibling modules as well as the shared source roots, and every
+// file its imports lead to, wherever it lies. Keep this separate from
+// compiler_inputs: fixture imports must remain keyed even if the compiler's input
+// list becomes narrower.
+func cycleEqualityProgramFiles(test *testing.T, path string) []string {
+	test.Helper()
 	// Reads: go/progress/drivers/parser/*
-	return []string{
+	program, programFilesError := apple_imports.ProgramFiles("../../..", filepath.Join("../../..", path))
+	if programFilesError != nil {
+		test.Fatal(programFilesError)
+	}
+	return append([]string{
 		"go/compiler/lower/testdata/loom-implied-target",
 		"go/tests/typescript/fixtures/cycles",
-		path,
 		filepath.Dir(path),
-	}
+	}, program...)
 }
 
 func cycleEqualityProduct(test *testing.T, path string) string {
@@ -60,7 +66,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 	expected := fmt.Sprintf("%s: equal scanning/indexed outcomes in modes %v\n", path, modes)
 	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "cycle-equality-" + name,
-		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(path)...),
+		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(test, path)...),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {
