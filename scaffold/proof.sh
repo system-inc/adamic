@@ -62,7 +62,7 @@ cohere)
   . scaffold/cohere.sh
   ;;
 row)
-  python3 -I scaffold/map-probe.py "$root" && go run ./go/command/steward/unit_key/cmd/map_starts > "$TMPDIR/starts.json" || { echo "FAIL the probe"; exit 1; }
+  python3 -I scaffold/map-probe.py "$root" && git add go && commit "the probe" && go run ./go/command/steward/unit_key/cmd/map_starts > "$TMPDIR/starts.json" || { echo "FAIL the probe"; exit 1; }
   python3 -I - "$TMPDIR/starts.json" <<'PY' || failed=1
 import json, sys
 found = [each for each in json.load(open(sys.argv[1]))["starts"]["go/command/steward/whole_suite"] if each["function"] == "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun"]
