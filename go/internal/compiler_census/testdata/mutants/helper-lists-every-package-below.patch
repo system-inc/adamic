@@ -1,0 +1,11 @@
+--- /dev/null
++++ b/go/tests/helpers/tracked/packages_below.go
+@@ -0,0 +1,8 @@
++package tracked
++
++import "os/exec"
++
++// packagesBelow lists every package below a folder.
++func packagesBelow(run func(arguments ...string) *exec.Cmd, folder string) *exec.Cmd {
++	return run("list", folder+"/...")
++}
