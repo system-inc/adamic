@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/set_matcher.go
++++ b/go/command/steward/unit_key/set_matcher.go
+@@ -55,7 +55,7 @@
+ 		}
+ 	}
+ 	for _, submodule := range sets.Submodules {
+-		if directory == submodule || strings.HasPrefix(directory, submodule+"/") {
++		if false && directory == submodule || false && strings.HasPrefix(directory, submodule+"/") {
+ 			return false, ""
+ 		}
+ 	}

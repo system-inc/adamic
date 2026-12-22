@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -453,7 +453,7 @@
+ 	if !tracked {
+ 		return "", fmt.Errorf("%s is held by name and the tree doesn't track it", name)
+ 	}
+-	return "name " + entry.mode, nil
++	return "name " + entry.mode[:0], nil
+ }
+ 
+ // readSet is the paths a package directory's key reads: the files it reads by content, sorted, and the paths it holds

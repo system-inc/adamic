@@ -261,7 +261,8 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFil
 // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
 // the candidate's: a candidate's lines only add, so a change can declare its own reads and never hide one. The names
 // are the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and
-// never what they hold, so only an added, deleted or renamed path moves it.
+// never what they hold, so only an added, deleted or renamed path, or one that turns into another kind of file, moves
+// it. A submodule a `paths` line matches is a read, held at its commit: the names beneath it are its commit's to say.
 func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
 	reads, names, _, declaredError := keyer.declaredPart(directory)
 	return reads, names, declaredError
@@ -324,7 +325,9 @@ func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatch
 	named := map[string]bool{}
 	for _, glob := range nameGlobs {
 		for _, file := range matchTracked(files, glob) {
-			if !read[file] {
+			if _, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
+				read[file] = true
+			} else if !read[file] {
 				named[file] = true
 			}
 		}
@@ -443,8 +446,15 @@ func (keyer *Keyer) listedPaths(list string) ([]string, error) {
 	return paths, nil
 }
 
-// nameOnly is a named path's value in a unit's reads: the path is held by its name, not its content.
-const nameOnly = "name"
+// nameValue is a named path's value in a unit's reads: the path is held by its name and git's mode for it, not its
+// content. A listing and a stat both say what a path is, so a file that turns into a link moves the key.
+func (keyer *Keyer) nameValue(name string) (string, error) {
+	entry, tracked := keyer.tree.entries[name]
+	if !tracked {
+		return "", fmt.Errorf("%s is held by name and the tree doesn't track it", name)
+	}
+	return "name " + entry.mode, nil
+}
 
 // readSet is the paths a package directory's key reads: the files it reads by content, sorted, and the paths it holds
 // by name alone, sorted. They are its declared reads, each declared compiler's closure files (compilerFiles) and the
@@ -549,7 +559,7 @@ func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFil
 }
 
 // readsHash is the hash of a read set's files and names, each file read by its value or, for a submodule, by its pinned
-// commit, and each name by its name alone, all in path order.
+// commit, and each name by its name and mode (nameValue), all in path order.
 func (keyer *Keyer) readsHash(files []string, names []string) (string, error) {
 	pairs := make([][2]string, 0, len(files)+len(names))
 	for _, file := range files {
@@ -564,7 +574,11 @@ func (keyer *Keyer) readsHash(files []string, names []string) (string, error) {
 		pairs = append(pairs, [2]string{file, value})
 	}
 	for _, name := range names {
-		pairs = append(pairs, [2]string{name, nameOnly})
+		value, valueError := keyer.nameValue(name)
+		if valueError != nil {
+			return "", valueError
+		}
+		pairs = append(pairs, [2]string{name, value})
 	}
 	slices.SortStableFunc(
 		pairs,
