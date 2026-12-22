@@ -192,6 +192,16 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
+        "go/command/steward/product_recipes/recipe_reads": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
         "go/command/steward/renames": [
             "go/compiler/load",
             "go/compiler/lower",

@@ -23,7 +23,7 @@ const unrunAdvice = "If it builds nothing, or only a lane no gate runs builds it
 // shownMissing is how many of a recipe's undeclared files an answer names, and shownBefore how many of those read
 // before a build. Each says how many there are.
 const (
-	shownMissing = 40
+	shownMissing = 20
 	shownBefore  = 5
 )
 
