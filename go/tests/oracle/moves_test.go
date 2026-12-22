@@ -221,6 +221,9 @@ func moveSourceInputs() build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name:      "moves-source",
 		Files:     slices.Concat(compiler_inputs.Lowering(), moveSourceFiles),
@@ -268,7 +271,7 @@ func TestProduct_MovesSource(test *testing.T) {
 
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
-	if checkKeyError := compiler_inputs.CheckKey(moveSourceFiles, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKey(slices.Clone(moveSourceFiles), func(root string) (string, error) {
 		return build_cache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
