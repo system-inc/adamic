@@ -1,0 +1,536 @@
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index a910c6c09c..291cb34a11 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -314,9 +314,6 @@ reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
+ reads go/compiler/native go.mod
+ reads go/compiler/native go/command/* paths
+ reads go/compiler/native go/command/*.go
+-reads go/compiler/native go/command/steward/policy/fswatch-product-order.py
+-reads go/compiler/native go/command/steward/policy/product-order.json
+-reads go/compiler/native go/command/steward/policy/sources-product-order.py
+ reads go/compiler/native go/compiler/*
+ reads go/compiler/native go/compiler/*.c
+ reads go/compiler/native go/compiler/*.go
+@@ -516,8 +513,6 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
+ reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
+ reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
+ reads go/internal/fuzz go/tests/oracle/node/node.mjs
+-reads go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
+-reads go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
+ reads go/internal/reads_lines *.go
+ reads go/internal/reads_lines *go.mod paths
+ reads go/internal/reads_lines go/* paths
+@@ -594,13 +589,6 @@ reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* pa
+ reads go/progress/lane .gitattributes
+ reads go/progress/lane adamic/language/*
+ reads go/progress/lane go/progress/*
+-reads go/progress/meter go.mod
+-reads go/progress/meter go/progress/census/latent/* paths
+-reads go/progress/meter go/progress/census/latent/declared/*
+-reads go/progress/meter go/progress/census/latent/pass_ledger.go.txt
+-reads go/progress/meter go/progress/census/latent/pass_ledger.py
+-reads go/progress/meter go/progress/census/latent/state_copy/*
+-reads go/progress/meter go/setup/cohere-typescript-path.sh
+ reads go/tests/cohere_settings * paths
+ reads go/tests/cohere_settings Cohere.ts
+ reads go/tests/cohere_settings go/compiler/load/projects/node/Cohere.ts
+@@ -630,10 +618,7 @@ reads go/tests/oracle adamic/language/api/package-lock.json
+ reads go/tests/oracle dedication/dedication.a
+ reads go/tests/oracle go/command/adamic/testdata/*
+ reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
+-reads go/tests/oracle go/command/steward/policy/fswatch-product-order.py
+-reads go/tests/oracle go/command/steward/policy/product-order.json
+ reads go/tests/oracle go/command/steward/policy/smoke.txt
+-reads go/tests/oracle go/command/steward/policy/watchfile-product-order.py
+ reads go/tests/oracle go/compiler/*
+ reads go/tests/oracle go/compiler/load/testdata/*
+ reads go/tests/oracle go/compiler/load/testdata/0.1/compile/01_hello.ts
+diff --git a/go/compiler/native/fswatch_test.go b/go/compiler/native/fswatch_test.go
+index 171bcbb398..92edf53db2 100644
+--- a/go/compiler/native/fswatch_test.go
++++ b/go/compiler/native/fswatch_test.go
+@@ -523,9 +523,6 @@ func TestProduct_FsWatchHarnessMutantDrainDropped(test *testing.T) {
+ // fswatch-product-order.py writes. A product added without rerunning it reds this test.
+ func TestFileSystemWatchHarnessProductOrderIsCurrent(test *testing.T) {
+ 	test.Parallel()
+-	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+-	// Reads: go/command/steward/policy/fswatch-product-order.py
+-	// Reads: go/command/steward/policy/product-order.json
+ 	script, absolutePathError := filepath.Abs("../../command/steward/policy/fswatch-product-order.py")
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+diff --git a/go/compiler/native/sources_test.go b/go/compiler/native/sources_test.go
+index d0abec5a81..a41adee3c5 100644
+--- a/go/compiler/native/sources_test.go
++++ b/go/compiler/native/sources_test.go
+@@ -377,9 +377,6 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
+ // reds this test.
+ func TestSourceProductOrderIsCurrent(test *testing.T) {
+ 	test.Parallel()
+-	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+-	// Reads: go/command/steward/policy/sources-product-order.py
+-	// Reads: go/command/steward/policy/product-order.json
+ 	script, absolutePathError := filepath.Abs("../../command/steward/policy/sources-product-order.py")
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+diff --git a/go/internal/host_configuration/configuration_test.go b/go/internal/host_configuration/configuration_test.go
+index 39cd46d9d2..8a644e1ceb 100644
+--- a/go/internal/host_configuration/configuration_test.go
++++ b/go/internal/host_configuration/configuration_test.go
+@@ -196,10 +196,6 @@ func TestHostConfigurationResolversAgree(test *testing.T) {
+ // points, including which Node command runs, rather than trusting a skipped row.
+ func TestHostConfigurationScriptReaders(test *testing.T) {
+ 	test.Parallel()
+-	// python3 and node each run the readers they name as the readers' own callers do, so an edit to one is an edit to
+-	// what this test runs. The other readers sit in packages its key holds already.
+-	// Reads: go/tests/typescript/records_maplike_rebuild/audit-status.py
+-	// Reads: adamic/language/adapt/47-host-errors/verify.cjs
+ 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
+ 		test.Run(command[0], func(test *testing.T) {
+ 			test.Parallel()
+diff --git a/go/progress/lane/python_test.go b/go/progress/lane/python_test.go
+index d5b3fa8c8c..138302ef31 100644
+--- a/go/progress/lane/python_test.go
++++ b/go/progress/lane/python_test.go
+@@ -3,6 +3,7 @@ package lane
+ import (
+ 	"context"
+ 	"encoding/json"
++	"errors"
+ 	"go/ast"
+ 	"go/parser"
+ 	"go/token"
+@@ -12,7 +13,6 @@ import (
+ 	"slices"
+ 	"strings"
+ 	"testing"
+-	"time"
+ 
+ 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+ 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
+@@ -577,36 +577,50 @@ func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]b
+ 	return append(stdout, stderr...), captureError
+ }
+ 
++// The capture ends with its context though a descendant still holds stderr, and keeps what the descendant wrote. The
++// descendant writes its line, then says so on a pipe of its own, and the context ends there, so the line is written
++// however long the machine took to start the shell. A capture that waited the descendant out would hold what it says a
++// minute later.
+ func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
+ 	test.Parallel()
+ 	const marker = "child inherited stderr"
+-	timeoutContext, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
++	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
+ 	defer cancel()
++	wrote, says, pipeError := os.Pipe()
++	if pipeError != nil {
++		test.Fatal(pipeError)
++	}
+ 	command := exec.CommandContext(
+-		timeoutContext,
++		cancelContext,
+ 		"sh",
+ 		"-c",
+-		`(printf '%s\n' "$1" >&2; exec sleep 4) & wait`,
++		`(printf '%s\n' "$1" >&2; echo wrote >&3; sleep 60; echo outlived >&2) & wait`,
+ 		"stderr-holder",
+ 		marker,
+ 	)
+-	start := time.Now()
+-	output, capturePythonCommandError := capturePythonCommand(timeoutContext, command)
+-	elapsed := time.Since(start)
++	command.ExtraFiles = []*os.File{says}
++	watched := make(chan struct{})
++	go func() {
++		defer close(watched)
++		// Ignored: a read that fails is the pipe closed below, once the capture has returned with no word from the
++		// descendant, and what the capture returned then is what judges it.
++		wrote.Read(make([]byte, 1))
++		cancel()
++	}()
++	output, capturePythonCommandError := capturePythonCommand(cancelContext, command)
++	contextError := cancelContext.Err()
++	if closeError := errors.Join(says.Close(), wrote.Close()); closeError != nil {
++		test.Error(closeError)
++	}
++	<-watched
+ 	if capturePythonCommandError == nil ||
+-		timeoutContext.Err() != context.DeadlineExceeded ||
+-		!strings.Contains(string(output), marker) {
++		!errors.Is(contextError, context.Canceled) ||
++		string(output) != marker+"\n" {
+ 		test.Fatalf(
+-			"expected expired deadline and child stderr marker, got %v, %v, %q",
++			"want the cancelled capture's error and the descendant's line alone, got %v, %v, %q",
+ 			capturePythonCommandError,
+-			timeoutContext.Err(),
++			contextError,
+ 			output,
+ 		)
+ 	}
+-	// Timing assertion: the claim is that capture stops at the 500 ms deadline rather than wait out the descendant's
+-	// 4 s sleep, and 2 s keeps those apart on a loaded machine, where a capture that waits still takes the full 4 s.
+-	if elapsed >= 2*time.Second {
+-		test.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)
+-	}
+-	test.Logf("500ms deadline returned in %s with %q", elapsed, strings.TrimSpace(string(output)))
+ }
+diff --git a/go/progress/meter/meter_test.go b/go/progress/meter/meter_test.go
+index 0baf581620..45444d63b2 100644
+--- a/go/progress/meter/meter_test.go
++++ b/go/progress/meter/meter_test.go
+@@ -22,19 +22,10 @@ func TestEntryPython(test *testing.T) {
+ }
+ func TestCompilerPython(test *testing.T) {
+ 	test.Parallel()
+-	// Its probe repository holds this tree's own copies of the pass ledger and of the reader of cohere's TypeScript
+-	// path.
+-	// Reads: go/progress/census/latent/pass_ledger.go.txt
+-	// Reads: go/setup/cohere-typescript-path.sh
+ 	runPython(test, "compiler_test")
+ }
+ func TestGeneratorPython(test *testing.T) {
+ 	test.Parallel()
+-	// It runs go run on the state copier from the root, so go compiles that folder and the package it imports, and
+-	// reads the root's go.mod for them.
+-	// Reads: go.mod
+-	// Reads: go/progress/census/latent/declared/*
+-	// Reads: go/progress/census/latent/state_copy/*
+ 	runPython(test, "generator_test")
+ }
+ func TestNodeReadinessPython(test *testing.T) {
+@@ -44,10 +35,6 @@ func TestNodeReadinessPython(test *testing.T) {
+ 
+ func runPython(test *testing.T, module string) {
+ 	test.Helper()
+-	// report.py, which every suite here but two imports, puts the latent census's folder first on Python's path and
+-	// takes pass_ledger from it. A file added there can stand in for a module of the standard library.
+-	// Reads: go/progress/census/latent/pass_ledger.py
+-	// Reads paths: go/progress/census/latent/*
+ 	path := filepath.Join(test.TempDir(), "python.log")
+ 	log, createError := os.Create(path)
+ 	if createError != nil {
+diff --git a/go/tests/helpers/child_guard/childguard_test.go b/go/tests/helpers/child_guard/childguard_test.go
+index 70a49e5b6d..1cc1843b55 100644
+--- a/go/tests/helpers/child_guard/childguard_test.go
++++ b/go/tests/helpers/child_guard/childguard_test.go
+@@ -124,15 +124,18 @@ func TestProgress(test *testing.T) {
+ 	}
+ }
+ 
+-// Not parallel: child-process scheduling on this machine determines the 200ms stall and 1200ms elapsed-time bound.
++// The child writes once and never again, so the guard ends it at the stall window, by the guard's own reading never
++// short of it. A guard that didn't take up the stall window at the first output would end it at the ceiling, a minute
++// away, and say so; how long the child took to start, and how late past the window the guard fires, are the machine's
++// load, not the guard's.
+ func TestStalled(test *testing.T) {
++	test.Parallel()
+ 	var out bytes.Buffer
+ 	command := child("stall")
+ 	command.Stderr = &out
+-	start := time.Now()
+ 	runError := Run(
+ 		command,
+-		Options{FirstOutput: 5 * time.Second, Stall: 200 * time.Millisecond, Ceiling: 5 * time.Second},
++		Options{FirstOutput: time.Minute, Stall: 200 * time.Millisecond, Ceiling: time.Minute},
+ 	)
+ 	var guard *Error
+ 	if !errors.As(runError, &guard) ||
+@@ -142,10 +145,8 @@ func TestStalled(test *testing.T) {
+ 		!strings.Contains(runError.Error(), "stalled: no output for 200ms after") {
+ 		test.Fatalf("want stalled, got %v", runError)
+ 	}
+-	// Timing assertion: the guard firing near its 200ms window is what this test is for. It runs alone in this
+-	// package, and the second of slack past the window is for the machine's load, so a guard later still waited.
+-	if elapsed := time.Since(start); elapsed < 200*time.Millisecond || elapsed > 1200*time.Millisecond {
+-		test.Fatalf("stall took %s", elapsed)
++	if guard.Elapsed < 200*time.Millisecond {
++		test.Fatalf("the stall fired at %s, before its 200ms", guard.Elapsed)
+ 	}
+ 	if out.String() != "once\n" {
+ 		test.Fatalf("stderr lost: %q", out.String())
+@@ -155,10 +156,10 @@ func TestStalled(test *testing.T) {
+ // The child writes every 20 ms and never ends, so only the ceiling can end it: Run returning with the ceiling's error
+ // is the guard firing, and its Elapsed, the guard's own reading, is never short of the ceiling. A ceiling that never
+ // fires runs until the unit's budget, which is red; how late past 400ms it fires is the box's load, not the guard's.
+-// Not parallel: the child's progress must reach the guard inside its 200ms stall window, so the stall can't end it
+-// first.
++// The stall window is a minute, so a child the load keeps from writing for a while isn't ended by it first.
+ func TestCeiling(test *testing.T) {
+-	runError := Run(child("ceiling"), Options{Stall: 200 * time.Millisecond, Ceiling: 400 * time.Millisecond})
++	test.Parallel()
++	runError := Run(child("ceiling"), Options{Stall: time.Minute, Ceiling: 400 * time.Millisecond})
+ 	var guard *Error
+ 	if !errors.As(runError, &guard) || guard.Reason != "ceiling" || !strings.HasPrefix(runError.Error(), "ceiling: ") {
+ 		test.Fatalf("want ceiling, got %v", runError)
+@@ -177,31 +178,33 @@ func TestExitIsNotGuardError(test *testing.T) {
+ 	}
+ }
+ 
+-// A surviving descendant would keep the output pipes open and Run would not return, so Run is waited on until it
+-// returns or test_deadline's teardown comes before go test's alarm.
+-// Not parallel: child-process scheduling on this machine determines the 200ms stall.
++// The stall kills the whole group: Run returns once the last of it has let go of the output pipe, and a descendant the
++// kill left alive holds it for a minute and then says it outlived it, which is red. The stall's window opens at the
++// shell's first line, and the ceiling is a minute away, so a shell slow to start is no ceiling. Mutant: the stall kills
++// the shell alone.
+ func TestKillsProcessGroup(test *testing.T) {
+-	command := exec.Command("sh", "-c", "sleep 60 & echo started; wait")
+-	done := make(chan error, 1)
+-	go func() { done <- Run(command, Options{Stall: 200 * time.Millisecond, Ceiling: time.Second}) }()
+-	select {
+-	case runError := <-done:
+-		var guard *Error
+-		if !errors.As(runError, &guard) || guard.Reason != "stalled" {
+-			test.Fatalf("want stalled group, got %v", runError)
+-		}
+-	case <-test_deadline.Context(test).Done():
+-		test.Fatal("descendant kept output pipes open after group kill, until the test's deadline")
++	test.Parallel()
++	command := exec.Command("sh", "-c", "(sleep 60; echo outlived) & echo started; wait")
++	var output bytes.Buffer
++	command.Stdout = &output
++	runError := Run(command, Options{Stall: 200 * time.Millisecond, Ceiling: time.Minute})
++	var guard *Error
++	if !errors.As(runError, &guard) || guard.Reason != "stalled" {
++		test.Fatalf("want stalled group, got %v, output %q", runError, output.String())
++	}
++	if output.String() != "started\n" {
++		test.Fatalf("the stalled group wrote %q, want its first line alone", output.String())
+ 	}
+ }
+ 
+-// Not parallel: child-process scheduling on this machine determines the 300ms first-output and 1300ms elapsed-time
+-// bound.
++// The child never writes, so the guard ends it at the first-output window, by the guard's own reading never short of
++// it. A guard that waited past that window would end it at the ceiling, a minute away, and say so; how late past the
++// window it fires is the machine's load, not the guard's.
+ func TestNoFirstOutput(test *testing.T) {
+-	start := time.Now()
++	test.Parallel()
+ 	runError := Run(
+ 		child("silent"),
+-		Options{FirstOutput: 300 * time.Millisecond, Stall: 100 * time.Millisecond, Ceiling: 5 * time.Second},
++		Options{FirstOutput: 300 * time.Millisecond, Stall: 100 * time.Millisecond, Ceiling: time.Minute},
+ 	)
+ 	var guard *Error
+ 	if !errors.As(runError, &guard) ||
+@@ -211,11 +214,8 @@ func TestNoFirstOutput(test *testing.T) {
+ 		!strings.Contains(runError.Error(), "no first output for 300ms") {
+ 		test.Fatalf("want first-output stall, got %v", runError)
+ 	}
+-	// Timing assertion: the guard firing near its 300ms first-output window is what this test is for. It runs alone
+-	// in this package, and the second of slack past the window is for the machine's load, so a guard later still
+-	// waited.
+-	if elapsed := time.Since(start); elapsed < 300*time.Millisecond || elapsed > 1300*time.Millisecond {
+-		test.Fatalf("first-output stall took %s", elapsed)
++	if guard.Elapsed < 300*time.Millisecond {
++		test.Fatalf("the first-output stall fired at %s, before its 300ms", guard.Elapsed)
+ 	}
+ }
+ 
+@@ -499,27 +499,29 @@ func TestCaptureRefusesConfiguredOutput(test *testing.T) {
+ 	}
+ }
+ 
+-// A group the cancellation left alive would keep the output pipe open and Run would not return, so Run is waited on
+-// until it returns or test_deadline's teardown comes before go test's alarm.
+-// Not parallel: scheduling determines when the 200ms cancellation lands.
++// The context is cancelled at the child's first line, so the shell and the descendant it started are running then,
++// however long the machine took to start them. Run returns once the last of them has let go of the output pipe: a
++// descendant the cancellation left alive holds it for a minute and then says it outlived it, which is red. Mutant: the
++// cancellation kills the shell alone.
+ func TestContextCancellationKillsProcessGroup(test *testing.T) {
+-	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
++	test.Parallel()
++	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
+ 	defer cancel()
+-	command := toolchain.CommandContextIn(timeoutContext, "", "sh", "-c", "sleep 60 & echo started; wait")
+-	var output bytes.Buffer
+-	command.Stdout = &output
+-	done := make(chan error, 1)
+-	go func() { done <- Run(command, Options{Unbounded: true}) }()
+-	select {
+-	case runError := <-done:
+-		if runError == nil || timeoutContext.Err() != context.DeadlineExceeded {
+-			test.Fatalf("want cancelled child, got %v, context %v", runError, timeoutContext.Err())
+-		}
+-		if output.String() != "started\n" {
+-			test.Fatalf("child did not start: %q", output.String())
+-		}
+-	case <-test_deadline.Context(test).Done():
+-		test.Fatal("cancelled process group kept its output pipe open until the test's deadline")
++	command := toolchain.CommandContextIn(
++		cancelContext,
++		"",
++		"sh",
++		"-c",
++		"(sleep 60; echo outlived) & echo started; wait",
++	)
++	output := &firstLineWriter{first: cancel}
++	command.Stdout = output
++	runError := Run(command, Options{Unbounded: true})
++	if runError == nil || !errors.Is(cancelContext.Err(), context.Canceled) {
++		test.Fatalf("want cancelled child, got %v, context %v, output %q", runError, cancelContext.Err(), output)
++	}
++	if output.String() != "started\n" {
++		test.Fatalf("the cancelled group wrote %q, want its first line alone", output)
+ 	}
+ }
+ 
+diff --git a/go/tests/helpers/child_guard/first_line_writer_test.go b/go/tests/helpers/child_guard/first_line_writer_test.go
+new file mode 100644
+index 0000000000..d2ffc67898
+--- /dev/null
++++ b/go/tests/helpers/child_guard/first_line_writer_test.go
+@@ -0,0 +1,29 @@
++package child_guard
++
++import (
++	"bytes"
++	"sync"
++)
++
++// firstLineWriter keeps what a command writes and calls first once, when a whole line has come. A test that ends its
++// context there ends it with the child running, however long the machine took to start it. The buffer is a field, not
++// embedded, so io.Copy finds no ReadFrom and every read comes through Write.
++type firstLineWriter struct {
++	output bytes.Buffer
++	first  func()
++	once   sync.Once
++}
++
++// Write keeps data, and calls first at the first line's end.
++func (writer *firstLineWriter) Write(data []byte) (int, error) {
++	written, writeError := writer.output.Write(data)
++	if bytes.IndexByte(writer.output.Bytes(), '\n') >= 0 {
++		writer.once.Do(writer.first)
++	}
++	return written, writeError
++}
++
++// String is what the command wrote, read once the run has returned.
++func (writer *firstLineWriter) String() string {
++	return writer.output.String()
++}
+diff --git a/go/tests/helpers/child_guard/group-kill.mutants.md b/go/tests/helpers/child_guard/group-kill.mutants.md
+new file mode 100644
+index 0000000000..1e434d70e1
+--- /dev/null
++++ b/go/tests/helpers/child_guard/group-kill.mutants.md
+@@ -0,0 +1,10 @@
++# A command's group left alive: mutants (#4hkjc6b)
++
++Run puts its command in a process group of its own and kills the whole group, when its context is cancelled and when
++the command stalls. What a kill of the command alone leaves behind holds the output pipe for a minute, then writes that
++it outlived it, and the test that reads that line is red. Each mutant below turns its test red.
++
++| Mutant                        | Edit                                                                                           | Patch                                                                               | Red                                        | Run                                                                                                                                      |
++| ----------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
++| cancel-kills-the-leader-alone | A cancelled context kills the command alone, so what it started lives on and holds its output. | `go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch` | `TestContextCancellationKillsProcessGroup` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestContextCancellationKillsProcessGroup$' ./go/tests/helpers/child_guard/` |
++| stall-kills-the-leader-alone  | A stall kills the command alone, so what it started lives on and holds its output.             | `go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch`  | `TestKillsProcessGroup`                    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestKillsProcessGroup$' ./go/tests/helpers/child_guard/`                    |
+diff --git a/go/tests/helpers/child_guard/group_linux_test.go b/go/tests/helpers/child_guard/group_linux_test.go
+index 95d8b3c39e..455286ecf7 100644
+--- a/go/tests/helpers/child_guard/group_linux_test.go
++++ b/go/tests/helpers/child_guard/group_linux_test.go
+@@ -62,13 +62,19 @@ func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
+ // signals the group after the reap.
+ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
+ 	test.Parallel()
+-	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
++	// The leader writes one line and then sleeps for an hour, and ctx ends at that line, so the leader runs then.
++	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
+ 	defer cancel()
+ 	var watch reapWatch
+-	captureToError := captureTo(timeoutContext, child("silent"), []io.Writer{nil, nil}, watch.signal)
++	captureToError := captureTo(
++		cancelContext,
++		child("stall"),
++		[]io.Writer{nil, &firstLineWriter{first: cancel}},
++		watch.signal,
++	)
+ 	var exit *exec.ExitError
+ 	if !errors.As(captureToError, &exit) {
+-		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", captureToError)
++		test.Fatalf("a running leader at ctx's end: err %v, want its kill's exit", captureToError)
+ 	}
+ 	// ctx's kill while the leader runs, then the kill of what it left.
+ 	if kills := watch.kills(); len(kills) != 2 || kills[0] || kills[1] {
+diff --git a/go/tests/helpers/child_guard/reaped-kill.mutants.md b/go/tests/helpers/child_guard/reaped-kill.mutants.md
+index 5ec730c98b..c2ab71ac58 100644
+--- a/go/tests/helpers/child_guard/reaped-kill.mutants.md
++++ b/go/tests/helpers/child_guard/reaped-kill.mutants.md
+@@ -16,8 +16,8 @@ File: go/tests/helpers/child_guard/childguard.go, captureTo. After `stop()`, add
+ 	signal(cmd.Process.Pid)
+ ```
+ 
+-Expected: `TestCaptureSignalsTheGroupOnlyBeforeTheReap` goes red at group_linux_test.go:51 with "signals, true where
++Expected: `TestCaptureSignalsTheGroupOnlyBeforeTheReap` goes red at group_linux_test.go:57 with "signals, true where
+ after the reap: [false true], want one before it", and `TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap` at
+-group_linux_test.go:69 with "[false false true], want two before it". The test's signal asks the kernel, not the
++group_linux_test.go:81 with "[false false true], want two before it". The test's signal asks the kernel, not the
+ group's flag (waitid on a reaped child fails with `ECHILD`), and sends nothing once the leader is reaped, so the
+ mutant run itself signals no reused id.
+diff --git a/go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch b/go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch
+new file mode 100644
+index 0000000000..51fba08625
+--- /dev/null
++++ b/go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/helpers/child_guard/childguard.go
+++++ b/go/tests/helpers/child_guard/childguard.go
++@@ -68,7 +68,7 @@
++ 			if command.Process == nil {
++ 				return os.ErrProcessDone
++ 			}
++-			killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+++			killError := syscall.Kill(command.Process.Pid, syscall.SIGKILL)
++ 			if errors.Is(killError, syscall.ESRCH) {
++ 				return os.ErrProcessDone
++ 			}
+diff --git a/go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch b/go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch
+new file mode 100644
+index 0000000000..da99a8790f
+--- /dev/null
++++ b/go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/helpers/child_guard/childguard.go
+++++ b/go/tests/helpers/child_guard/childguard.go
++@@ -135,7 +135,7 @@
++ 				reason = "stalled"
++ 			}
++ 			if reason != "" {
++-				if killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); killError != nil {
+++				if killError := syscall.Kill(command.Process.Pid, syscall.SIGKILL); killError != nil {
++ 					return <-done
++ 				}
++ 				<-done
+diff --git a/go/tests/oracle/library_node_watch_file_test.go b/go/tests/oracle/library_node_watch_file_test.go
+index c424b73775..11a22146f4 100644
+--- a/go/tests/oracle/library_node_watch_file_test.go
++++ b/go/tests/oracle/library_node_watch_file_test.go
+@@ -475,9 +475,6 @@ func TestProduct_WatchFileTscCloseShape(test *testing.T) {
+ 
+ func TestWatchFileProductOrderIsCurrent(test *testing.T) {
+ 	test.Parallel()
+-	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+-	// Reads: go/command/steward/policy/watchfile-product-order.py
+-	// Reads: go/command/steward/policy/product-order.json
+ 	script, absolutePathError := filepath.Abs(
+ 		filepath.Join(repository, "go/command/steward/policy/watchfile-product-order.py"),
+ 	)
+diff --git a/go/tests/oracle/library_node_watch_test.go b/go/tests/oracle/library_node_watch_test.go
+index 5f63fc7140..33c380a3de 100644
+--- a/go/tests/oracle/library_node_watch_test.go
++++ b/go/tests/oracle/library_node_watch_test.go
+@@ -600,9 +600,6 @@ func TestProduct_FsWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
+ // TestProduct_ names. A product added without rerunning it reds this test.
+ func TestFileSystemWatchProductOrderIsCurrent(test *testing.T) {
+ 	test.Parallel()
+-	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+-	// Reads: go/command/steward/policy/fswatch-product-order.py
+-	// Reads: go/command/steward/policy/product-order.json
+ 	script, absolutePathError := filepath.Abs(
+ 		filepath.Join(repository, "go/command/steward/policy/fswatch-product-order.py"),
+ 	)
