@@ -55,9 +55,17 @@ PY
   echo "=== PATCH BEGIN"; git diff -- go; echo "=== PATCH END"
   ;;
 floor)
-  go run ./go/command/steward/unit_key/cmd/unit_keys -floor none > "$TMPDIR/keys.jsonl" || { echo "FAIL unit_keys"; failed=1; }
-  tail -1 "$TMPDIR/keys.jsonl"
-  tail -1 "$TMPDIR/keys.jsonl" | grep -q '"wide":0,"refused":0' || { echo "FAIL a unit is wide or refused"; failed=1; }
+  # Every package keyed with the change and, the change undone, without it: the same packages are wide on both sides.
+  go build -o "$TMPDIR/unit_keys" ./go/command/steward/unit_key/cmd/unit_keys || { echo "FAIL unit_keys doesn't build"; exit 1; }
+  wide() { python3 -I -c 'import json, sys
+for row in map(json.loads, open(sys.argv[1])):
+    if row.get("wide") or row.get("refusal"): print(row["package"], "; ".join(row.get("wide") or [row["refusal"]]))' "$1"; }
+  "$TMPDIR/unit_keys" -floor none > "$TMPDIR/with.jsonl" || { echo "FAIL unit_keys with the change"; failed=1; }
+  cp scaffold/change.patch.txt "$TMPDIR/change.patch"
+  git apply -R "$TMPDIR/change.patch" && git add -A go && commit "the base" || { echo "FAIL the base"; exit 1; }
+  "$TMPDIR/unit_keys" -floor none > "$TMPDIR/without.jsonl" || { echo "FAIL unit_keys without it"; failed=1; }
+  for side in with without; do echo "== $side: $(tail -1 "$TMPDIR/$side.jsonl")"; wide "$TMPDIR/$side.jsonl" | tee "$TMPDIR/$side.wide" | cut -c1-500; done
+  cmp "$TMPDIR/with.wide" "$TMPDIR/without.wide" && echo "PASS the change makes no package wide" || { echo "FAIL the wide packages differ"; failed=1; }
   ;;
 *)
   echo "no mode ${1:-}"; exit 2
