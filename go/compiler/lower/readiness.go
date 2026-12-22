@@ -178,6 +178,7 @@ func readiness(program *ir.Program) {
 							state[slot] = false
 						}
 					}
+					readinessNestedWrites(program, instruction, state, fieldSlots)
 					beforeLast = slices.Clone(state)
 					readinessWrite(program, graph, instruction, state, fieldSlots)
 				}
@@ -206,6 +207,7 @@ func readiness(program *ir.Program) {
 						state[slot] = false
 					}
 				}
+				readinessNestedWrites(program, instruction, state, fieldSlots)
 				if instruction.Part == 0 {
 					*instruction.At = readinessStatement(*instruction.At, program, names, state, fieldSlots)
 				}
@@ -269,7 +271,88 @@ func readinessWrite(
 	}
 }
 
-// Transform just this instruction's expressions. Nested statements have their own graph locations.
+// readinessNestedWrites clears what the statements inside an instruction's own expressions may leave unset: the
+// write in (n.parent = undefined!, 0), or the one x ||= y holds. The graph gives those statements no instruction, so
+// each write among them counts before the whole instruction, wherever it runs in it, and can only take readiness
+// away: the write may be behind a condition, so a set slot is never learned from one, and a read after it keeps its
+// check. It goes round until nothing more is cleared, since one write's value may read a slot another clears.
+//
+// Mutates: state is the analysis's readiness at this point in the block, whose slots these writes clear.
+func readinessNestedWrites(
+	program *ir.Program,
+	instruction *flow.Instruction,
+	state []bool,
+	fields map[fieldReadiness]int,
+) {
+	writes := nestedStatementWrites(*instruction.At)
+	for cleared := len(writes) > 0; cleared; {
+		cleared = false
+		clearSlot := func(slot int) {
+			cleared = cleared || state[slot]
+			state[slot] = false
+		}
+		for _, write := range writes {
+			switch write := write.(type) {
+			case ir.Assign:
+				if write.Uninitialized || program.Locals[write.Local].Placeholder != "" &&
+					!placeholderProven(write.Value, program, state, fields) {
+					clearSlot(write.Local)
+				}
+				for field, slot := range fields {
+					if field.local == write.Local {
+						clearSlot(slot)
+					}
+				}
+			case ir.SetProperty:
+				if write.Uninitialized || !placeholderProven(write.Value, program, state, fields) {
+					for field, slot := range fields {
+						if field.name == write.Name {
+							clearSlot(slot)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// nestedStatementWrites is each assignment and property write inside statement's own expressions. A write in a body
+// the graph lays out itself, a branch's or a loop's, isn't one: it has an instruction of its own.
+func nestedStatementWrites(statement ir.Statement) []ir.Statement {
+	writes := []ir.Statement{}
+	var visit func(value reflect.Value)
+	visit = func(value reflect.Value) {
+		switch value.Kind() {
+		case reflect.Interface:
+			if value.IsNil() || value.Type() == statementType {
+				return
+			}
+			walkValue(value.Elem(), func(node any) bool {
+				switch write := node.(type) {
+				case ir.Assign:
+					writes = append(writes, write)
+				case ir.SetProperty:
+					writes = append(writes, write)
+				}
+				return true
+			})
+		case reflect.Struct:
+			for index := 0; index < value.NumField(); index++ {
+				visit(value.Field(index))
+			}
+		case reflect.Slice, reflect.Array:
+			for index := 0; index < value.Len(); index++ {
+				visit(value.Index(index))
+			}
+		}
+	}
+	visit(reflect.ValueOf(statement))
+	return writes
+}
+
+// readinessStatement transforms just this instruction's expressions, with every statement inside one of them, which
+// has no graph location of its own: state holds for all of it, since readinessNestedWrites cleared what it may unset.
+// A statement in a body the graph lays out has its own instruction, so it's left for that.
 func readinessStatement(
 	statement ir.Statement,
 	program *ir.Program,
@@ -277,15 +360,21 @@ func readinessStatement(
 	ready []bool,
 	fieldSlots map[fieldReadiness]int,
 ) ir.Statement {
+	inExpression := false
 	var transform func(reflect.Value) reflect.Value
 	transform = func(value reflect.Value) reflect.Value {
 		if value.Kind() == reflect.Interface {
-			if value.IsNil() || ready != nil && value.Type() == statementType {
+			if value.IsNil() || ready != nil && !inExpression && value.Type() == statementType {
 				return value
 			}
+			outer := inExpression
+			inExpression = true
+			defer func() { inExpression = outer }()
 			mapped := transform(value.Elem())
 			node := mapped.Interface()
 			switch expression := node.(type) {
+			case ir.Assign:
+				node = readinessAssignment(expression, program)
 			case ir.PlaceholderUse:
 				node = placeholderUseValue(expression, program, ready, fieldSlots)
 			case ir.Read:
@@ -362,7 +451,7 @@ func readinessStatement(
 			}
 			return result
 		case reflect.Slice:
-			if value.IsNil() || ready != nil && value.Type() == reflect.TypeOf([]ir.Statement{}) {
+			if value.IsNil() || ready != nil && !inExpression && value.Type() == reflect.TypeOf([]ir.Statement{}) {
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
@@ -379,11 +468,19 @@ func readinessStatement(
 		// Invariant: transform rebuilds a struct as its own type, so a statement comes back a statement.
 		panic(fmt.Sprintf("readiness made a %T of a statement", transformed))
 	}
-	if assign, ok := result.(ir.Assign); ok && program.Locals[assign.Local].Uninitialized {
-		assign.Checked = false
-		result = assign
+	if assign, ok := result.(ir.Assign); ok {
+		result = readinessAssignment(assign, program)
 	}
 	return result
+}
+
+// readinessAssignment is assign without a dead-zone check where its local keeps an unset flag of its own, which the
+// assignment sets.
+func readinessAssignment(assign ir.Assign, program *ir.Program) ir.Assign {
+	if program.Locals[assign.Local].Uninitialized {
+		assign.Checked = false
+	}
+	return assign
 }
 
 // A field fact belongs to one binding's current object, never just to its field name.
