@@ -22,10 +22,19 @@ func TestEntryPython(test *testing.T) {
 }
 func TestCompilerPython(test *testing.T) {
 	test.Parallel()
+	// Its probe repository holds this tree's own copies of the pass ledger and of the reader of cohere's TypeScript
+	// path.
+	// Reads: go/progress/census/latent/pass_ledger.go.txt
+	// Reads: go/setup/cohere-typescript-path.sh
 	runPython(test, "compiler_test")
 }
 func TestGeneratorPython(test *testing.T) {
 	test.Parallel()
+	// It runs go run on the state copier from the root, so go compiles that folder and the package it imports, and
+	// reads the root's go.mod for them.
+	// Reads: go.mod
+	// Reads: go/progress/census/latent/declared/*
+	// Reads: go/progress/census/latent/state_copy/*
 	runPython(test, "generator_test")
 }
 func TestNodeReadinessPython(test *testing.T) {
@@ -35,6 +44,10 @@ func TestNodeReadinessPython(test *testing.T) {
 
 func runPython(test *testing.T, module string) {
 	test.Helper()
+	// report.py, which every suite here but two imports, puts the latent census's folder first on Python's path and
+	// takes pass_ledger from it. A file added there can stand in for a module of the standard library.
+	// Reads: go/progress/census/latent/pass_ledger.py
+	// Reads paths: go/progress/census/latent/*
 	path := filepath.Join(test.TempDir(), "python.log")
 	log, createError := os.Create(path)
 	if createError != nil {

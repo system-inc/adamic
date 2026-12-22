@@ -475,6 +475,9 @@ func TestProduct_WatchFileTscCloseShape(test *testing.T) {
 
 func TestWatchFileProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
+	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+	// Reads: go/command/steward/policy/watchfile-product-order.py
+	// Reads: go/command/steward/policy/product-order.json
 	script, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "go/command/steward/policy/watchfile-product-order.py"),
 	)
