@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/child_guard/childguard.go
++++ b/go/tests/helpers/child_guard/childguard.go
+@@ -135,7 +135,7 @@
+ 				reason = "stalled"
+ 			}
+ 			if reason != "" {
+-				if killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); killError != nil {
++				if killError := syscall.Kill(command.Process.Pid, syscall.SIGKILL); killError != nil {
+ 					return <-done
+ 				}
+ 				<-done
