@@ -405,9 +405,6 @@ reads go/internal/acheck *.a
 reads go/internal/acheck *.go paths
 reads go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
 reads go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
-reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/AppKit.framework/Headers/* paths
-reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/Foundation.framework/Headers/* paths
-reads go/internal/apple/generate go/internal/apple/generate/testdata/golden/* paths
 reads go/internal/apple/naming libraries/cohere
 reads go/internal/compiler_census * paths
 reads go/internal/compiler_census *.go
