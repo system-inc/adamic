@@ -1,8 +1,10 @@
-// A scaffold probe, never landed: `folder_edits <head|control> < rows`, a row a package and a folder the go command
-// listed for it. For each folder it commits a package beneath it that nothing imports, then a second file in that
-// package, and keys every package of the tree in order after each. At head the first moves the key of every row's
-// package, by its folders alone, and the second moves nothing. With the control's keyer, which leaves subfolders out of
-// a folder's names, neither moves anything.
+// A scaffold probe, never landed: `folder_edits <head|control> <part|whole> < rows`, a row a package and a folder the go
+// command listed for it. For each folder it commits a package beneath it that nothing imports, then a second file in
+// that package, and keys every package of the tree in order after each. part asks the folders part by itself, which any
+// lists can answer: at head the first commit moves that part of every row's package and the second moves it for no
+// package, and with the control's keyer, which leaves subfolders out of a folder's names, neither moves it. whole asks
+// the rows' whole keys too, for lists no glob of which holds these folders: at head the first moves the key by its
+// folders alone and the second leaves the key as it is, and with the control's neither moves it.
 package main
 
 import (
@@ -89,8 +91,20 @@ func moved(before, after map[string]unit_key.Result) (all, beyond []string) {
 	return all, beyond
 }
 
+// foldersMoved are the packages whose folders part differs, sorted.
+func foldersMoved(before, after map[string]unit_key.Result) []string {
+	moved := []string{}
+	for name, result := range after {
+		if before[name].Parts.Folders != result.Parts.Folders {
+			moved = append(moved, name)
+		}
+	}
+	slices.Sort(moved)
+	return moved
+}
+
 func main() {
-	control := os.Args[1] == "control"
+	control, whole := os.Args[1] == "control", os.Args[2] == "whole"
 	units := map[string][]string{}
 	order := []string{}
 	rows := 0
@@ -109,7 +123,8 @@ func main() {
 	must(scanner.Err())
 	bad, good := 0, 0
 	before := keys()
-	fmt.Printf("%d rows, %d folders, %d packages keyed, control %v\n", rows, len(order), len(before), control)
+	fmt.Printf("%d rows, %d folders, %d packages keyed, control %v, whole keys asked %v\n", rows, len(order), len(before),
+		control, whole)
 	for _, folder := range order {
 		git("tag", "-f", "probe-before")
 		added := path.Join(folder, "zz_empty_package")
@@ -119,18 +134,30 @@ func main() {
 		withFile := keys()
 		byPackage, beyond := moved(before, withPackage)
 		byFile, _ := moved(withPackage, withFile)
-		fmt.Printf("FOLDER %s: a package added moves %d of %d keys, %d by more than their folders; a file added in it moves %d\n",
-			folder, len(byPackage), len(before), len(beyond), len(byFile))
-		if len(beyond) != 0 || len(byFile) != 0 {
+		partByPackage, partByFile := foldersMoved(before, withPackage), foldersMoved(withPackage, withFile)
+		fmt.Printf("FOLDER %s: a package added moves %d of %d keys, %d by more than their folders, and %d folders parts; "+
+			"a file added in it moves %d keys and %d folders parts\n",
+			folder, len(byPackage), len(before), len(beyond), len(partByPackage), len(byFile), len(partByFile))
+		if len(partByFile) != 0 || control && len(partByPackage) != 0 {
 			bad++
-			fmt.Println("BAD", folder, "beyond", beyond, "by the file", byFile)
+			fmt.Println("BAD", folder, "folders parts moved by the package", partByPackage, "by the file", partByFile)
 		}
 		for _, unit := range units[folder] {
-			held, rule := before[unit].Sets.Holds(folder)
-			moves := slices.Contains(byPackage, unit)
-			fmt.Printf("ROW %s | %s | held %t (%s) | package added: moves %t | file added: moves %t\n", unit, folder, held, rule,
-				moves, slices.Contains(byFile, unit))
-			if _, keyed := before[unit]; !keyed || moves == control || !held {
+			_, keyed := before[unit]
+			named := slices.Contains(before[unit].Sets.Folders, folder)
+			globbed := before[unit].Sets
+			globbed.Folders = nil
+			held, rule := globbed.Holds(folder)
+			fmt.Printf("ROW %s | %s | its folders name it %t, its reads hold it %t (%s) | package added: folders part moves %t, "+
+				"key moves %t, by more than its folders %t | file added: folders part moves %t, key moves %t\n", unit, folder,
+				named, held, rule, slices.Contains(partByPackage, unit), slices.Contains(byPackage, unit),
+				slices.Contains(beyond, unit), slices.Contains(partByFile, unit), slices.Contains(byFile, unit))
+			wanted := keyed && named && slices.Contains(partByPackage, unit) != control && !slices.Contains(partByFile, unit)
+			if whole {
+				wanted = wanted && slices.Contains(byPackage, unit) != control && !slices.Contains(beyond, unit) &&
+					!slices.Contains(byFile, unit)
+			}
+			if !wanted {
 				bad++
 				fmt.Println("BAD", unit, folder)
 				continue
