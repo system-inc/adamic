@@ -1,7 +1,7 @@
 package oracle
 
-// loweringCode is the test code lowered runs in. A product that lowers a program through it declares it: a landing finds
-// a product by what it declares, and no compiler input holds the code of this package's tests.
+// loweringCode is the test code lowered runs in. A product that lowers a program through it declares it, since no
+// compiler input holds the code of this package's tests and a landing finds a product by what it declares.
 var loweringCode = []string{
 	"go/tests/oracle/cache_test.go",
 	"go/tests/oracle/oracle_test.go",
