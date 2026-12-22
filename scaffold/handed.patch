@@ -1,0 +1,83 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -38,6 +38,7 @@
+ 	before map[string]string
+ 	// heard are the tracked files it read, declared or not.
+ 	heard map[string]bool
++	handed map[string]string
+ }
+ 
+ // apartReaders are functions whose reads no product is made from, though a build's goroutine makes them, each with why
+@@ -110,6 +111,7 @@
+ 	var builds []*Build
+ 	opened := map[string]*Build{}
+ 	waiting := map[string]map[string]string{}
++	earlier := map[string]map[string]string{}
+ 	working := path.Join(root, directory)
+ 	label, test, site := "", "", ""
+ 	lines := bufio.NewReader(log)
+@@ -147,13 +149,21 @@
+ 			}
+ 			if asked := opened[built.Window]; asked != nil {
+ 				built.before = asked.before
++				built.handed = asked.handed
+ 			}
+ 			opened[built.Window] = built
+ 			builds = append(builds, built)
+ 		case strings.HasPrefix(line, askedLine):
+-			asked := &Build{before: map[string]string{}}
++			asked := &Build{before: map[string]string{}, handed: map[string]string{}}
+ 			if decodeError := json.Unmarshal([]byte(line[len(askedLine):]), asked); decodeError != nil {
+ 				return nil, decodeError
++			}
++			for reader, kept := range earlier {
++				for key, at := range kept {
++					if related(test, reader) && key != asked.Key {
++						asked.handed[key] = at
++					}
++				}
+ 			}
+ 			for reader, files := range waiting {
+ 				for relative, at := range files {
+@@ -170,6 +180,14 @@
+ 			if kept, inCache := strings.CutPrefix(place, products+"/"); inCache {
+ 				found := productPlace.FindStringSubmatch(kept)
+ 				built := opened[label]
++				if found != nil && label == "" {
++					if earlier[test] == nil {
++						earlier[test] = map[string]string{}
++					}
++					if earlier[test][found[1]] == "" {
++						earlier[test][found[1]] = readAt(site, root)
++					}
++				}
+ 				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&
+ 					built.products[found[1]] == "" {
+ 					built.products[found[1]] = readAt(site, root)
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"fmt"
+ 	"maps"
++	"os"
+ 	"regexp"
+ 	"slices"
+ 	"strings"
+@@ -114,6 +115,16 @@
+ 		return unbuilt(recipe, rows, tests, notes), nil
+ 	}
+ 	said := heardIn(through, ran.Builds)
++	for _, built := range through {
++		for key, at := range built.handed {
++			for _, other := range ran.Builds {
++				if other.Key == key {
++					fmt.Fprintf(os.Stderr, "HANDED\t%s\t%s\t%s\t%s\t%s\n", name, built.Name, other.Name, at, built.lacks(other))
++					break
++				}
++			}
++		}
++	}
+ 	notes = append(notes, said.notes()...)
+ 	if len(said.unheld) > 0 {
+ 		lines := []string{
