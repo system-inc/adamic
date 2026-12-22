@@ -13,7 +13,7 @@ products = set()
 for package in ('go/compiler/lower', 'go/tests/oracle'):
     for source in (root / package).glob('*_test.go'):
         products.update(package + ' ' + name for name in re.findall(
-            r'^func (TestProduct_\w+)\(t \*testing.T\)', source.read_text(), re.M))
+            r'^func (TestProduct_\w+)\(\w+ \*testing\.T\)', source.read_text(), re.M))
 
 path = root / 'go/command/steward/policy/product-order.json'
 order = json.loads(path.read_text())
@@ -21,10 +21,15 @@ order = json.loads(path.read_text())
 def named(package, prefix):
     return sorted(p for p in products if p.startswith(package + ' ' + prefix))
 
+# The owners this script writes, wherever they live. A product's other waits are another script's, or a hand's.
+written = re.compile(r' TestProduct_(?:NativeRuntimes|ProgramRuntimes|ProgramTscSource|ProgramParse)')
+
 def wait(product, owners):
     if product not in products or any(owner not in products for owner in owners):
         raise SystemExit('unknown Program product dependency: ' + product)
     waits = order['waits'].setdefault(product, [])
+    # An owner of these that the product no longer names leaves, so a moved one isn't waited for in both places.
+    waits[:] = [each for each in waits if each in owners or not written.search(each)]
     for owner in owners:
         if owner not in waits:
             waits.append(owner)
