@@ -10,11 +10,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 // generatorLeaked reads the counts line a counted build writes last to stderr (count.c): empty when
@@ -366,20 +364,15 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			}
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-		command, release := bounded_run.Command(5*time.Second, binary, mode)
-		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
-		var stdout strings.Builder
-		var stderr strings.Builder
-		command.Stdout, command.Stderr = &stdout, &stderr
-		runError := command.Run()
-		release()
-		exit := 0
-		if command.ProcessState != nil {
-			exit = command.ProcessState.ExitCode()
-		}
-		output := stdout.String() + stderr.String()
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+			binary,
+			mode,
+		)
+		output := string(stdout) + string(stderr)
 		if mutant {
-			leaked := generatorLeaked(stderr.String())
+			leaked := generatorLeaked(string(stderr))
 			if (runError == nil && leaked == "") || !strings.Contains(output+leaked, diagnostic) {
 				test.Fatalf("mutant survived or failed for another reason: %v %s\n%s", runError, leaked, output)
 			}
@@ -387,15 +380,15 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			continue
 		}
 		if panic, panics := modePanics[mode]; panics {
-			if exit != 70 || !strings.Contains(stderr.String(), panic) {
+			if exitStatus(runError) != 70 || !strings.Contains(string(stderr), panic) {
 				test.Fatalf("%s: %v\n%s", mode, runError, output)
 			}
 			continue
 		}
-		if runError != nil || stdout.String() != want {
+		if runError != nil || string(stdout) != want {
 			test.Fatalf("control: %v\nwant stdout %q\n%s", runError, want, output)
 		}
-		if leaked := generatorLeaked(stderr.String()); leaked != "" {
+		if leaked := generatorLeaked(string(stderr)); leaked != "" {
 			test.Fatalf("control: %s\n%s", leaked, output)
 		}
 	}

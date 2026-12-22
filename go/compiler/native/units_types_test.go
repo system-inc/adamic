@@ -4,10 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 func TestSplitGeneratedTypesSharedAcrossUnits(test *testing.T) {
@@ -50,10 +48,10 @@ int main(void) { adamic_generated_link link = {30}; adamic_generated_frame_alias
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	command, release := bounded_run.Command(5*time.Second, binary)
-	defer release()
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil || string(output) != "42\n" {
-		test.Fatalf("shared types: %v\n%s", combinedOutputError, output)
+	if stdout, stderr, runError := runToExit(test, nil, binary); runError != nil ||
+		string(stdout) != "42\n" ||
+		len(stderr) != 0 {
+		test.Fatalf("shared types: %v\nstdout: %s\nstderr: %s", runError, stdout, stderr)
 	}
 }
 

@@ -3,6 +3,7 @@ package native_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
@@ -38,6 +39,10 @@ func timerRun(test *testing.T, environment []string, name string, arguments ...s
 	run, runError := timerCapture(test, teardownContext, environment, name, arguments...)
 	if teardownContext.Err() != nil {
 		test.Fatalf("%s killed at the test's teardown: %v", name, runError)
+	}
+	var exited *exec.ExitError
+	if runError != nil && !errors.As(runError, &exited) {
+		test.Fatalf("%s didn't run to its exit: %v", name, runError)
 	}
 	return run
 }

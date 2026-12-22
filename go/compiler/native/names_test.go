@@ -8,14 +8,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/javascript"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 func namedProgram(test *testing.T, entry string, overlay map[string]string) *ir.Program {
@@ -625,16 +623,16 @@ func stableProgramMatchesNode(test *testing.T, entry, code string) {
 	}
 	run := func(name string, arguments ...string) []byte {
 		test.Helper()
-		command, release := bounded_run.Command(15*time.Second, name, arguments...)
-		defer release()
-		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout bytes.Buffer
-		var stderr bytes.Buffer
-		command.Stdout, command.Stderr = &stdout, &stderr
-		if runError := command.Run(); runError != nil || stderr.Len() != 0 {
-			test.Fatalf("%s: %v; stderr %s", name, runError, &stderr)
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"},
+			name,
+			arguments...,
+		)
+		if runError != nil || len(stderr) != 0 {
+			test.Fatalf("%s: %v; stderr %s", name, runError, stderr)
 		}
-		return stdout.Bytes()
+		return stdout
 	}
 	want := run("node", "--disable-warning=ExperimentalWarning", loader, entry)
 	binary := filepath.Join(test.TempDir(), "program")

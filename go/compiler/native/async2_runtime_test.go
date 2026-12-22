@@ -2,13 +2,10 @@ package native
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 // Each leaf builds one control and one runtime mutant, without compiler lowering.
@@ -54,7 +51,6 @@ func async2RuntimeGuard(test *testing.T, mode, file, old, replacement, diagnosti
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-		command, release := bounded_run.Command(5*time.Second, binary, mode)
 		// A mode that ends at a runtime stop, and the words it stops with.
 		stops := map[string]string{
 			"share":     "async values cannot cross worker thread",
@@ -64,30 +60,19 @@ func async2RuntimeGuard(test *testing.T, mode, file, old, replacement, diagnosti
 		if _, stop := stops[mode]; stop {
 			leaks = "0"
 		} // The refusal intentionally exits with a live frame.
-		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks="+leaks+":halt_on_error=1")
-		logPath := filepath.Join(test.TempDir(), "run.log")
-		log, createError := os.Create(logPath)
-		if createError != nil {
-			test.Fatal(createError)
-		}
-		command.Stdout, command.Stderr = log, log
-		runError := command.Run()
-		release()
-		if closeError := log.Close(); closeError != nil {
-			test.Fatal(closeError)
-		}
-		output, readError := os.ReadFile(logPath)
-		if readError != nil {
-			test.Fatal(readError)
-		}
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{"ASAN_OPTIONS=detect_leaks=" + leaks + ":halt_on_error=1"},
+			binary,
+			mode,
+		)
+		output := string(stdout) + string(stderr)
 		if stop, stops := stops[mode]; stops && !mutant {
-			if command.ProcessState == nil ||
-				command.ProcessState.ExitCode() != 70 ||
-				!strings.Contains(string(output), stop) {
+			if exitStatus(runError) != 70 || !strings.Contains(output, stop) {
 				test.Fatalf("%s guard: %v\n%s", mode, runError, output)
 			}
 		} else if mutant {
-			if runError == nil || !strings.Contains(string(output), diagnostic) {
+			if runError == nil || !strings.Contains(output, diagnostic) {
 				test.Fatalf("mutant survived or failed for another reason: %v\n%s", runError, output)
 			}
 			test.Logf("%s mutant caught by %s", mode, diagnostic)
