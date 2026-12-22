@@ -83,7 +83,9 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
 	// Reads: go/internal/*.c
 	// Reads: go/internal/*.h
 	// Reads: go/tests/helpers/*.go
+	// Reads paths: go/tests/helpers/*
 	// Reads: go/tests/oracle/*.go
+	// Reads paths: go/tests/oracle/*
 	root := filepath.Join("..", "..", "..")
 	var found []string
 	for _, top := range []string{"go/compiler", "go/internal", "go/tests/helpers", "go/tests/oracle"} {

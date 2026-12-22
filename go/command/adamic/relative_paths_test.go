@@ -60,6 +60,8 @@ func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 // build error shortened with its prefix inside, which no test runs through the command.
 func TestRelativeIsNeverHandedAPrefixedText(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic/*
 	files, globError := filepath.Glob("*.go")
 	if globError != nil {
 		test.Fatal(globError)

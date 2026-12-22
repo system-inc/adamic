@@ -204,6 +204,8 @@ func identity(test *testing.T) gateIdentity {
 		}
 		// The cache holds what these exact checks observed. Editing a harness or oracle runner must
 		// invalidate it even when a fixture's generated code happens to remain identical.
+		// This lists the whole folder, so a file added or removed there moves the key.
+		// Reads paths: go/tests/oracle/*
 		files, globError := filepath.Glob("*.go")
 		if globError != nil {
 			gateError = globError

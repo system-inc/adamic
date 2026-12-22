@@ -15,6 +15,8 @@ import (
 // cohere on a new Unicode leaves this red until they are regenerated from it.
 func TestGeneratedTablesVersion(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/unicode_properties/*
 	names, globError := filepath.Glob("*tables*.go")
 	if globError != nil {
 		test.Fatal(globError)

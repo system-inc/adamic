@@ -181,6 +181,8 @@ func handedBuildsIn(test *testing.T, root string) []string {
 		set  *token.FileSet
 	}
 	packages := map[string][]parsed{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
 			return nil
@@ -261,6 +263,8 @@ func leanCallersIn(test *testing.T, root string) []string {
 	test.Helper()
 	const importPath = "github.com/system-inc/adamic/go/compiler/build_cache"
 	found := map[string]bool{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
 			return nil

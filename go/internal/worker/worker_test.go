@@ -73,6 +73,8 @@ func header(result response, name string) string {
 func TestWorkerModulesMatchSourceResponses(test *testing.T) {
 	test.Parallel()
 	binary := workerCompilerProduct(test, activeMutation(test), false)
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/worker/testdata/*
 	fixtures, globError := filepath.Glob("testdata/*.a")
 	if globError != nil {
 		test.Fatal(globError)

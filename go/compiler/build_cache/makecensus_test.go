@@ -235,6 +235,7 @@ func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
 	}
 	// The census's linkname walk (lean_census's linknames) reads every Go file under the checkout's root.
 	// Reads: *.go
+	// Reads paths: *
 	findings, findingsError := census.Findings()
 	if findingsError != nil {
 		test.Fatal(findingsError)

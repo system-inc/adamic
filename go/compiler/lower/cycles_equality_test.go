@@ -27,6 +27,7 @@ var cycleComparisonInputs = sync.OnceValues(func() ([]string, error) {
 	var paths []string
 	// Every .a program of the tree is compared, wherever it sits, so one added anywhere joins the inventory.
 	// Reads: *.a
+	// Reads paths: *
 	walkError := filepath.WalkDir("../../..", func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
