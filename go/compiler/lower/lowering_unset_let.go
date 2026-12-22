@@ -72,17 +72,76 @@ func (lowering *lowering) unprovenLetRead(node *ast.Node) *ast.Node {
 			!exportedNames(file.Statements.Nodes)[node.Name().Text()] {
 		return nil
 	}
-	for _, other := range lowering.program.CompilerProgram().GetSourceFiles() {
-		if other == file || other.IsDeclarationFile {
-			continue
-		}
-		imported := map[*ast.Symbol]*ast.Node{}
-		lowering.noteUnprovenLetReads(other, nil, imported)
-		if read := imported[symbol]; read != nil {
-			return read
+	if lowering.importedLetReads == nil {
+		lowering.importedLetReads = map[*ast.Symbol]*ast.Node{}
+		for _, reader := range lowering.program.CompilerProgram().GetSourceFiles() {
+			if !reader.IsDeclarationFile {
+				lowering.noteImportedLetReads(reader, lowering.importedLetReads)
+			}
 		}
 	}
-	return nil
+	return lowering.importedLetReads[symbol]
+}
+
+// noteImportedLetReads walks file for reads of the lets with no value that it imports, by a name it gives them or
+// through a module's namespace, state.count, and keeps each let's first. None is proven, since no flow reaches from
+// here back to the assignment, and that holds for a module that imports itself.
+//
+// Mutates: reads is the answer being gathered, which gains an entry for each such let file reads.
+func (lowering *lowering) noteImportedLetReads(file *ast.SourceFile, reads map[*ast.Symbol]*ast.Node) {
+	names := importedNames(file)
+	if len(names) == 0 {
+		return
+	}
+	var visit ast.Visitor
+	visit = func(node *ast.Node) bool {
+		if ast.IsPartOfTypeNode(node) ||
+			node.Kind == ast.KindExportDeclaration ||
+			node.Kind == ast.KindImportDeclaration {
+			return false
+		}
+		imported := ast.IsIdentifier(node) && names[node.Text()] ||
+			node.Kind == ast.KindPropertyAccessExpression && lowering.moduleNamespace(node.Expression())
+		if imported && lowering.variableReadPosition(node) {
+			if symbol := lowering.valueSymbol(node); symbol != nil &&
+				reads[symbol] == nil &&
+				unsetLetDeclaration(symbol.ValueDeclaration()) {
+				reads[symbol] = node
+			}
+		}
+		node.ForEachChild(visit)
+		return false
+	}
+	file.AsNode().ForEachChild(visit)
+}
+
+// importedNames is every name file's imports bind, a namespace's among them.
+func importedNames(file *ast.SourceFile) map[string]bool {
+	names := map[string]bool{}
+	var visit ast.Visitor
+	visit = func(node *ast.Node) bool {
+		switch node.Kind {
+		case ast.KindImportClause,
+			ast.KindImportSpecifier,
+			ast.KindNamespaceImport,
+			ast.KindImportEqualsDeclaration:
+			if name := node.Name(); name != nil {
+				names[name.Text()] = true
+			}
+		default:
+			// Every other node binds no import.
+		}
+		node.ForEachChild(visit)
+		return false
+	}
+	for _, statement := range file.Statements.Nodes {
+		if statement.Kind == ast.KindImportDeclaration ||
+			statement.Kind == ast.KindImportEqualsDeclaration ||
+			statement.Kind == ast.KindModuleDeclaration {
+			visit(statement)
+		}
+	}
+	return names
 }
 
 // unsetLetNames is the text of every name file declares by a let with a type and no value.
@@ -100,8 +159,8 @@ func unsetLetNames(file *ast.SourceFile) map[string]bool {
 	return names
 }
 
-// noteUnprovenLetReads walks file for reads of lets declared with a type and no value, and keeps each let's first
-// read that isn't proven assigned. With names, only an identifier spelled as one of them is resolved.
+// noteUnprovenLetReads walks file for reads of the lets it declares with a type and no value, and keeps each let's
+// first read that isn't proven assigned. Only an identifier spelled as one of names, those lets' own, is resolved.
 //
 // Mutates: reads is the answer being gathered, which gains an entry for each let with an unproven read in file.
 func (lowering *lowering) noteUnprovenLetReads(
@@ -116,7 +175,7 @@ func (lowering *lowering) noteUnprovenLetReads(
 			node.Kind == ast.KindImportDeclaration {
 			return false
 		}
-		if ast.IsIdentifier(node) && (names == nil || names[node.Text()]) && lowering.variableReadPosition(node) {
+		if ast.IsIdentifier(node) && names[node.Text()] && lowering.variableReadPosition(node) {
 			if symbol := lowering.valueSymbol(node); symbol != nil &&
 				reads[symbol] == nil &&
 				unsetLetDeclaration(symbol.ValueDeclaration()) &&
@@ -130,8 +189,8 @@ func (lowering *lowering) noteUnprovenLetReads(
 	file.AsNode().ForEachChild(visit)
 }
 
-// variableReadPosition is whether identifier reads what it names: not a declaration's name but a shorthand's, not
-// the name after a dot, and not a plain write's target. x += 1 and x++ read before they write.
+// variableReadPosition is whether identifier, or a qualified state.count, reads what it names: not a declaration's name
+// but a shorthand's, not the name after a dot, and not a plain write's target. x += 1 and x++ read before they write.
 func (lowering *lowering) variableReadPosition(identifier *ast.Node) bool {
 	parent := identifier.Parent
 	if parent == nil || ast.IsRightSideOfPropertyAccess(identifier) {
@@ -236,7 +295,9 @@ func (lowering *lowering) unsetLetRead(node *ast.Node, read ir.Read) (value ir.E
 // unsetLetUse is read where an unset let is used as its type: the program stops there when it's still unset. It gives
 // back what a let of that type holds, so a null kept apart in the box is the bare null pointer again.
 func (lowering *lowering) unsetLetUse(node *ast.Node, read ir.Read) ir.Expression {
-	message := "read before assignment: variable '" + node.Text() + "' in " + sourceExpression(node)
+	// node is a bare name, or a qualified one read through its module's namespace.
+	name := lowering.valueSymbol(node).ValueDeclaration().Name().Text()
+	message := "read before assignment: variable '" + name + "' in " + sourceExpression(node)
 	if read.Of.IsMaybe() {
 		return ir.Coalesce{
 			Value: read,

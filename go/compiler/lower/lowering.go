@@ -496,6 +496,8 @@ type lowering struct {
 	// unprovenLetReads is, for each file asked about, the first read of each let it declares with no value that isn't
 	// proven assigned, and unsetLets are the locals stored as their type or undefined for one (lowering_unset_let.go).
 	unprovenLetReads map[*ast.SourceFile]map[*ast.Symbol]*ast.Node
+	// importedLetReads is the first read of each such let from a module that imports it.
+	importedLetReads map[*ast.Symbol]*ast.Node
 	unsetLets        map[int]bool
 	// propertyWrites is every property write in the program, by what it can reach (lowering_narrowed_nullish.go).
 	propertyWrites *propertyWrites

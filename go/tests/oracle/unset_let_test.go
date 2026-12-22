@@ -63,6 +63,9 @@ func TestUnsetLetAgreesWithNode(test *testing.T) {
 		"array_push.ts",
 		"dead_zone.ts",
 		"module_dead_zone.ts",
+		"module_namespace.ts",
+		"module_barrel.ts",
+		"module_itself.ts",
 		"number_forms.ts",
 		"number_loop.ts",
 		"boolean_forms.ts",
@@ -107,21 +110,24 @@ func TestUnsetLetAgreesWithNode(test *testing.T) {
 // natively where Node throws.
 func TestUnsetLetUseStops(test *testing.T) {
 	test.Parallel()
-	for _, probe := range []struct{ name, variable string }{
-		{"use_number.ts", "count"},
-		{"use_string.ts", "text"},
-		{"use_string_length.ts", "text"},
-		{"use_boolean.ts", "flag"},
-		{"use_object.ts", "held"},
-		{"use_array.ts", "items"},
-		{"use_closure.ts", "step"},
-		{"use_method.ts", "items"},
-		{"use_hoisted.ts", "count"},
-		{"use_increment.ts", "count"},
-		{"use_loop.ts", "count"},
-		{"use_shorthand.ts", "count"},
-		{"use_shorthand_object.ts", "held"},
-		{"use_nullable.ts", "text"},
+	for _, probe := range []struct{ name, variable, read string }{
+		{"use_number.ts", "count", "count"},
+		{"use_string.ts", "text", "text"},
+		{"use_string_length.ts", "text", "text"},
+		{"use_boolean.ts", "flag", "flag"},
+		{"use_object.ts", "held", "held"},
+		{"use_array.ts", "items", "items"},
+		{"use_closure.ts", "step", "step"},
+		{"use_method.ts", "items", "items"},
+		{"use_module_namespace.ts", "count", "state.count"},
+		{"use_module_namespace_object.ts", "held", "state.held"},
+		{"use_module_renamed.ts", "count", "total"},
+		{"use_hoisted.ts", "count", "count"},
+		{"use_increment.ts", "count", "count"},
+		{"use_loop.ts", "count", "count"},
+		{"use_shorthand.ts", "count", "count"},
+		{"use_shorthand_object.ts", "held", "held"},
+		{"use_nullable.ts", "text", "text"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
@@ -132,7 +138,7 @@ func TestUnsetLetUseStops(test *testing.T) {
 			want := "adamic: panic: read before assignment: variable '" +
 				probe.variable +
 				"' in " +
-				probe.variable +
+				probe.read +
 				"\n"
 			for build, got := range builds {
 				if got.exitCode != 70 || string(got.stdout) != "before\n" || string(got.stderr) != want {
@@ -157,6 +163,7 @@ func TestUnsetLetIsRefusedInAdamic(test *testing.T) {
 		{"arrow.a", "count", "arrow.a:4:32", "`count: T | undefined`"},
 		{"module.a", "count", "module.a:4:12", "`count: T | undefined`"},
 		{"object.a", "held", "object.a:6:28", "`held: T | undefined`"},
+		{"module_namespace.a", "count", "module_namespace.a:4:20", "`count: T | undefined`"},
 		// A T that admits undefined can't tell unset from set to undefined, so the fix holds it in an object.
 		{"generic.a", "value", "generic.a:10:16", "`let value: { value: T } | undefined`"},
 		{"generic_nullable.a", "value", "generic_nullable.a:10:16", "`let value: { value: T | null } | undefined`"},

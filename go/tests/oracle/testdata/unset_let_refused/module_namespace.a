@@ -1,0 +1,4 @@
+// a-check: refused a read of count, a let with no value, where nothing proves it was assigned first
+import * as state from './lib/state.a';
+state.assign();
+console.log(String(state.count));
