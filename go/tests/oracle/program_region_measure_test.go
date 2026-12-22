@@ -23,13 +23,13 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 		Name: fmt.Sprint("program-host-counted-", enabled),
 		Files: []string{
 			"go/tests/oracle/program_region_measure_test.go",
-			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a",
+			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts",
 			"go/compiler/lower",
 			"go/compiler/native",
 			"go/compiler/native_runtime",
 		},
 	}, func(directory string) error {
-		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 		if absolutePathError != nil {
 			return absolutePathError
 		}
@@ -73,7 +73,7 @@ func programHostMeasurement(test *testing.T, sample int) {
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux getrusage measurement")
 	}
-	absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+	absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

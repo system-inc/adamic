@@ -276,7 +276,6 @@ var freshCorpusPaths = []string{
 	"../../tests/oracle/testdata/class_super_closure.a",
 	"../../tests/oracle/testdata/classes.a",
 	"../../tests/oracle/testdata/clock_generic_returns_t_01.a",
-	"../../tests/oracle/testdata/closure_convention_host24.a",
 	"../../tests/oracle/testdata/closure_convention_nested.a",
 	"../../tests/oracle/testdata/closure_convention_plain.a",
 	"../../tests/oracle/testdata/closure_convention_receiver_rest.a",
@@ -1333,6 +1332,7 @@ var freshCorpusPaths = []string{
 	"../../tests/oracle/testdata/cast_untagged_union_missing_write.ts",
 	"../../tests/oracle/testdata/cast_untagged_union_writes.ts",
 	"../../tests/oracle/testdata/casts.ts",
+	"../../tests/oracle/testdata/closure_convention_host24.ts",
 	"../../tests/oracle/testdata/computed_member_names_iterable.ts",
 	"../../tests/oracle/testdata/element_access_numeric_keys.ts",
 	"../../tests/oracle/testdata/node_globals_gc_call.ts",
@@ -1632,7 +1632,6 @@ var freshCorpusTests = [][]func(*testing.T){
 		TestFreshWrites_______tests_oracle_testdata_class_super_closure_a_25b54313a96b,
 		TestFreshWrites_______tests_oracle_testdata_classes_a_c91e7bd5d174,
 		TestFreshWrites_______tests_oracle_testdata_clock_generic_returns_t_01_a_33e53e56b62c,
-		TestFreshWrites_______tests_oracle_testdata_closure_convention_host24_a_99bcca4d127c,
 		TestFreshWrites_______tests_oracle_testdata_closure_convention_nested_a_b7dc8a1ae413,
 		TestFreshWrites_______tests_oracle_testdata_closure_convention_plain_a_def2992c6aed,
 		TestFreshWrites_______tests_oracle_testdata_closure_convention_receiver_rest_a_0f8958160815,
@@ -2689,6 +2688,7 @@ var freshCorpusTests = [][]func(*testing.T){
 		TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_missing_write_ts_d52b121f8aa6,
 		TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_writes_ts_396b5ef35e11,
 		TestFreshWrites_______tests_oracle_testdata_casts_ts_2d14cdb728f4,
+		TestFreshWrites_______tests_oracle_testdata_closure_convention_host24_ts_58efca9941e5,
 		TestFreshWrites_______tests_oracle_testdata_computed_member_names_iterable_ts_18a0b2e2a89f,
 		TestFreshWrites_______tests_oracle_testdata_element_access_numeric_keys_ts_f6cece7a689d,
 		TestFreshWrites_______tests_oracle_testdata_node_globals_gc_call_ts_599029d7a1ec,
@@ -4075,5287 +4075,5287 @@ func TestFreshWrites_______tests_oracle_testdata_clock_generic_returns_t_01_a_33
 	checkFreshProgram(t, freshCorpusPaths[271])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closure_convention_host24_a_99bcca4d127c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closure_convention_nested_a_b7dc8a1ae413(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[272])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closure_convention_nested_a_b7dc8a1ae413(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closure_convention_plain_a_def2992c6aed(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[273])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closure_convention_plain_a_def2992c6aed(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closure_convention_receiver_rest_a_0f8958160815(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[274])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closure_convention_receiver_rest_a_0f8958160815(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closure_convention_regexp_count_a_bc2d41cf1fa6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[275])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closure_convention_regexp_count_a_bc2d41cf1fa6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closures_a_5d454afacbbf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[276])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closures_a_5d454afacbbf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closures_throw_a_8d0eabeff57e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[277])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closures_throw_a_8d0eabeff57e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closures_throw_uncaught_a_50ce2380c9e4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[278])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_closures_throw_uncaught_a_50ce2380c9e4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_collections_a_690588abf1c3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[279])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_collections_a_690588abf1c3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_concat_too_long_a_e62e7f1bea41(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[280])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_concat_too_long_a_e62e7f1bea41(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_array_a_aa307753ef20(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[281])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_array_a_aa307753ef20(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_evaluation_a_67484e731609(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[282])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_evaluation_a_67484e731609(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_function_a_0e25f7849476(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[283])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_function_a_0e25f7849476(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_ledger78_a_a07bfb3029e3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[284])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_ledger78_a_a07bfb3029e3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_null_a_4dbcc178c096(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[285])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_null_a_4dbcc178c096(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_number_a_aa1dcc48c6d3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[286])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_number_a_aa1dcc48c6d3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_object_a_329ae7a93969(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[287])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_object_a_329ae7a93969(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_optional_boolean_a_c977499c66e0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[288])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_optional_boolean_a_c977499c66e0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_optional_number_a_414163bdf400(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[289])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_optional_number_a_414163bdf400(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_optional_reference_a_6703928aaf47(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[290])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_optional_reference_a_6703928aaf47(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_optional_string_a_f90ca2acfa33(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[291])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_optional_string_a_f90ca2acfa33(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_sites_a_2f66f6d3294c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[292])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_sites_a_2f66f6d3294c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_string_a_74337acb7981(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[293])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_string_a_74337acb7981(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_conditions_union_a_80242da0b135(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[294])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_conditions_union_a_80242da0b135(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_counters_shapes_a_d0e6dc3d22ca(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[295])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_counters_shapes_a_d0e6dc3d22ca(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_counters_square_jump_a_4348f06b6b0a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[296])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_counters_square_jump_a_4348f06b6b0a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_plain_view_a_bf3e37c62c78(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[297])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_plain_view_a_bf3e37c62c78(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_call_a_d21a1491ac89(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[298])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_call_a_d21a1491ac89(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_literal_a_2b75806d8dd6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[299])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_literal_a_2b75806d8dd6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_new_a_c409ed701216(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[300])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_regexp_new_a_c409ed701216(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_custom_empty_a_e30be5624d3d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[301])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_custom_empty_a_e30be5624d3d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_custom_message_a_4e08a3587b45(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[302])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_custom_message_a_4e08a3587b45(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_default_empty_a_0a4c6ce4c9fe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[303])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_default_empty_a_0a4c6ce4c9fe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_empty_changed_a_db87e48b2566(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[304])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_empty_changed_a_db87e48b2566(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_no_argument_a_5790707627c9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[305])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_uncaught_no_argument_a_5790707627c9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_view_array_a_74e40f5b835c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[306])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_view_array_a_74e40f5b835c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_view_boolean_a_244cb64bd4a8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[307])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_view_boolean_a_244cb64bd4a8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_view_closure_a_e8fdbc43bce0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[308])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_view_closure_a_e8fdbc43bce0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_view_number_a_90562b316290(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[309])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_view_number_a_90562b316290(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_coverage_view_string_a_4a704d875293(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[310])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_coverage_view_string_a_4a704d875293(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_d96d304_try_stack_a_d10075796fa5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[311])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_d96d304_try_stack_a_d10075796fa5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_date_iso_string_a_5c880c179d5a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[312])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_date_iso_string_a_5c880c179d5a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_dead_zone_a_9f01c5471a07(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[313])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_dead_zone_a_9f01c5471a07(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_debugger_fail_a_18ba1842fcb4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[314])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_debugger_fail_a_18ba1842fcb4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_declared_later_a_fd73ab30538f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[315])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_declared_later_a_fd73ab30538f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_defaults_a_e086ee794a33(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[316])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_defaults_a_e086ee794a33(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_destructure_union_closure_a_4328f01f46df(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[317])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_destructure_union_closure_a_4328f01f46df(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_destructure_union_former_stops_a_ad10bd642e32(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[318])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_destructure_union_former_stops_a_ad10bd642e32(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_destructure_union_null_a_782b81c98e50(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[319])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_destructure_union_null_a_782b81c98e50(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_destructure_union_object_a_9885dbc9fb3e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[320])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_destructure_union_object_a_9885dbc9fb3e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_destructure_union_semver_a_5c1fd3db7bdc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[321])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_destructure_union_semver_a_5c1fd3db7bdc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_detached_own_objects_a_db0ba9a9a80f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[322])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_detached_own_objects_a_db0ba9a9a80f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_detached_own_parser_a_5b896776e80a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[323])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_detached_own_parser_a_5b896776e80a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_detached_own_records_a_923699d34720(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[324])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_detached_own_records_a_923699d34720(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_detached_own_unready_a_20c9ff9aaddc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[325])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_detached_own_unready_a_20c9ff9aaddc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_determinism_dispatch_a_b3e23d76f562(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[326])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_determinism_dispatch_a_b3e23d76f562(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirt_borrow_doc_claim_a_8d0786dffbaf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[327])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirt_borrow_doc_claim_a_8d0786dffbaf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_a_6e8dfac9ae6d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[328])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_a_6e8dfac9ae6d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_abstract_a_60d1e481ba77(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[329])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_abstract_a_60d1e481ba77(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_accessors_a_d27388ca9e6f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[330])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_accessors_a_d27388ca9e6f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_factory_a_4f92299eaaac(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[331])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_factory_a_4f92299eaaac(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_function_field_a_97f8154326c1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[332])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_function_field_a_97f8154326c1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_generic_a_afac7961c3d4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[333])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_generic_a_afac7961c3d4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_interfaces_a_0d4723354a0e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[334])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_interfaces_a_0d4723354a0e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_devirtualize_receivers_a_738cdc6fb02a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[335])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_devirtualize_receivers_a_738cdc6fb02a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_doubly_linked_a_82bebf4b415d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[336])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_doubly_linked_a_82bebf4b415d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_alias_narrowed_a_04e5a975f0d3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[337])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_alias_narrowed_a_04e5a975f0d3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_class_narrowed_a_1ce54757bb2e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[338])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_class_narrowed_a_1ce54757bb2e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_field_narrowed_a_ecd86f26d2f0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[339])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_field_narrowed_a_ecd86f26d2f0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_field_present_a_e70866000459(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[340])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f1_field_present_a_e70866000459(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f2_union_narrow_call_a_f54836d1ca9b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[341])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f2_union_narrow_call_a_f54836d1ca9b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_f2b_union_narrow_number_a_a4ee17721197(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[342])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_f2b_union_narrow_number_a_a4ee17721197(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_u01_undefined_field_widened_a_a9eef5871abd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[343])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_u01_undefined_field_widened_a_a9eef5871abd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_u02_optional_absent_a_f2dbf7adc7fe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[344])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_u02_optional_absent_a_f2dbf7adc7fe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_e4eec87_u03_discriminated_undefined_a_aa4e82d8d0d6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[345])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_e4eec87_u03_discriminated_undefined_a_aa4e82d8d0d6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_effects_a_0ca8477268f2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[346])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_effects_a_0ca8477268f2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_element_access_boolean_a_f9c1633cd110(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[347])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_element_access_boolean_a_f9c1633cd110(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_element_access_optional_a_dc9b1b2e5dfc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[348])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_element_access_optional_a_dc9b1b2e5dfc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_element_access_presence_a_886580181ce9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[349])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_element_access_presence_a_886580181ce9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_element_access_reads_a_2d3c84da4273(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[350])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_element_access_reads_a_2d3c84da4273(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_element_access_tuple_a_ba3c63b0d649(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[351])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_element_access_tuple_a_ba3c63b0d649(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_empty_path_a_9cda45a200a1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[352])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_empty_path_a_9cda45a200a1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_checked_boolean_a_c102e2b1b68e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[353])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_checked_boolean_a_c102e2b1b68e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_checked_boxed_a_4623a361f332(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[354])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_checked_boxed_a_4623a361f332(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_checked_fit_a_4952a3f96dad(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[355])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_checked_fit_a_4952a3f96dad(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_checked_literal_a_79e619bc4c9b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[356])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_checked_literal_a_79e619bc4c9b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_checked_misfit_a_b2ed1a2e9091(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[357])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_checked_misfit_a_b2ed1a2e9091(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_proven_a_a465f67014cf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[358])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_proven_a_a465f67014cf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_proven_import_a_1198de4c430e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[359])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_proven_import_a_1198de4c430e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_proven_import_source_a_7d458f2da626(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[360])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_proven_import_source_a_7d458f2da626(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_record_alias_a_f06917a69e79(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[361])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_record_alias_a_f06917a69e79(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_record_misfit_a_b9e5cbdad560(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[362])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_record_misfit_a_b9e5cbdad560(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_entries_scanner_a_3ea6650711e2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[363])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_entries_scanner_a_3ea6650711e2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enum_tag_flow_admitted_a_edbd5534724b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[364])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enum_tag_flow_admitted_a_edbd5534724b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enum_tag_flow_typed_local_a_073ec4d9d5fc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[365])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enum_tag_flow_typed_local_a_073ec4d9d5fc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enum_tag_passenger_a_9de8e504a5fc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[366])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enum_tag_passenger_a_9de8e504a5fc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_a_7a5eb1e6846e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[367])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_a_7a5eb1e6846e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_const_a_3ebc39598649(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[368])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_const_a_3ebc39598649(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_flags_a_bcbba67bd41e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[369])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_flags_a_bcbba67bd41e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_flags_never_default_a_686e428871cd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[370])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_flags_never_default_a_686e428871cd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_names_a_695c70f9d155(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[371])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_names_a_695c70f9d155(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_a_4523505867b5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[372])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_a_4523505867b5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_members_a_2baedbd17206(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[373])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_members_a_2baedbd17206(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_a_9351828fd7c8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[374])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_a_9351828fd7c8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_field_a_9cd90b0cf430(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[375])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_field_a_9cd90b0cf430(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_if_a_4aca0ade4c05(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[376])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_if_a_4aca0ade4c05(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_implicit_a_81bdd966ea55(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[377])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_implicit_a_81bdd966ea55(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_index_a_7169348c515f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[378])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_index_a_7169348c515f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_return_a_17bed63a0b2e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[379])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_return_a_17bed63a0b2e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_enums_open_never_update_a_8782036fe07e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[380])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_enums_open_never_update_a_8782036fe07e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_exceptions_a_085409a22398(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[381])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_exceptions_a_085409a22398(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_exceptions_empty_a_c044b5032e17(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[382])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_exceptions_empty_a_c044b5032e17(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_exceptions_uncaught_a_5b352e3a77b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[383])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_exceptions_uncaught_a_5b352e3a77b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fallthrough_exceptions_a_9e455635ffe7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[384])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fallthrough_exceptions_a_9e455635ffe7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fallthrough_labels_a_4477c1a61e76(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[385])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fallthrough_labels_a_4477c1a61e76(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fallthrough_nested_a_3356d6be222a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[386])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fallthrough_nested_a_3356d6be222a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fallthrough_ownership_a_29895192e2a0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[387])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fallthrough_ownership_a_29895192e2a0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fallthrough_probe_a_988049bf2b42(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[388])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fallthrough_probe_a_988049bf2b42(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_field_access_paths_a_7cb3c14c8b49(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[389])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_field_access_paths_a_7cb3c14c8b49(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_field_write_paths_a_52b2dd3861c4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[390])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_field_write_paths_a_52b2dd3861c4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fill_length_a_bf2ef8b3de9c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[391])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fill_length_a_bf2ef8b3de9c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fills_a_6a034576fd9f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[392])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fills_a_6a034576fd9f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_finally_leaves_a_ac7d864cf82a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[393])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_finally_leaves_a_ac7d864cf82a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_find_index_shrinks_a_4ed7959302c3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[394])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_find_index_shrinks_a_4ed7959302c3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_find_shrinks_a_3ea34bc8374c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[395])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_find_shrinks_a_3ea34bc8374c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fresh_calls_a_2ea2ba512575(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[396])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fresh_calls_a_2ea2ba512575(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fresh_parser_a_a9bf30c8a777(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[397])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fresh_parser_a_a9bf30c8a777(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_fresh_writes_a_606114dfeb8b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[398])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_fresh_writes_a_606114dfeb8b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_from_code_point_fails_a_8cfcc2f8dec9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[399])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_from_code_point_fails_a_8cfcc2f8dec9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_from_codes_a_0e13ba39d4d7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[400])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_from_codes_a_0e13ba39d4d7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_bind_a_d316d18cd5ec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[401])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_bind_a_d316d18cd5ec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_array_a_0f688bb1127f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[402])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_array_a_0f688bb1127f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_boundary_a_1ab759a0578d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[403])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_boundary_a_1ab759a0578d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_chain_a_91e59d0a4225(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[404])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_chain_a_91e59d0a4225(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_diagnostic_a_d1623b744148(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[405])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_diagnostic_a_d1623b744148(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_options_a_311f4977fa34(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[406])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_options_a_311f4977fa34(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_return_a_fcc20a1deb23(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[407])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_return_a_fcc20a1deb23(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_function_values_signature_a_0f506e24246e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[408])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_function_values_signature_a_0f506e24246e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_functions_a_65c90f2327d4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[409])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_functions_a_65c90f2327d4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_gaps_a_4a6902bba88a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[410])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_gaps_a_4a6902bba88a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_arrow_object_shapes_a_bb27daae17e9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[411])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_arrow_object_shapes_a_bb27daae17e9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_empty_array_a_bc6497bea822(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[412])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_empty_array_a_bc6497bea822(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_function_value_a_277fec0b63a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[413])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_function_value_a_277fec0b63a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_function_value_arms_a_74313db93eee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[414])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_function_value_arms_a_74313db93eee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_functions_a_707a52adb1bb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[415])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_functions_a_707a52adb1bb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_instance_key_typeof_a_9f0bbf6f4608(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[416])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_instance_key_typeof_a_9f0bbf6f4608(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_method_return_a_98f1ab211cfe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[417])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_method_return_a_98f1ab211cfe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_generic_values_a_65037ba93371(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[418])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_generic_values_a_65037ba93371(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_binary_function_a_479f5ee74b1d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[419])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_binary_function_a_479f5ee74b1d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_binary_inline_a_77300077be5d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[420])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_binary_inline_a_77300077be5d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_callback_pair_methods_a_76fdb5154bb1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[421])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_callback_pair_methods_a_76fdb5154bb1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_class_map_a_c7963c64ad85(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[422])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_class_map_a_c7963c64ad85(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_number_methods_a_8d82d290d677(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[423])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_number_methods_a_8d82d290d677(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_number_next_a_e4069381defb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[424])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_number_next_a_e4069381defb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_union_next_a_aa6e96fae4a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[425])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_closure_union_next_a_aa6e96fae4a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_higher_callback_pair_methods_a_0c4cdc8dcebc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[426])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_higher_callback_pair_methods_a_0c4cdc8dcebc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_lazy_object_a_d4f9c495c5ad(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[427])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_lazy_object_a_d4f9c495c5ad(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_boolean_function_a_ec8a7afad3e0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[428])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_boolean_function_a_ec8a7afad3e0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_comment_function_a_a272bb641f5b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[429])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_comment_function_a_a272bb641f5b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_type_function_a_876f9335b593(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[430])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_optional_type_function_a_876f9335b593(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_overloaded_function_a_d353d9337c83(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[431])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_overloaded_function_a_d353d9337c83(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_primary_function_a_8e27ed0dcf1d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[432])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_primary_function_a_8e27ed0dcf1d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_snapshot_next_a_335154d996d6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[433])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_snapshot_next_a_335154d996d6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_throwing_object_a_66cc3cf0ad78(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[434])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_throwing_object_a_66cc3cf0ad78(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_unary_function_a_44d97e56eaa3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[435])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_unary_function_a_44d97e56eaa3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_unary_node_function_a_ffccb217186e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[436])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_unary_node_function_a_ffccb217186e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_update_comment_function_a_a5d74d72aff1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[437])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_update_comment_function_a_a5d74d72aff1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_update_node_function_a_64f84b6a6a6a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[438])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_update_node_function_a_64f84b6a6a6a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_getters_census_update_type_function_a_495fde1d08d1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[439])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_getters_census_update_type_function_a_495fde1d08d1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_accessor_a_cbc8b4396b8e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[440])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_accessor_a_cbc8b4396b8e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_anchor_a_52cbb42258fe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[441])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_anchor_a_52cbb42258fe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_cache_a_d6f626104f91(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[442])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_cache_a_d6f626104f91(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_closure_a_b199d16ea895(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[443])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_closure_a_b199d16ea895(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_counted_container_a_707f46c8a17e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[444])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_counted_container_a_707f46c8a17e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_arrays_a_fe01eb7c78f3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[445])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_arrays_a_fe01eb7c78f3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_boundary_a_94272fd5e20f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[446])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_boundary_a_94272fd5e20f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_closure_loop_a_0ae79631e205(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[447])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_closure_loop_a_0ae79631e205(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_iterator_a_7b2960997fb4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[448])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_iterator_a_7b2960997fb4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_maps_a_093c2edd5313(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[449])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_maps_a_093c2edd5313(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_merge_a_5d78ee734330(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[450])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_merge_a_5d78ee734330(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_payload_loop_a_484c93bd3a57(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[451])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_payload_loop_a_484c93bd3a57(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_readonly_a_454bdfce238c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[452])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_readonly_a_454bdfce238c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_spread_a_8694f9626f7d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[453])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_spread_a_8694f9626f7d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_throw_a_b2c36f98e0f7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[454])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_coverage_throw_a_b2c36f98e0f7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_entries_a_9eab66e479c6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[455])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_entries_a_9eab66e479c6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_escape_a_a87becee180d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[456])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_escape_a_a87becee180d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_flow_a_b865ba28913b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[457])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_flow_a_b865ba28913b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_generic_capture_a_5286f60d5a27(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[458])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_generic_capture_a_5286f60d5a27(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_list_a_62946b71dcf7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[459])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_list_a_62946b71dcf7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_literal_method_a_129189c5fbab(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[460])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_literal_method_a_129189c5fbab(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_literals_a_8ed7242cf0ba(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[461])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_literals_a_8ed7242cf0ba(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_nested_disjoint_a_f6f350dd9f25(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[462])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_nested_disjoint_a_f6f350dd9f25(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_nested_self_a_6bdb820547f8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[463])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_nested_self_a_6bdb820547f8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_parse_a_6dbafabf41d2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[464])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_parse_a_6dbafabf41d2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_01_a_2deb67916593(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[465])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_01_a_2deb67916593(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_02_a_dae479051ad3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[466])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_02_a_dae479051ad3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_03_a_8a36e6eb3dca(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[467])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_03_a_8a36e6eb3dca(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_04_a_e057342caddb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[468])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_04_a_e057342caddb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_05_a_81930b3f22af(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[469])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_05_a_81930b3f22af(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_06_a_eb8564c0da07(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[470])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_06_a_eb8564c0da07(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_07_a_67005ad67f81(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[471])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_07_a_67005ad67f81(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_08_a_4a662c4f0c2d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[472])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_08_a_4a662c4f0c2d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_09_a_d0c54f51bc89(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[473])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_09_a_d0c54f51bc89(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_10_a_f6347de4693f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[474])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_10_a_f6347de4693f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_11_a_265567e544d3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[475])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_11_a_265567e544d3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_12_a_156f678bdf4b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[476])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_12_a_156f678bdf4b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_13_a_aaccc9c91d0a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[477])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_13_a_aaccc9c91d0a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_14_a_b6bf19116f86(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[478])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_14_a_b6bf19116f86(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_15_a_8d0f4cd11253(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[479])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_regression_15_a_8d0f4cd11253(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_a_de7716aa48f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[480])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_a_de7716aa48f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_interface_a_51adb1f31551(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[481])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_interface_a_51adb1f31551(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_parent_a_2fc2a6e7f115(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[482])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_parent_a_2fc2a6e7f115(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_private_a_183658f5f30a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[483])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_static_private_a_183658f5f30a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_structural_literal_a_60801a1b640a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[484])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_structural_literal_a_60801a1b640a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_symbols_a_a4f82df7510b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[485])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_symbols_a_a4f82df7510b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_throw_a_9f496f8c2f4f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[486])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_throw_a_9f496f8c2f4f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_graph_regions_weak_mixed_a_1c4ef14ab8e7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[487])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_graph_regions_weak_mixed_a_1c4ef14ab8e7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_has_own_a_e3d1294c4188(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[488])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_has_own_a_e3d1294c4188(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_array_predicate_a_b431c7054416(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[489])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_array_predicate_a_b431c7054416(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_array_unknown_predicate_a_6b2fcff483d9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[490])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_array_unknown_predicate_a_6b2fcff483d9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_empty_object_slots_a_d977e7b62334(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[491])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_empty_object_slots_a_d977e7b62334(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_map_generic_union_a_773d0572ac85(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[492])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_map_generic_union_a_773d0572ac85(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_map_iterator_probe_a_8fc89c86d855(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[493])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_map_iterator_probe_a_8fc89c86d855(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_map_iterator_union_a_a95a16832903(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[494])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_map_iterator_union_a_a95a16832903(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_map_union_a_83c2230856d4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[495])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_map_union_a_83c2230856d4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_never_branches_a_28461b8015f4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[496])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_never_branches_a_28461b8015f4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_optional_intrinsic_a_26758e1e51b3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[497])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_optional_intrinsic_a_26758e1e51b3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_phantom_optional_array_a_869cade7610f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[498])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_phantom_optional_array_a_869cade7610f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_phantom_overload_primitive_a_6d9c60bef8ec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[499])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_phantom_overload_primitive_a_6d9c60bef8ec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_rest_union_a_cceb1132489c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[500])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_rest_union_a_cceb1132489c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_scanner_never_a_90db8a4af289(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[501])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_scanner_never_a_90db8a4af289(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_undefined_value_a_e4db89443a4b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[502])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_undefined_value_a_e4db89443a4b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_unknown_error_code_a_17c83f007d2b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[503])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_unknown_error_code_a_17c83f007d2b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_host_void_method_a_bdaecef37a3f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[504])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_host_void_method_a_bdaecef37a3f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_implicit_returns_a_2fa64ca4b05a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[505])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_implicit_returns_a_2fa64ca4b05a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_indexing_a_afa2f8efd296(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[506])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_indexing_a_afa2f8efd296(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_inherited_static_field_read_a_b6c52bc66d5c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[507])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_inherited_static_field_read_a_b6c52bc66d5c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_input_spread_local_a_a86ad2927018(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[508])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_input_spread_local_a_a86ad2927018(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_input_spread_ordinary_a_4e2d4e8d8238(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[509])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_input_spread_ordinary_a_4e2d4e8d8238(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_inspector_bare_let_a_e82840974ec8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[510])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_inspector_bare_let_a_e82840974ec8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_inspector_doomed_let_a_31e53184acb2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[511])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_inspector_doomed_let_a_31e53184acb2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_instantiation_array_a_fb9cddcaa259(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[512])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_instantiation_array_a_fb9cddcaa259(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_instantiation_callback_a_22bde657ed72(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[513])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_instantiation_callback_a_22bde657ed72(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_instantiation_find_a_ce68de7acaf1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[514])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_instantiation_find_a_ce68de7acaf1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_instantiation_first_a_4015f0fcc5aa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[515])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_instantiation_first_a_4015f0fcc5aa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_instantiation_last_a_baddbe7ca874(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[516])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_instantiation_last_a_baddbe7ca874(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_integer_format_a_b04994fe11a2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[517])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_integer_format_a_b04994fe11a2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_interleaved_a_4f21c4b9983c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[518])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_interleaved_a_4f21c4b9983c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_invariance_readonly_a_a41bb71867b8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[519])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_invariance_readonly_a_a41bb71867b8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_arrays_a_d1d44274939f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[520])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_arrays_a_d1d44274939f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_calls_a_63a08ac658fe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[521])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_calls_a_63a08ac658fe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_depth_extra_a_7cc49aa62210(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[522])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_depth_extra_a_7cc49aa62210(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_empty_a_60cf20462ba8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[523])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_empty_a_60cf20462ba8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_grammar_a_d466d465f8e2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[524])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_grammar_a_d466d465f8e2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_layouts_a_984485ac721c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[525])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_layouts_a_984485ac721c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_nested_a_6dde6148fa93(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[526])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_nested_a_6dde6148fa93(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_object_scalar_a_ebade6c3dcb2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[527])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_object_scalar_a_ebade6c3dcb2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_shapes_a_85906431a587(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[528])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_shapes_a_85906431a587(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_tags_a_4740fc8f3ac0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[529])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_tags_a_4740fc8f3ac0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_unicode_tag_a_ea4cb6d11b11(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[530])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_unicode_tag_a_ea4cb6d11b11(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_unions_a_8805436ddbca(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[531])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_coverage_unions_a_8805436ddbca(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_depth_a_931e67598794(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[532])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_depth_a_931e67598794(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_empty_object_a_4266363ed670(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[533])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_empty_object_a_4266363ed670(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_empty_tuple_a_7854db2ecd00(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[534])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_empty_tuple_a_7854db2ecd00(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_grammar_a_9f505069c76e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[535])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_grammar_a_9f505069c76e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_objects_a_d6e529dedb3b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[536])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_objects_a_d6e529dedb3b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_scalars_a_4a0b37fe31d1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[537])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_scalars_a_4a0b37fe31d1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_decode_supplement_a_cc9dbb5be614(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[538])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_decode_supplement_a_cc9dbb5be614(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_depth_a_924b5511defb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[539])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_depth_a_924b5511defb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_differences_a_13e9b919522e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[540])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_differences_a_13e9b919522e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_last_use_a_0dbe3b468c02(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[541])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_last_use_a_0dbe3b468c02(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_method_a_a15f744dea22(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[542])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_method_a_a15f744dea22(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_objects_a_ea4eaaf6b167(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[543])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_objects_a_ea4eaaf6b167(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_own_data_a_735ee43971d2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[544])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_own_data_a_735ee43971d2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_scalars_a_b4191877ecaa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[545])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_scalars_a_b4191877ecaa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_encode_unions_a_4149551dde8f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[546])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_encode_unions_a_4149551dde8f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_class_a_a54caf20e614(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[547])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_class_a_a54caf20e614(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_decoded_a_4e94ef84ac0f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[548])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_decoded_a_4e94ef84ac0f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_functions_a_d34c22922eed(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[549])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_functions_a_d34c22922eed(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_hidden_a_748a69aa1707(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[550])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_hidden_a_748a69aa1707(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_literal_a_968d8afe9e79(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[551])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_literal_a_968d8afe9e79(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_logical_and_null_a_50964bfc519d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[552])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_logical_and_null_a_50964bfc519d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_logical_coalesce_undefined_a_7bddfb802ea5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[553])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_logical_coalesce_undefined_a_7bddfb802ea5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_nested_a_0f86706e1732(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[554])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_nested_a_0f86706e1732(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_nonfinite_a_5cec4dd1b277(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[555])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_nonfinite_a_5cec4dd1b277(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_null_variable_a_c17090b5121e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[556])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_null_variable_a_c17090b5121e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_nullish_a_f0d60cb1cff2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[557])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_nullish_a_f0d60cb1cff2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_optional_a_f685a39b959e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[558])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_optional_a_f685a39b959e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_undefined_variable_a_79b8539d45a6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[559])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_undefined_variable_a_79b8539d45a6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_objects_view_order_a_154146579e26(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[560])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_objects_view_order_a_154146579e26(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_replacer_duplicates_object_a_a58c5370045b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[561])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_replacer_duplicates_object_a_a58c5370045b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_schema_names_a_e8351100f237(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[562])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_schema_names_a_e8351100f237(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_shorthand_a_c707f9c158ab(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[563])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_shorthand_a_c707f9c158ab(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_escapes_a_352b6729530f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[564])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_escapes_a_352b6729530f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_indent_a_bec665ef8ba4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[565])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_indent_a_bec665ef8ba4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_keys_a_72076b37d273(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[566])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_keys_a_72076b37d273(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_numbers_a_d4871b51118d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[567])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_numbers_a_d4871b51118d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_options_a_040f61a56773(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[568])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_options_a_040f61a56773(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_replacer_a_b334014bf1c7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[569])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_replacer_a_b334014bf1c7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_scalars_a_2d51d057b2c8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[570])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_scalars_a_2d51d057b2c8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_undefined_a_4d8a13847066(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[571])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_undefined_a_4d8a13847066(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_json_stringify_values_a_376bdafe530e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[572])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_json_stringify_values_a_376bdafe530e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_killed_after_output_a_48a5957d3584(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[573])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_killed_after_output_a_48a5957d3584(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_break_async_a_6c36349de97b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[574])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_break_async_a_6c36349de97b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_break_sync_a_1e933f8a09d2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[575])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_break_sync_a_1e933f8a09d2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_continue_async_a_29d7aeda54a6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[576])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_continue_async_a_29d7aeda54a6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_continue_sync_a_b0b6e9753be5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[577])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_continue_sync_a_b0b6e9753be5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_edges_a_b87e254af9e2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[578])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_edges_a_b87e254af9e2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_outer_continue_async_a_206f5280ecba(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[579])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_outer_continue_async_a_206f5280ecba(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_outer_continue_sync_a_c45ae6572949(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[580])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_outer_continue_sync_a_c45ae6572949(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_switch_break_async_a_289f7c459a8c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[581])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_switch_break_async_a_289f7c459a8c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_label_block_switch_break_sync_a_4d547a24f63b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[582])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_label_block_switch_break_sync_a_4d547a24f63b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_large_output_a_059d9d81ad97(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[583])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_large_output_a_059d9d81ad97(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lent_reads_a_e13d2feb95c5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[584])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lent_reads_a_e13d2feb95c5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_copy_a_c6601e51a62e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[585])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_copy_a_c6601e51a62e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_copy_within_a_e1afeb032c9d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[586])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_copy_within_a_e1afeb032c9d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_find_last_a_07ea7df27583(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[587])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_find_last_a_07ea7df27583(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_flat_a_695ea57fa00d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[588])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_flat_a_695ea57fa00d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_flat_map_a_a214cf601a2c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[589])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_flat_map_a_a214cf601a2c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_interface_a_32a7c8244dc3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[590])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_interface_a_32a7c8244dc3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_union_a_48e2e5ad2a00(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[591])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_union_a_48e2e5ad2a00(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_unknown_a_497c0f91d44c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[592])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_is_array_unknown_a_497c0f91d44c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_iterators_a_9e197e53d483(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[593])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_iterators_a_9e197e53d483(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_join_a_4ba6b2b54b82(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[594])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_join_a_4ba6b2b54b82(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_metadata_a_81dbed64f414(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[595])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_metadata_a_81dbed64f414(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_search_a_c8addad67349(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[596])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_search_a_c8addad67349(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_spliced_a_9a0953fc0e6c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[597])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_spliced_a_9a0953fc0e6c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_array_with_a_8a6100474ece(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[598])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_array_with_a_8a6100474ece(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_loops_a_b92d4569bb45(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[599])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_loops_a_b92d4569bb45(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_recurse_a_b8a8cf7cdcdb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[600])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_recurse_a_b8a8cf7cdcdb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_store_a_22cacbf388aa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[601])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_fnexpr_store_a_22cacbf388aa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_for_in_a_ba5e3a970ae2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[602])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_for_in_a_ba5e3a970ae2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_for_in_keys_a_b7e2197df9f6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[603])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_for_in_keys_a_b7e2197df9f6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_for_in_live_a_0a478be70562(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[604])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_for_in_live_a_0a478be70562(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_function_expressions_a_8eb88d37277d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[605])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_function_expressions_a_8eb88d37277d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_globals_a_ad295e6dee7a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[606])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_globals_a_ad295e6dee7a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_globals_typeof_a_5bfe7cb02b33(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[607])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_globals_typeof_a_5bfe7cb02b33(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_from_optional_pairs_a_be1f136387db(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[608])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_from_optional_pairs_a_be1f136387db(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_a_ead6dfe7912a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[609])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_a_ead6dfe7912a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_construct_a_e782ae5f392b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[610])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_construct_a_e782ae5f392b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_group_by_a_60d93598e45d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[611])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_group_by_a_60d93598e45d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_groupby_keys_a_09e33ab84c7d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[612])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_groupby_keys_a_09e33ab84c7d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_exhausted_a_0e2c227a4f01(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[613])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_exhausted_a_0e2c227a4f01(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_inference_a_fd380dab8017(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[614])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_inference_a_fd380dab8017(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_number_hash_a_219dae9645fd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[615])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterator_number_hash_a_219dae9645fd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterators_a_91015c63dd76(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[616])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_iterators_a_91015c63dd76(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_keys_a_5688dffbefa3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[617])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_keys_a_5688dffbefa3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_next_a_76805b86f5ee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[618])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_next_a_76805b86f5ee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_setops_a_7ea2b69a3f7a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[619])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_setops_a_7ea2b69a3f7a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_visit_a_407538239f9b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[620])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_visit_a_407538239f9b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_map_set_zeros_a_1edf8cdda2e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[621])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_map_set_zeros_a_1edf8cdda2e5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_math_number_convert_a_e32233f115fa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[622])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_math_number_convert_a_e32233f115fa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_math_number_math_a_228bd68450ce(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[623])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_math_number_math_a_228bd68450ce(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_math_number_prototype_a_711410acfcb1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[624])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_math_number_prototype_a_711410acfcb1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_method_values_a_20b0482899a5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[625])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_method_values_a_20b0482899a5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_method_values_dead_zone_a_14aaabc59f01(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[626])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_method_values_dead_zone_a_14aaabc59f01(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_assign_a_934c4079c174(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[627])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_assign_a_934c4079c174(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_assign_bytes_a_e580ec87ac0a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[628])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_assign_bytes_a_e580ec87ac0a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_assign_fields_a_9349e4a18728(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[629])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_assign_fields_a_9349e4a18728(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_a_b9bdd53480cc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[630])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_a_b9bdd53480cc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_alias_a_ad3b43dd46db(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[631])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_alias_a_ad3b43dd46db(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_assign_a_c8c08cbf9b46(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[632])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_assign_a_c8c08cbf9b46(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_write_a_ed20da944f2b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[633])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_freeze_write_a_ed20da944f2b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_has_own_a_cf8f2e67915e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[634])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_has_own_a_cf8f2e67915e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_is_a_be70758de098(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[635])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_is_a_be70758de098(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_keys_a_40321252f68d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[636])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_keys_a_40321252f68d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_order_a_844e5f31ce75(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[637])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_order_a_844e5f31ce75(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_own_a_2290d63479d3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[638])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_own_a_2290d63479d3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_object_same_a_9c4d758ca061(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[639])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_object_same_a_9c4d758ca061(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_optional_intrinsic_null_a_ed9933e74cfa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[640])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_optional_intrinsic_null_a_ed9933e74cfa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_string_conversion_a_b164f26fee18(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[641])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_string_conversion_a_b164f26fee18(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_string_existing_a_5458ecc9c506(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[642])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_string_existing_a_5458ecc9c506(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_string_indices_a_4808aa4fc630(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[643])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_string_indices_a_4808aa4fc630(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_string_prototype_a_da01ce97b3b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[644])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_string_prototype_a_da01ce97b3b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_library_string_raw_a_7b180903a865(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[645])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_library_string_raw_a_7b180903a865(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lint_runtime_equal_headers_a_5166c08620c8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[646])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lint_runtime_equal_headers_a_5166c08620c8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lint_runtime_release_chain_a_42320e5eb2f1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[647])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lint_runtime_release_chain_a_42320e5eb2f1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lint_runtime_release_shared_a_cd31a5505d1a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[648])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lint_runtime_release_shared_a_cd31a5505d1a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lint_runtime_search_boundaries_a_c41bd24ca9d5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[649])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lint_runtime_search_boundaries_a_c41bd24ca9d5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lint_runtime_search_calls_a_609bcd31cf3a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[650])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lint_runtime_search_calls_a_609bcd31cf3a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_literal_optional_shapes_a_8fae89a31f48(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[651])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_literal_optional_shapes_a_8fae89a31f48(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_local_console_a_b2360aefe2d2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[652])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_local_console_a_b2360aefe2d2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_logical_and_reference_maybe_a_8d1dd4238119(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[653])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_logical_and_reference_maybe_a_8d1dd4238119(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_lone_surrogates_a_edb5ef79d004(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[654])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_lone_surrogates_a_edb5ef79d004(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_long_chain_a_202348b58d78(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[655])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_long_chain_a_202348b58d78(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_long_field_name_a_71d3c65ad32d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[656])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_long_field_name_a_71d3c65ad32d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_long_literals_a_2ba43642988b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[657])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_long_literals_a_2ba43642988b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_long_unicode_literals_a_78c3059f0f7f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[658])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_long_unicode_literals_a_78c3059f0f7f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_loops_a_1b8a6469cee6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[659])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_loops_a_1b8a6469cee6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_arrays_a_0b59e7354d05(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[660])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_arrays_a_0b59e7354d05(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_closures_a_0e00e9851f9e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[661])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_closures_a_0e00e9851f9e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_fnexpr_a_2bd18bab62bc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[662])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_fnexpr_a_2bd18bab62bc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_keep_a_9e1d1f32224c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[663])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_keep_a_9e1d1f32224c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_keys_a_3cc13a3d0a37(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[664])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_keys_a_3cc13a3d0a37(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_closures_a_a8415ed2adf3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[665])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_closures_a_a8415ed2adf3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_keys_a_bb8315a2a0dd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[666])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_keys_a_bb8315a2a0dd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_more_a_5d0b011f88f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[667])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_more_a_5d0b011f88f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_numbers_a_5cef5aed8df5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[668])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_numbers_a_5cef5aed8df5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_objects_a_71565fbb14b3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[669])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_named_objects_a_71565fbb14b3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_numbers_a_26828c422cb6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[670])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_numbers_a_26828c422cb6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_foreach_objects_a_2afea5d241b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[671])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_foreach_objects_a_2afea5d241b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_iteration_a_c87ca83eb016(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[672])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_iteration_a_c87ca83eb016(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_shrinks_a_f41b12aded8d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[673])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_shrinks_a_f41b12aded8d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_contextual_array_a_a3c64f9a9dd2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[674])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_contextual_array_a_a3c64f9a9dd2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_filesystem_entries_a_74c37335c87b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[675])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_filesystem_entries_a_74c37335c87b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_host_file_info_a_30492f8ee700(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[676])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_host_file_info_a_30492f8ee700(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_paths_a_0ac7a37cb7dc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[677])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_paths_a_0ac7a37cb7dc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_resolved_project_a_4c1d6ffa4b6a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[678])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_resolved_project_a_4c1d6ffa4b6a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_source_file_a_b48b8fc1b55a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[679])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_source_file_a_b48b8fc1b55a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_string_false_a_5db768f2df26(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[680])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_string_false_a_5db768f2df26(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_string_number_a_9b19fe19a44b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[681])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_string_number_a_9b19fe19a44b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_union_value_visit_result_a_b68ad3e81da2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[682])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_union_value_visit_result_a_b68ad3e81da2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_map_zero_keys_a_244a0d872078(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[683])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_map_zero_keys_a_244a0d872078(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maps_and_text_a_e3853e5d2dbf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[684])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maps_and_text_a_e3853e5d2dbf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_match_destructure_a_1f7076d85a32(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[685])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_match_destructure_a_1f7076d85a32(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maybe_boolean_panic_a_d71430bb8aed(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[686])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maybe_boolean_panic_a_d71430bb8aed(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maybe_booleans_a_03eca9677562(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[687])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maybe_booleans_a_03eca9677562(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maybe_collections_a_2143af015994(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[688])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maybe_collections_a_2143af015994(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maybe_number_slots_a_ccd9e9bac261(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[689])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maybe_number_slots_a_ccd9e9bac261(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_maybe_numbers_a_382c71a26197(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[690])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_maybe_numbers_a_382c71a26197(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_bind_a_93a623262908(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[691])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_bind_a_93a623262908(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_bind_lifetime_a_c94bf76a88ad(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[692])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_bind_lifetime_a_c94bf76a88ad(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_closures_a_98ae5f2043e0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[693])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_closures_a_98ae5f2043e0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_alias_order_a_15b295ac1644(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[694])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_alias_order_a_15b295ac1644(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_array_mutations_a_0cc9866ad678(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[695])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_array_mutations_a_0cc9866ad678(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_array_values_a_eb653cc2b58a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[696])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_array_values_a_eb653cc2b58a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_bound_strings_a_5981bc3b0e92(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[697])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_bound_strings_a_5981bc3b0e92(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_codes_a_2b8be82c7698(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[698])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_codes_a_2b8be82c7698(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_conversions_a_9af5c7314a33(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[699])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_conversions_a_9af5c7314a33(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_empty_alias_tdz_a_57d083244735(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[700])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_empty_alias_tdz_a_57d083244735(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_format_failure_a_b6e660616074(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[701])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_format_failure_a_b6e660616074(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_map_parsers_a_89c5729ed11f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[702])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_map_parsers_a_89c5729ed11f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_map_strings_a_943bfb7e2363(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[703])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_map_strings_a_943bfb7e2363(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_math_a_64bc2d562046(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[704])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_math_a_64bc2d562046(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_number_formats_a_a45db23e0d1f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[705])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_number_formats_a_a45db23e0d1f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_number_statics_a_fffafe371564(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[706])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_number_statics_a_fffafe371564(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_descriptors_a_98a2602f113b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[707])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_descriptors_a_98a2602f113b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_statics_a_56d94c56cee6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[708])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_statics_a_56d94c56cee6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_tags_a_932227d9031d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[709])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_object_tags_a_932227d9031d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_receiver_order_a_b0efbee0e317(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[710])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_receiver_order_a_b0efbee0e317(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_at_a_226ceb33b221(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[711])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_at_a_226ceb33b221(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_charat_a_94d3b9869b64(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[712])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_charat_a_94d3b9869b64(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_charcodeat_a_a62b76889933(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[713])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_charcodeat_a_a62b76889933(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_codepointat_a_c5f10fab0347(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[714])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_codepointat_a_c5f10fab0347(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_concat_a_1d30a18fcb3c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[715])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_concat_a_1d30a18fcb3c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_endswith_a_a64b506aebe7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[716])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_endswith_a_a64b506aebe7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_includes_a_4d4be98c7653(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[717])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_includes_a_4d4be98c7653(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_indexof_a_7fea5d2535b4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[718])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_indexof_a_7fea5d2535b4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_lastindexof_a_87aab2a47096(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[719])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_lastindexof_a_87aab2a47096(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_normalize_a_cf8514d69059(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[720])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_normalize_a_cf8514d69059(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_overloads_a_86611e34977c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[721])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_overloads_a_86611e34977c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_padend_a_0cc713326c84(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[722])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_padend_a_0cc713326c84(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_padstart_a_03dad5b0ba74(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[723])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_padstart_a_03dad5b0ba74(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_repeat_a_a14b979b169b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[724])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_repeat_a_a14b979b169b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_slice_a_49a69d61a17a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[725])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_slice_a_49a69d61a17a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_startswith_a_c38b04bfafde(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[726])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_startswith_a_c38b04bfafde(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_substring_a_19e909906c71(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[727])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_substring_a_19e909906c71(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_tolowercase_a_48fa04997d84(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[728])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_tolowercase_a_48fa04997d84(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_tostring_a_6fa60b682ab1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[729])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_tostring_a_6fa60b682ab1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_touppercase_a_c9cde919c062(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[730])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_touppercase_a_c9cde919c062(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trim_a_10f6e96af777(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[731])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trim_a_10f6e96af777(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trimend_a_e1d54b104537(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[732])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trimend_a_e1d54b104537(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trimstart_a_fba9fa2efac2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[733])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_trimstart_a_fba9fa2efac2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_valueof_a_d970ff8a4840(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[734])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_method_coverage_string_valueof_a_d970ff8a4840(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_move_throw_a_6cf36d22e6f9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[735])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_move_throw_a_6cf36d22e6f9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_named_function_values_a_4f86293bf229(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[736])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_named_function_values_a_4f86293bf229(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespace_callable_properties_a_e46f889b3bef(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[737])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespace_callable_properties_a_e46f889b3bef(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespace_class_registration_a_5e7f1e85f7de(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[738])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespace_class_registration_a_5e7f1e85f7de(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespace_method_receiver_a_430f5c33639a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[739])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespace_method_receiver_a_430f5c33639a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_a_3c5b75ad4244(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[740])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_a_3c5b75ad4244(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_call_cycle_a_5cabde438dc1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[741])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_call_cycle_a_5cabde438dc1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_call_graph_a_102c26c0ff76(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[742])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_call_graph_a_102c26c0ff76(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_debug_probe_a_c133017c9dc4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[743])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_debug_probe_a_c133017c9dc4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_debug_state_a_14182bd5c36b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[744])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_debug_state_a_14182bd5c36b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_map_before_a_2d30b6a04685(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[745])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_map_before_a_2d30b6a04685(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_nested_a_454c005f9155(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[746])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_nested_a_454c005f9155(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_observed_narrowing_a_26067ee05bec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[747])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_observed_narrowing_a_26067ee05bec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_body_a_0d8ee6edebb4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[748])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_body_a_0d8ee6edebb4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_enums_a_597782d0c738(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[749])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_enums_a_597782d0c738(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_factory_a_634501d04e1c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[750])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_factory_a_634501d04e1c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_state_a_6a4e53716ddb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[751])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_parser_state_a_6a4e53716ddb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_repeated_var_a_6fd15322a8f3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[752])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_repeated_var_a_6fd15322a8f3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_safe_initialization_a_b5ea8949ca35(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[753])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_safe_initialization_a_b5ea8949ca35(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_before_a_8483294fb988(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[754])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_before_a_8483294fb988(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_enum_before_a_510f6f2902f2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[755])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_enum_before_a_510f6f2902f2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_function_before_a_4f6923b04f6c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[756])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_function_before_a_4f6923b04f6c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_void_before_a_d1e2e3bd91e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[757])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_void_before_a_d1e2e3bd91e5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_write_before_a_cd737fb8bc53(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[758])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unknown_write_before_a_cd737fb8bc53(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_namespaces_unready_a_5895ee280e80(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[759])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_namespaces_unready_a_5895ee280e80(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_compared_a_3952baa6cfe9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[760])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_compared_a_3952baa6cfe9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_fields_a_1039fe38ba99(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[761])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_fields_a_1039fe38ba99(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_methods_a_fb2089b8b444(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[762])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_methods_a_fb2089b8b444(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_numbers_a_bdd2f853ba4a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[763])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_numbers_a_bdd2f853ba4a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_reads_a_5992f9644655(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[764])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_reads_a_5992f9644655(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_union_valid_a_428ef3c22f17(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[765])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_union_valid_a_428ef3c22f17(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_narrowed_writes_a_acb319fc0764(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[766])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_narrowed_writes_a_acb319fc0764(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_native_arguments_length_value_a_4015d78508f4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[767])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_native_arguments_length_value_a_4015d78508f4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_native_generic_empty_array_a_c7573160888f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[768])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_native_generic_empty_array_a_c7573160888f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_navigation_a_96d5d4d03e77(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[769])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_navigation_a_96d5d4d03e77(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_base_writes_a_7cfeed4d1198(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[770])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_base_writes_a_7cfeed4d1198(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_collection_fields_a_e01a47bd4f39(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[771])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_collection_fields_a_e01a47bd4f39(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_field_values_a_c44bae4bcc88(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[772])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_field_values_a_c44bae4bcc88(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_narrowed_receiver_a_b9cc2a9dcdcb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[773])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_narrowed_receiver_a_b9cc2a9dcdcb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_optional_references_a_5d429cd3ccdc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[774])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_optional_references_a_5d429cd3ccdc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_runtime_fields_a_30604ba6ec59(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[775])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_runtime_fields_a_30604ba6ec59(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_slot_kinds_a_cf532fba01ab(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[776])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_slot_kinds_a_cf532fba01ab(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_spread_fields_a_c6103e368192(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[777])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_spread_fields_a_c6103e368192(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_static_collision_a_42d52ffb2f32(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[778])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_static_collision_a_42d52ffb2f32(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nbody_write_read_order_a_b3bea28d60f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[779])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nbody_write_read_order_a_b3bea28d60f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_array_a_0da910a46a0a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[780])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_array_a_0da910a46a0a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_assignment_return_a_52ddb53a2dd9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[781])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_assignment_return_a_52ddb53a2dd9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_callback_escaped_a_2ad4407d881b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[782])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_callback_escaped_a_2ad4407d881b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_callback_late_capture_a_71b9b9a6f6d6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[783])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_callback_late_capture_a_71b9b9a6f6d6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_callback_levels_a_e0283ca1c2f7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[784])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_callback_levels_a_e0283ca1c2f7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_callback_recursive_a_ad7fe9c3956c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[785])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_callback_recursive_a_ad7fe9c3956c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_captures_a_fb43608534b8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[786])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_captures_a_fb43608534b8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_destructured_a_f13487a5f1b6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[787])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_destructured_a_f13487a5f1b6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_destructured_tdz_a_077fa918b0e3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[788])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_destructured_tdz_a_077fa918b0e3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_generic_capture_a_95d685f2196a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[789])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_generic_capture_a_95d685f2196a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_hoisting_a_0f84c5bc7e6e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[790])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_hoisting_a_0f84c5bc7e6e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_minimal_a_d14262ecba76(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[791])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_minimal_a_d14262ecba76(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_mixed_a_627589b0b5ae(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[792])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_mixed_a_627589b0b5ae(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_mutual_a_6d15b5b84f24(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[793])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_mutual_a_6d15b5b84f24(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_owned_parameter_a_f657b11e9bcd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[794])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_owned_parameter_a_f657b11e9bcd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_pattern_parameter_a_20d6258917f8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[795])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_pattern_parameter_a_20d6258917f8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_escaped_a_8439b6d3abab(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[796])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_escaped_a_8439b6d3abab(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_unreachable_a_2eddaa2cbf0e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[797])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_unreachable_a_2eddaa2cbf0e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_unused_a_8ca561be26f6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[798])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_reduced_parameter_unused_a_8ca561be26f6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_reference_identity_a_872efa3346a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[799])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_reference_identity_a_872efa3346a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_returned_a_59b32955eb6b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[800])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_returned_a_59b32955eb6b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_tdz_a_9bbc3cf23aae(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[801])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_tdz_a_9bbc3cf23aae(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_tdz_write_a_e993d6836c36(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[802])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_tdz_write_a_e993d6836c36(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_three_levels_a_e5f9ab935f52(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[803])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_three_levels_a_e5f9ab935f52(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_nested_weak_a_4dcc91a37d17(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[804])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_nested_weak_a_4dcc91a37d17(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_capture_notyet_a_6f0242c3b207(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[805])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_capture_notyet_a_6f0242c3b207(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_local_a_03d78977e24d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[806])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_local_a_03d78977e24d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_or_a_c66e9a7c32a1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[807])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_class_cache_or_a_c66e9a7c32a1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_class_value_a_b45a39ac53da(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[808])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_class_value_a_b45a39ac53da(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_uint16_a_b816f536fe23(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[809])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_uint16_a_b816f536fe23(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_new_expression_uint16_conversion_a_1fb971ac6eed(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[810])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_new_expression_uint16_conversion_a_1fb971ac6eed(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_alloc_unsafe_a_80b759a9f2ee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[811])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_alloc_unsafe_a_80b759a9f2ee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_ascii_a_379c3515ea96(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[812])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_ascii_a_379c3515ea96(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_bom_a_43b9ba583a7d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[813])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_bom_a_43b9ba583a7d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_crypto_a_ce705596184a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[814])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_crypto_a_ce705596184a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_digest_twice_a_1b3ba55e4119(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[815])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_digest_twice_a_1b3ba55e4119(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_encodings_a_43571a4969d9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[816])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_encodings_a_43571a4969d9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_finalized_a_30a11a30541f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[817])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_finalized_a_30a11a30541f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_index_of_a_05f9518d970c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[818])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_index_of_a_05f9518d970c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_input_a_7b1a66e4a0bf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[819])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_input_a_7b1a66e4a0bf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_random_a_6d9e2cd835a9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[820])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_random_a_6d9e2cd835a9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_slice_a_9091396e47cf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[821])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_slice_a_9091396e47cf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_storage_a_8114823d7ed0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[822])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_storage_a_8114823d7ed0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_union_a_640f1a07eb8c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[823])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_union_a_640f1a07eb8c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_union_to_string_a_b1418626ea20(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[824])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_union_to_string_a_b1418626ea20(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_utf16_a_c32bfe48708a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[825])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_utf16_a_c32bfe48708a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_utf8_a_5b0a6e9f723f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[826])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_utf8_a_5b0a6e9f723f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_buffer_writes_a_f36163ea204e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[827])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_buffer_writes_a_f36163ea204e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_a_a9baa55e4d83(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[828])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_a_a9baa55e4d83(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_return_a_e88ace260928(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[829])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_return_a_e88ace260928(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_uncaught_a_281bdbb0890e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[830])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_computed_uncaught_a_281bdbb0890e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_a_213c38cb4ed9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[831])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_a_213c38cb4ed9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_cast_a_9c89d53a2e10(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[832])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_cast_a_9c89d53a2e10(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_uncaught_a_b3eadaba07e2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[833])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_commonjs_require_missing_uncaught_a_b3eadaba07e2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_error_stack_trace_limit_a_eb41a44cf754(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[834])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_error_stack_trace_limit_a_eb41a44cf754(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_empty_path_a_2aa321cd090c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[835])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_empty_path_a_2aa321cd090c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_entries_a_7c72700c7eaa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[836])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_entries_a_7c72700c7eaa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_permissions_a_c7952b1b4df2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[837])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_permissions_a_c7952b1b4df2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_realpath_a_bc9769d777e4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[838])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_realpath_a_bc9769d777e4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_stat_options_a_9a38478eb6ab(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[839])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_stat_options_a_9a38478eb6ab(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_symlink_a_af7868204061(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[840])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_symlink_a_af7868204061(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_system_a_981a56c6a59d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[841])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_system_a_981a56c6a59d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_union_a_4fbcb090952b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[842])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_directory_union_a_4fbcb090952b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_close_a_5dcdcae2c5e0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[843])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_close_a_5dcdcae2c5e0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_date_a_33866a1e2c43(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[844])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_date_a_33866a1e2c43(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_date_now_a_2c5e35c4e187(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[845])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_date_now_a_2c5e35c4e187(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_mkdir_a_b0ee0dc47ecc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[846])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_mkdir_a_b0ee0dc47ecc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_buffer_a_09605df19c2b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[847])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_buffer_a_09605df19c2b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_file_a_45606c792162(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[848])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_file_a_45606c792162(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_positions_a_58046c78a8d6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[849])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_file_write_positions_a_58046c78a8d6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_rm_options_a_fcc549de12f0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[850])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_rm_options_a_fcc549de12f0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_fs_stats_optional_call_a_1d4225041e35(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[851])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_fs_stats_optional_call_a_1d4225041e35(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_globals_capture_gc_a_421f6a588266(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[852])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_globals_capture_gc_a_421f6a588266(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_inspector_doomed_a_be40de502896(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[853])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_inspector_doomed_a_be40de502896(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_inspector_profile_data_a_aa2c32b829e1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[854])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_inspector_profile_data_a_aa2c32b829e1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_inspector_unavailable_a_1ad39044a4ba(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[855])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_inspector_unavailable_a_1ad39044a4ba(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_inspector_unavailable_uncaught_a_6649db86fac8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[856])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_inspector_unavailable_uncaught_a_6649db86fac8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_options_const_capture_a_26b8342e0967(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[857])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_options_const_capture_a_26b8342e0967(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_options_widening_a_93dd02b5a0e1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[858])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_options_widening_a_93dd02b5a0e1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_path_basename_a_c443321255d9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[859])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_path_basename_a_c443321255d9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_path_posix_a_dd62a63a8f6e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[860])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_path_posix_a_dd62a63a8f6e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_path_relative_a_39c6685908f8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[861])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_path_relative_a_39c6685908f8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_blocking_a_f9d2a0b95e50(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[862])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_blocking_a_f9d2a0b95e50(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_cached_cwd_a_1953097378c7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[863])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_cached_cwd_a_1953097378c7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_cleared_marks_a_64cf4be69a43(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[864])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_cleared_marks_a_64cf4be69a43(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_copy_a_01e15cec90ef(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[865])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_copy_a_01e15cec90ef(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_field_a_2527ad10be3a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[866])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_field_a_2527ad10be3a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_key_a_b1efb2117dbc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[867])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_key_a_b1efb2117dbc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_let_a_ba7ffd65df55(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[868])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_let_a_ba7ffd65df55(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_parameter_a_409920fefdbd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[869])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_parameter_a_409920fefdbd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_result_a_ae108d8e6ff9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[870])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_detached_result_a_ae108d8e6ff9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_identity_a_dbb535b5978f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[871])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_identity_a_dbb535b5978f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_method_a_668b3a8b4161(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[872])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_method_a_668b3a8b4161(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_optional_a_81240d3483a9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[873])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_optional_a_81240d3483a9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_handle_view_a_8b8bb95a4701(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[874])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_handle_view_a_8b8bb95a4701(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_host_a_b497a517e585(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[875])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_host_a_b497a517e585(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_missing_mark_a_baa00246cee6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[876])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_missing_mark_a_baa00246cee6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_os_namespace_a_53efd3caa088(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[877])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_os_namespace_a_53efd3caa088(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_performance_a_d9b1d30915e8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[878])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_performance_a_d9b1d30915e8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_performance_core_a_1cd0b8bf79b5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[879])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_performance_core_a_1cd0b8bf79b5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_terminal_a_b21b23af0933(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[880])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_terminal_a_b21b23af0933(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_node_process_tmpdir_a_608f658ba516(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[881])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_node_process_tmpdir_a_608f658ba516(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_non_null_refuse_default_a_c735fcad7d14(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[882])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_non_null_refuse_default_a_c735fcad7d14(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_a_69a984961061(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[883])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_a_69a984961061(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_cache_a_e3712ec61f24(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[884])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_cache_a_e3712ec61f24(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_limit_a_763b8c26d124(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[885])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_limit_a_763b8c26d124(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_long_a_3755d27d0857(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[886])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_long_a_3755d27d0857(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_quick_a_f0751b743356(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[887])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_quick_a_f0751b743356(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_repeat_a_2f37b5a58ea2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[888])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_repeat_a_2f37b5a58ea2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_stream_a_bc1942e8eb30(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[889])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_coverage_stream_a_bc1942e8eb30(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_form_a_9ac178a46e71(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[890])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_form_a_9ac178a46e71(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_long_a_24e6ffcacabc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[891])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_long_a_24e6ffcacabc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_normalize_long_marks_a_346a38abc3ee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[892])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_normalize_long_marks_a_346a38abc3ee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_notyet_library_object_entries_const_a_6621d14ee959(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[893])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_notyet_library_object_entries_const_a_6621d14ee959(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_notyet_library_regex_callback_a_c36b97c2b205(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[894])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_notyet_library_regex_callback_a_c36b97c2b205(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_notyet_library_regex_offset_a_220802d130f7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[895])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_notyet_library_regex_offset_a_220802d130f7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_notyet_library_string_bounds_a_4d80b1f52146(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[896])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_notyet_library_string_bounds_a_4d80b1f52146(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_number_edges_a_1609406b0369(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[897])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_number_edges_a_1609406b0369(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_number_formats_a_4b9efeb4fc3d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[898])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_number_formats_a_4b9efeb4fc3d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_number_parsing_a_1fbcc40a160d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[899])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_number_parsing_a_1fbcc40a160d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_numbers_a_388871e9816a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[900])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_numbers_a_388871e9816a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_object_prototype_a_4d351650d385(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[901])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_object_prototype_a_4d351650d385(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_objects_a_f410d6f101d9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[902])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_objects_a_f410d6f101d9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_boolean_a_a2e1b2947e70(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[903])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_boolean_a_a2e1b2947e70(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_defaults_a_3986e0f35605(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[904])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_defaults_a_3986e0f35605(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_methods_a_72054142d172(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[905])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_methods_a_72054142d172(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_number_a_a362734284e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[906])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_number_a_a362734284e5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_object_a_91d17b0f556b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[907])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_object_a_91d17b0f556b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_reader_a_5c4e3697fff6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[908])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_reader_a_5c4e3697fff6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_reader_direct_a_38ef3935b3e9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[909])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_reader_direct_a_38ef3935b3e9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_reader_override_a_a70c80ebf1f8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[910])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_reader_override_a_a70c80ebf1f8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_reader_string_a_93859d625efb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[911])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_reader_string_a_93859d625efb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_a_a30125b2e896(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[912])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_a_a30125b2e896(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_explicit_a_cc196ae38de9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[913])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_explicit_a_cc196ae38de9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_required_a_ee3dc28910b2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[914])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_scanner_required_a_ee3dc28910b2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_omitted_string_a_443e9c253971(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[915])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_omitted_string_a_443e9c253971(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_after_call_193_a_8e2d78cf6192(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[916])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_after_call_193_a_8e2d78cf6192(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_after_call_79_a_a4c266df1208(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[917])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_after_call_79_a_a4c266df1208(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_after_call_propagation_a_39c9c4a21a85(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[918])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_after_call_propagation_a_39c9c4a21a85(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_after_call_required_a_6671974778f4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[919])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_after_call_required_a_6671974778f4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_after_call_variants_a_a9852817e10f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[920])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_after_call_variants_a_a9852817e10f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_aside_throw_a_f009bf89e99f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[921])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_aside_throw_a_f009bf89e99f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_class_method_a_73fe9611177f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[922])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_class_method_a_73fe9611177f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_array_a_e3f853b73f0a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[923])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_array_a_e3f853b73f0a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_chain_a_5efafe1e06fa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[924])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_chain_a_5efafe1e06fa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_map_a_5eff0b818a78(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[925])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_map_a_5eff0b818a78(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_string_a_75776b235fc4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[926])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_string_a_75776b235fc4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_string_gap_a_3eda5521c4d4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[927])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_string_gap_a_3eda5521c4d4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_indexing_typed_array_a_4f877444c637(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[928])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_indexing_typed_array_a_4f877444c637(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_numbers_a_14c7bb3f7c7b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[929])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_numbers_a_14c7bb3f7c7b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_receiver_argument_overlap_a_4cbe04f38445(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[930])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_receiver_argument_overlap_a_4cbe04f38445(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_receiver_view_contract_a_eb2bce92f12f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[931])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_receiver_view_contract_a_eb2bce92f12f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_strings_a_6fad55e35f09(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[932])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_strings_a_6fad55e35f09(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_widening_class_a_8591653643ca(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[933])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_widening_class_a_8591653643ca(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_widening_declared_a_43eb11757f21(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[934])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_widening_declared_a_43eb11757f21(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_optional_widening_fresh_a_289d345f8662(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[935])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_optional_widening_fresh_a_289d345f8662(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_output_then_panic_a_fce6d2bf9cd5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[936])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_output_then_panic_a_fce6d2bf9cd5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_ancestor_directory_a_2f109ceab201(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[937])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_ancestor_directory_a_2f109ceab201(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_array_to_map_a_ff5c104c5b2b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[938])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_array_to_map_a_ff5c104c5b2b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_array_to_multimap_a_5948225d493a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[939])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_array_to_multimap_a_5948225d493a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_array_to_numeric_map_a_22a3bcb10a1a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[940])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_array_to_numeric_map_a_22a3bcb10a1a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_inference_contracts_a_66b73f936a1e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[941])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_inference_contracts_a_66b73f936a1e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_leading_comment_range_a_4de68cc1eca9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[942])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_leading_comment_range_a_4de68cc1eca9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_mutate_map_a_aa250ceb41c8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[943])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_mutate_map_a_aa250ceb41c8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_mutate_map_skipping_new_a_b73ab93a2634(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[944])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_mutate_map_skipping_new_a_b73ab93a2634(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_original_node_a_4ea27bdc5edf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[945])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_original_node_a_4ea27bdc5edf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_resolve_type_names_a_eb370ab6c585(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[946])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_resolve_type_names_a_eb370ab6c585(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_sort_deduplicate_a_7ceacd41399c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[947])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_sort_deduplicate_a_7ceacd41399c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_overload_trailing_comment_range_a_bc604333c37f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[948])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_overload_trailing_comment_range_a_bc604333c37f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_override_same_representation_a_050ebb5e72aa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[949])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_override_same_representation_a_050ebb5e72aa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_pad_infinity_a_6aace8adaea7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[950])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_pad_infinity_a_6aace8adaea7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_pad_too_long_a_e2bdbd6b5dd5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[951])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_pad_too_long_a_e2bdbd6b5dd5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_a_f59ca5c28b58(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[952])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_a_f59ca5c28b58(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_in_try_a_7e50887c0fba(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[953])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_in_try_a_7e50887c0fba(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_catch_a_8adb888d655f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[954])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_catch_a_8adb888d655f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_catch_finally_a_374fdc259bc4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[955])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_catch_finally_a_374fdc259bc4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_finally_a_a7ca1b6580c6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[956])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_finally_a_a7ca1b6580c6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_finally_return_a_48429b1f86a4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[957])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_panic_never_caught_finally_return_a_48429b1f86a4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_param_assigned_in_try_a_98fd887fef4f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[958])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_param_assigned_in_try_a_98fd887fef4f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_parameter_properties_a_46ea4798ceb4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[959])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_parameter_properties_a_46ea4798ceb4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_parameter_properties_kinds_a_56bfd29b80cd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[960])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_parameter_properties_kinds_a_56bfd29b80cd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_parameter_properties_levels_a_8ff97c5a4c56(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[961])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_parameter_properties_levels_a_8ff97c5a4c56(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_parameter_properties_ownership_a_6b90deeae097(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[962])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_parameter_properties_ownership_a_6b90deeae097(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_callbacks_a_18f7622d43cf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[963])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_callbacks_a_18f7622d43cf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_dotted_a_5b2da542ed62(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[964])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_dotted_a_5b2da542ed62(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_order_a_58f53785c870(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[965])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_order_a_58f53785c870(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_overrides_a_15b60caa1c66(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[966])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_overrides_a_15b60caa1c66(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_types_a_031c66409f57(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[967])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_types_a_031c66409f57(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_params_namespaces_values_a_c0825eed2f1d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[968])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_params_namespaces_values_a_c0825eed2f1d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_phantom_brands_a_0167c67021a5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[969])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_phantom_brands_a_0167c67021a5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_phantom_catch_a_bbcbfee58682(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[970])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_phantom_catch_a_bbcbfee58682(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_phantom_undefined_a_ed4f4ea62d2a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[971])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_phantom_undefined_a_ed4f4ea62d2a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_alias_reset_a_84b8be79dae8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[972])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_alias_reset_a_84b8be79dae8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_assignment_result_a_78c312d45319(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[973])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_assignment_result_a_78c312d45319(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_before_use_a_f0dda424694f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[974])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_before_use_a_f0dda424694f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_field_a_9904c0001c63(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[975])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_field_a_9904c0001c63(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_local_a_0a19ffdd35fd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[976])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_local_a_0a19ffdd35fd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_before_use_a_f4a79fb92aec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[977])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_before_use_a_f4a79fb92aec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_coalesce_a_c2c5a0a4da7b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[978])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_coalesce_a_c2c5a0a4da7b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_copy_a_8c18bbf8fda2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[979])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_copy_a_8c18bbf8fda2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_equality_a_1c1698630c64(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[980])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_equality_a_1c1698630c64(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_json_a_84d0341a2e25(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[981])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_json_a_84d0341a2e25(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_loose_a_1bc0eac3cddb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[982])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_loose_a_1bc0eac3cddb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_optional_a_5f9a95585e9e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[983])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_optional_a_5f9a95585e9e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_saved_leak_a_7fabba0a6fc6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[984])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_saved_leak_a_7fabba0a6fc6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_truthiness_a_c29d6e13c63f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[985])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_truthiness_a_c29d6e13c63f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_typeof_a_1434554aba9c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[986])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_null_typeof_a_1434554aba9c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_observe_a_a654b41dc5aa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[987])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_observe_a_a654b41dc5aa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_return_assignment_a_e6ba93ed6245(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[988])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_return_assignment_a_e6ba93ed6245(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_saved_leak_a_ecf6fe646068(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[989])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_saved_leak_a_ecf6fe646068(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_scanner_a_01e9f18efdb1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[990])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_nonnull_scanner_a_01e9f18efdb1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_placeholder_reset_let_a_aa26662cb291(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[991])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_placeholder_reset_let_a_aa26662cb291(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_plain_data_spread_a_2ae8cdd123f0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[992])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_plain_data_spread_a_2ae8cdd123f0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_pow_fractional_a_3485b5fa6e00(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[993])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_pow_fractional_a_3485b5fa6e00(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_power_of_two_string_a_5712a779ac43(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[994])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_power_of_two_string_a_5712a779ac43(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_precision_range_a_d6260afa72fa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[995])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_precision_range_a_d6260afa72fa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_bad_code_a_712d601b860a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[996])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_bad_code_a_712d601b860a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_exit_a_6a0ead12114c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[997])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_exit_a_6a0ead12114c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_exit_code_a_e6b22f142207(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[998])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_exit_code_a_e6b22f142207(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_exit_default_a_26e7b702f0f3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[999])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_exit_default_a_26e7b702f0f3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_exit_uncaught_a_0681e91ccf69(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1000])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_exit_uncaught_a_0681e91ccf69(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_optional_present_read_a_4f6796f88700(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1001])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_optional_present_read_a_4f6796f88700(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_process_shadow_a_1ed8a08e02f3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1002])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_process_shadow_a_1ed8a08e02f3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_prompt_then_read_a_78c60c27315f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1003])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_prompt_then_read_a_78c60c27315f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_proven_assertions_a_2a6c30bd25f4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1004])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_proven_assertions_a_2a6c30bd25f4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_proven_class_guards_a_ef1ad3883963(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1005])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_proven_class_guards_a_ef1ad3883963(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_proven_guards_a_cee9241d8218(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1006])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_proven_guards_a_cee9241d8218(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_proven_satisfies_a_5d3b678fe188(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1007])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_proven_satisfies_a_5d3b678fe188(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_proven_upcasts_a_2cbde48c1239(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1008])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_proven_upcasts_a_2cbde48c1239(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_radix_range_a_b597c22b1488(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1009])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_radix_range_a_b597c22b1488(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_radixes_a_28349cb59b22(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1010])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_radixes_a_28349cb59b22(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_read_arguments_a_57405eb9d89c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1011])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_read_arguments_a_57405eb9d89c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_read_binary_files_a_52b03a30912a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1012])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_read_binary_files_a_52b03a30912a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_read_files_a_876994bd5fba(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1013])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_read_files_a_876994bd5fba(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_read_order_a_2bb2fc291ca9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1014])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_read_order_a_2bb2fc291ca9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_record_scalar_dynamic_reads_a_a6362d34d02a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1015])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_record_scalar_dynamic_reads_a_a6362d34d02a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_census_a_76ce4008716e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1016])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_census_a_76ce4008716e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_compare_missing_scalar_a_fdd5eab7f1a9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1017])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_compare_missing_scalar_a_fdd5eab7f1a9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_discarded_a_581a2a41b824(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1018])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_discarded_a_581a2a41b824(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_for_in_a_8d95e6db7b5c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1019])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_for_in_a_8d95e6db7b5c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_guarded_snapshot_a_9ea718883c1e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1020])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_guarded_snapshot_a_9ea718883c1e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_json_replacer_duplicates_a_af8176b8a5a2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1021])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_json_replacer_duplicates_a_af8176b8a5a2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_literal_branch_undefined_a_c6ec91887d61(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1022])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_literal_branch_undefined_a_c6ec91887d61(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_literal_branches_a_55bd6217ec18(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1023])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_literal_branches_a_55bd6217ec18(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_named_alias_unready_a_8b3c9edc4857(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1024])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_named_alias_unready_a_8b3c9edc4857(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_named_intrinsics_a_464a6cd87170(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1025])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_named_intrinsics_a_464a6cd87170(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_named_operations_a_47d672d76221(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1026])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_named_operations_a_47d672d76221(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_named_options_a_45b0c6ea7449(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1027])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_named_options_a_45b0c6ea7449(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_named_union_a_7c00584bf577(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1028])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_named_union_a_7c00584bf577(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_narrowed_reference_a_1278dce42268(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1029])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_narrowed_reference_a_1278dce42268(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_operations_a_e62343353310(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1030])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_operations_a_e62343353310(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_optional_a_153d63ec9ba1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1031])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_optional_a_153d63ec9ba1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_ownership_a_afa536de4842(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1032])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_ownership_a_afa536de4842(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_partial_parser_a_48d1bc1726d9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1033])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_partial_parser_a_48d1bc1726d9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_partial_undefined_a_00856c5329dc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1034])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_partial_undefined_a_00856c5329dc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_partial_views_a_68cc44890fc5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1035])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_partial_views_a_68cc44890fc5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_pick_views_a_b49cdb3fd47f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1036])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_pick_views_a_b49cdb3fd47f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_scalars_a_8d4b16a45f6f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1037])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_scalars_a_8d4b16a45f6f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_type_only_composition_a_ae3f11fdaf25(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1038])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_type_only_composition_a_ae3f11fdaf25(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_type_only_scanner_a_a417772f16b2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1039])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_type_only_scanner_a_a417772f16b2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_type_only_value_a_8d848a801908(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1040])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_type_only_value_a_8d848a801908(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_union_member_entry_a_f0ee41be9d5d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1041])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_union_member_entry_a_f0ee41be9d5d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_union_null_a_66baf5d53201(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1042])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_union_null_a_66baf5d53201(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_union_of_records_a_4daa712dea87(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1043])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_union_of_records_a_4daa712dea87(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_records_union_presence_a_8f65159b3d78(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1044])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_records_union_presence_a_8f65159b3d78(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reduce_undefined_initial_a_63f864e4524d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1045])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reduce_undefined_initial_a_63f864e4524d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_a_8db6ef7d3d8c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1046])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_a_8db6ef7d3d8c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_closures_a_7b4f1d153a96(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1047])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_closures_a_7b4f1d153a96(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_collections_a_4f405decd1e3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1048])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_collections_a_4f405decd1e3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_fields_a_0a88f3e08e25(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1049])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_fields_a_0a88f3e08e25(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_weak_a_bd02efd6b5ec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1050])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_cycle_weak_a_bd02efd6b5ec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_exec_a_240e6765ad6e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1051])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_exec_a_240e6765ad6e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_match_a_6a138798b13d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1052])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_match_a_6a138798b13d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_matchall_nonglobal_a_6952c1d0a652(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1053])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_matchall_nonglobal_a_6952c1d0a652(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_native_class_octal_a_3e66f973c564(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1054])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_native_class_octal_a_3e66f973c564(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_native_input_cache_a_6f90d72572b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1055])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_native_input_cache_a_6f90d72572b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_null_narrowed_a_3cb4f77ba8e3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1056])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_null_narrowed_a_3cb4f77ba8e3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_replace_a_9a3f52350f1d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1057])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_replace_a_9a3f52350f1d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_replaceall_nonglobal_a_80ad8542caa1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1058])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_replaceall_nonglobal_a_80ad8542caa1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_search_a_b43d28a9500a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1059])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_search_a_b43d28a9500a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_split_a_ee56ccb620a0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1060])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_split_a_ee56ccb620a0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_split_pair_pattern_a_3bc3bf2b9259(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1061])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_split_pair_pattern_a_3bc3bf2b9259(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_unicode_a_04f1f95efb17(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1062])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_unicode_a_04f1f95efb17(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_v8_folding_a_5ed0247daed3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1063])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_v8_folding_a_5ed0247daed3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regexp_v8_surrogates_a_4f55ffac8efc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1064])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regexp_v8_surrogates_a_4f55ffac8efc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_region_end_a_8a90c915c328(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1065])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_region_end_a_8a90c915c328(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_a_b9b86d91e66f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1066])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_a_b9b86d91e66f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_big_a_e837e5fa73cd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1067])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_big_a_e837e5fa73cd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_constructor_capture_a_8de2ed41b915(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1068])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_constructor_capture_a_8de2ed41b915(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_escapes_a_5bea34951e95(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1069])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_escapes_a_5bea34951e95(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_paths_a_8a9d82e78ce5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1070])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_paths_a_8a9d82e78ce5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_spread_fresh_a_3c2ebf92a82c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1071])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_spread_fresh_a_3c2ebf92a82c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_regions_throw_a_b110cec869fd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1072])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_regions_throw_a_b110cec869fd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_release_fast_graph_a_3f41b6310a52(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1073])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_release_fast_graph_a_3f41b6310a52(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_release_fast_shared_a_fed353b131fd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1074])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_release_fast_shared_a_fed353b131fd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_release_fma_a_7e0dbd061133(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1075])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_release_fma_a_7e0dbd061133(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_repeat_huge_a_8e84c23701e1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1076])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_repeat_huge_a_8e84c23701e1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_replace_all_large_a_d6a2ee68aaef(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1077])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_replace_all_large_a_d6a2ee68aaef(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_representation_clock_source_a_2097cebdc029(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1078])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_representation_clock_source_a_2097cebdc029(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_return_panic_a_e644fd59f34c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1079])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_return_panic_a_e644fd59f34c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_return_panic_fires_a_a54728084d1d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1080])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_return_panic_fires_a_a54728084d1d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_a_54e018c85236(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1081])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_a_54e018c85236(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_arrays_a_1f3e8e980d5b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1082])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_arrays_a_1f3e8e980d5b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_comparator_spread_a_ae51aed07594(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1083])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_comparator_spread_a_ae51aed07594(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_foreach_global_a_718ba53a88b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1084])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_foreach_global_a_718ba53a88b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_forward_a_0934177a309c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1085])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_forward_a_0934177a309c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_global_sibling_a_16e52908c2af(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1086])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_global_sibling_a_16e52908c2af(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_handover_fresh_a_898c94cafb58(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1087])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_handover_fresh_a_898c94cafb58(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_handover_throw_a_45af39189a02(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1088])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_handover_throw_a_45af39189a02(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_lent_global_a_ccf9236823d3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1089])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_lent_global_a_ccf9236823d3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_move_before_ready_a_344eacb36d15(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1090])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_move_before_ready_a_344eacb36d15(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_narrowed_a_856da889664b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1091])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_narrowed_a_856da889664b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_spread_method_a_6708e72a3735(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1092])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_spread_method_a_6708e72a3735(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_spread_method_alias_a_d5e9d4793f3d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1093])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_spread_method_alias_a_d5e9d4793f3d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_throw_a_125f1b7c28b2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1094])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_throw_a_125f1b7c28b2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_weak_after_reuse_a_d7202cc9c528(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1095])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_weak_after_reuse_a_d7202cc9c528(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_reuse_weak_during_spread_a_cdfeb238ce8e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1096])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_reuse_weak_during_spread_a_cdfeb238ce8e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_accessor_a_8d4f8bab23a8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1097])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_accessor_a_8d4f8bab23a8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_bound_method_a_7873ad69edc6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1098])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_bound_method_a_7873ad69edc6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_callbacks_a_5ab7a74b4e86(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1099])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_callbacks_a_5ab7a74b4e86(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_recursive_a_c1051ea3f2b9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1100])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_recursive_a_c1051ea3f2b9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_sort_values_a_e4ca3452bda8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1101])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_sort_values_a_e4ca3452bda8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_try_loop_a_9154e7951490(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1102])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_try_loop_a_9154e7951490(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_unknown_a_2ff5517f038c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1103])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_unknown_a_2ff5517f038c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_route_targets_virtual_fresh_a_dee16fd60379(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1104])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_route_targets_virtual_fresh_a_dee16fd60379(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_runtime_last_index_of_a_1e0659fcf30e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1105])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_runtime_last_index_of_a_1e0659fcf30e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scanner_nested_overload_a_20fc3f6bea8e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1106])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scanner_nested_overload_a_20fc3f6bea8e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_boxed_scalar_fields_a_491eaf9a965d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1107])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_boxed_scalar_fields_a_491eaf9a965d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_boxed_scalar_stale_field_a_18f6253c0712(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1108])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_boxed_scalar_stale_field_a_18f6253c0712(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_class_boolean_fields_a_efc2c00b402b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1109])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_class_boolean_fields_a_efc2c00b402b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_hir_optional_boolean_a_5f279d524732(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1110])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_hir_optional_boolean_a_5f279d524732(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_null_field_a_5abc1ed63289(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1111])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_null_field_a_5abc1ed63289(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_stale_field_a_a6a99ccf7e34(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1112])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_stale_field_a_a6a99ccf7e34(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_stale_local_a_63e82fdca236(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1113])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_object_stale_local_a_63e82fdca236(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_objects_a_c15a01968d15(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1114])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_objects_a_c15a01968d15(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_string_stale_field_a_2147ae655b19(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1115])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_string_stale_field_a_2147ae655b19(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_nullable_strings_a_6d9210235deb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1116])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_nullable_strings_a_6d9210235deb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_selector_optional_boolean_a_efa54a2e8882(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1117])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_selector_optional_boolean_a_efa54a2e8882(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_string_number_fields_locals_a_05c4807e5d73(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1118])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_string_number_fields_locals_a_05c4807e5d73(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_string_number_stale_field_a_e9e1d4f945af(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1119])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_string_number_stale_field_a_e9e1d4f945af(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_tsc_nullish_content_a_978c440419fd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1120])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_tsc_nullish_content_a_978c440419fd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_tsc_source_content_a_bcf7302b25cd(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1121])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_tsc_source_content_a_bcf7302b25cd(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_scout_values_optional_boolean_a_fc0b10bc356d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1122])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_scout_values_optional_boolean_a_fc0b10bc356d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_from_a_0b72af30a7f9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1123])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_from_a_0b72af30a7f9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_from_sweep_a_ddeab398a6a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1124])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_from_sweep_a_ddeab398a6a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_halves_a_adfb7baab32a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1125])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_halves_a_adfb7baab32a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_boolean_a_69e09436796f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1126])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_boolean_a_69e09436796f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_default_a_828826eaba17(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1127])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_default_a_828826eaba17(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_findIndex_checked_a_cbcf12079f89(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1128])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_findIndex_checked_a_cbcf12079f89(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_findLastIndex_maybe_a_07bb5af403e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1129])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_findLastIndex_maybe_a_07bb5af403e5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_findLast_maybe_a_deb6b36daa6e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1130])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_findLast_maybe_a_deb6b36daa6e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_find_checked_a_223250793b10(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1131])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_find_checked_a_223250793b10(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_find_maybe_a_9875327a89e6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1132])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_find_maybe_a_9875327a89e6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_found_a_92ce9a318a92(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1133])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_found_a_92ce9a318a92(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_nullable_a_fae713126c09(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1134])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_nullable_a_fae713126c09(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_omitted_a_e08b1c7d95b4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1135])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_omitted_a_e08b1c7d95b4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_search_shrink_unknown_a_67000df8c6a5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1136])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_search_shrink_unknown_a_67000df8c6a5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_searches_a_44efed49e39d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1137])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_searches_a_44efed49e39d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_self_assignments_a_37b6794d16fa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1138])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_self_assignments_a_37b6794d16fa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_arrays_a_33a99982bc3e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1139])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_arrays_a_33a99982bc3e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_closures_a_e0cb8df50d9b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1140])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_closures_a_e0cb8df50d9b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_fnexpr_a_1773407d1a29(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1141])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_fnexpr_a_1773407d1a29(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_keep_a_fff7e39ecb57(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1142])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_keep_a_fff7e39ecb57(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_keys_a_c8975879715e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1143])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_keys_a_c8975879715e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_closures_a_4c02c6109c14(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1144])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_closures_a_4c02c6109c14(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_keys_a_5285985486f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1145])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_keys_a_5285985486f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_more_a_71efb403c6da(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1146])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_more_a_71efb403c6da(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_objects_a_e7a8ce614cbe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1147])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_named_objects_a_e7a8ce614cbe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_numbers_a_1f40d52ee3ee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1148])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_numbers_a_1f40d52ee3ee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_foreach_objects_a_d7a58a24ee6f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1149])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_foreach_objects_a_d7a58a24ee6f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_maybe_numbers_a_52267192b2a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1150])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_maybe_numbers_a_52267192b2a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_set_undefined_a_b0eb51ee82b8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1151])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_set_undefined_a_b0eb51ee82b8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_sets_a_b7f32b0ac89b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1152])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_sets_a_b7f32b0ac89b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_shadowing_a_fb0f94a4316f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1153])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_shadowing_a_fb0f94a4316f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_shared_slice_append_a_018f80d72306(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1154])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_shared_slice_append_a_018f80d72306(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_shared_slices_a_6c64ff947184(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1155])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_shared_slices_a_6c64ff947184(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_size_class_churn_a_0714d2e43f87(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1156])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_size_class_churn_a_0714d2e43f87(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_slab_sizes_a_77cc11caf8b8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1157])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_slab_sizes_a_77cc11caf8b8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_sort_releases_a_40a24558922a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1158])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_sort_releases_a_40a24558922a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_sort_top_level_a_4812065a6877(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1159])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_sort_top_level_a_4812065a6877(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_sorting_a_f0828215f8d8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1160])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_sorting_a_f0828215f8d8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_sorts_a_6afd1c5b29b2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1161])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_sorts_a_6afd1c5b29b2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_splice_empty_a_dda01bd69da3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1162])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_splice_empty_a_dda01bd69da3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_splices_a_6528ac366c7d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1163])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_splices_a_6528ac366c7d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_spread_calls_a_8e0037ae3a90(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1164])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_spread_calls_a_8e0037ae3a90(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_spread_snapshot_a_cf6293734ace(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1165])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_spread_snapshot_a_cf6293734ace(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_spread_undefined_a_1af66a1a2301(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1166])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_spread_undefined_a_1af66a1a2301(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_spreads_a_76f435a2aa90(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1167])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_spreads_a_76f435a2aa90(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_stack_forever_a_00ff98a6c3e1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1168])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_stack_forever_a_00ff98a6c3e1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_stack_over_a_aea0365056af(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1169])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_stack_over_a_aea0365056af(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_stack_overflow_a_9c52396d6563(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1170])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_stack_overflow_a_9c52396d6563(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_stack_tail_call_a_4606d951aeda(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1171])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_stack_tail_call_a_4606d951aeda(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_statements_small_parameters_a_076c616475f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1172])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_statements_small_parameters_a_076c616475f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_statements_small_prefix_a_b92ca10912d1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1173])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_statements_small_prefix_a_b92ca10912d1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_statements_small_throw_a_9c6cccd730ec(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1174])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_statements_small_throw_a_9c6cccd730ec(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_static_constructor_spread_gap_a_448f7655eef9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1175])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_static_constructor_spread_gap_a_448f7655eef9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_static_constructor_spread_owned_a_126a69fcfa43(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1176])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_static_constructor_spread_owned_a_126a69fcfa43(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_status_of_stdout_a_00ab86729454(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1177])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_status_of_stdout_a_00ab86729454(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_append_a_f94c2db6a2e9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1178])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_append_a_f94c2db6a2e9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_boundaries_a_bd3a3cbd6baf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1179])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_boundaries_a_bd3a3cbd6baf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_cached_reads_a_609274a9371b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1180])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_cached_reads_a_609274a9371b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_caches_a_8b6e39962e42(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1181])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_caches_a_8b6e39962e42(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_calls_a_928af2485a3f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1182])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_calls_a_928af2485a3f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_join_a_fe5853e5b2ef(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1183])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_join_a_fe5853e5b2ef(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_padding_a_678c75039673(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1184])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_padding_a_678c75039673(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_build_repeat_a_1447a9a43a36(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1185])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_build_repeat_a_1447a9a43a36(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_destructuring_a_d32de98b5360(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1186])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_destructuring_a_d32de98b5360(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_index_a_c3f7ffda099c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1187])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_index_a_c3f7ffda099c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_limits_a_126116dfaf3c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1188])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_limits_a_126116dfaf3c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_positions_a_24593e78392b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1189])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_positions_a_24593e78392b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_too_long_a_39bacc1a2979(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1190])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_too_long_a_39bacc1a2979(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_calls_a_38d7db24a351(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1191])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_calls_a_38d7db24a351(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_characters_a_cf2f128cbd87(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1192])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_characters_a_cf2f128cbd87(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_holders_a_7bc4fce335ac(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1193])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_holders_a_7bc4fce335ac(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_lifetime_a_0ccdaadf7bbf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1194])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_lifetime_a_0ccdaadf7bbf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_loops_a_b37b09fcc025(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1195])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_loops_a_b37b09fcc025(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_methods_a_677a31a4ed6d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1196])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_methods_a_677a31a4ed6d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_policy_a_4a0721bc46b9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1197])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_policy_a_4a0721bc46b9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_surrogates_a_ee6e3da9b50a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1198])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_surrogates_a_ee6e3da9b50a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_string_views_throw_a_3a7d9db33b35(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1199])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_string_views_throw_a_3a7d9db33b35(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_strings_a_f51e00b8d3ee(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1200])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_strings_a_f51e00b8d3ee(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_strings_more_a_ce059a57eb97(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1201])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_strings_more_a_ce059a57eb97(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_generic_a_6e00809f6b08(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1202])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_generic_a_6e00809f6b08(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_inherited_a_b9cd516c4653(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1203])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_inherited_a_b9cd516c4653(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_instance_a_e35e380f6304(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1204])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_instance_a_e35e380f6304(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_mixed_a_51a437fb60b0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1205])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_mixed_a_51a437fb60b0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_optional_a_703fe06ee2f5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1206])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_optional_a_703fe06ee2f5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_structural_statics_static_a_008555ccf786(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1207])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_structural_statics_static_a_008555ccf786(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_switch_empty_neighbors_a_21eed232e19f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1208])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_switch_empty_neighbors_a_21eed232e19f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_syntax_module_declarations_a_81f74101fcf6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1209])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_syntax_module_declarations_a_81f74101fcf6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_syntax_substr_a_8490bf20319c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1210])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_syntax_substr_a_8490bf20319c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_comma_a_ebca0ba34562(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1211])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_comma_a_ebca0ba34562(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_labels_a_430459e31489(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1212])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_labels_a_430459e31489(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_logical_assignment_a_d38e48eade34(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1213])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_logical_assignment_a_d38e48eade34(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_optional_join_a_740a2ad75dbe(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1214])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_optional_join_a_740a2ad75dbe(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_stage3_representations_a_3362da48325f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1215])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_stage3_representations_a_3362da48325f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_truthiness_a_bec47367fdc2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1216])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_truthiness_a_bec47367fdc2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_taste_void_a_b1b4857769c9(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1217])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_taste_void_a_b1b4857769c9(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_template_nullish_a_7c495d1f6fbb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1218])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_template_nullish_a_7c495d1f6fbb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_throw_global_move_a_1c5c41198aef(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1219])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_throw_global_move_a_1c5c41198aef(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_throw_in_writes_a_08031599c0b8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1220])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_throw_in_writes_a_08031599c0b8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_throw_keeps_old_value_a_e7e1a79b1102(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1221])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_throw_keeps_old_value_a_e7e1a79b1102(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_throw_keeps_old_value_variants_a_03e36d570484(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1222])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_throw_keeps_old_value_variants_a_03e36d570484(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_timsort_a_5e8174163325(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1223])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_timsort_a_5e8174163325(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_trig_reduction_a_2725064b1c5e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1224])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_trig_reduction_a_2725064b1c5e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_try_assignments_a_3fcb5b5f681f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1225])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_try_assignments_a_3fcb5b5f681f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_tuple_values_a_90143cdd56d8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1226])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_tuple_values_a_90143cdd56d8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_tuples_kept_a_d21e6949288d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1227])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_tuples_kept_a_d21e6949288d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_float64array_a_9c3aa3193e8f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1228])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_float64array_a_9c3aa3193e8f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_int32array_a_7e75926885ed(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1229])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_int32array_a_7e75926885ed(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_integer_a_dd77e692d11c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1230])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_integer_a_dd77e692d11c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_integer_stop_a_2a1be9893ec8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1231])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_integer_stop_a_2a1be9893ec8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_order_a_09191e596793(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1232])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_order_a_09191e596793(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_primes_a_7291796047bf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1233])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_primes_a_7291796047bf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_primes_large_a_67096b1351ae(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1234])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_primes_large_a_67096b1351ae(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_float64array_a_a864be00efc1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1235])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_float64array_a_a864be00efc1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_int32array_a_9fa60f297dc1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1236])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_int32array_a_9fa60f297dc1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_uint16array_a_2543be063caa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1237])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_uint16array_a_2543be063caa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_uint8array_a_14cf6fd4ba04(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1238])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_sort_uint8array_a_14cf6fd4ba04(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_stats_a_65a1ba11d22c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1239])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_stats_a_65a1ba11d22c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_stop_a_0ace1c02b11e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1240])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_stop_a_0ace1c02b11e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint16_stop_a_9f7a716a5534(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1241])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint16_stop_a_9f7a716a5534(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint16array_a_e21db4dcc9b3(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1242])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint16array_a_e21db4dcc9b3(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint8array_a_8016eaefbe99(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1243])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_uint8array_a_8016eaefbe99(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_views_a_56fc453fbda1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1244])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_views_a_56fc453fbda1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typed_arrays_workers_stats_a_03871904048a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1245])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typed_arrays_workers_stats_a_03871904048a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_dispatch_a_1d8e7a3efa20(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1246])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_dispatch_a_1d8e7a3efa20(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_null_a_baa0a10fa1c4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1247])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_null_a_baa0a10fa1c4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_null_compare_a_5c7275e3b2b1(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1248])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_null_compare_a_5c7275e3b2b1(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_null_roll_a_bb5747bc5e7b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1249])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_null_roll_a_bb5747bc5e7b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_null_slots_a_4f858edfff86(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1250])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_null_slots_a_4f858edfff86(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_null_switch_a_0826835512d2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1251])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_null_switch_a_0826835512d2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_typeof_string_literal_a_48403c83f463(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1252])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_typeof_string_literal_a_48403c83f463(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_uncaught_names_a_32ad56c085e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1253])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_uncaught_names_a_32ad56c085e5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_uncaught_names_empty_a_b0a25a669d3b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1254])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_uncaught_names_empty_a_b0a25a669d3b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_undefined_elements_a_61bd2889ed3d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1255])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_undefined_elements_a_61bd2889ed3d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_undefined_keys_a_fe9a3a6c3977(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1256])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_undefined_keys_a_fe9a3a6c3977(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_undefined_references_a_688e65cdbf44(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1257])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_undefined_references_a_688e65cdbf44(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_undefined_strings_a_bbcf50337ba6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1258])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_undefined_strings_a_bbcf50337ba6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_union_write_fits_a_87ecdb8949fa(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1259])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_union_write_fits_a_87ecdb8949fa(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_unions_a_cf965b500747(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1260])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_unions_a_cf965b500747(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_unknown_narrowing_a_bd1f030adad0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1261])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_unknown_narrowing_a_bd1f030adad0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_unknown_narrowing_host_a_04f05522b4f6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1262])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_unknown_narrowing_host_a_04f05522b4f6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_unused_parameters_a_c584d4254d41(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1263])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_unused_parameters_a_c584d4254d41(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_updates_a_4dd728301f5b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1264])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_updates_a_4dd728301f5b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_user_iterators_a_9f41b2412b37(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1265])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_user_iterators_a_9f41b2412b37(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_user_iterators_rest_tdz_a_73726f02ded2(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1266])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_user_iterators_rest_tdz_a_73726f02ded2(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_utf8_sweep_a_dce737d25530(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1267])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_utf8_sweep_a_dce737d25530(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_utf8_view_a_719ae48e78eb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1268])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_utf8_view_a_719ae48e78eb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_utf8_view_fails_a_32b20d475981(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1269])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_utf8_view_fails_a_32b20d475981(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_visits_a_be8130b5cc48(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1270])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_visits_a_be8130b5cc48(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_void_discards_canonical_a_fe8aa784454b(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1271])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_void_discards_canonical_a_fe8aa784454b(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_void_discards_value_a_f079e23fc852(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1272])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_void_discards_value_a_f079e23fc852(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_void_widening_legal_a_c1b9ba440449(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1273])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_void_widening_legal_a_c1b9ba440449(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_walk_a_a31ffc3017e8(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1274])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_walk_a_a31ffc3017e8(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_map_a_668923771037(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1275])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_map_a_668923771037(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_map_regions_a_783de51eec3d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1276])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_map_regions_a_783de51eec3d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_narrowed_a_513424d0ad4f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1277])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_narrowed_a_513424d0ad4f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_parent_a_83cd16c4d275(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1278])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_parent_a_83cd16c4d275(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_region_review_a_a8edb6b11f64(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1279])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_region_review_a_a8edb6b11f64(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_set_a_8206ffa56d02(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1280])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_set_a_8206ffa56d02(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_weak_set_regions_a_d092bd71db29(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1281])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_weak_set_regions_a_d092bd71db29(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_write_after_shrink_a_f53521ac0b39(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1282])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_write_after_shrink_a_f53521ac0b39(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_write_files_a_d5a598aa2b0d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1283])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_write_files_a_d5a598aa2b0d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_write_stderr_order_a_ae563527b7ac(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1284])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_write_stderr_order_a_ae563527b7ac(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_write_stdout_order_a_eb1be9b0c0fc(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1285])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_write_stdout_order_a_eb1be9b0c0fc(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_writes_a_0b3e01df5d8d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1286])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_writes_a_0b3e01df5d8d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_writes_in_try_a_9cc7c52db800(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1287])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_writes_in_try_a_9cc7c52db800(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_writes_past_end_a_55315024e812(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1288])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_writes_past_end_a_55315024e812(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_ts_b1065ea22155(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1289])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_ts_b1065ea22155(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_fails_ts_eec5facb1c34(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1290])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_fails_ts_eec5facb1c34(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_missing_fails_ts_189cf1e5c032(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1291])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_missing_fails_ts_189cf1e5c032(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_tag_fails_ts_d6f1c9684734(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1292])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_absent_arm_tag_fails_ts_d6f1c9684734(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_ts_3f471eb60c82(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1293])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_ts_3f471eb60c82(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_array_fails_ts_43ad4ea6eca4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1294])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_array_fails_ts_43ad4ea6eca4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_object_fails_ts_14c9eeb327a6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1295])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_object_fails_ts_14c9eeb327a6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_undefined_fails_ts_f89e19096fdf(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1296])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_array_arm_undefined_fails_ts_f89e19096fdf(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_ts_1a62a0725055(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1297])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_ts_1a62a0725055(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_numeric_fails_ts_c178c12eef50(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1298])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_numeric_fails_ts_c178c12eef50(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_string_fails_ts_b9d9bb25ed74(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1299])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_const_string_fails_ts_b9d9bb25ed74(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_numeric_ts_0db7b2a04189(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1300])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_numeric_ts_0db7b2a04189(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_numeric_fails_ts_f997f4580321(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1301])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_numeric_fails_ts_f997f4580321(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_string_ts_9b3d5758148c(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1302])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_string_ts_9b3d5758148c(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_enum_string_fails_ts_05147694f64f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1303])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_enum_string_fails_ts_05147694f64f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_fails_ts_7865e5653277(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1304])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_fails_ts_7865e5653277(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_shared_fails_ts_4b3c0c311f36(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1305])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_shared_fails_ts_4b3c0c311f36(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_ts_74e659c1f080(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1306])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_ts_74e659c1f080(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_fails_ts_76c84225d62f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1307])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_fails_ts_76c84225d62f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_shared_fails_ts_a5799c1bcad5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1308])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_shared_fails_ts_a5799c1bcad5(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_write_ts_ab38566b5e81(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1309])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_write_ts_ab38566b5e81(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_write_lie_ts_2222b61d6535(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1310])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_kind_union_write_lie_ts_2222b61d6535(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_operand_once_ts_7e83624beb11(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1311])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_operand_once_ts_7e83624beb11(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_split_capture_free_ts_7ca89568641e(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1312])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_split_capture_free_ts_7ca89568641e(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_subunion_const_numeric_fails_ts_de37d979336f(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1313])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_subunion_const_numeric_fails_ts_de37d979336f(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_subunion_const_string_fails_ts_eb4476915144(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1314])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_subunion_const_string_fails_ts_eb4476915144(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_subunion_fails_ts_a9133dab3120(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1315])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_subunion_fails_ts_a9133dab3120(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_subunion_string_fails_ts_fceaf2611183(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1316])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_subunion_string_fails_ts_fceaf2611183(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_ts_f1474679f96d(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1317])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_ts_f1474679f96d(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_hidden_object_ts_aa4031262b99(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1318])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_hidden_object_ts_aa4031262b99(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_hidden_write_ts_d9d96cfa1cd0(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1319])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_hidden_write_ts_d9d96cfa1cd0(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_lie_ts_08b8a0669b03(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1320])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_union_interface_lie_ts_08b8a0669b03(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_ts_926e46da09a7(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1321])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_ts_926e46da09a7(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_callee_lie_ts_cf4b1088681a(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1322])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_callee_lie_ts_cf4b1088681a(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_cycle_ts_0972065b93be(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1323])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_cycle_ts_0972065b93be(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_lie_ts_e86fbcfd80eb(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1324])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_lie_ts_e86fbcfd80eb(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_missing_write_ts_d52b121f8aa6(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1325])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_missing_write_ts_d52b121f8aa6(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_writes_ts_396b5ef35e11(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1326])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_cast_untagged_union_writes_ts_396b5ef35e11(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_casts_ts_2d14cdb728f4(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1327])
 }
 
-func TestFreshWrites_______tests_oracle_testdata_casts_ts_2d14cdb728f4(t *testing.T) {
+func TestFreshWrites_______tests_oracle_testdata_closure_convention_host24_ts_58efca9941e5(t *testing.T) {
 	t.Parallel()
 	checkFreshProgram(t, freshCorpusPaths[1328])
 }

@@ -1,0 +1,14 @@
+// a-check: refused a read of value, a let with no value, where nothing proves it was assigned first
+function memoize<T>(callback: () => T): () => T {
+	let value: T;
+	let called = false;
+	return () => {
+		if (!called) {
+			value = callback();
+			called = true;
+		}
+		return value;
+	};
+}
+const read = memoize(() => 42);
+console.log(String(read()));
