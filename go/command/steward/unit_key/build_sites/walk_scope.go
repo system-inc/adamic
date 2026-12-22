@@ -1135,20 +1135,17 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
 // them, however deep. A literal of such a type can give a product its Files with build_cache.Inputs nowhere in it, here
 // or in a package that imports the type, so the declaration itself is the site, one the walker can't read.
 func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
-	for {
-		switch typed := expression.(type) {
-		case *ast.ArrayType:
-			expression = typed.Elt
-		case *ast.MapType:
-			expression = typed.Value
-		case *ast.StarExpr:
-			expression = typed.X
-		case *ast.ParenExpr:
-			expression = typed.X
-		default:
-			return scope.inputsType(expression)
-		}
+	switch typed := expression.(type) {
+	case *ast.ArrayType:
+		return scope.holdsInputs(typed.Elt)
+	case *ast.MapType:
+		return scope.holdsInputs(typed.Value)
+	case *ast.StarExpr:
+		return scope.holdsInputs(typed.X)
+	case *ast.ParenExpr:
+		return scope.holdsInputs(typed.X)
 	}
+	return scope.inputsType(expression)
 }
 
 // literalType is the type of the composite literal stack ends in, as written: its own, or, for one that leaves it out,
