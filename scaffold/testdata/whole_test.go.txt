@@ -1,0 +1,103 @@
+package whole_suite
+
+import (
+	"bufio"
+	"encoding/json"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+)
+
+// TestScaffoldWhole runs every package's tests with no log and through the step's own wrapper, then the step's own
+// audit of the logs, and says each run's wall, its failures and the logs' size.
+func TestScaffoldWhole(test *testing.T) {
+	tree := os.Getenv("COST_TREE")
+	packages := strings.Fields(os.Getenv("COST_PACKAGES"))
+	run := func(name string, arguments ...string) map[string]bool {
+		command := exec.Command("go", append(append([]string{"test"}, arguments...), packages...)...)
+		command.Dir = tree
+		out, pipeError := command.StdoutPipe()
+		if pipeError != nil {
+			test.Fatal(pipeError)
+		}
+		began := time.Now()
+		if startError := command.Start(); startError != nil {
+			test.Fatal(startError)
+		}
+		ended := map[string]bool{}
+		said := map[string][]string{}
+		scanner := bufio.NewScanner(out)
+		scanner.Buffer(nil, 1<<26)
+		for scanner.Scan() {
+			var event struct{ Action, Package, Test, Output string }
+			if json.Unmarshal(scanner.Bytes(), &event) != nil {
+				continue
+			}
+			key := event.Package + " " + event.Test
+			switch event.Action {
+			case "output":
+				said[key] = append(said[key], event.Output)
+			case "pass", "fail", "skip":
+				if event.Test == "" {
+					ended[event.Package] = event.Action != "fail"
+				}
+				if event.Action == "fail" {
+					text := strings.Join(said[key], "")
+					test.Logf("WHOLE %s FAILED %s\n%s", name, key, text[max(0, len(text)-900):])
+				}
+				delete(said, key)
+			}
+		}
+		if scanError := scanner.Err(); scanError != nil {
+			test.Errorf("reading %s: %v", name, scanError)
+		}
+		waitError := command.Wait()
+		test.Logf("WHOLE %s wall %s packages %d (%v)", name, time.Since(began), len(ended), waitError)
+		return ended
+	}
+	run("compile", "-json", "-count=1", "-run", "^$")
+	run("plain", "-json", "-count=1", "-timeout", "0")
+	logs, layError := layTestLogs(test.TempDir())
+	if layError != nil {
+		test.Fatal(layError)
+	}
+	ended := run("logged", "-exec", "bash '"+logs.wrapper+"' '"+logs.folder+"' '"+tree+"'", "-json", "-count=1", "-timeout", "0")
+	total, largest, largestName := int64(0), int64(0), ""
+	filepath.WalkDir(logs.folder, func(name string, entry fs.DirEntry, walkError error) error {
+		if walkError == nil && !entry.IsDir() {
+			if information, statError := entry.Info(); statError == nil {
+				total += information.Size()
+				if information.Size() > largest {
+					largest, largestName = information.Size(), name
+				}
+			}
+		}
+		return nil
+	})
+	test.Logf("WHOLE logs %d bytes, the largest %d at %s", total, largest, strings.TrimPrefix(largestName, logs.folder))
+	began := time.Now()
+	said, readsError := testReadsOf(tree, logs.folder, ended, func() (audit_reads.Keys, error) {
+		return audit_reads.OpenKeys(tree, "")
+	})
+	took := time.Since(began)
+	var memory runtime.MemStats
+	runtime.ReadMemStats(&memory)
+	bytes := 0
+	for _, line := range said {
+		bytes += len(line) + 1
+	}
+	test.Logf("WHOLE audit with keys %s, %d bytes from the system, %d lines of %d bytes (%v)", took, memory.Sys,
+		len(said), bytes, readsError)
+	for _, line := range said {
+		if strings.HasPrefix(line, "doubt") || !strings.Contains(line, " read ") {
+			test.Logf("WHOLE said %s", line)
+		}
+	}
+}

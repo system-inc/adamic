@@ -1,0 +1,52 @@
+package whole_suite
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+)
+
+// TestScaffoldCost times go test over the same packages with no log and through the step's own wrapper, then the step's
+// own audit of the logs.
+func TestScaffoldCost(test *testing.T) {
+	tree := os.Getenv("COST_TREE")
+	packages := strings.Fields(os.Getenv("COST_PACKAGES"))
+	run := func(arguments ...string) time.Duration {
+		command := exec.Command("go", append(append([]string{"test"}, arguments...), packages...)...)
+		command.Dir = tree
+		var said bytes.Buffer
+		command.Stdout, command.Stderr = &said, &said
+		began := time.Now()
+		if runError := command.Run(); runError != nil {
+			test.Errorf("go test %v: %v\n%s", arguments, runError, said.String()[max(0, said.Len()-3000):])
+		}
+		return time.Since(began)
+	}
+	run("-json", "-count=1", "-timeout", "0")
+	for round := range 3 {
+		plain := run("-json", "-count=1", "-timeout", "0")
+		logs, layError := layTestLogs(test.TempDir())
+		if layError != nil {
+			test.Fatal(layError)
+		}
+		logged := run("-exec", "bash '"+logs.wrapper+"' '"+logs.folder+"' '"+tree+"'", "-json", "-count=1", "-timeout", "0")
+		ended := map[string]bool{}
+		for _, name := range packages {
+			ended["github.com/system-inc/adamic/"+strings.TrimPrefix(name, "./")] = true
+		}
+		began := time.Now()
+		said, readsError := testReadsOf(tree, logs.folder, ended, func() (audit_reads.Keys, error) {
+			return audit_reads.OpenKeys(tree, "")
+		})
+		test.Logf("COST round %d plain %s logged %s audit with keys %s (%v)", round, plain, logged, time.Since(began),
+			readsError)
+		if round == 2 {
+			test.Logf("SAID\n%s", strings.Join(said, "\n"))
+		}
+	}
+}
