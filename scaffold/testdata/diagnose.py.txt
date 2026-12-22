@@ -1,0 +1,112 @@
+"""The diagnosis of two settles' product keys, a scaffold probe's, never landed.
+
+diagnose.py sides <main local> <head local> <products.json>: every product name each side placed, the names whose
+keys differ, which of them differ in their .inputs (a flag, a tool, a file named) and which only in the values their
+key reads, a few .inputs diffs, and the head's pointer Inputs of the value-only ones, written to products.json for the
+probe to key under each code.
+
+diagnose.py probes <main probe> <head probe>: each field line the two codes value differently, by product and file.
+"""
+import difflib
+import json
+import os
+import sys
+
+
+def side(directory):
+    by_name = {}
+    for entry in os.listdir(directory):
+        if entry.endswith(".inputs"):
+            text = open(os.path.join(directory, entry), encoding="utf-8", errors="replace").read()
+            by_name.setdefault(text.split("\n", 1)[0], []).append((entry[: -len(".inputs")], text))
+    return by_name
+
+
+def pointers(directory):
+    found = {}
+    for entry in os.listdir(directory):
+        if entry.endswith(".json"):
+            try:
+                inputs = json.load(open(os.path.join(directory, entry)))
+            except (OSError, ValueError):
+                continue
+            if isinstance(inputs, dict) and "Name" in inputs:
+                found.setdefault("name " + inputs["Name"], inputs)
+    return found
+
+
+def sides(main_directory, head_directory, products_path):
+    main, head = side(main_directory), side(head_directory)
+    names = sorted(set(main) | set(head))
+    differ = [name for name in names if sorted(k for k, _ in main.get(name, [])) != sorted(k for k, _ in head.get(name, []))]
+    print("names: %d placed, %d keyed apart, %d only under main's code, %d only under the head's" % (
+        len(names), len(differ), len([n for n in differ if n not in head]), len([n for n in differ if n not in main])))
+    both = [name for name in differ if name in main and name in head]
+    same_inputs = [name for name in both if sorted(t for _, t in main[name]) == sorted(t for _, t in head[name])]
+    other_inputs = [name for name in both if name not in same_inputs]
+    print("keyed apart with the same .inputs (values only): %d; with other .inputs: %d" % (len(same_inputs), len(other_inputs)))
+    # Every one that differs, counted by which lines of its .inputs moved, so no cause hides behind the first few shown.
+    shapes = {}
+    for name in other_inputs:
+        moved = set()
+        for line in difflib.unified_diff(sorted(l for _, t in main[name] for l in t.splitlines()), sorted(l for _, t in head[name] for l in t.splitlines()), lineterm="", n=0):
+            if not line.startswith(("---", "+++", "@@")):
+                kind, _, rest = line[1:].partition(" ")
+                moved.add(line[0] + kind + (" " + rest if kind == "file" else ""))
+        shapes.setdefault(tuple(sorted(moved)), []).append(name)
+    for moved, holders in sorted(shapes.items(), key=lambda each: -len(each[1])):
+        print("SHAPE %d products: %s; such as %s" % (len(holders), "; ".join(moved)[:600], ", ".join(holders[:3])))
+    for name in other_inputs[:4]:
+        print("INPUTS-DIFF", name)
+        diff = difflib.unified_diff(main[name][0][1].splitlines(), head[name][0][1].splitlines(), "main", "head", lineterm="", n=0)
+        for line in list(diff)[:12]:
+            print("   ", line[:300])
+    for name in same_inputs[:10]:
+        print("VALUES-ONLY", name, "main", [k[:12] for k, _ in main[name]], "head", [k[:12] for k, _ in head[name]])
+    found = pointers(head_directory)
+    chosen = [found[name] for name in same_inputs if name in found][:30]
+    print("pointer inputs for %d of the values-only products" % len(chosen))
+    json.dump(chosen, open(products_path, "w"))
+
+
+def probes(main_path, head_path):
+    def read(path):
+        products, fields = {}, {}
+        for line in open(path, encoding="utf-8", errors="replace"):
+            parts = line.rstrip("\n").split("\t")
+            if parts[0] in ("PRODUCT", "BARE") and len(parts) >= 3:
+                products[(parts[0], parts[1])] = parts[2]
+            elif parts[0] == "FIELD" and len(parts) >= 4:
+                fields.setdefault((parts[1], parts[2]), []).append(parts[3])
+        return products, fields
+    main_products, main_fields = read(main_path)
+    head_products, head_fields = read(head_path)
+    moved = [key for key in main_products if main_products[key] != head_products.get(key)]
+    print("probe: %d products keyed, %d of their keys (whole or bare) differ" % (
+        len([k for k in main_products if k[0] == "PRODUCT"]), len(moved)))
+    for kind, name in moved[:10]:
+        print("PROBE-KEY", kind, name, main_products[(kind, name)][:12], head_products.get((kind, name), "")[:12])
+    files = set()
+    shown = 0
+    for key in sorted(main_fields):
+        before, after = main_fields[key], head_fields.get(key, [])
+        if before == after:
+            continue
+        for line in difflib.unified_diff(before, after, "main", "head", lineterm="", n=0):
+            if line.startswith(("---", "+++", "@@")):
+                continue
+            if shown < 60:
+                print("FIELD-DIFF", key[0], key[1], line[:260])
+            shown += 1
+            words = line[1:].split(" ")
+            if len(words) >= 2 and words[0] == "file":
+                files.add(words[1])
+    print("field lines that differ: %d, in %d files" % (shown, len(files)))
+    open(os.environ["TMPDIR"] + "/differing-files.txt", "w").write("\n".join(sorted(files)[:12]) + "\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "sides":
+        sides(sys.argv[2], sys.argv[3], sys.argv[4])
+    else:
+        probes(sys.argv[2], sys.argv[3])

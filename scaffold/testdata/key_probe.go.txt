@@ -1,0 +1,42 @@
+// A scaffold probe, never landed: keys each product's inputs a JSON file lists, whole and one declared file at a time,
+// with whichever build_cache code it was built with, in the tree it runs in.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache"
+)
+
+func main() {
+	root, _ := os.Getwd()
+	content, readError := os.ReadFile(os.Args[1])
+	if readError != nil {
+		fmt.Println("READ", readError)
+		os.Exit(1)
+	}
+	var products []build_cache.Inputs
+	if decodeError := json.Unmarshal(content, &products); decodeError != nil {
+		fmt.Println("DECODE", decodeError)
+		os.Exit(1)
+	}
+	for _, inputs := range products {
+		key, keyError := build_cache.Key(root, inputs)
+		fmt.Printf("PRODUCT\t%s\t%s\t%v\n", inputs.Name, key, keyError)
+		bare := inputs
+		bare.Files = nil
+		bareKey, bareError := build_cache.Key(root, bare)
+		fmt.Printf("BARE\t%s\t%s\t%v\n", inputs.Name, bareKey, bareError)
+		for _, file := range inputs.Files {
+			fields, fieldsError := build_cache.ProbeFields(root, file)
+			if fieldsError != nil {
+				fmt.Printf("FIELD\t%s\t%s\terror %v\n", inputs.Name, file, fieldsError)
+			}
+			for _, field := range fields {
+				fmt.Printf("FIELD\t%s\t%s\t%s\n", inputs.Name, file, field)
+			}
+		}
+	}
+}
