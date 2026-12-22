@@ -49,8 +49,8 @@ func read(test *testing.T, relative string) string {
 	return string(contents)
 }
 
-// listed are the entries of listPath's wholeRunPaths. The file is JSONC as cohere writes it: a comma may follow the
-// last member, and a comment has its line to itself. Anything else json can't read is red.
+// listed are the entries of listPath's wholeRunPaths. The file is laid out as cohere writes it: a comma may follow
+// the last member, and a comment has its line to itself. Anything else json can't read is red.
 func listed(test *testing.T) []string {
 	test.Helper()
 	var lines []string
