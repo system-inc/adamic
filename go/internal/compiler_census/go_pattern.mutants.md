@@ -1,8 +1,7 @@
 # Go patterns that walk folders: mutants
 
 A unit's key doesn't move when a package is added below one its tests have go build or list, since go was given each
-package by name (#wpfk7e4). One test holds every package outside go/command/steward to that. The mutant below turns it
-red.
+package by name (#wpfk7e4). One test holds every package to that. The mutant below turns it red.
 
 | Mutant                           | Edit                                                                                                                                            | Patch                                                                                 | Red                                        | Run                                                                                                                                     |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
