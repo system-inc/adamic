@@ -98,3 +98,18 @@ func (held Held) whyFinding(relative string, way string) string {
 	}
 	return "no part of the key holds it"
 }
+
+// findingKind is the kind of a finding of relative, reached by the way it was. The rest of a key holds files one by one
+// in its modules part alone (unit_key.Result's Beyond).
+func (held Held) findingKind(relative string, way string) FindingKind {
+	switch way {
+	case wayLookup:
+		return FindingLookup
+	case wayListing:
+		return FindingListing
+	}
+	if _, inModules := held.Beyond.Files[relative]; inModules {
+		return FindingModules
+	}
+	return FindingFile
+}

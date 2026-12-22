@@ -307,7 +307,7 @@ func verifySuite(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch)}
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch, noKeys)}
 	return verifyOnTheRoad(fixture, step, event, candidate, tools)
 }
 
@@ -607,7 +607,7 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		caches := layRunnerCaches(test)
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup, noKeys)}
 		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools, caches.variables())
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),

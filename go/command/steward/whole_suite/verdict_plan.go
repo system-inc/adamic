@@ -114,13 +114,14 @@ type reusedPackage struct {
 	pass       verdictPass
 }
 
-// verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, the
-// packages an Integrate or a Preview reuses, on a Warm, a ReleaseCandidate or an Integrate the layer its passes are
-// written to with the commit they name, the one the run judged, and on an Integrate under None the shared view each
-// package that fails is compared with. Its zero value is a run with no verdicts cache, which runs every package,
-// writes nothing and compares nothing.
+// verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, with
+// the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
+// ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
+// judged, and on an Integrate under None the shared view each package that fails is compared with. Its zero value is a
+// run with no verdicts cache, which runs every package, writes nothing and compares nothing.
 type verdictPlan struct {
 	keys     map[string]keyedPackage
+	keyer    *unit_key.Keyer
 	reused   []reusedPackage
 	layer    string
 	commit   string
@@ -174,7 +175,7 @@ func planVerdicts(
 			return verdictPlan{}
 		}
 	}
-	keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
+	keyer, keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
 	if keyError != nil {
 		verdictsSaid(stepContext, "every package runs and no pass is written, since the packages' keys can't be "+
 			"made: %v", keyError)
@@ -183,7 +184,7 @@ func planVerdicts(
 	for _, refusal := range unkeyed {
 		verdictsSaid(stepContext, "%s", refusal)
 	}
-	plan := verdictPlan{keys: keys}
+	plan := verdictPlan{keys: keys, keyer: keyer}
 	switch {
 	case runReason == report.RunReasonPreview:
 		// A Preview writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.
@@ -229,12 +230,35 @@ func planVerdicts(
 	return plan
 }
 
-// keyTree keys every package with tests of tree under the floor none: its index read by unit_key.OpenTree, which
-// takes the step's copy since the copy is a repository of its own whose index is its commit, and go's listing of it
-// read in the image the suite runs in (goInImage). The policy is the base's executors.txt and compiler map with the
-// tree's own, the union of both sides' reads (policyOf); the tools are the image, by its manifest's digest; the gate
-// inputs are the step's recipe, commit's own (gateInputsOf). A package the key refuses is answered with why, unkeyed,
-// and runs; an error is one no package can be keyed past.
+// openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is
+// a repository of its own whose index is its commit, and go's listing of it read in the image the suite runs in
+// (goInImage). The policy is the base's executors.txt and compiler map with the tree's own, the union of both sides'
+// reads (policyOf).
+func openKeyer(
+	stepContext *steward.Context,
+	commit string,
+	history string,
+	tree string,
+	block string,
+	temporary string,
+	caches runnerCaches,
+) (*unit_key.Keyer, error) {
+	if stepContext.BaseCommit() == nil {
+		return nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBaseCommit)
+	}
+	change := gate.Change{Base: *stepContext.BaseCommit(), Candidate: commit, Repository: history}
+	policy, policyError := policyOf(change, tree)
+	if policyError != nil {
+		return nil, policyError
+	}
+	run := goInImage{stepContext: stepContext, tree: tree, block: block, temporary: temporary, caches: caches}
+	return unit_key.Open(tree, run.run, policy)
+}
+
+// keyTree keys every package with tests of tree under the floor none, through its keyer (openKeyer), which it answers
+// too: the tools are the image, by its manifest's digest; the gate inputs are the step's recipe, commit's own
+// (gateInputsOf). A package the key refuses is answered with why, unkeyed, and runs; an error is one no package can be
+// keyed past.
 func keyTree(
 	stepContext *steward.Context,
 	commit string,
@@ -243,27 +267,22 @@ func keyTree(
 	block string,
 	temporary string,
 	caches runnerCaches,
-) (map[string]keyedPackage, []string, error) {
+) (*unit_key.Keyer, map[string]keyedPackage, []string, error) {
 	if stepContext.BaseCommit() == nil {
-		return nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBaseCommit)
+		return nil, nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBaseCommit)
 	}
 	change := gate.Change{Base: *stepContext.BaseCommit(), Candidate: commit, Repository: history}
 	image, imageError := imageOf(block)
 	if imageError != nil {
-		return nil, nil, imageError
-	}
-	policy, policyError := policyOf(change, tree)
-	if policyError != nil {
-		return nil, nil, policyError
+		return nil, nil, nil, imageError
 	}
 	inputs, inputsError := gateInputsOf(change)
 	if inputsError != nil {
-		return nil, nil, inputsError
+		return nil, nil, nil, inputsError
 	}
-	run := goInImage{stepContext: stepContext, tree: tree, block: block, temporary: temporary, caches: caches}
-	keyer, openError := unit_key.Open(tree, run.run, policy)
+	keyer, openError := openKeyer(stepContext, commit, history, tree, block, temporary, caches)
 	if openError != nil {
-		return nil, nil, openError
+		return nil, nil, nil, openError
 	}
 	shared := unit_key.Shared{
 		Floor:      unit_key.FloorNone,
@@ -287,7 +306,7 @@ func keyTree(
 		}
 		keys[importPath] = keyedPackage{key: result.Key, directory: "./" + directory, held: result.Held}
 	}
-	return keys, unkeyed, nil
+	return keyer, keys, unkeyed, nil
 }
 
 // imageOf is the image at block as a key's tools hold it, "sha256 <hex>" of its manifest, which names every piece of

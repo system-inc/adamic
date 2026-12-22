@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/test_logs.go
++++ b/go/command/steward/whole_suite/test_logs.go
+@@ -26,7 +26,8 @@
+ mkdir -p "$directory" || exit 125
+ shopt -s execfail
+ for attempt in 1 2 3 4 5 6 7 8 9 10; do
+-	exec "$binary" "-test.testlogfile=$directory/` + audit_reads.TestLogName + `" "$@"
++	[ -e "$binary" ] || echo "no $binary" >&2
++	[ -e "$binary" ] && { "$binary" "-test.testlogfile=$directory/` + audit_reads.TestLogName + `" "$@"; exit; }
+ 	sleep 0.2
+ done
+ echo "test-log: $binary couldn't be started in $attempt attempts, so its package didn't run" >&2

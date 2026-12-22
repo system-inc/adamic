@@ -24,6 +24,9 @@
 // Integrate, one whose replay is None, says a key too narrow for each package that failed under a key holding a pass
 // (verdict_plan.go). With none laid the suite runs whole.
 //
+// Each test binary writes go's test log, and once the suite has ended the step holds what each package's own process
+// read to its unit key and says what a key leaves out (test_reads.go). It reports, and changes no verdict.
+//
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
 // needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
 package whole_suite
@@ -40,7 +43,9 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/command/steward/gate"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
 )
 
 // TestsName is the step's name.
@@ -97,23 +102,24 @@ var lanesSaid = []string{
 }
 
 // suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2, and the runner's caches
-// as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments). Every stage before the tests writes on
-// standard error, so standard output holds go test's events alone, the file descriptor 3 it is moved to. Each stage
-// that fails ends the script with its own exit, so the step tells the box's gap from the candidate's red (outcomeOf).
-// Once the image and sandboxed-job.sh are read, the runner's caches are laid back over what they set
-// (goCacheScript, productCacheScript), and it says the lanes the tests run with (lanesSaid), so a run shows them as
-// its go test reads them. The packages with tests are named `./<path>` from the tree's root, as sandboxed_products
-// takes them, since go list names each package's directory whole. The tests run with -count=1: a cache lends compiled
-// packages and settled products, never a test's verdict; a pass recorded on main under a package's unit key is the
-// one verdict reused, and only through reusingSuiteScript.
+// as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments), and the test logs' wrapper and folder
+// as $7 and $8 (testLogs' arguments). Every stage before the tests writes on standard error, so standard output holds
+// go test's events alone, the file descriptor 3 it is moved to. Each stage that fails ends the script with its own
+// exit, so the step tells the box's gap from the candidate's red (outcomeOf). Once the image and sandboxed-job.sh are
+// read, the runner's caches are laid back over what they set (goCacheScript, productCacheScript), and it says the lanes
+// the tests run with (lanesSaid), so a run shows them as its go test reads them. The packages with tests are named
+// `./<path>` from the tree's root, as sandboxed_products takes them, since go list names each package's directory
+// whole. The tests run with -count=1: a cache lends compiled packages and settled products, never a test's verdict; a
+// pass recorded on main under a package's unit key is the one verdict reused, and only through reusingSuiteScript. Each
+// test binary runs through the wrapper, which has it write its test log in the folder.
 var suiteScript = suiteScriptWith("")
 
-// reusingSuiteScript is suiteScript with the packages handed as $7 taken out of its packages with tests once they are
+// reusingSuiteScript is suiteScript with the packages handed as $9 taken out of its packages with tests once they are
 // listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main or a
 // landed Integrate recorded under the key it has here (verdict_plan.go), so neither its products nor its tests run. A
 // tree whose every package with tests leaves still builds and vets, and its go test isn't run, since go test named no
 // package tests the directory it runs in.
-var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $7 " running=
+var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $9 " running=
 for package in $packages; do
 	case "$reused" in
 		*" $package "*) ;;
@@ -152,7 +158,7 @@ done
 %[10]ssandboxed_products $packages || exit %[4]d
 go build ./... || exit %[5]d
 go vet ./... || exit %[6]d
-exec go test -json -count=1 -timeout 0 $packages >&3 3>&-
+exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
 `, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid),
 		goCacheScript(3, "suite"), productCacheScript(5, "suite"), reusing)
 }
@@ -177,11 +183,17 @@ var stageWords = map[int]string{
 // holds under its key, a Warm or a ReleaseCandidate runs every package and writes a pass for each that passed whole,
 // and an Integrate that passed whole writes one for each package it ran (verdict_plan.go).
 func Tests(block string) func(stepContext *steward.Context) error {
-	return tests(block, os.LookupEnv)
+	return tests(block, os.LookupEnv, keysOfTree)
 }
 
-// tests is Tests with the variable naming the job's scratch read through lookup, so a test names its own.
-func tests(block string, lookup func(name string) (string, bool)) func(stepContext *steward.Context) error {
+// tests is Tests with the variable naming the job's scratch read through lookup, and the keys its packages' reads are
+// held to answered by keysOf, handed what opens the tree's keyer, so a test names its own scratch and keys the tree
+// only when it is about the reads.
+func tests(
+	block string,
+	lookup func(name string) (string, bool),
+	keysOf func(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error),
+) func(stepContext *steward.Context) error {
 	return func(stepContext *steward.Context) error {
 		commit, history, judgedError := judgedCommit(stepContext)
 		if judgedError != nil {
@@ -217,9 +229,22 @@ func tests(block string, lookup func(name string) (string, bool)) func(stepConte
 		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
 			return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
 		}
+		logs, logsError := layTestLogs(scratch)
+		if logsError != nil {
+			return steward.NotNow(fmt.Sprintf("this box can't lay what the suite's test logs are written with: %v",
+				logsError))
+		}
 		caches := stepRunnerCaches(stepContext, TestsName, lookup)
 		plan := planVerdicts(stepContext, commit, history, tree, block, temporary, caches, lookup)
-		return runSuite(stepContext, commit, history, tree, block, temporary, caches, plan)
+		keys := func() (audit_reads.Keys, error) {
+			return keysOf(func() (*unit_key.Keyer, error) {
+				if plan.keyer != nil {
+					return plan.keyer, nil
+				}
+				return openKeyer(stepContext, commit, history, tree, block, temporary, caches)
+			})
+		}
+		return runSuite(stepContext, commit, history, tree, block, temporary, caches, plan, logs, keys)
 	}
 }
 
@@ -268,11 +293,12 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
 // (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
 // too, but for what goes in the runner's caches, and reads its outcome (outcomeOf), the skip census's rows read from
-// history. With packages plan reuses, it runs reusingSuiteScript instead, handed them, so they leave the run; with
-// a layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, an Integrate's only
+// history. With packages plan reuses, it runs reusingSuiteScript instead, handed them, so they leave the run; with a
+// layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, an Integrate's only
 // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
 // with it (sayNarrowKeys). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
-// packages, the commit and the suite's exit.
+// packages, the commit and the suite's exit; and once a suite no signal stopped has ended, it says what each package
+// read outside its key, by its test log in logs and the tree's keys (sayTestReads).
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -282,6 +308,8 @@ func runSuite(
 	temporary string,
 	caches runnerCaches,
 	plan verdictPlan,
+	logs testLogs,
+	keys func() (audit_reads.Keys, error),
 ) error {
 	events := &suiteEvents{}
 	script := suiteScript
@@ -291,7 +319,7 @@ func runSuite(
 		arguments = append(arguments, plan.reusedDirectories())
 	}
 	arguments = slices.Concat([]string{"-c", script, "adamic-tests", tree, block}, caches.goCacheArguments(),
-		caches.productCacheArguments(), arguments)
+		caches.productCacheArguments(), logs.arguments(), arguments)
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
 		Arguments: arguments,
@@ -324,6 +352,9 @@ func runSuite(
 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
 		// Ignored: as above.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
+	}
+	if ran.ExitCode != -1 {
+		sayTestReads(stepContext, tree, logs.folder, events, keys)
 	}
 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan)
 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
