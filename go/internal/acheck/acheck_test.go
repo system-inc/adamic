@@ -39,6 +39,11 @@ var evidenceDirectories = []string{"notes", "go/tests/admission/review"}
 // go/compiler/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
 	build_cache.AdamicBuiltElsewhere(test)
 }
 

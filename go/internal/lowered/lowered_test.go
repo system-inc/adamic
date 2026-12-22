@@ -125,6 +125,12 @@ func keyOf(test *testing.T, inputs build_cache.Inputs) string {
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	key, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
