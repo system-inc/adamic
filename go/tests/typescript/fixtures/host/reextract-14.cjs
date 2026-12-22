@@ -7,7 +7,7 @@ const [repo, tree, commit] = process.argv.slice(2);
 assert(repo && tree && /^[0-9a-f]{40}$/.test(commit), 'usage: reextract-14.cjs <repo> <tree> <source-commit>');
 assert.equal(ts.version, '6.0.3');
 const bucket = path.join(repo, 'go/tests/typescript/fixtures/host');
-const filename = '14_getCurrentDirectory.a',
+const filename = '14_getCurrentDirectory.ts',
     file = path.join(bucket, filename);
 const text = fs.readFileSync(file, 'utf8');
 const fixture = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true);

@@ -368,19 +368,19 @@
     {
         "package": "go/compiler/native/runtime_products",
         "function": "Archive",
-        "digest": "bfcd45b577137cbc408e3af04824ab78d6293c3645931056c27749e23935e684",
-        "run": "J-z8284t5"
+        "digest": "b7cbbae53ee68195b151572dd87c412688a98c4a05a60fde76d6efd76a3d8b9f",
+        "run": "J-xhdcrz3"
     },
     {
         "package": "go/compiler/native/runtime_products",
         "function": "Build",
-        "digest": "a3825e1cb57ee6964e872b172baa9d4f762f1c581fa4cb0e8c328bf05a49130a",
-        "run": "J-z8284t5"
+        "digest": "cbc3c21c381471003d74b407a166c01887a511a564ea05379037c522866d4afd",
+        "run": "J-xhdcrz3"
     },
     {
         "package": "go/compiler/native/runtime_products",
         "function": "Find",
-        "digest": "d727232516d7b57ee1294ffd9726d96db686ef89e458fb7afea38f8f78918864",
+        "digest": "a92ebc6ee8f01882fca32002a7a5318635333bb0d8175c118bf1bc46ffde9914",
         "unrun": "It builds nothing: it finds the product its owner builds."
     },
     {
@@ -410,8 +410,8 @@
     {
         "package": "go/compiler/native/runtime_products",
         "function": "leanArchive",
-        "digest": "177bd1229d2e5ceafd5ec5e1ae459ca137792e362e986a0aee56af610ddcd5d9",
-        "run": "J-z8284t5"
+        "digest": "31fce170cde4293396f87fc42789bd3217395608938e8cef26d0a697abd5dea2",
+        "run": "J-xhdcrz3"
     },
     {
         "package": "go/compiler/native_runtime",
@@ -656,8 +656,8 @@
     {
         "package": "go/tests/oracle",
         "function": "programHostMeasuredBuild",
-        "digest": "d67a002c42366f8f7bd3d1e5d136cf27eb75b70ae7b4788b8a2d579a222315ca",
-        "run": "J-z8284t5"
+        "digest": "5af5a6edfbcedf3d4f3bf5ed88782eaf6f569225dca3ec8f8bd47234d17f4df6",
+        "run": "J-xhdcrz3"
     },
     {
         "package": "go/tests/oracle",
