@@ -103,8 +103,10 @@ type traceReading struct {
 	directory map[int]string
 	program   map[int]string
 	run       map[int]int
-	waiting   map[int][]numberedLine
-	trace     Trace
+	// links are each run's hard links, by the run's place in the trace's runs.
+	links   map[int]hardLinks
+	waiting map[int][]numberedLine
+	trace   Trace
 	// root is the trace's first thread, the command the tracer ran, and rootEnded whether the trace showed it end;
 	// unfinished are the threads whose call the reader holds unfinished and that haven't ended since.
 	root       int
@@ -124,6 +126,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 		directory:  map[int]string{},
 		program:    map[int]string{},
 		run:        map[int]int{},
+		links:      map[int]hardLinks{},
 		waiting:    map[int][]numberedLine{},
 		unfinished: map[int]int{},
 	}
@@ -318,6 +321,13 @@ func (reading *traceReading) call(numbered numberedLine) {
 	if written != "" {
 		reading.reached(process, written, build_cache.TraceWrite, reader)
 	}
+	links := reading.links[reading.run[process]]
+	for _, at := range []string{name, resolved} {
+		if first := links.writtenThrough(line.Call, at); first != "" {
+			reading.reached(process, first, build_cache.TraceWrite, reader)
+		}
+	}
+	links.follow(line.Call, name, written)
 }
 
 // reached notes that reader, of process's run, reached name by access.
@@ -376,6 +386,7 @@ func (reading *traceReading) executed(process int, program string) {
 		return
 	}
 	reading.run[process] = len(reading.trace.Runs)
+	reading.links[len(reading.trace.Runs)] = hardLinks{}
 	reading.trace.Runs = append(reading.trace.Runs, TestRun{
 		Pid:       process,
 		Program:   program,
