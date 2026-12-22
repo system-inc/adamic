@@ -1,0 +1,92 @@
+package build_cache
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"runtime"
+	"runtime/pprof"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"unsafe"
+)
+
+//go:linkname goroutineLabels runtime/pprof.runtime_getProfLabel
+func goroutineLabels() unsafe.Pointer
+
+//go:linkname setGoroutineLabels runtime/pprof.runtime_setProfLabel
+func setGoroutineLabels(labels unsafe.Pointer)
+
+// coverWindows numbers this process's builds, for coverWindowed.
+var coverWindows atomic.Int64
+
+// coverWindowed is build with what it declares and who asked for it written in go's test log, by a getenv of a name
+// that says them, as its test asks and again as it begins, each read of it labelled with its number. The string it
+// answers is the product's key, which its place in the cache is named by and get knows only once it has looked for it.
+func coverWindowed(inputs Inputs, build func(directory string) error) (*string, func(directory string) error) {
+	key := new(string)
+	return key, func(directory string) error {
+		var modules []string
+		if inputs.Modules != nil {
+			// The key holds the graph, and each module as that graph chooses it.
+			graph := "module graph " + inputs.Modules.Module
+			if inputs.Modules.Work {
+				graph = "module graph work"
+			}
+			modules = append(modules, graph)
+			for _, module := range inputs.Modules.Declared {
+				modules = append(modules, graph+" "+module)
+			}
+			for _, module := range inputs.Modules.Closure {
+				modules = append(modules, graph+" "+module.Path)
+			}
+		}
+		window := strconv.FormatInt(coverWindows.Add(1), 10)
+		said, encodeError := json.Marshal(struct {
+			Window    string   `json:"window"`
+			Key       string   `json:"key"`
+			Name      string   `json:"name"`
+			Files     []string `json:"files"`
+			Flags     []string `json:"flags"`
+			Toolchain []string `json:"toolchain"`
+			Modules   []string `json:"modules"`
+			Askers    []string `json:"askers"`
+		}{window, *key, inputs.Name, inputs.Files, inputs.Flags, inputs.Toolchain, modules, coverAskers()})
+		if encodeError != nil {
+			return encodeError
+		}
+		os.Getenv("ADAMIC_BUILD_ASKED " + string(said))
+		var buildError error
+		coverLabelled(window, func() {
+			os.Getenv("ADAMIC_BUILD_OPENS " + string(said))
+			buildError = build(directory)
+		})
+		return buildError
+	}
+}
+
+// coverLabelled runs work with the calling goroutine, and each it starts, labelled as label. A build with another built
+// inside it gets its own label back, which pprof.Do alone would leave empty.
+func coverLabelled(label string, work func()) {
+	held := goroutineLabels()
+	defer setGoroutineLabels(held)
+	pprof.Do(context.Background(), pprof.Labels("adamic-build", label), func(context.Context) { work() })
+}
+
+// coverAskers are the functions that asked for the product, the nearest first, this package's own left out.
+func coverAskers() []string {
+	callers := make([]uintptr, 64)
+	frames := runtime.CallersFrames(callers[:runtime.Callers(1, callers)])
+	var asking []string
+	for {
+		frame, more := frames.Next()
+		if name, ours := strings.CutPrefix(frame.Function, "github.com/system-inc/adamic/"); ours &&
+			!strings.HasPrefix(name, "go/compiler/build_cache.") {
+			asking = append(asking, name)
+		}
+		if !more {
+			return asking
+		}
+	}
+}

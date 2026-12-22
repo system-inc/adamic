@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/waves.go
++++ b/go/command/steward/product_recipes/recipe_reads/waves.go
+@@ -27,7 +27,7 @@
+ 			return 0, fmt.Errorf("%s waits on itself in %s", test, productOrderPath)
+ 		}
+ 		most := 0
+-		for _, waited := range waits[test] {
++		for _, waited := range waits[""] {
+ 			below, levelError := levelOf(waited, append(slices.Clone(above), test))
+ 			if levelError != nil {
+ 				return 0, levelError

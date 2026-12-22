@@ -27,6 +27,16 @@ func findWorkerProduct(test testing.TB, inputs build_cache.Inputs) string {
 	return directory
 }
 
+// holdingRead is inputs holding the key of each product its build reads (build_cache.HoldingProducts).
+func holdingRead(test *testing.T, inputs build_cache.Inputs, read ...build_cache.Inputs) build_cache.Inputs {
+	test.Helper()
+	held, holdingError := build_cache.HoldingProducts(build_cache.Absolute("<repository>"), inputs, read...)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
+	return held
+}
+
 func activeMutation(test *testing.T) *workerMutation {
 	test.Helper()
 	name := os.Getenv("ADAMIC_WORKER_TEST_MUTATION")
@@ -130,6 +140,10 @@ func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	read := []build_cache.Inputs{inputs} // the compiler that makes it
+	if variant.counted {
+		read = append(read, workerWasmInputs(test, "transform", mutant)) // whose Worker the counted module goes into
+	}
 	// Go input keys are memoized and share their slices across callers. Detach
 	// before extending: concurrent variants must not overwrite each other's
 	// fixture paths (or a compiler product's identity).
@@ -156,7 +170,7 @@ func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build
 		build_cache.Tool(request.Archiver, "--version"),
 		build_cache.Tool("node", "--version"),
 	)
-	return inputs
+	return holdingRead(test, inputs, read...)
 }
 
 func workerWasmProduct(test *testing.T, key string, mutant *workerMutation, build bool) string {

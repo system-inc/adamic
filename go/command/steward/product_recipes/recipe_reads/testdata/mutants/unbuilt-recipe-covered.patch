@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -110,7 +110,7 @@
+ 		notes = append(notes, "  "+each)
+ 	}
+ 	through, by := buildsThrough(name, found, ran.Builds)
+-	if len(through) == 0 {
++	if false && len(through) == 0 {
+ 		return unbuilt(recipe, rows, tests, notes), nil
+ 	}
+ 	said := heardIn(through, ran.Builds)

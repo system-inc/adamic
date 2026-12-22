@@ -1,0 +1,10 @@
+--- a/go/command/steward/product_recipes/cover.sh
++++ b/go/command/steward/product_recipes/cover.sh
+@@ -15,7 +15,6 @@
+ 	fi
+ 	exit "$ended"
+ }
+-trap finish EXIT
+ cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." || exit 2
+ # shellcheck source=go/setup/sandboxed-job.sh
+ source go/setup/sandboxed-job.sh || exit 2
