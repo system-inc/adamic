@@ -21,6 +21,12 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	flags := append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
 	// The unoverlaid compiler supplies the Go input closure. The measurements,
 	// tests and generator inputs that are outside that closure are keyed below.
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(binary, "./go/compiler/lower", flags, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)

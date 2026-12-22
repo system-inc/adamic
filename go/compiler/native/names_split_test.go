@@ -25,6 +25,11 @@ func stableSplitProduct(test *testing.T, name string) string {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
 	inputs := build_cache.Inputs{
 		Name: "stable identity split " + name,
 		Files: append(

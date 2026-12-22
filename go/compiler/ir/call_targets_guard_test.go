@@ -307,6 +307,12 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 // (#mtvmz1w).
 func callTargetExports(test *testing.T, selected string) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	return build_cache.GoDirectExports(test, "./"+selected, "./go/internal/leak_check")
 }
 
