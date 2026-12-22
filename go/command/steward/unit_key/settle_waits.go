@@ -21,8 +21,8 @@ var waitShape = regexp.MustCompile(
 
 // settleWaits are a product order's waits by the product test that waits, nil when it declares none: a file that is
 // empty or nil, or whose JSON holds no waits object. An order whose waits are an empty object says that nothing waits,
-// and is never nil. One that isn't the order's JSON, or names a test or a wait spelled other than waitShape, refuses, as
-// the settle refuses a wait it can't read, so a misspelled wait never reads as one fewer.
+// and is never nil. One that isn't the order's JSON, or names a test or a wait spelled other than waitShape, refuses,
+// as the settle refuses a wait it can't read, so a misspelled wait never reads as one fewer.
 func settleWaits(name string, content []byte) (map[string][]string, error) {
 	if len(content) == 0 {
 		return nil, nil
