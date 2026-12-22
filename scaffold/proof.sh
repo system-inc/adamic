@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# The reads the whole-suite test log found, declared (#0g4eykb). A scaffold kit, never landed.
+source scaffold/common.sh
+listed="go/command/adamic go/command/adamic_performance go/compiler/lower go/compiler/native go/internal/compiler_census go/internal/conformance go/internal/reads_lines go/internal/split go/progress/adapted_tree/census go/progress/census/latent go/tests/cohere_settings go/tests/oracle"
+root="$(pwd -P)"
+overlaid() { printf '{"Replace":{"%s/%s":"%s/scaffold/%s"}}' "$root" "$1" "$root" "$2"; }
+case "$mode" in
+generate)
+  go run ./go/internal/reads_lines/cmd/reads_lines -write || { echo FAIL generate; exit 1; }
+  echo "=== LINES BEGIN"; git diff -- go/command/steward/policy/executors.txt; echo "=== LINES END" ;;
+tests)
+  # shellcheck disable=SC2046
+  formatted $(git diff --name-only --diff-filter=AM HEAD -- '*.go'; grep '^+++ b/.*\.go$' scaffold/reads.patch | cut -c7-)
+  step vet go vet $(printf './%s ' $listed)
+  step generated go test -count=1 -v -run '^TestTheReadsLinesAreGenerated$' ./go/internal/reads_lines/
+  grep -E "lines, as generated|^--- " "$TMPDIR/step-generated.log"
+  step steward go test -count=1 -timeout 0 ./go/command/steward/... ./go/internal/reads_lines/... ./go/internal/compiler_census/... ./go/internal/adamic_lint/...
+  grep -E "^(FAIL|---)" "$TMPDIR/step-steward.log"; grep -c "^ok" "$TMPDIR/step-steward.log" ;;
+census)
+  python3 -I scaffold/run-tools.py.txt --reads-census --tree . --tools . > "$TMPDIR/census.txt" 2> "$TMPDIR/census.err"; code=$?
+  echo "reads census exit $code, $(wc -l < "$TMPDIR/census.txt") findings"; head -20 "$TMPDIR/census.txt"; tail -3 "$TMPDIR/census.err"
+  [ "$code" = 0 ] || failed=1
+  # The control: the same census over a comment naming no path must find it.
+  cp go/internal/split/typed_arrays_test.go "$TMPDIR/control.keep"
+  printf '\n// Reads: go/no/such/file.txt\n' >> go/internal/split/typed_arrays_test.go
+  python3 -I scaffold/run-tools.py.txt --reads-census --tree . --tools . > "$TMPDIR/census-control.txt" 2>&1 && { echo "FAIL the census control found nothing"; failed=1; }
+  echo "control:"; head -3 "$TMPDIR/census-control.txt" | cut -c1-240
+  cp "$TMPDIR/control.keep" go/internal/split/typed_arrays_test.go
+  git apply -R scaffold/reads.patch || { echo FAIL base; exit 1; }
+  commit "the base" && git apply scaffold/reads.patch && commit "the change"
+  STEWARD_BASE_COMMIT="$(git rev-parse HEAD~1)" go tool steward verify --step Plan > "$TMPDIR/plan.log" 2>&1; echo "plan exit $?"
+  tail -40 "$TMPDIR/plan.log" | cut -c1-300 ;;
+keys)
+  overlaid go/command/steward/unit_key/cmd/holds/main.go holds.go.txt > "$TMPDIR/holds.json"
+  step build-holds go build -overlay "$TMPDIR/holds.json" -o "$TMPDIR/holds" ./go/command/steward/unit_key/cmd/holds
+  step build-keys go build -o "$TMPDIR/unit_keys" ./go/command/steward/unit_key/cmd/unit_keys
+  [ "$failed" = 0 ] || { ending; }
+  sides() { "$TMPDIR/holds" > "$TMPDIR/holds-$1.jsonl" || { echo "FAIL holds $1"; tail -3 "$TMPDIR/holds-$1.jsonl" | cut -c1-300; failed=1; }
+    "$TMPDIR/unit_keys" -floor none > "$TMPDIR/keys-$1.jsonl" 2>&1; echo "$1: $(tail -1 "$TMPDIR/keys-$1.jsonl")"; }
+  sides after
+  git apply -R scaffold/reads.patch && commit "the base" || { echo FAIL base; exit 1; }
+  sides before
+  grep '^+++ b/' scaffold/reads.patch | cut -c7- > "$TMPDIR/changed.txt"
+  git ls-files 'go/*.go' > "$TMPDIR/go.txt"
+  if [ -f scaffold/history.json ]; then python3 -I scaffold/cost.py.txt "$TMPDIR/holds-before.jsonl" "$TMPDIR/holds-after.jsonl" scaffold/history.json "$TMPDIR/go.txt"; fi
+  python3 -I scaffold/compare.py.txt "$TMPDIR/holds-before.jsonl" "$TMPDIR/holds-after.jsonl" "$TMPDIR/changed.txt" "$listed" || { echo "FAIL compare"; failed=1; } 
+  python3 -I - "$TMPDIR/holds-before.jsonl" <<'PY'
+import json, sys
+for r in map(json.loads, open(sys.argv[1])):
+    if r["package"].endswith("go/tests/cohere_settings"):
+        for f in ("go/tests/oracle/testdata/reflect_get/hostErrors.ts", "go/tests/oracle/testdata/string_destructuring.a", "Cohere.ts"):
+            print("cohere_settings before,", f, "declared:", r["declared"].get(f), "beyond:", r["beyond"].get(f), "name:", f in r["names"])
+PY
+  ;;
+probe)
+  export ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 GOFLAGS="-buildvcs=false -trimpath"
+  source go/setup/sandboxed-job.sh || exit 1
+  goroot="$(go env GOROOT)"; deps=testing/internal/testdeps/deps.go
+  python3 -I scaffold/testdeps_patch.py.txt "$goroot/src/$deps" "$TMPDIR/deps.go" || exit 1
+  printf '{"Replace":{"%s":"%s"}}' "$goroot/src/$deps" "$TMPDIR/deps.go" > "$TMPDIR/sites.json"
+  overlaid go/command/steward/audit_reads/cmd/readlogs/main.go readlogs.go.txt > "$TMPDIR/readlogs.json"
+  go build -overlay "$TMPDIR/readlogs.json" -o "$TMPDIR/readlogs" ./go/command/steward/audit_reads/cmd/readlogs || exit 1
+  sandboxed_typescript_source || exit 1
+  sandboxed_npm adamic/language/api adamic/language/typescript || exit 1
+  packages="$(printf './%s ' $listed)"
+  sandboxed_products $packages > "$TMPDIR/products.log" 2>&1 || { echo "FAIL the products didn't settle"; tail -40 "$TMPDIR/products.log"; failed=1; }
+  go test -overlay "$TMPDIR/sites.json" -exec "bash $root/scaffold/test-log-exec.sh $TMPDIR/logs $root" -json -count=1 -timeout 0 $packages > "$TMPDIR/suite.json" 2> "$TMPDIR/suite.err"; echo "suite exit $?"
+  tail -5 "$TMPDIR/suite.err"
+  python3 -I - "$TMPDIR/suite.json" <<'PY'
+import json, sys
+said, ended = {}, {}
+for line in open(sys.argv[1], errors="replace"):
+    try: event = json.loads(line)
+    except ValueError: continue
+    key = (event.get("Package"), event.get("Test"))
+    if event.get("Action") == "output": said.setdefault(key, []).append(event["Output"])
+    if event.get("Action") in ("pass", "fail", "skip"):
+        if not event.get("Test"): print("PACKAGE", event["Action"], key[0])
+        elif "TestFileSystemWatchMutant" in key[1]: print("WATCH", event["Action"], key[1], event.get("Elapsed"))
+        if event["Action"] == "fail": print("FAILED", key, "".join(said.get(key, []))[-900:])
+        said.pop(key, None)
+PY
+  "$TMPDIR/readlogs" "$TMPDIR/logs" "$root" > "$TMPDIR/read.txt" || { echo "FAIL the reader"; failed=1; }
+  grep -E "^(LOG|READ|AUDITED|KIND|DOUBT|KEYED)" "$TMPDIR/read.txt" | cut -c1-260
+  grep -E "^(FILE|LOOKUP|NAMEONLY|WHOLETREE) " "$TMPDIR/read.txt" > "$TMPDIR/found.txt"; echo "FOUND $(wc -l < "$TMPDIR/found.txt") reads its key doesn't hold"; head -60 "$TMPDIR/found.txt" | cut -c1-260
+  [ -s "$TMPDIR/found.txt" ] && failed=1
+  [ "$(grep -c '^LOG ' "$TMPDIR/read.txt")" = 12 ] || { echo "FAIL not 12 logs"; failed=1; } ;;
+cohere) cohere_zero ;;
+*) echo "no mode $mode"; exit 2 ;;
+esac
+ending
