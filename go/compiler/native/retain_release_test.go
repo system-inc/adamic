@@ -136,14 +136,10 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{Name: fmt.Sprintf("retain-release-inline-%t", tsan), Files: []string{
-		"go/compiler/native_runtime/c",
-		"go/compiler/native/retain_release_test.go",
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native_runtime/target.go",
+		"go/compiler",
+		"go/internal",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
 		build_cache.CompilerReport(compiler),
 		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),

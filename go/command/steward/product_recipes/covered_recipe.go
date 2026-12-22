@@ -1,0 +1,31 @@
+package product_recipes
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// A CoveredRecipe is a row of recipes.json: a recipe, and Run, the job that built its products and held every read to
+// what they declare, or Unrun, why none did. Note is anything a reader of Run should know.
+type CoveredRecipe struct {
+	Recipe
+	Run   string `json:"run,omitempty"`
+	Unrun string `json:"unrun,omitempty"`
+	Note  string `json:"note,omitempty"`
+}
+
+var jobPattern = regexp.MustCompile(`^J-[0-9a-z]{7}$`)
+
+// Refusal is why row can't stand, "" when it can: it names a job that covered it or says why none did, and not both.
+func (row CoveredRecipe) Refusal() string {
+	named, reasoned := jobPattern.MatchString(row.Run), strings.TrimSpace(row.Unrun) != ""
+	switch {
+	case row.Run != "" && !named:
+		return fmt.Sprintf("its run is %q, want the id Loom printed when the job was asked for, J- and seven more",
+			row.Run)
+	case named == reasoned:
+		return "want the job that covered it in run, or in unrun why none did, and not both"
+	}
+	return ""
+}

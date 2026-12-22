@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -220,7 +220,7 @@
+ 	if first := summary(answers); first != "" {
+ 		lines = append(lines, first, "")
+ 	}
+-	for _, each := range slices.Concat(open, closed) {
++	for _, each := range slices.Concat(closed, open) {
+ 		lines = append(append(lines, each...), "")
+ 	}
+ 	return append(lines, checked), len(open) == 0
