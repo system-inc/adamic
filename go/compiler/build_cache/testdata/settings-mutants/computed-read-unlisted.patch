@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings_test.go
 +++ b/go/compiler/build_cache/settings_test.go
-@@ -116,7 +116,6 @@
+@@ -230,7 +230,6 @@
  	"go/compiler/toolchain GitReadIn":         "where the shared cache is, to let git read a product there",
  	"go/compiler/toolchain GitReadOn":         "where the shared cache is, to let git read a product there",
  	"go/internal/benchmark Environment":       "all of it, for a runtime being timed, which makes no product",

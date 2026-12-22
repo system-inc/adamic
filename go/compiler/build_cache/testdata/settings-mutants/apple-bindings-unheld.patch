@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -21,7 +21,6 @@
+@@ -22,7 +22,6 @@
  	"ADAMIC_PROGRAM_REGION",
  	"ADAMIC_OWNERSHIP_QUERY",
  	"ADAMIC_NATIVE_SPLIT",
