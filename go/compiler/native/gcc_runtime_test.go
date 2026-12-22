@@ -52,20 +52,13 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 		test.Fatal(headersReadError)
 	}
 	// Reads: go.mod
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "gcc-runtime-" + name + mutant,
 		Files: []string{
+			"go/compiler",
+			"go/internal",
 			"go.mod",
-			"go/compiler/native_runtime/c",
-			"go/compiler/bridge/typescript_go/tsgo.h",
-			"go/compiler/native/gcc_runtime_test.go",
-			"go/compiler/native/gcc_units_test.go",
-			"go/compiler/native/gcc_invariants_test.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
-			"go/compiler/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
 		Toolchain: []string{build_cache.Tool(compiler, "--version")},

@@ -303,18 +303,11 @@ func shapeProbeProduct(test *testing.T) string {
 	code.WriteString(
 		"#include \"adamic.h\"\n#include <string.h>\n_Static_assert(sizeof(adamic_field_kind)==1, \"one byte per slot\");\nint main(int argc,char **argv) {\nadamic_start(argc,argv);\nif(argc!=4) return 2;\nint index=atoi(argv[2]); int mutation=atoi(argv[3]);\n",
 	)
-	inputs := build_cache.Inputs{Name: "shape-kind-producers", Files: []string{
-		"go/compiler/native_runtime/c",
-		"go/compiler/native/shape_kinds_test.go",
-		"go/compiler/native/emit_objects.go",
-		"go/compiler/native/emitter_objects.go",
-		"go/internal/regexp/native.go",
-		"go/internal/regexp/program.go",
-	}}
+	// The compiler's folders are named whole: the build runs native's code and what it imports. The two producers
+	// outside them, json_encoder_contract/runtime.c and checked_views_v2_migration_test.go, need no line: all that is
+	// taken from them is in the generated source, which the key holds as a flag.
+	inputs := build_cache.Inputs{Name: "shape-kind-producers", Files: []string{"go/compiler", "go/internal"}}
 	for _, producer := range shapeProducers {
-		if producer.path != "" {
-			inputs.Files = append(inputs.Files, filepath.ToSlash(filepath.Join("go/compiler/native", producer.path)))
-		}
 		for index, descriptor := range producerDescriptors(test, producerSource(test, producer.name, producer.path)) {
 			fmt.Fprintf(
 				&code,
@@ -342,19 +335,10 @@ func shapeProbeProduct(test *testing.T) string {
 		test.Fatal(runtimeRequestForError)
 	}
 	inputs.Flags = append([]string{source}, request.Portable...)
-	inputs.Files = append(inputs.Files, "go/compiler/native/testdata/parallel/scaling.c")
 	inputs.Toolchain = []string{
 		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 		build_cache.Tool(request.Archiver, "--version"),
 	}
-	inputs.Files = append(
-		inputs.Files,
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native_runtime/target.go",
-	)
 	return build_cache.Product(test, inputs, func(directory string) error {
 		if buildError := Build(
 			source,

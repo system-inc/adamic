@@ -1,10 +1,13 @@
 package compiler_inputs
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 )
 
 // keyed is the key of a product that declares files, in the repository it's asked of.
@@ -58,5 +61,43 @@ func TestCheckKeyMovesWithTellsAnUndeclaredFile(test *testing.T) {
 		if moves := checkKeyError == nil; moves != checked.moves {
 			test.Errorf("a key declaring %s: got %v, want moves %t", checked.name, checkKeyError, checked.moves)
 		}
+	}
+}
+
+// A product that declares a program's files (apple_imports.ProgramFiles) is keyed anew when a file is added that an
+// import now loads in place of another: near.a.ts, then near.d.a.ts, over near.a. The files are read from the tree each
+// time a key is made, so no recipe names the files that could come. Mutant: near.a looked for first, and the added file
+// keeps the key.
+func TestAFileThatWinsAnImportLaterMovesTheKey(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	write := func(name, source string) {
+		test.Helper()
+		if writeError := os.WriteFile(filepath.Join(root, name), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	key := func() string {
+		test.Helper()
+		files, programFilesError := apple_imports.ProgramFiles(root, filepath.Join(root, "main.a"))
+		if programFilesError != nil {
+			test.Fatal(programFilesError)
+		}
+		held, keyError := keyed(files)(root)
+		if keyError != nil {
+			test.Fatal(keyError)
+		}
+		return held
+	}
+	write("main.a", "import { near } from './near.a';\n")
+	write("near.a", "export const near = 1;\n")
+	before := key()
+	for _, added := range []string{"near.a.ts", "near.d.a.ts"} {
+		write(added, "export const near = 1;\n")
+		after := key()
+		if after == before {
+			test.Errorf("%s added, which the import now loads, kept the key", added)
+		}
+		before = after
 	}
 }
