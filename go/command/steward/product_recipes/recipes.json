@@ -694,9 +694,9 @@
     {
         "package": "go/tests/oracle",
         "function": "countKeptMeasurements",
-<<<<<<< 1893ce5a43239f87de2f8ee3d3ce52a03e181e79
         "digest": "239318650734b9937e32a814e0d4af14e872dc614a01b0b2e024a629519b6e27",
-        "run": "J-30mvdg8"
+        "run": "J-30mvdg8",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: each row is made from them, and a flag holds the digest of what it runs."
     },
     {
         "package": "go/tests/oracle",
@@ -709,29 +709,19 @@
         "function": "countMeasurements",
         "digest": "dd66b995dd064ed5b5e272fdfc3db4e111fc51906064aed8691801f0c5100395",
         "run": "J-30mvdg8"
-=======
-        "digest": "f412ca53d646984db526ccd9b28d5b5ae2519bda3938e5efb73ed07d2bd53eb1",
-        "run": "J-z8284t5",
-        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: each row is made from them, and a flag holds the digest of what it runs."
->>>>>>> steward/a-recipe-that-reruns-its-package
     },
     {
         "package": "go/tests/oracle",
         "function": "countRowsFile",
-<<<<<<< 1893ce5a43239f87de2f8ee3d3ce52a03e181e79
         "digest": "c312040859e7674c487f13824c595a16b423ae9333a956ad58255f09b2788975",
-        "run": "J-30mvdg8"
+        "run": "J-30mvdg8",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
         "package": "go/tests/oracle",
         "function": "countRowsInputs",
         "digest": "342b3917072ccb68934e7746218ff7dd9de9fdb6d5786f742a505121a02eca2d",
         "run": "J-30mvdg8"
-=======
-        "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
-        "run": "J-z8284t5",
-        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
->>>>>>> steward/a-recipe-that-reruns-its-package
     },
     {
         "package": "go/tests/oracle",
@@ -893,14 +883,9 @@
     {
         "package": "go/tests/oracle/count_products",
         "function": "Product",
-<<<<<<< 1893ce5a43239f87de2f8ee3d3ce52a03e181e79
         "digest": "3a17f660b05ca6f44e5ba2c107151190c4a29e5f70c4acdeddd0655d482683b4",
-        "run": "J-30mvdg8"
-=======
-        "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
-        "run": "J-z8284t5",
+        "run": "J-30mvdg8",
         "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
->>>>>>> steward/a-recipe-that-reruns-its-package
     },
     {
         "package": "go/tests/oracle/count_products",
