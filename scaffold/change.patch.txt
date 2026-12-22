@@ -1,0 +1,808 @@
+diff --git a/go/command/steward/audit_reads/audit_reads.mutants.md b/go/command/steward/audit_reads/audit_reads.mutants.md
+index ab27e46a80..226b9e2fcc 100644
+--- a/go/command/steward/audit_reads/audit_reads.mutants.md
++++ b/go/command/steward/audit_reads/audit_reads.mutants.md
+@@ -26,7 +26,7 @@ of package os, through every link, without the open testing's Chdir makes, and a
+ | resolved-path-unread             | A read is held by its spelled path alone, so a link's target the key leaves out goes unnamed.                                               | `go/command/steward/audit_reads/testdata/mutants/resolved-path-unread.patch`             | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+ | any-lookup-held                  | Every lookup of the tree is held, so a tracked file the key holds neither by content nor by name goes unnamed.                              | `go/command/steward/audit_reads/testdata/mutants/any-lookup-held.patch`                  | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+ | any-listing-held                 | Every listing of a tree directory is held, so a directory the reads part holds as no set goes unnamed.                                      | `go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch`                 | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| listing-held-by-a-file-beneath   | A listing is held by a file the key holds beneath it, so a package added beneath a package's directory moves no key.                        | `go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch`   | `TestAnAuditHoldsNoListingOfAPackagesOwnDirectory`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoListingOfAPackagesOwnDirectory$' ./go/command/steward/audit_reads/`                     |
++| listing-held-by-a-file-beneath   | A listing is held by a file the key holds beneath it, so a package added beneath a package's directory moves no key.                        | `go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch`   | `TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone`       | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone$' ./go/command/steward/audit_reads/`       |
+ | any-directory-lookup-held        | Every lookup of a tree directory is held, so a directory whose only content is a nested package goes unnamed.                               | `go/command/steward/audit_reads/testdata/mutants/any-directory-lookup-held.patch`        | `TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage$' ./go/command/steward/audit_reads/` |
+ | units-without-runs-unsaid        | A unit with no run in the trace is never said, so the trace clears it unseen.                                                               | `go/command/steward/audit_reads/testdata/mutants/units-without-runs-unsaid.patch`        | `TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf`                       | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf$' ./go/command/steward/audit_reads/`                       |
+ | command-end-unasked              | The command's end is never asked for, so a trace cut short reads whole.                                                                     | `go/command/steward/audit_reads/testdata/mutants/command-end-unasked.patch`              | `TestAnAuditDoubtsATraceCutShort`                                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATraceCutShort$' ./go/command/steward/audit_reads/`                                      |
+diff --git a/go/command/steward/audit_reads/held.go b/go/command/steward/audit_reads/held.go
+index 5394736bc2..0cd5d2eb02 100644
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -15,7 +15,7 @@ const (
+ 
+ // Held is what a unit's key holds of the tree, as unit_key's Result says it (Declared, Beyond, ReadNames, Sets): what
+ // its declared parts hold by content, what the rest of it holds, the paths it holds by name alone, and the directories
+-// its reads part holds as sets.
++// its reads and folders parts hold as sets.
+ type Held struct {
+ 	Declared unit_key.PathMatcher
+ 	Beyond   unit_key.PathMatcher
+@@ -82,10 +82,10 @@ func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
+ }
+ 
+ // heldListing says the key holds a listing of relative, a tree directory: its reads part holds it as a set by a glob,
+-// an under or a submodule, every entry valued, so a file added to it or taken out of it moves the key (Adamic Loom's
+-// ruling M5 on #dx89306). Neither a file the key holds beneath it nor a package whose own files it holds holds a
+-// listing: a package directory added beneath it owns its own files, so the listing gains an entry and the key doesn't
+-// move (her delta read, seq 313872).
++// an under or a submodule, or its folders part as the folder of a package the unit's builds reach, every entry valued,
++// so an entry added to it or taken out of it moves the key (Adamic Loom's ruling M5 on #dx89306). A file the key holds
++// beneath it holds no listing, nor does a package it lies beneath: a package directory added to it owns its own files,
++// so the listing gains an entry and the key doesn't move (her delta read, seq 313872).
+ func (held Held) heldListing(relative string) bool {
+ 	listed, _ := held.Sets.Holds(relative)
+ 	return listed
+@@ -101,7 +101,7 @@ func (held Held) whyFinding(relative string, way string) string {
+ 	case wayLookup:
+ 		return "looked up, and no part of the key holds it by content or by name"
+ 	case wayListing:
+-		return "listed, and its reads part holds it as no set, so an entry added to it may not move the key"
++		return "listed, and no part of the key holds it as a set, so an entry added to it may not move the key"
+ 	}
+ 	if held.holdsEntriesOf(relative) {
+ 		return "its modules part holds the entries its build reaches and not the file, so an edit elsewhere in it " +
+diff --git a/go/command/steward/audit_reads/report_test.go b/go/command/steward/audit_reads/report_test.go
+index 615a9cb9f7..4718e1f003 100644
+--- a/go/command/steward/audit_reads/report_test.go
++++ b/go/command/steward/audit_reads/report_test.go
+@@ -149,7 +149,7 @@ func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T
+ 		lib + "go.mod\t201 lib.test\tits modules part holds the entries its build reaches and not the file, so an " +
+ 			"edit elsewhere in it may not move the key",
+ 		lib + "libraries/sub/other.txt\t201 lib.test\t" + none,
+-		lib + "shared\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it " +
++		lib + "shared\t201 lib.test\tlisted, and no part of the key holds it as a set, so an entry added to it " +
+ 			"may not move the key",
+ 		lib + "shared/child.txt\t203 sh\t" + none,
+ 		lib + "shared/gap.txt\t201 lib.test\t" + none,
+@@ -456,21 +456,39 @@ func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
+ 	}
+ }
+ 
+-// A listing of a package's own directory is held by no set (Adamic Loom's delta read on #dx89306, seq 313872), though
+-// the key holds files beneath it: a package directory beneath it owns its own files, so a package added there gives
+-// the listing an entry and the key doesn't move. lib lists its directory, which holds the package lib/inner, and it's a
+-// finding. Mutant: a listing held by a file the key holds beneath it, so lib's goes unnamed.
+-func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
++// A listing of a package's folder is held by the key's folders part, which values each name directly in it, and never
++// by the files the key holds beneath it (Adamic Loom's delta read on #dx89306, seq 313872): a package directory beneath
++// it owns its own files, so a package added there gives the listing an entry that only the folder's names say. lib
++// lists its folder, which holds the package lib/inner, and lib/inner: under a key whose folders part holds lib,
++// lib/inner alone is a finding, and under one with no folders both are. Mutants: a listing held by a file the key holds
++// beneath it, so lib's goes unnamed under the second, and the folders part unread, so lib's is named under the first.
++func TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone(test *testing.T) {
+ 	test.Parallel()
+-	keys := fillKeys()
+-	keys.TrackedFiles["lib/inner/inner.go"] = true
+-	report := audited(test, readLines(test, cleanRun(
+-		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
+-	)), keys)
+-	want := []string{fillModule + "/lib\tlib\t201 lib.test\tlisted, and its reads part holds it as no set, so an " +
+-		"entry added to it may not move the key"}
+-	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
+-		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
++	named := func(directory string) string {
++		return fillModule + "/lib\t" + directory + "\t201 lib.test\tlisted, and no part of the key holds it as a " +
++			"set, so an entry added to it may not move the key"
++	}
++	for _, row := range []struct {
++		folders []string
++		want    []string
++	}{
++		{[]string{"lib"}, []string{named("lib/inner")}},
++		{nil, []string{named("lib"), named("lib/inner")}},
++	} {
++		keys := fillKeys()
++		keys.TrackedFiles["lib/inner/inner.go"] = true
++		held := keys.Holdings[fillModule+"/lib"]
++		held.Sets.Folders = row.folders
++		keys.Holdings[fillModule+"/lib"] = held
++		report := audited(test, readLines(test, cleanRun(
++			`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
++			`201 openat(AT_FDCWD, "/work/adamic/lib/inner", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = `+
++				`6</work/adamic/lib/inner>`,
++		)), keys)
++		if got := findingLines(report.Findings); !slices.Equal(got, row.want) || len(report.Doubts) != 0 {
++			test.Errorf("with the folders %q the findings are %q and the doubts %q, want %q and none", row.folders, got,
++				report.Doubts, row.want)
++		}
+ 	}
+ }
+ 
+@@ -492,7 +510,7 @@ func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
+ 		`5</work/adamic/libraries/sub>`
+ 	report := audited(test, readLines(test, cleanRun(line)), keys)
+ 	want := []string{
+-		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
++		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and no part of the key holds it as a set, so " +
+ 			"an entry added to it may not move the key",
+ 	}
+ 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
+@@ -599,7 +617,8 @@ func TestAnAuditTakesADirectoryOnlyOpenedForNoListing(test *testing.T) {
+ 		`201 openat(5</work/adamic/shared>, "link.txt", O_RDONLY|O_CLOEXEC) = 6</work/adamic/shared/link.txt>`,
+ 		`201 openat(AT_FDCWD, "/work/adamic/shared", O_RDONLY|O_CLOEXEC) = 7</work/adamic/shared>`,
+ 	}
+-	listed := "\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may not move the key"
++	listed := "\t201 lib.test\tlisted, and no part of the key holds it as a set, so an entry added to it may not " +
++		"move the key"
+ 	for _, row := range []struct {
+ 		name  string
+ 		lines []string
+diff --git a/go/command/steward/audit_reads/test_logs_test.go b/go/command/steward/audit_reads/test_logs_test.go
+index a79112756a..811e8fde09 100644
+--- a/go/command/steward/audit_reads/test_logs_test.go
++++ b/go/command/steward/audit_reads/test_logs_test.go
+@@ -83,7 +83,7 @@ func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
+ 	want := []string{
+ 		lib + "go.mod\t1 lib.test\tits modules part holds the entries its build reaches and not the file, so an edit " +
+ 			"elsewhere in it may not move the key",
+-		lib + "shared\t1 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may " +
++		lib + "shared\t1 lib.test\tlisted, and no part of the key holds it as a set, so an entry added to it may " +
+ 			"not move the key",
+ 		lib + "shared/child.txt\t1 lib.test\t" + none,
+ 		lib + "shared/gap.txt\t1 lib.test\t" + none,
+diff --git a/go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch b/go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch
+index edc8d11996..8cb81aa0d8 100644
+--- a/go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch
++++ b/go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch
+@@ -1,7 +1,7 @@
+ --- a/go/command/steward/audit_reads/held.go
+ +++ b/go/command/steward/audit_reads/held.go
+ @@ -78,7 +78,7 @@
+- // move (her delta read, seq 313872).
++ // so the listing gains an entry and the key doesn't move (her delta read, seq 313872).
+  func (held Held) heldListing(relative string) bool {
+  	listed, _ := held.Sets.Holds(relative)
+ -	return listed
+diff --git a/go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch b/go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch
+index 39e9904ef4..b40a79bf38 100644
+--- a/go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch
++++ b/go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch
+@@ -1,7 +1,7 @@
+ --- a/go/command/steward/audit_reads/held.go
+ +++ b/go/command/steward/audit_reads/held.go
+ @@ -78,7 +78,7 @@
+- // move (her delta read, seq 313872).
++ // so the listing gains an entry and the key doesn't move (her delta read, seq 313872).
+  func (held Held) heldListing(relative string) bool {
+  	listed, _ := held.Sets.Holds(relative)
+ -	return listed
+diff --git a/go/command/steward/unit_key/keyer.go b/go/command/steward/unit_key/keyer.go
+index 5fc885295f..1a71401e3f 100644
+--- a/go/command/steward/unit_key/keyer.go
++++ b/go/command/steward/unit_key/keyer.go
+@@ -50,6 +50,7 @@ type Keyer struct {
+ 	closures   map[string]*packageClosure
+ 	owned      map[string][]string
+ 	moduleKeys map[string]moduleKeying
++	folders    map[string][][2]string
+ 
+ 	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
+ 	graphOnce      sync.Once
+@@ -263,8 +264,8 @@ type Shared struct {
+ // modules part and, keyed on the whole tree, every path: a read held there alone is still outside what the unit
+ // declares, so a trace's check fails closed (Adamic Loom's ruling 1 on #v5qe2nm, a read held only through another key).
+ // ReadNames are the paths its reads part holds by name alone, sorted: a lookup of one is held, and a content read never
+-// is, since an edit to it moves nothing. Sets are the directories its reads part holds as sets, whose every entry it
+-// values (SetMatcher), which a listing of a directory is held to.
++// is, since an edit to it moves nothing. Sets are the directories its reads and folders parts hold as sets, whose every
++// entry they value (SetMatcher), which a listing of a directory is held to.
+ type Result struct {
+ 	Parts        Parts
+ 	Key          string
+@@ -355,6 +356,10 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 	if readsError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
+ 	}
++	folders, covered, foldersError := keyer.foldersPart(reached)
++	if foldersError != nil {
++		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, foldersError)
++	}
+ 	wide, wideError := keyer.wideSites(shared.Floor, held.packages)
+ 	if wideError != nil {
+ 		return Result{}, wideError
+@@ -371,6 +376,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 		Floor:       shared.Floor,
+ 		Closure:     closure,
+ 		Reads:       reads,
++		Folders:     folders,
+ 		Tools:       maps.Clone(shared.Tools),
+ 		Environment: environment,
+ 		GateInputs:  shared.GateInputs,
+@@ -380,6 +386,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 	declared.Add(held.matcher)
+ 	declared.Add(readsMatcher)
+ 	sets := keyer.setsOf(readSets, readFiles)
++	sets.Folders = covered
+ 	beyond := PathMatcher{}
+ 	if modules.matcher != nil {
+ 		beyond.Add(*modules.matcher)
+diff --git a/go/command/steward/unit_key/keyer_folders.go b/go/command/steward/unit_key/keyer_folders.go
+new file mode 100644
+index 0000000000..71df9175a4
+--- /dev/null
++++ b/go/command/steward/unit_key/keyer_folders.go
+@@ -0,0 +1,99 @@
++package unit_key
++
++import (
++	"fmt"
++	"maps"
++	"path"
++	"path/filepath"
++	"slices"
++	"strings"
++)
++
++// folderValue is what a subfolder is in the folders part: a name and no more, whatever lies beneath it.
++const folderValue = "folder"
++
++// foldersPart is the folders part of a unit's key: its hash, and the folder of each package its builds reach, sorted
++// (coveredFolders), which it holds as sets, every name directly in one valued (folderNames). The go command lists a
++// package's folder when it loads the package, and a pattern with no slash in it, such as all, walks what it finds
++// there, so a folder added beside a package's files can change what a test sees though no file the key reads has.
++func (keyer *Keyer) foldersPart(reached []*listedPackage) (string, []string, error) {
++	folders, foldersError := keyer.coveredFolders(reached)
++	if foldersError != nil {
++		return "", nil, foldersError
++	}
++	var pairs [][2]string
++	for _, folder := range folders {
++		names, namesError := keyer.folderNames(folder)
++		if namesError != nil {
++			return "", nil, namesError
++		}
++		pairs = append(pairs, names...)
++	}
++	hash, hashError := pairsHash(pairs)
++	if hashError != nil {
++		return "", nil, hashError
++	}
++	return hash, folders, nil
++}
++
++// coveredFolders are the folders of the packages of reached that the tree holds, by their paths from its root, sorted
++// and each once. The standard library's and go's module cache's are no folders of the tree. A folder inside a submodule
++// is left out, since the tree tracks no name there: its commit alone can hold it.
++func (keyer *Keyer) coveredFolders(reached []*listedPackage) ([]string, error) {
++	folders := map[string]bool{}
++	for _, listed := range reached {
++		if !listed.contributes() {
++			continue
++		}
++		relative, inside, relativeError := keyer.tree.Relative(listed.Directory + string(filepath.Separator) + "x")
++		if relativeError != nil {
++			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
++		}
++		folder := path.Dir(relative)
++		if inside && !keyer.tree.inSubmodule(folder) {
++			folders[folder] = true
++		}
++	}
++	return slices.Sorted(maps.Keys(folders)), nil
++}
++
++// folderNames are the names directly in folder as the tree tracks them, each by its path from the root, in path order,
++// made once a folder: a file with git's mode for it (nameValue), and a subfolder, its path ending in a slash, by its
++// name alone, so a file added or taken away further down moves nothing here.
++func (keyer *Keyer) folderNames(folder string) ([][2]string, error) {
++	keyer.mutex.Lock()
++	held, asked := keyer.folders[folder]
++	keyer.mutex.Unlock()
++	if asked {
++		return held, nil
++	}
++	prefix := folder + "/"
++	if folder == "." {
++		prefix = ""
++	}
++	names := [][2]string{}
++	subfolder := ""
++	for _, file := range within(keyer.tree.Paths(), prefix) {
++		name, _, isBelow := strings.Cut(strings.TrimPrefix(file, prefix), "/")
++		if isBelow {
++			// The paths are sorted, so everything beneath one subfolder comes together.
++			if name != subfolder {
++				subfolder = name
++				names = append(names, [2]string{prefix + name + "/", folderValue})
++			}
++			continue
++		}
++		value, valueError := keyer.nameValue(file)
++		if valueError != nil {
++			return nil, valueError
++		}
++		names = append(names, [2]string{file, value})
++	}
++	keyer.mutex.Lock()
++	if keyer.folders == nil {
++		keyer.folders = map[string][][2]string{}
++	}
++	keyer.folders[folder] = names
++	keyer.mutex.Unlock()
++	return names, nil
++}
+diff --git a/go/command/steward/unit_key/keyer_folders.mutants.md b/go/command/steward/unit_key/keyer_folders.mutants.md
+new file mode 100644
+index 0000000000..b84c7a086d
+--- /dev/null
++++ b/go/command/steward/unit_key/keyer_folders.mutants.md
+@@ -0,0 +1,13 @@
++# The package folders a unit's key holds: mutants
++
++A unit's key holds the names directly in the folder of each package its builds reach, a file with git's mode for it and
++a subfolder by its name alone, since the go command lists a package's folder and can walk what it finds there
++(#wpfk7e4). An audit reads those folders from the key. Each mutant below turns its test red.
++
++| Mutant                    | Edit                                                                                                            | Patch                                                                          | Red                                                              | Run                                                                                                                                                              |
++| ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| subfolder-left-out        | A subfolder is left out of a folder's names, so a package added beneath one moves nothing.                      | `go/command/steward/unit_key/testdata/mutants/subfolder-left-out.patch`        | `TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach$' ./go/command/steward/unit_key/`      |
++| compiler-folders-left-out | The folders of the unit's own closure are held alone, so a package added beneath its compiler moves nothing.    | `go/command/steward/unit_key/testdata/mutants/compiler-folders-left-out.patch` | `TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach$' ./go/command/steward/unit_key/`      |
++| file-further-down-held    | Each file further down counts among a folder's names, so one added inside a folder already there moves the key. | `go/command/steward/unit_key/testdata/mutants/file-further-down-held.patch`    | `TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach$' ./go/command/steward/unit_key/`      |
++| submodule-folder-held     | A package's folder inside a submodule is held by the names the tree tracks there, which are none.               | `go/command/steward/unit_key/testdata/mutants/submodule-folder-held.patch`     | `TestAUnitKeysSetsHoldThePackageFoldersItNames`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeysSetsHoldThePackageFoldersItNames$' ./go/command/steward/unit_key/`                     |
++| folders-part-unread       | The audit doesn't read a key's folders part, so a listing of a covered package's folder is named.               | `go/command/steward/unit_key/testdata/mutants/folders-part-unread.patch`       | `TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone$' ./go/command/steward/audit_reads/` |
+diff --git a/go/command/steward/unit_key/keyer_folders_test.go b/go/command/steward/unit_key/keyer_folders_test.go
+new file mode 100644
+index 0000000000..90fb5ca850
+--- /dev/null
++++ b/go/command/steward/unit_key/keyer_folders_test.go
+@@ -0,0 +1,155 @@
++package unit_key
++
++import (
++	"maps"
++	"slices"
++	"testing"
++
++	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
++)
++
++// foldersPackage is a package's one source file, in a package no unit of the fixture imports or tests.
++func foldersPackage(name string) string {
++	return "package " + name + "\n"
++}
++
++// foldersRepository is wholeKeyRepository with a package beneath lib that nothing imports, lib/inner, and one beneath
++// the compiler, compiler/inner.
++func foldersRepository(test *testing.T) gate_fixture.Repository {
++	test.Helper()
++	files := wholeKeyFiles()
++	maps.Copy(files, map[string]string{
++		"lib/inner/inner.go":      foldersPackage("inner"),
++		"compiler/inner/inner.go": foldersPackage("inner"),
++	})
++	repository := gate_fixture.NewRepository(test)
++	repository.Commit(files)
++	return repository
++}
++
++// A unit's key moves for a name that comes or goes directly in the folder of a package its builds reach, its own, one
++// its closure links and one its compiler links, and for nothing further down: lib is linked by mid and top, and solo's
++// tests build the compiler. A package beneath a folder is no unit's and no file any key reads, so only the folder's
++// names say it's there. Mutants: a subfolder left out of the names, so a package added beneath one moves nothing; the
++// folders of the unit's own closure held alone, so one added beneath the compiler moves nothing; and each file further
++// down held by its name, so a file added inside a folder that is there already moves the key.
++func TestAUnitKeyMovesForANameInTheFolderOfAPackageItsBuildsReach(test *testing.T) {
++	test.Parallel()
++	policy := Policy{BaseCompilerMap: []byte(`{"version":1,"packages":{"solo":["compiler"]}}`)}
++	for _, row := range []struct {
++		name    string
++		change  map[string]string
++		removed []string
++		want    []string
++	}{
++		{
++			name:   "a package added beneath a package others link",
++			change: map[string]string{"lib/added/added.go": foldersPackage("added")},
++			want:   []string{"lib", "mid", "top"},
++		},
++		{
++			name:   "a package added beneath a unit's own",
++			change: map[string]string{"top/added/added.go": foldersPackage("added")},
++			want:   []string{"top"},
++		},
++		{
++			name:   "a package added beneath a unit's compiler",
++			change: map[string]string{"compiler/added/added.go": foldersPackage("added")},
++			want:   []string{"solo"},
++		},
++		{
++			name:    "the one package beneath a package taken away",
++			removed: []string{"lib/inner/inner.go"},
++			want:    []string{"lib", "mid", "top"},
++		},
++		{
++			name: "a file added inside folders that are there already",
++			change: map[string]string{
++				"lib/inner/more.go":      foldersPackage("inner"),
++				"compiler/inner/more.go": foldersPackage("inner"),
++			},
++			want: []string{},
++		},
++		{
++			name:   "a package added two folders down",
++			change: map[string]string{"lib/inner/deeper/deeper.go": foldersPackage("deeper")},
++			want:   []string{},
++		},
++		{
++			name:   "a package added beneath one no unit reaches",
++			change: map[string]string{"other/added/added.go": foldersPackage("added")},
++			want:   []string{},
++		},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			repository := foldersRepository(test)
++			before := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
++			repository.Commit(row.change, row.removed...)
++			after := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
++			readsExpectList(test, "the packages whose key moved", wholeKeyMoved(before, after), row.want)
++			for name, result := range after {
++				// Nothing but the folders says these changes: every other part of the key stays as it was.
++				parts := result.Parts
++				parts.Folders = before[name].Parts.Folders
++				key, keyError := parts.Key()
++				if keyError != nil {
++					test.Fatal(keyError)
++				}
++				if key != before[name].Key {
++					test.Errorf("%s's key moves by more than its folders", name)
++				}
++			}
++		})
++	}
++}
++
++// The folders a key holds are said by its sets, each itself and nothing beneath it, and inside a submodule the tree
++// tracks no name, so a package's folder there is held by nothing but the submodule's commit. A subfolder is held by
++// its name, a file by its name and mode. Mutant: a folder inside a submodule held by the names the tree tracks there,
++// which are none.
++func TestAUnitKeysSetsHoldThePackageFoldersItNames(test *testing.T) {
++	test.Parallel()
++	repository := foldersRepository(test)
++	readsPinGitlink(test, repository, "vendored/sub", "1111111111111111111111111111111111111111")
++	keyer := wholeKeyOpen(test, repository, Policy{})
++	result, keyError := keyer.Key(wholeKeyShared(), Unit{Package: wholeKeyModule + "/mid"})
++	if keyError != nil {
++		test.Fatal(keyError)
++	}
++	readsExpectList(test, "the folders mid's key holds", result.Sets.Folders, []string{"lib", "mid"})
++	for directory, want := range map[string]bool{
++		"lib":          true,
++		"mid":          true,
++		"lib/inner":    false,
++		"lib/testdata": false,
++		"top":          false,
++		".":            false,
++	} {
++		if held, rule := result.Sets.Holds(directory); held != want {
++			test.Errorf("Sets.Holds(%q) is %t (%s), want %t", directory, held, rule, want)
++		}
++	}
++	names, namesError := keyer.folderNames("lib")
++	if namesError != nil {
++		test.Fatal(namesError)
++	}
++	if want := [][2]string{
++		{"lib/inner/", "folder"},
++		{"lib/lib.go", "name 100644"},
++		{"lib/lib_test.go", "name 100644"},
++		{"lib/testdata/", "folder"},
++	}; !slices.Equal(names, want) {
++		test.Errorf("lib's folder holds the names %q, want %q", names, want)
++	}
++	root := keyer.Tree().Root()
++	folders, foldersError := keyer.coveredFolders([]*listedPackage{
++		{ImportPath: wholeKeyModule + "/lib", Directory: root + "/lib"},
++		{ImportPath: "example.test/sub", Directory: root + "/vendored/sub"},
++		{ImportPath: "fmt", Directory: root + "/solo", Standard: true},
++	})
++	if foldersError != nil {
++		test.Fatal(foldersError)
++	}
++	readsExpectList(test, "the folders the tree can name", folders, []string{"lib"})
++}
+diff --git a/go/command/steward/unit_key/parts.go b/go/command/steward/unit_key/parts.go
+index df8f53ce7d..a901dc8045 100644
+--- a/go/command/steward/unit_key/parts.go
++++ b/go/command/steward/unit_key/parts.go
+@@ -14,6 +14,9 @@
+ //     line of executors.txt names for it, and the closure files of each compiler the compiler map declares for it and
+ //     of each package whose product tests its settle waits on by the product order, each valued the same way, and each
+ //     submodule it reads at its commit;
++//   - its folders: the names directly in the folder of each package of its closure and of each compiler's, a file with
++//     git's mode for it and a subfolder by its name alone, so a package added beneath one moves the key and a file
++//     added further down doesn't;
+ //   - the tools, the closed set of switches the gate sets, the gate's own inputs and what a launcher may run, which the
+ //     caller names and the key holds as given;
+ //   - the floor: see Floor.
+@@ -34,7 +37,7 @@ import (
+ 
+ // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
+ // of the old shape matches a key of the new.
+-const Scheme = "adamic-unit-v5"
++const Scheme = "adamic-unit-v6"
+ 
+ // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
+ type Select struct {
+@@ -55,6 +58,8 @@ type Parts struct {
+ 	Closure string `json:"closure"`
+ 	// Reads is the hash of the package's reads, each by path and value (readsOf).
+ 	Reads string `json:"reads"`
++	// Folders is the hash of the names directly in the folder of each package its builds reach (foldersPart).
++	Folders string `json:"folders"`
+ 	// WholeTree is the git tree object of the judged tree, set when the floor keys the unit on the whole tree, so any
+ 	// change to the tree moves the key. Empty, and so absent, on every other unit.
+ 	WholeTree string `json:"wholeTree,omitempty"`
+diff --git a/go/command/steward/unit_key/parts_test.go b/go/command/steward/unit_key/parts_test.go
+index e0315f9d26..3f894d1815 100644
+--- a/go/command/steward/unit_key/parts_test.go
++++ b/go/command/steward/unit_key/parts_test.go
+@@ -20,6 +20,7 @@ func unitPartsFixture() Parts {
+ 		Floor:       FloorExec,
+ 		Closure:     "closure-hash",
+ 		Reads:       "reads-hash",
++		Folders:     "folders-hash",
+ 		Tools:       map[string]string{"go": "go1.27", "node": "v24"},
+ 		Environment: map[string]string{"ADAMIC_GATE_SAMPLE": "1", "ADAMIC_TEST_WASI": "1"},
+ 		GateInputs:  "gate-hash",
+@@ -65,13 +66,15 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
+ 				Floor:       FloorExec,
+ 				Closure:     "closure-hash",
+ 				Reads:       "reads-hash",
++				Folders:     "folders-hash",
+ 				Tools:       map[string]string{"node": "v24", "go": "go1.27"},
+ 				Environment: map[string]string{"ADAMIC_TEST_WASI": "1", "ADAMIC_GATE_SAMPLE": "1"},
+ 				GateInputs:  "gate-hash",
+ 				LaunchRuns:  []string{"beta", "alpha"},
+ 			},
+ 			canonical: `{"kind":"test","package":"example.test/m/a","select":{"run":"TestOne","skip":"TestTwo"},` +
+-				`"floor":"exec","closure":"closure-hash","reads":"reads-hash","tools":{"go":"go1.27","node":"v24"},` +
++				`"floor":"exec","closure":"closure-hash","reads":"reads-hash","folders":"folders-hash",` +
++				`"tools":{"go":"go1.27","node":"v24"},` +
+ 				`"environment":{"ADAMIC_GATE_SAMPLE":"1","ADAMIC_TEST_WASI":"1"},"gateInputs":"gate-hash",` +
+ 				`"launchRuns":["alpha","beta"]}`,
+ 		},
+@@ -87,21 +90,21 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
+ 				LaunchRuns:  []string{"only"},
+ 			},
+ 			canonical: `{"kind":"test","package":"example.test/m/a<b>&c","select":{"run":"","skip":""},` +
+-				`"floor":"none","closure":"","reads":"","wholeTree":"tree-object","tools":{"go":"go1.27"},` +
+-				`"environment":{},"gateInputs":"","launchRuns":["only"]}`,
++				`"floor":"none","closure":"","reads":"","folders":"","wholeTree":"tree-object",` +
++				`"tools":{"go":"go1.27"},"environment":{},"gateInputs":"","launchRuns":["only"]}`,
+ 		},
+ 		{
+ 			name:  "the zero parts, with empty maps and an empty list in place of null",
+ 			parts: Parts{},
+ 			canonical: `{"kind":"","package":"","select":{"run":"","skip":""},"floor":"","closure":"","reads":"",` +
+-				`"tools":{},"environment":{},"gateInputs":"","launchRuns":[]}`,
++				`"folders":"","tools":{},"environment":{},"gateInputs":"","launchRuns":[]}`,
+ 		},
+ 	}
+ 	for _, each := range cases {
+ 		test.Run(each.name, func(test *testing.T) {
+ 			test.Parallel()
+ 			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
+-			sum := sha256.Sum256([]byte("adamic-unit-v5\n" + each.canonical))
++			sum := sha256.Sum256([]byte("adamic-unit-v6\n" + each.canonical))
+ 			want := hex.EncodeToString(sum[:])
+ 			if got := keyOrFail(test, each.parts); got != want {
+ 				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
+@@ -181,6 +184,7 @@ func TestAKeyMovesWithEachFieldOfTheParts(test *testing.T) {
+ 		{"the floor", func(parts *Parts) { parts.Floor = FloorNone }},
+ 		{"the closure", func(parts *Parts) { parts.Closure = "closure-other" }},
+ 		{"the reads", func(parts *Parts) { parts.Reads = "reads-other" }},
++		{"the folders", func(parts *Parts) { parts.Folders = "folders-other" }},
+ 		{"the whole tree", func(parts *Parts) { parts.WholeTree = "tree-object" }},
+ 		{"one tool's value", func(parts *Parts) { parts.Tools["go"] = "go1.28" }},
+ 		{"a tool added", func(parts *Parts) { parts.Tools["wasmtime"] = "38.0.3" }},
+diff --git a/go/command/steward/unit_key/path_matcher_test.go b/go/command/steward/unit_key/path_matcher_test.go
+index 05d82bc8b4..6cf7664d21 100644
+--- a/go/command/steward/unit_key/path_matcher_test.go
++++ b/go/command/steward/unit_key/path_matcher_test.go
+@@ -47,11 +47,12 @@ func TestAUnitKeysMatchersHoldWhatEachPartValuesAndNothingElse(test *testing.T)
+ 	}
+ }
+ 
+-// A unit's key says which directories its reads part holds as sets, every entry valued, from the calls that value its
+-// reads: every directory a reads line's glob matches every name under. A package whose own files its reads hold, its
+-// own or a closure package's, holds no set, since a package added beneath one owns its own files. Mutants: a package's
+-// directory held as a set (mid reads held), and a glob held whatever follows its stars (shared/x* would hold shared).
+-func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T) {
++// A unit's key says which directories it holds as sets, every entry valued, from the calls that value its reads and its
++// folders: every directory a reads line's glob matches every name under, and the folder of each package it links,
++// itself alone. A folder beneath a package's holds no set, since a package added to it owns its own files. Mutants: a
++// folder beneath a package's held as the package's is (mid/testdata reads held), and a glob held whatever follows its
++// stars (shared/x* would hold shared).
++func TestAUnitKeysSetsHoldTheDirectoriesItsPartsValueWhole(test *testing.T) {
+ 	test.Parallel()
+ 	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
+ 		CandidateExecutors: []byte("reads mid shared/*\nreads mid README* paths\n"),
+@@ -66,7 +67,8 @@ func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T)
+ 	}{
+ 		{"shared", true},
+ 		{"shared/deep", true},
+-		{"mid", false},
++		{"mid", true},
++		{"lib", true},
+ 		{"mid/testdata", false},
+ 		{"lib/testdata/deep", false},
+ 		{".", false},
+diff --git a/go/command/steward/unit_key/set_matcher.go b/go/command/steward/unit_key/set_matcher.go
+index 1fc0e95c2b..07d0c69079 100644
+--- a/go/command/steward/unit_key/set_matcher.go
++++ b/go/command/steward/unit_key/set_matcher.go
+@@ -5,18 +5,20 @@ import (
+ 	"strings"
+ )
+ 
+-// A SetMatcher is what a unit's reads part holds of the tree as sets: the directories whose every entry it values, so
+-// an entry added to one or taken out of it moves the key. It is made by the calls that value the reads part (readSet,
+-// readSetWithCompilers), as PathMatcher is, and an audit of a test's listing of a tree directory holds the listing to
+-// it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is held as a set when a
+-// reads line's glob matches every name beneath it, when a generated list holds every file under it, or when it lies in
+-// a submodule the reads part holds at its commit (Holds): each values whatever is beneath at keying time. The tree
+-// tracks nothing inside a submodule, so there a glob or a generated list values no name, and its commit alone holds a
+-// directory. A package
+-// whose own files the reads part holds holds no set: a package directory added beneath it owns its own files, so a
+-// listing gains an entry and the key doesn't move, and a directory whose only content is such a package is pinned by
+-// nothing (Adamic Loom's delta reads on #dx89306, seq 313872 and 313907).
++// A SetMatcher is what a unit's reads and folders parts hold of the tree as sets: the directories whose every entry
++// they value, so an entry added to one or taken out of it moves the key. It is made by the calls that value those parts
++// (readSet, readSetWithCompilers, foldersPart), as PathMatcher is, and an audit of a test's listing of a tree directory
++// holds the listing to it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is
++// held as a set when a reads line's glob matches every name beneath it, when a generated list holds every file under
++// it, when it lies in a submodule the reads part holds at its commit, or when it is the folder of a package the unit's
++// builds reach (Holds): each values whatever is there at keying time. The tree tracks nothing inside a submodule, so
++// there a glob, a generated list or a package's folder values no name, and its commit alone holds a directory. A
++// folder beneath a package's own is no set of the package's: a package directory added there owns its own files, so a
++// listing of it gains an entry and the key doesn't move (Adamic Loom's delta reads on #dx89306, seq 313872 and 313907).
+ type SetMatcher struct {
++	// Folders are the folders of the packages the unit's builds reach, each held by the names directly in it and
++	// nothing further down.
++	Folders []string
+ 	// Globs are the reads lines' globs, read by content or by name alone.
+ 	Globs []string
+ 	// Unders are the directories, each ending in a slash, a generated list holds every file under.
+@@ -29,6 +31,7 @@ type SetMatcher struct {
+ 
+ // Add makes sets hold what other holds too.
+ func (sets *SetMatcher) Add(other SetMatcher) {
++	sets.Folders = appendNew(sets.Folders, other.Folders)
+ 	sets.Globs = appendNew(sets.Globs, other.Globs)
+ 	sets.Unders = appendNew(sets.Unders, other.Unders)
+ 	sets.Gitlinks = appendNew(sets.Gitlinks, other.Gitlinks)
+@@ -46,8 +49,8 @@ func appendNew(held []string, more []string) []string {
+ 	return joined
+ }
+ 
+-// Holds says whether the reads part holds directory, a path from the tree's root ("." for the root), as a set, and
+-// the rule that says so.
++// Holds says whether the reads or the folders part holds directory, a path from the tree's root ("." for the root), as
++// a set, and the rule that says so.
+ func (sets SetMatcher) Holds(directory string) (bool, string) {
+ 	for _, gitlink := range sets.Gitlinks {
+ 		if directory == gitlink || strings.HasPrefix(directory, gitlink+"/") {
+@@ -69,6 +72,9 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
+ 			return true, "its reads part's glob " + glob + " holds every name under " + directory
+ 		}
+ 	}
++	if slices.Contains(sets.Folders, directory) {
++		return true, "its folders part holds every name directly in " + directory
++	}
+ 	return false, ""
+ }
+ 
+diff --git a/go/command/steward/unit_key/testdata/mutants/compiler-folders-left-out.patch b/go/command/steward/unit_key/testdata/mutants/compiler-folders-left-out.patch
+new file mode 100644
+index 0000000000..927ae42bd9
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/compiler-folders-left-out.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer.go
+++++ b/go/command/steward/unit_key/keyer.go
++@@ -356,7 +356,7 @@
++ 	if readsError != nil {
++ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
++ 	}
++-	folders, covered, foldersError := keyer.foldersPart(reached)
+++	folders, covered, foldersError := keyer.foldersPart(held.packages)
++ 	if foldersError != nil {
++ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, foldersError)
++ 	}
+diff --git a/go/command/steward/unit_key/testdata/mutants/file-further-down-held.patch b/go/command/steward/unit_key/testdata/mutants/file-further-down-held.patch
+new file mode 100644
+index 0000000000..c13a53566e
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/file-further-down-held.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_folders.go
+++++ b/go/command/steward/unit_key/keyer_folders.go
++@@ -77,7 +77,7 @@
++ 		name, _, isBelow := strings.Cut(strings.TrimPrefix(file, prefix), "/")
++ 		if isBelow {
++ 			// The paths are sorted, so everything beneath one subfolder comes together.
++-			if name != subfolder {
+++			if isBelow || name != subfolder {
++ 				subfolder = name
++ 				names = append(names, [2]string{prefix + name + "/", folderValue})
++ 			}
+diff --git a/go/command/steward/unit_key/testdata/mutants/folders-part-unread.patch b/go/command/steward/unit_key/testdata/mutants/folders-part-unread.patch
+new file mode 100644
+index 0000000000..e7fbe590af
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/folders-part-unread.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/set_matcher.go
+++++ b/go/command/steward/unit_key/set_matcher.go
++@@ -72,7 +72,7 @@
++ 			return true, "its reads part's glob " + glob + " holds every name under " + directory
++ 		}
++ 	}
++-	if slices.Contains(sets.Folders, directory) {
+++	if false && slices.Contains(sets.Folders, directory) {
++ 		return true, "its folders part holds every name directly in " + directory
++ 	}
++ 	return false, ""
+diff --git a/go/command/steward/unit_key/testdata/mutants/subfolder-left-out.patch b/go/command/steward/unit_key/testdata/mutants/subfolder-left-out.patch
+new file mode 100644
+index 0000000000..7f84bad101
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/subfolder-left-out.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_folders.go
+++++ b/go/command/steward/unit_key/keyer_folders.go
++@@ -77,7 +77,7 @@
++ 		name, _, isBelow := strings.Cut(strings.TrimPrefix(file, prefix), "/")
++ 		if isBelow {
++ 			// The paths are sorted, so everything beneath one subfolder comes together.
++-			if name != subfolder {
+++			if false && name != subfolder {
++ 				subfolder = name
++ 				names = append(names, [2]string{prefix + name + "/", folderValue})
++ 			}
+diff --git a/go/command/steward/unit_key/testdata/mutants/submodule-folder-held.patch b/go/command/steward/unit_key/testdata/mutants/submodule-folder-held.patch
+new file mode 100644
+index 0000000000..58b6721b6b
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/submodule-folder-held.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_folders.go
+++++ b/go/command/steward/unit_key/keyer_folders.go
++@@ -50,7 +50,7 @@
++ 			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
++ 		}
++ 		folder := path.Dir(relative)
++-		if inside && !keyer.tree.inSubmodule(folder) {
+++		if inside {
++ 			folders[folder] = true
++ 		}
++ 	}
+diff --git a/go/command/steward/unit_key/tree.go b/go/command/steward/unit_key/tree.go
+index 7db57733c7..f980eddf0b 100644
+--- a/go/command/steward/unit_key/tree.go
++++ b/go/command/steward/unit_key/tree.go
+@@ -134,6 +134,16 @@ func (tree *Tree) Gitlinks() map[string]string {
+ 	return tree.gitlinks
+ }
+ 
++// inSubmodule says directory, a path from the root, is a submodule's or lies in one, where the tree tracks no name.
++func (tree *Tree) inSubmodule(directory string) bool {
++	for gitlink := range tree.gitlinks {
++		if directory == gitlink || strings.HasPrefix(directory, gitlink+"/") {
++			return true
++		}
++	}
++	return false
++}
++
+ // Relative is file, an absolute path, as a path from the root with every link on the way followed, and whether it lies
+ // inside the root. The file's own name is never followed, so a link is named by itself.
+ func (tree *Tree) Relative(file string) (string, bool, error) {
