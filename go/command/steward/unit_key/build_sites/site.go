@@ -85,6 +85,9 @@ type Reading struct {
 	// Lists holds the functions (by name) that only return a list of constants, each with its list, so a caller's list
 	// of one is read as if it were written there.
 	Lists map[string][]string
+	// ReachesInputs says the package imports build_cache, or a package that does, however far, so what it returns can
+	// hold a product's inputs.
+	ReachesInputs bool
 	// Functions holds every named function's source hash: sha256 hex of its exact bytes in the file, from its doc
 	// comment's end to its closing brace; methods as "Type.Method".
 	Functions map[string]string

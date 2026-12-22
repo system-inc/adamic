@@ -1,9 +1,6 @@
 package build_sites
 
-import (
-	"fmt"
-	"go/ast"
-)
+import "go/ast"
 
 // A list a package writes out once is read wherever it's named: a function that only returns it, and a package-level
 // variable nothing can change. The rule is by syntax, so it holds a variable to uses that can only read it. Anything
@@ -28,28 +25,40 @@ type walkMention struct {
 // a key of the same name is another's. A local of the same name is noted too: which of the two a name means takes the
 // blocks they sit in, so a variable sharing its name with a local is one the walker doesn't read.
 func (scope *walkScope) mentioned(name *ast.Ident, stack []ast.Node) {
-	if !scope.group.variables[name.Name] || len(stack) < 2 {
+	if !scope.group.variables[name.Name] {
 		return
 	}
+	if scope.declaration == nil && len(stack) > 1 {
+		if spec, isSpec := stack[len(stack)-2].(*ast.ValueSpec); isSpec && declares(spec, name) {
+			return
+		}
+	}
+	if mention, isUse := mentionOf(name, stack); isUse {
+		scope.mentions = append(scope.mentions, mention)
+	}
+}
+
+// mentionOf is how what a name sits in uses it, the name last in stack, and false for a field, a method or a key of
+// the name.
+func mentionOf(name *ast.Ident, stack []ast.Node) (walkMention, bool) {
 	mention := walkMention{name: name}
+	if len(stack) < 2 {
+		return mention, false
+	}
 	switch parent := stack[len(stack)-2].(type) {
 	case *ast.SelectorExpr:
 		if parent.Sel == name {
-			return
+			return mention, false
 		}
 	case *ast.KeyValueExpr:
 		if parent.Key == ast.Expr(name) {
-			return
+			return mention, false
 		}
 	case *ast.Field:
 		if len(stack) > 3 {
 			if _, isStruct := stack[len(stack)-4].(*ast.StructType); isStruct && parent.Type != ast.Expr(name) {
-				return
+				return mention, false
 			}
-		}
-	case *ast.ValueSpec:
-		if scope.declaration == nil && declares(parent, name) {
-			return
 		}
 	case *ast.RangeStmt:
 		mention.read = parent.X == ast.Expr(name)
@@ -58,7 +67,7 @@ func (scope *walkScope) mentioned(name *ast.Ident, stack []ast.Node) {
 			mention.reader = parent
 		}
 	}
-	scope.mentions = append(scope.mentions, mention)
+	return mention, true
 }
 
 // declares says a declaration is the one that names name, rather than one whose value mentions it.
@@ -74,30 +83,34 @@ func declares(spec *ast.ValueSpec, name *ast.Ident) bool {
 // readsList says the mention can only read the variable: a range over it, its length, a spread append copies from, or
 // an argument of one of listReaders. The list append adds to isn't one, since what append returns can share its array.
 func (scope *walkScope) readsList(mention walkMention) bool {
-	if mention.reader == nil {
-		return mention.read
+	return mention.read || scope.readsArgument(mention.reader, mention.name)
+}
+
+// readsArgument says a call can only read the list it's given as argument, and false for no call.
+func (scope *walkScope) readsArgument(call *ast.CallExpr, argument ast.Expr) bool {
+	if call == nil {
+		return false
 	}
-	arguments := mention.reader.Args
 	switch {
-	case scope.builtin(mention.reader, "len"):
+	case scope.builtin(call, "len"):
 		return true
-	case scope.builtin(mention.reader, "append"):
-		return len(arguments) > 1 && mention.reader.Ellipsis.IsValid() &&
-			arguments[len(arguments)-1] == ast.Expr(mention.name)
+	case scope.builtin(call, "append"):
+		return len(call.Args) > 1 && call.Ellipsis.IsValid() && call.Args[len(call.Args)-1] == argument
 	}
-	importPath, name, own, resolved := scope.callee(mention.reader.Fun)
+	importPath, name, own, resolved := scope.callee(call.Fun)
 	return resolved && !own && importPath == "slices" && listReaders[name]
 }
 
-// builtin says a call is of the language's own function by that name, which no local or package function hides.
+// builtin says a call is of the language's own function by that name.
 func (scope *walkScope) builtin(call *ast.CallExpr, name string) bool {
 	function, isName := call.Fun.(*ast.Ident)
-	if !isName || function.Name != name || scope.group.variables[name] {
-		return false
-	}
+	return isName && function.Name == name && scope.predeclared(name)
+}
+
+// predeclared says a name is the language's own: nothing the package or the function declares hides it.
+func (scope *walkScope) predeclared(name string) bool {
 	_, local := scope.locals[name]
-	_, declared := scope.group.functions[name]
-	return !local && !declared
+	return !local && scope.group.definitions[name] == 0
 }
 
 // settleMentions notes each package-level variable the scope does anything with but read, by the first place it does.
@@ -106,8 +119,7 @@ func (scope *walkScope) settleMentions() {
 		if scope.group.changed[mention.name.Name] != "" || scope.readsList(mention) {
 			continue
 		}
-		position := scope.group.fileSet.Position(mention.name.Pos())
-		scope.group.changed[mention.name.Name] = fmt.Sprintf("%s:%d", scope.file.name, position.Line)
+		scope.group.changed[mention.name.Name] = scope.placeOf(mention.name)
 	}
 }
 
@@ -131,7 +143,7 @@ func (scope *walkScope) writtenElement(written ast.Node, assigned ast.Expr, plac
 				scope.elementsWritten[typed.Name] = true
 			}
 		case *ast.SelectorExpr:
-			if element && typed.Sel.Name == "Files" && scope.importsBuildCache() {
+			if element && scope.productFiles(typed) != nil {
 				scope.inputs = append(scope.inputs, walkInputs{written: written, place: place})
 			}
 		}
@@ -142,7 +154,9 @@ func (scope *walkScope) writtenElement(written ast.Node, assigned ast.Expr, plac
 // calledList is the list a resolved call returns: the package's own function's, or an imported package's.
 func (scope *walkScope) calledList(importPath, name string, own bool) walkList {
 	if own {
-		return scope.group.functionList(name)
+		list := scope.group.functionList(name)
+		list.named = list.why == ""
+		return list
 	}
 	held := scope.group.imported[importPath]
 	if held == nil {
@@ -152,7 +166,7 @@ func (scope *walkScope) calledList(importPath, name string, own bool) walkList {
 	if !found {
 		return walkList{parameter: -1, why: "a function result"}
 	}
-	list := walkList{parameter: -1}
+	list := walkList{parameter: -1, named: true}
 	for _, text := range texts {
 		list.values = append(list.values, knownValue(text))
 	}
@@ -194,6 +208,10 @@ func joined(parts []walkList) walkList {
 		if whole.why == "" {
 			whole.why = part.why
 		}
+		if whole.changed == "" {
+			whole.changed = part.changed
+		}
+		whole.named = whole.named || part.named
 		whole.values = append(whole.values, part.values...)
 	}
 	return whole

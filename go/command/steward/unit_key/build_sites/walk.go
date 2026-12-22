@@ -112,6 +112,7 @@ func Walk(
 			return nil, walkError
 		}
 		reading.Sites = append(reading.Sites, group.sites...)
+		reading.ReachesInputs = reading.ReachesInputs || group.reachesInputs
 		for function, wrapper := range group.wrappers {
 			if _, taken := reading.Wrappers[function]; !taken {
 				reading.Wrappers[function] = wrapper
