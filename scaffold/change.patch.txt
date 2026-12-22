@@ -1,94 +1,3 @@
-diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
-index a910c6c09c..291cb34a11 100644
---- a/go/command/steward/policy/executors.txt
-+++ b/go/command/steward/policy/executors.txt
-@@ -314,9 +314,6 @@ reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
- reads go/compiler/native go.mod
- reads go/compiler/native go/command/* paths
- reads go/compiler/native go/command/*.go
--reads go/compiler/native go/command/steward/policy/fswatch-product-order.py
--reads go/compiler/native go/command/steward/policy/product-order.json
--reads go/compiler/native go/command/steward/policy/sources-product-order.py
- reads go/compiler/native go/compiler/*
- reads go/compiler/native go/compiler/*.c
- reads go/compiler/native go/compiler/*.go
-@@ -516,8 +513,6 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
- reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
- reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
- reads go/internal/fuzz go/tests/oracle/node/node.mjs
--reads go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
--reads go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
- reads go/internal/reads_lines *.go
- reads go/internal/reads_lines *go.mod paths
- reads go/internal/reads_lines go/* paths
-@@ -594,13 +589,6 @@ reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* pa
- reads go/progress/lane .gitattributes
- reads go/progress/lane adamic/language/*
- reads go/progress/lane go/progress/*
--reads go/progress/meter go.mod
--reads go/progress/meter go/progress/census/latent/* paths
--reads go/progress/meter go/progress/census/latent/declared/*
--reads go/progress/meter go/progress/census/latent/pass_ledger.go.txt
--reads go/progress/meter go/progress/census/latent/pass_ledger.py
--reads go/progress/meter go/progress/census/latent/state_copy/*
--reads go/progress/meter go/setup/cohere-typescript-path.sh
- reads go/tests/cohere_settings * paths
- reads go/tests/cohere_settings Cohere.ts
- reads go/tests/cohere_settings go/compiler/load/projects/node/Cohere.ts
-@@ -630,10 +618,7 @@ reads go/tests/oracle adamic/language/api/package-lock.json
- reads go/tests/oracle dedication/dedication.a
- reads go/tests/oracle go/command/adamic/testdata/*
- reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
--reads go/tests/oracle go/command/steward/policy/fswatch-product-order.py
--reads go/tests/oracle go/command/steward/policy/product-order.json
- reads go/tests/oracle go/command/steward/policy/smoke.txt
--reads go/tests/oracle go/command/steward/policy/watchfile-product-order.py
- reads go/tests/oracle go/compiler/*
- reads go/tests/oracle go/compiler/load/testdata/*
- reads go/tests/oracle go/compiler/load/testdata/0.1/compile/01_hello.ts
-diff --git a/go/compiler/native/fswatch_test.go b/go/compiler/native/fswatch_test.go
-index 171bcbb398..92edf53db2 100644
---- a/go/compiler/native/fswatch_test.go
-+++ b/go/compiler/native/fswatch_test.go
-@@ -523,9 +523,6 @@ func TestProduct_FsWatchHarnessMutantDrainDropped(test *testing.T) {
- // fswatch-product-order.py writes. A product added without rerunning it reds this test.
- func TestFileSystemWatchHarnessProductOrderIsCurrent(test *testing.T) {
- 	test.Parallel()
--	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
--	// Reads: go/command/steward/policy/fswatch-product-order.py
--	// Reads: go/command/steward/policy/product-order.json
- 	script, absolutePathError := filepath.Abs("../../command/steward/policy/fswatch-product-order.py")
- 	if absolutePathError != nil {
- 		test.Fatal(absolutePathError)
-diff --git a/go/compiler/native/sources_test.go b/go/compiler/native/sources_test.go
-index d0abec5a81..a41adee3c5 100644
---- a/go/compiler/native/sources_test.go
-+++ b/go/compiler/native/sources_test.go
-@@ -377,9 +377,6 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
- // reds this test.
- func TestSourceProductOrderIsCurrent(test *testing.T) {
- 	test.Parallel()
--	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
--	// Reads: go/command/steward/policy/sources-product-order.py
--	// Reads: go/command/steward/policy/product-order.json
- 	script, absolutePathError := filepath.Abs("../../command/steward/policy/sources-product-order.py")
- 	if absolutePathError != nil {
- 		test.Fatal(absolutePathError)
-diff --git a/go/internal/host_configuration/configuration_test.go b/go/internal/host_configuration/configuration_test.go
-index 39cd46d9d2..8a644e1ceb 100644
---- a/go/internal/host_configuration/configuration_test.go
-+++ b/go/internal/host_configuration/configuration_test.go
-@@ -196,10 +196,6 @@ func TestHostConfigurationResolversAgree(test *testing.T) {
- // points, including which Node command runs, rather than trusting a skipped row.
- func TestHostConfigurationScriptReaders(test *testing.T) {
- 	test.Parallel()
--	// python3 and node each run the readers they name as the readers' own callers do, so an edit to one is an edit to
--	// what this test runs. The other readers sit in packages its key holds already.
--	// Reads: go/tests/typescript/records_maplike_rebuild/audit-status.py
--	// Reads: adamic/language/adapt/47-host-errors/verify.cjs
- 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
- 		test.Run(command[0], func(test *testing.T) {
- 			test.Parallel()
 diff --git a/go/progress/lane/python_test.go b/go/progress/lane/python_test.go
 index d5b3fa8c8c..138302ef31 100644
 --- a/go/progress/lane/python_test.go
@@ -176,41 +85,6 @@ index d5b3fa8c8c..138302ef31 100644
 -	}
 -	test.Logf("500ms deadline returned in %s with %q", elapsed, strings.TrimSpace(string(output)))
  }
-diff --git a/go/progress/meter/meter_test.go b/go/progress/meter/meter_test.go
-index 0baf581620..45444d63b2 100644
---- a/go/progress/meter/meter_test.go
-+++ b/go/progress/meter/meter_test.go
-@@ -22,19 +22,10 @@ func TestEntryPython(test *testing.T) {
- }
- func TestCompilerPython(test *testing.T) {
- 	test.Parallel()
--	// Its probe repository holds this tree's own copies of the pass ledger and of the reader of cohere's TypeScript
--	// path.
--	// Reads: go/progress/census/latent/pass_ledger.go.txt
--	// Reads: go/setup/cohere-typescript-path.sh
- 	runPython(test, "compiler_test")
- }
- func TestGeneratorPython(test *testing.T) {
- 	test.Parallel()
--	// It runs go run on the state copier from the root, so go compiles that folder and the package it imports, and
--	// reads the root's go.mod for them.
--	// Reads: go.mod
--	// Reads: go/progress/census/latent/declared/*
--	// Reads: go/progress/census/latent/state_copy/*
- 	runPython(test, "generator_test")
- }
- func TestNodeReadinessPython(test *testing.T) {
-@@ -44,10 +35,6 @@ func TestNodeReadinessPython(test *testing.T) {
- 
- func runPython(test *testing.T, module string) {
- 	test.Helper()
--	// report.py, which every suite here but two imports, puts the latent census's folder first on Python's path and
--	// takes pass_ledger from it. A file added there can stand in for a module of the standard library.
--	// Reads: go/progress/census/latent/pass_ledger.py
--	// Reads paths: go/progress/census/latent/*
- 	path := filepath.Join(test.TempDir(), "python.log")
- 	log, createError := os.Create(path)
- 	if createError != nil {
 diff --git a/go/tests/helpers/child_guard/childguard_test.go b/go/tests/helpers/child_guard/childguard_test.go
 index 70a49e5b6d..1cc1843b55 100644
 --- a/go/tests/helpers/child_guard/childguard_test.go
@@ -458,20 +332,45 @@ index 95d8b3c39e..455286ecf7 100644
  	// ctx's kill while the leader runs, then the kill of what it left.
  	if kills := watch.kills(); len(kills) != 2 || kills[0] || kills[1] {
 diff --git a/go/tests/helpers/child_guard/reaped-kill.mutants.md b/go/tests/helpers/child_guard/reaped-kill.mutants.md
-index 5ec730c98b..c2ab71ac58 100644
+index 5ec730c98b..e9d852cd8b 100644
 --- a/go/tests/helpers/child_guard/reaped-kill.mutants.md
 +++ b/go/tests/helpers/child_guard/reaped-kill.mutants.md
-@@ -16,8 +16,8 @@ File: go/tests/helpers/child_guard/childguard.go, captureTo. After `stop()`, add
- 	signal(cmd.Process.Pid)
- ```
+@@ -1,23 +1,15 @@
+-# A group signalled after its leader's reap: mutant (#rcmjshy)
++# A group signalled after its leader's reap: mutants (#rcmjshy)
  
+-Capture kills its command's process group with `Kill(-pid)`. Once the leader is reaped and no member of its group
+-lives, the pid is free for an unrelated process to take and lead a group of its own, so a kill sent then can reach
+-processes child_guard never started. `processGroup` signals only while the leader is unreaped: it sees the exit with
+-waitid's `WNOWAIT`, kills what the leader left, marks the group reaped under the lock ctx's kill takes, then reaps.
++Capture kills its command's whole process group. Once the leader is reaped and no member of its group lives, the pid is
++free for an unrelated process to take and lead a group of its own, so a kill sent then can reach processes child_guard
++never started. `processGroup` signals only while the leader is unreaped: it sees the exit with waitid's `WNOWAIT`,
++kills what the leader left, marks the group reaped under the lock ctx's kill takes, then reaps.
+ 
+-The mutant is one edit, applied alone on Linux, then reverted. Run
+-`go test ./go/tests/helpers/child_guard/ -run '^TestCapture(Cancel)?SignalsTheGroupOnlyBeforeTheReap$' -count=1 -v`.
++The tests run on Linux, where waitid can say it. Their signal asks the kernel, not the group's flag, since waitid on a
++reaped child fails with `ECHILD`, and sends nothing once the leader is reaped, so the mutant run itself signals no
++reused id. Each mutant below turns its test red.
+ 
+-## The unconditional post-reap kill restored
+-
+-File: go/tests/helpers/child_guard/childguard.go, captureTo. After `stop()`, add the kill the code sent before this fix:
+-
+-```go
+-	signal(cmd.Process.Pid)
+-```
+-
 -Expected: `TestCaptureSignalsTheGroupOnlyBeforeTheReap` goes red at group_linux_test.go:51 with "signals, true where
-+Expected: `TestCaptureSignalsTheGroupOnlyBeforeTheReap` goes red at group_linux_test.go:57 with "signals, true where
- after the reap: [false true], want one before it", and `TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap` at
+-after the reap: [false true], want one before it", and `TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap` at
 -group_linux_test.go:69 with "[false false true], want two before it". The test's signal asks the kernel, not the
-+group_linux_test.go:81 with "[false false true], want two before it". The test's signal asks the kernel, not the
- group's flag (waitid on a reaped child fails with `ECHILD`), and sends nothing once the leader is reaped, so the
- mutant run itself signals no reused id.
+-group's flag (waitid on a reaped child fails with `ECHILD`), and sends nothing once the leader is reaped, so the
+-mutant run itself signals no reused id.
++| Mutant                         | Edit                                                                                    | Patch                                                                                | Red                                                 | Run                                                                                                                                               |
++| ------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
++| group-signalled-after-the-reap | The group is signalled once more after its leader is reaped, whatever became of its id. | `go/tests/helpers/child_guard/testdata/mutants/group-signalled-after-the-reap.patch` | `TestCaptureSignalsTheGroupOnlyBeforeTheReap`       | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestCaptureSignalsTheGroupOnlyBeforeTheReap$' ./go/tests/helpers/child_guard/`       |
++| group-signalled-after-the-reap | The same edit, where the context ended first and its kill came before the reap.         | `go/tests/helpers/child_guard/testdata/mutants/group-signalled-after-the-reap.patch` | `TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap$' ./go/tests/helpers/child_guard/` |
 diff --git a/go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch b/go/tests/helpers/child_guard/testdata/mutants/cancel-kills-the-leader-alone.patch
 new file mode 100644
 index 0000000000..51fba08625
@@ -489,6 +388,22 @@ index 0000000000..51fba08625
 + 			if errors.Is(killError, syscall.ESRCH) {
 + 				return os.ErrProcessDone
 + 			}
+diff --git a/go/tests/helpers/child_guard/testdata/mutants/group-signalled-after-the-reap.patch b/go/tests/helpers/child_guard/testdata/mutants/group-signalled-after-the-reap.patch
+new file mode 100644
+index 0000000000..8be40041bb
+--- /dev/null
++++ b/go/tests/helpers/child_guard/testdata/mutants/group-signalled-after-the-reap.patch
+@@ -0,0 +1,10 @@
++--- a/go/tests/helpers/child_guard/childguard.go
+++++ b/go/tests/helpers/child_guard/childguard.go
++@@ -279,6 +279,7 @@
++ 		// and signals nothing; waiting for it here means none is still running once captureTo returns.
++ 		<-killed
++ 	}
+++	signal(command.Process.Pid)
++ 	closeReads := func() {
++ 		for _, pipe := range pipes {
++ 			// Ignored: the read ends are only read, and closeReads runs a second time after captureEnd has closed
 diff --git a/go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch b/go/tests/helpers/child_guard/testdata/mutants/stall-kills-the-leader-alone.patch
 new file mode 100644
 index 0000000000..da99a8790f
@@ -506,31 +421,3 @@ index 0000000000..da99a8790f
 + 					return <-done
 + 				}
 + 				<-done
-diff --git a/go/tests/oracle/library_node_watch_file_test.go b/go/tests/oracle/library_node_watch_file_test.go
-index c424b73775..11a22146f4 100644
---- a/go/tests/oracle/library_node_watch_file_test.go
-+++ b/go/tests/oracle/library_node_watch_file_test.go
-@@ -475,9 +475,6 @@ func TestProduct_WatchFileTscCloseShape(test *testing.T) {
- 
- func TestWatchFileProductOrderIsCurrent(test *testing.T) {
- 	test.Parallel()
--	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
--	// Reads: go/command/steward/policy/watchfile-product-order.py
--	// Reads: go/command/steward/policy/product-order.json
- 	script, absolutePathError := filepath.Abs(
- 		filepath.Join(repository, "go/command/steward/policy/watchfile-product-order.py"),
- 	)
-diff --git a/go/tests/oracle/library_node_watch_test.go b/go/tests/oracle/library_node_watch_test.go
-index 5f63fc7140..33c380a3de 100644
---- a/go/tests/oracle/library_node_watch_test.go
-+++ b/go/tests/oracle/library_node_watch_test.go
-@@ -600,9 +600,6 @@ func TestProduct_FsWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
- // TestProduct_ names. A product added without rerunning it reds this test.
- func TestFileSystemWatchProductOrderIsCurrent(test *testing.T) {
- 	test.Parallel()
--	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
--	// Reads: go/command/steward/policy/fswatch-product-order.py
--	// Reads: go/command/steward/policy/product-order.json
- 	script, absolutePathError := filepath.Abs(
- 		filepath.Join(repository, "go/command/steward/policy/fswatch-product-order.py"),
- 	)
