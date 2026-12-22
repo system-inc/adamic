@@ -822,9 +822,7 @@ reads go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs
 reads go/tests/typescript/fixtures go/tests/oracle/node/json_encode.mjs
 reads go/tests/typescript/fixtures go/tests/oracle/node/node.mjs
 reads go/tests/typescript/fixtures libraries/cohere
-guard-only go/command/adamic README.md paths
 guard-only go/command/adamic go/command/adamic/* paths
-guard-only go/command/adamic go/command/adamic_gate/* paths
 guard-only go/command/adamic go/command/steward/policy/product-order.json
 guard-only go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
 guard-only go/command/adamic go/compiler/lower/testdata/predicates/*.a
@@ -848,39 +846,21 @@ guard-only go/command/adamic_gate/parallel_census go/compiler/native/normalize_t
 guard-only go/command/adamic_gate/parallel_census go/compiler/native/string_index_test.go
 guard-only go/command/adamic_gate/parallel_census go/tests/oracle/input_test.go
 guard-only go/command/adamic_gate/parallel_census go/tests/oracle/oracle_test.go
-guard-only go/command/adamic_meter go/command/adamic_meter/testdata/adapt/* paths
 guard-only go/command/adamic_meter go/command/adamic_meter/testdata/compiled/* paths
 guard-only go/command/adamic_meter go/command/adamic_meter/testdata/corpus/* paths
-guard-only go/command/adamic_meter go/command/adamic_meter/testdata/optional/* paths
 guard-only go/command/adamic_performance go/performance/*.a paths
 guard-only go/command/adamic_performance go/performance/*.ts paths
 guard-only go/command/adamic_performance go/performance/suites.json
-guard-only go/command/adamic_performance/no_reader * paths
-guard-only go/command/adamic_performance/no_reader *.cjs
-guard-only go/command/adamic_performance/no_reader *.go
-guard-only go/command/adamic_performance/no_reader *.js
-guard-only go/command/adamic_performance/no_reader *.mjs
-guard-only go/command/adamic_performance/no_reader *.py
-guard-only go/command/adamic_performance/no_reader *.sh
-guard-only go/command/adamic_performance/no_reader .gitmodules
-guard-only go/command/adamic_test262 go.mod
-guard-only go/command/adamic_test262 go.sum
-guard-only go/command/adamic_test262 go.work
-guard-only go/command/adamic_test262 go.work.sum
 guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/corpus/* paths
 guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/mini/test/* paths
 guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/verdicts/* paths
-guard-only go/command/adamic_test262 go/compiler/lower/*.go
-guard-only go/command/adamic_test262 libraries/cohere
 guard-only go/command/steward .github/workflows/release-retry.yml
 guard-only go/command/steward .github/workflows/release.yml
 guard-only go/command/steward go/release/build.sh
 guard-only go/command/steward go/release/series
 guard-only go/command/steward/policy go/command/steward/policy/generated.json generated
-guard-only go/compiler/build_cache * paths
 guard-only go/compiler/build_cache *.[ch]
 guard-only go/compiler/build_cache *.[ch][chpx]*
-guard-only go/compiler/build_cache *.go
 guard-only go/compiler/build_cache */go.mod
 guard-only go/compiler/build_cache */go.sum
 guard-only go/compiler/build_cache go.mod
@@ -893,14 +873,10 @@ guard-only go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.
 guard-only go/compiler/build_cache libraries/cohere
 guard-only go/compiler/ir go/compiler/* paths
 guard-only go/compiler/ir go/compiler/**/*.go
-guard-only go/compiler/ir go/compiler/*/*.go
-guard-only go/compiler/ir go/compiler/ir/*.go
 guard-only go/compiler/ir go/compiler/lower/*.go
 guard-only go/compiler/ir go/compiler/native/*.go
 guard-only go/compiler/ir go/internal/* paths
 guard-only go/compiler/ir go/internal/**/*.go
-guard-only go/compiler/ir go/internal/*.go
-guard-only go/compiler/ir go/internal/*/*.go
 guard-only go/compiler/ir go/internal/flow/*.go
 guard-only go/compiler/ir go/internal/fresh/*.go
 guard-only go/compiler/ir go/tests/helpers/* paths
@@ -910,13 +886,6 @@ guard-only go/compiler/ir go/tests/oracle/**/*.go
 guard-only go/compiler/load .gitmodules
 guard-only go/compiler/load go/compiler/load/* paths
 guard-only go/compiler/load libraries/cohere
-guard-only go/compiler/load/projects dedication/*
-guard-only go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
-guard-only go/compiler/load/projects go/compiler/load/testdata/*
-guard-only go/compiler/load/projects go/performance/*
-guard-only go/compiler/load/projects go/tests/oracle/testdata/*
-guard-only go/compiler/load/projects go/tests/typescript/host/fs_directory.a
-guard-only go/compiler/load/projects tsconfig.json
 guard-only go/compiler/lower * paths
 guard-only go/compiler/lower *.a
 guard-only go/compiler/lower *.go
@@ -927,14 +896,9 @@ guard-only go/compiler/lower go/compiler/lower/lowering_refusals.go
 guard-only go/compiler/lower go/compiler/lower/testdata/map-shape.a
 guard-only go/compiler/lower go/compiler/native/*.go
 guard-only go/compiler/lower go/compiler/native_runtime/c/*.c
-guard-only go/compiler/lower go/tests/oracle/node/adamic.mjs
-guard-only go/compiler/lower go/tests/oracle/node/json_decode.mjs
-guard-only go/compiler/lower go/tests/oracle/node/json_encode.mjs
-guard-only go/compiler/lower go/tests/oracle/node/node.mjs
 guard-only go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
 guard-only go/compiler/lower go/tests/oracle/testdata/*.a
 guard-only go/compiler/lower go/tests/oracle/testdata/*.ts
-guard-only go/compiler/lower go/tests/oracle/testdata/arguments_length_refused/*
 guard-only go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
 guard-only go/compiler/lower go/tests/oracle/testdata/class_features_private.a
 guard-only go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_override_this.a
@@ -948,9 +912,6 @@ guard-only go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_ins
 guard-only go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
 guard-only go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
 guard-only go/compiler/lower go/tests/typescript/host/fs_directory.a
-guard-only go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
-guard-only go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
-guard-only go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
 guard-only go/compiler/lower/first_link_phases go/compiler/lower/* paths
 guard-only go/compiler/lower/first_link_phases go/compiler/lower/*.go
 guard-only go/compiler/lower/first_link_phases go/progress/firstlink/report.py
@@ -983,9 +944,6 @@ guard-only go/compiler/native go/tests/helpers/* paths
 guard-only go/compiler/native go/tests/helpers/*.go
 guard-only go/compiler/native go/tests/oracle/* paths
 guard-only go/compiler/native go/tests/oracle/*.go
-guard-only go/compiler/native go/tests/oracle/node/adamic.mjs
-guard-only go/compiler/native go/tests/oracle/node/json_decode.mjs
-guard-only go/compiler/native go/tests/oracle/node/json_encode.mjs
 guard-only go/compiler/native go/tests/oracle/node/node.mjs
 guard-only go/compiler/native go/tests/oracle/node/wasi.mjs
 guard-only go/compiler/native go/tests/oracle/testdata/*
@@ -994,9 +952,7 @@ guard-only go/compiler/native go/tests/oracle/testdata/arguments_length_value_co
 guard-only go/compiler/native go/tests/oracle/testdata/bitwise_sweep.a
 guard-only go/compiler/native go/tests/oracle/testdata/borrow_chain_*.a
 guard-only go/compiler/native go/tests/oracle/testdata/borrow_element_throw.a
-guard-only go/compiler/native go/tests/oracle/testdata/borrow_global_call.a
 guard-only go/compiler/native go/tests/oracle/testdata/borrow_loop.a
-guard-only go/compiler/native go/tests/oracle/testdata/borrow_loop_calls.a
 guard-only go/compiler/native go/tests/oracle/testdata/call_targets_element.a
 guard-only go/compiler/native go/tests/oracle/testdata/class_inheritance_memory.a
 guard-only go/compiler/native go/tests/oracle/testdata/closure_convention_regexp_count.a
@@ -1004,7 +960,6 @@ guard-only go/compiler/native go/tests/oracle/testdata/closures_throw.a
 guard-only go/compiler/native go/tests/oracle/testdata/devirt_borrow_doc_claim.a
 guard-only go/compiler/native go/tests/oracle/testdata/devirtualize.a
 guard-only go/compiler/native go/tests/oracle/testdata/functions.a
-guard-only go/compiler/native go/tests/oracle/testdata/graph_regions*
 guard-only go/compiler/native go/tests/oracle/testdata/json_stringify_numbers.a
 guard-only go/compiler/native go/tests/oracle/testdata/library_array_flat.a
 guard-only go/compiler/native go/tests/oracle/testdata/library_object_keys.a
@@ -1030,11 +985,8 @@ guard-only go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
 guard-only go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
 guard-only go/compiler/native libraries/cohere
 guard-only go/compiler/native/runtime_products go/command/adamic/* paths
-guard-only go/compiler/native/runtime_products go/command/adamic/*.go
-guard-only go/compiler/native/runtime_products go/compiler/compiler_job_server/* paths
 guard-only go/compiler/native/runtime_products go/compiler/native_runtime/* paths
 guard-only go/compiler/native/runtime_products go/tests/oracle/* paths
-guard-only go/compiler/native/runtime_products go/tests/oracle/*.go
 guard-only go/compiler/native_runtime go/compiler/native/*.go
 guard-only go/compiler/native_runtime/source_paths *.go
 guard-only go/internal/acheck * paths
@@ -1048,7 +1000,6 @@ guard-only go/internal/compiler_census *.go
 guard-only go/internal/compiler_census go/command/steward/policy/compiler-dependencies.json
 guard-only go/internal/conformance Adamic.md
 guard-only go/internal/conformance go/internal/conformance/testdata/* paths
-guard-only go/internal/dry * paths
 guard-only go/internal/dry *.a
 guard-only go/internal/dry *.c
 guard-only go/internal/dry *.go
@@ -1082,11 +1033,6 @@ guard-only go/internal/fresh go/tests/oracle/testdata/modules/format.a
 guard-only go/internal/fresh go/tests/oracle/testdata/modules/main.a
 guard-only go/internal/fresh go/tests/typescript/host/fs_directory.a
 guard-only go/internal/fuzz go/compiler/native_runtime/c/*.c
-guard-only go/internal/lowered go.mod
-guard-only go/internal/lowered go.sum
-guard-only go/internal/lowered go.work
-guard-only go/internal/lowered go.work.sum
-guard-only go/internal/lowered libraries/cohere
 guard-only go/internal/reads_lines *.go
 guard-only go/internal/reads_lines *go.mod paths
 guard-only go/internal/reads_lines go/* paths
@@ -1094,17 +1040,9 @@ guard-only go/internal/reads_lines go/command/steward/policy/executors.txt
 guard-only go/internal/reads_lines go/compiler/bridge/typescript_go/tsgo.h
 guard-only go/internal/regexp .gitmodules
 guard-only go/internal/regexp libraries/cohere
-guard-only go/internal/split go/internal/split/testdata/* paths
-guard-only go/internal/split go/tests/oracle/testdata/*
-guard-only go/internal/split go/tests/typescript/host/fs_directory.a
 guard-only go/internal/split go/tests/workers/compute/handler.a
 guard-only go/internal/unicode_properties go/internal/unicode_properties/* paths
-guard-only go/internal/worker go/internal/worker/testdata/* paths
 guard-only go/internal/worker go/internal/worker/wasm/*.mjs
-guard-only go/internal/worker go/tests/oracle/node/adamic.mjs
-guard-only go/internal/worker go/tests/oracle/node/json_decode.mjs
-guard-only go/internal/worker go/tests/oracle/node/json_encode.mjs
-guard-only go/internal/worker go/tests/oracle/node/node.mjs
 guard-only go/internal/worker go/tests/workers/async/*
 guard-only go/internal/worker go/tests/workers/environment-wasm/*
 guard-only go/internal/worker go/tests/workers/environment/*
@@ -1124,8 +1062,6 @@ guard-only go/progress/census/latent/import_clean go/compiler/lower/* paths
 guard-only go/progress/census/latent/import_clean go/compiler/lower/*.go
 guard-only go/progress/census/latent/overlay_text go/compiler/lower/* paths
 guard-only go/progress/census/latent/overlay_text go/compiler/lower/*.go
-guard-only go/progress/census/latent/overlay_text go/progress/* paths
-guard-only go/progress/census/latent/overlay_text go/progress/*.go.txt
 guard-only go/progress/census/latent/overlay_text go/progress/census/latent/lower.go.txt
 guard-only go/progress/census/latent/overlay_text go/progress/census/latent/main.go.txt
 guard-only go/progress/census/latent/overlay_text go/progress/census/latent/make_overlay.py
@@ -1136,20 +1072,13 @@ guard-only go/progress/census/latent/overlay_text go/progress/census/latent/spec
 guard-only go/progress/census/latent/overlay_text go/progress/census/latent/units.go.txt
 guard-only go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
 guard-only go/progress/census/latent/state_copy go/compiler/ir/* paths
-guard-only go/progress/census/latent/state_copy go/compiler/ir/*.go
-guard-only go/progress/census/latent/state_copy go/compiler/lower/*.go
 guard-only go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
 guard-only go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
 guard-only go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
 guard-only go/progress/lane .gitattributes
-guard-only go/progress/lane adamic/language/*
 guard-only go/progress/lane go.mod
-guard-only go/progress/lane go/progress/*
 guard-only go/tests/cohere_settings * paths
-guard-only go/tests/cohere_settings Cohere.ts
-guard-only go/tests/cohere_settings go/compiler/load/projects/node/Cohere.ts
 guard-only go/tests/cohere_settings go/compiler/load/projects/node/tsconfig.json
-guard-only go/tests/cohere_settings go/progress/census/pair/tests/qeanycw/provenance.json
 guard-only go/tests/cohere_settings go/progress/drivers/tsc/corpus.py
 guard-only go/tests/cohere_settings go/progress/drivers/tsc/selection.json paths
 guard-only go/tests/cohere_settings go/progress/lane/generate-api.py
@@ -1177,21 +1106,13 @@ guard-only go/tests/oracle go/tests/oracle/node/json_decode.mjs
 guard-only go/tests/oracle go/tests/oracle/node/json_encode.mjs
 guard-only go/tests/oracle go/tests/oracle/node/node.mjs
 guard-only go/tests/oracle go/tests/oracle/node/wasi-shim.mjs
-guard-only go/tests/oracle go/tests/oracle/node/wasi.mjs
 guard-only go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json
 guard-only go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json
 guard-only go/tests/oracle go/tests/oracle/testdata/non_null_fixture_migration.json
-guard-only go/tests/oracle go/tests/oracle/testdata/uncaught_exit/*.mjs
 guard-only go/tests/oracle go/tests/oracle/testdata/uncaught_exit/two_timers.mjs
 guard-only go/tests/oracle go/tests/typescript/fixtures/nested-functions/09_checker_constituent_recursion.ts
 guard-only go/tests/oracle go/tests/typescript/fixtures/nested-functions/refused/01_scanner_frame.a
 guard-only go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd.a
 guard-only go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
-guard-only go/tests/oracle/count_products * paths
-guard-only go/tests/oracle/count_products *.go
 guard-only go/tests/rulings Adamic.md
 guard-only go/tests/typescript/fixtures adamic/language/caches.py
-guard-only go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
-guard-only go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs
-guard-only go/tests/typescript/fixtures go/tests/oracle/node/json_encode.mjs
-guard-only go/tests/typescript/fixtures go/tests/oracle/node/node.mjs
