@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipes.go
++++ b/go/command/steward/product_recipes/recipes.go
+@@ -33,7 +33,7 @@
+ // RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
+ const RecipesPath = "go/command/steward/product_recipes/recipes.json"
+ 
+-const coverScript = "go/command/steward/product_recipes/cover.sh"
++const coverScript = "go/command/steward/product_recipes/covers.sh"
+ 
+ // SettledVerdict opens the last line of a run that leaves nothing to do, the one line CoverCommand passes by.
+ const SettledVerdict = "Verdict: settled"

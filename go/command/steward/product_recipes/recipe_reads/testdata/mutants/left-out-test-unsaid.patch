@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -96,7 +96,7 @@
+ 				"  " + strings.ReplaceAll(failure.Error(), "\n", "\n  "),
+ 			}}, nil
+ 		}
+-		if where := found.Elsewhere(test); where != "" {
++		if where := found.Elsewhere(test); false && where != "" {
+ 			notes = append(notes, "  Not heard here: "+test+", only built on "+where+".")
+ 		}
+ 	}
