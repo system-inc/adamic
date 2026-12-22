@@ -16,10 +16,10 @@ const slash = "\x01"
 // Match says name fits pattern as Python's fnmatch.fnmatchcase reads it, which is how run.py and Loom's planner match
 // an executors.txt glob: * matches any run of characters and ? any one, / among them, so * spans directories; [seq]
 // matches one character the class holds, ranges such as [a-z] among it; and a pattern holding none of *, ? or [ matches
-// only the name it spells. It matches through path.Match with each / of both written as slash, since path.Match stops
-// * and ? at /. A pattern path.Match can't read matches nothing, and executors.Parse refuses a policy holding one. Python and
-// path.Match still read some globs apart (a class opening [! or [^, a backslash, a [ opening no class), which Plan's
-// reads rules name wherever a // Reads comment holds one.
+// only the name it spells. It matches through path.Match with each / of both written as slash, since path.Match stops *
+// and ? at /. A pattern path.Match can't read matches nothing, and executors.Parse refuses a policy holding one. Python
+// and path.Match still read some globs apart (a class opening [! or [^, a backslash, a [ opening no class), which
+// Plan's reads rules name wherever a // Reads comment holds one.
 func Match(pattern string, name string) bool {
 	if !strings.ContainsAny(pattern, "*?[") {
 		return pattern == name

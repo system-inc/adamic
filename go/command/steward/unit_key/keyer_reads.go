@@ -141,8 +141,8 @@ func within(files []string, prefix string) []string {
 }
 
 // matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the
-// gate's readers match it (reads_glob.Match). Only a path that starts with what the glob says literally can match it, so
-// only that range of files is tried.
+// gate's readers match it (reads_glob.Match). Only a path that starts with what the glob says literally can match it,
+// so only that range of files is tried.
 func matchTracked(files []string, glob string) []string {
 	literal := glob
 	if end := strings.IndexAny(glob, "*?[\\"); end >= 0 {
