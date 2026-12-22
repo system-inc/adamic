@@ -202,18 +202,28 @@ cohere)
   python3 -I - "$TMPDIR/cohere.json" <<'PY'
 import json, sys
 findings = []
+summaries = []
 for line in open(sys.argv[1]):
     line = line.strip()
     if line:
         record = json.loads(line)
         if record.get("kind") == "finding":
             findings.append(record)
+        if record.get("kind") == "summary":
+            summaries.append(record)
+            print("SUMMARY", json.dumps(record)[:400])
 print("findings:", len(findings))
 for finding in findings[:40]:
     print(finding.get("path"), finding.get("line"), finding.get("rule"), (finding.get("message") or "")[:200])
-sys.exit(1 if findings else 0)
+# Every project but the Swift one, whose toolchain the Linux boxes lack, must say it passed, and at least one must
+# speak: a cohere that died early finds nothing either.
+others = [each for each in summaries if "Swift" not in json.dumps(each)]
+bad = [each for each in others if '"pass"' not in json.dumps(each).lower()]
+print("projects besides Swift:", len(others), "not passed:", len(bad))
+sys.exit(1 if findings or bad or not others else 0)
 PY
   step cohere-zero test $? -eq 0
+  tail -c 1500 "$TMPDIR/cohere.err"
   ;;
 *)
   echo "no mode $mode"; exit 2
