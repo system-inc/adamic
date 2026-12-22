@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -115,7 +115,7 @@
+ 	}
+ 	said := heardIn(through, ran.Builds)
+ 	notes = append(notes, said.notes()...)
+-	if len(said.unheld) > 0 {
++	if false && len(said.unheld) > 0 {
+ 		lines := []string{
+ 			fmt.Sprintf("Not covered: %s is built from %s it doesn't hold.", called(recipe),
+ 				counted(len(said.unheld), "other product")),
