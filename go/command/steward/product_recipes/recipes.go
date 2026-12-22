@@ -3,6 +3,13 @@
 // so a recipe that reads a file it doesn't declare leaves a stale product standing. recipes.json names, by digest, the
 // run that held each recipe's reads to its declaration, and a recipe that is new or edited is red until a run covers
 // it. Such a run hears the files the test's own process reads, not those a compiler or Node it starts reads.
+//
+// A digest holds a recipe's own words and its lists, and not the other functions it calls. So a helper edited to read a
+// file it didn't moves no digest and asks for no run: whoever edits one checks by hand that each recipe calling it
+// declares the file.
+//
+// A key says nothing of another product the build reads. So a recipe that builds from one declares at least what that
+// one declares, or holds what it takes from it in a flag.
 package product_recipes
 
 import (
@@ -22,6 +29,22 @@ import (
 	"strconv"
 	"strings"
 )
+
+// RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
+const RecipesPath = "go/command/steward/product_recipes/recipes.json"
+
+const coverScript = "go/command/steward/product_recipes/cover.sh"
+
+// SettledVerdict opens the last line of a run that leaves nothing to do, the one line CoverCommand passes by.
+const SettledVerdict = "Verdict: settled"
+
+// CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
+// job at the pushed commit, over the recipes with no row under their digest and no others' products. It passes by the
+// verdict it reads and not by how the script ends, so a script that says nothing can't pass.
+const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
+	"sandboxed_repositories && bash " + coverScript + " | tee \"$TMPDIR/said\"; tail -n 1 \"$TMPDIR/said\" | " +
+	"grep -q \"^" + SettledVerdict + "\"' --kind proof --task <the task you are on> " +
+	"--title 'Its recipe declares what it reads' --at adamic@<the pushed commit, 40 digits>"
 
 const (
 	buildCacheDirectory = "go/compiler/build_cache"

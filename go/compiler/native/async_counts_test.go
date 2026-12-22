@@ -85,17 +85,10 @@ func asyncCountProtocolProduct(test *testing.T) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{Name: "async-count-protocol", Files: []string{
-		"go/compiler/native/async_counts_test.go",
-		"go/compiler/native/product_compile_test.go",
-		"go/compiler/native/runtime_statics_parallel_test.go",
-		"go/compiler/native_runtime/c",
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native/build_runtime.go",
-		"go/compiler/native_runtime/target.go",
+		"go/compiler",
+		"go/internal",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
 		build_cache.CompilerReport(compiler),
 		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
