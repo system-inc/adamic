@@ -152,10 +152,14 @@ func moveCountedBinary(test *testing.T, mutant bool) string {
 	inputs.Name = "moves-counted-" + variant
 	inputs.Flags = native_runtime.Flags(native_runtime.Options{Count: true})
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Count: true}, nil))
 	directory := build_cache.Product(test, inputs, func(directory string) error {
 		generated := moveSourceFile(test, "program.c")
 		if !strings.Contains(generated, "adamic_parallel_map_move(") {
 			return fmt.Errorf("no move ABI")
+		}
+		if featuresError := turnsOnNamed(generated, nil); featuresError != nil {
+			return featuresError
 		}
 		source := fmt.Sprintf(`#include "adamic.h"
 #include <stdio.h>
@@ -323,10 +327,15 @@ func moveBinary(test *testing.T, build string) string {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("split=true jobs=%d", options.Jobs))
 	}
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	inputs = holding(test, inputs, linkedArchive(test, options, nil))
 	directory := build_cache.Product(test, inputs, func(directory string) error {
+		code := moveSourceFile(test, "program.c")
+		if featuresError := turnsOnNamed(code, nil); featuresError != nil {
+			return featuresError
+		}
 		buildParallelProgram(
 			test,
-			moveSourceFile(test, "program.c"),
+			code,
 			filepath.Join(directory, "program"),
 			options,
 			allocator,

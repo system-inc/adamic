@@ -163,6 +163,11 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 			build_cache.Tool("node", "--version"),
 		},
 	}
+	if !original {
+		// The control and the mutant are sanitized, as the request above is, and the counted build links another.
+		counted := linkedArchive(test, native_runtime.Options{Count: true}, native_runtime.Features(code))
+		inputs = holding(test, inputs, counted)
+	}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		if original {
 			return native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true})

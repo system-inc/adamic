@@ -367,20 +367,28 @@ var regexWitnessRuntimeSources = map[string]bool{
 	"weak_collection.c":   true,
 }
 
-// regexWitnessRuntime is the shared recipe used by the product units and
-// consumers. Portable holds the source, header, platform and option inputs;
-// tool reports key the compiler and archiver without installation paths.
-func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest, part int) string {
-	test.Helper()
+// regexWitnessRuntimeInputs key the witness archive of request's part. Portable holds the source, header, platform and
+// option inputs; tool reports key the compiler and archiver without installation paths.
+func regexWitnessRuntimeInputs(request native_runtime.RuntimeRequest, part int) build_cache.Inputs {
 	// The compiler's folders are named whole: the build runs native's code and what it imports.
-	return build_cache.Product(test, build_cache.Inputs{
+	return build_cache.Inputs{
 		Name: fmt.Sprintf("regexp-bytecode-witness-runtime-%d", part), Flags: request.Portable,
 		Files: []string{"go/compiler", "go/internal"},
 		Toolchain: []string{
 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 			build_cache.Tool(request.Archiver, "--version"),
 		},
-	}, func(directory string) error { return request.Build(directory, 4, nil) })
+	}
+}
+
+// regexWitnessRuntime is the shared recipe used by the product units and consumers.
+func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest, part int) string {
+	test.Helper()
+	return build_cache.Product(
+		test,
+		regexWitnessRuntimeInputs(request, part),
+		func(directory string) error { return request.Build(directory, 4, nil) },
+	)
 }
 
 func regexWitnessRequest(test testing.TB, options native_runtime.Options, part int) native_runtime.RuntimeRequest {
