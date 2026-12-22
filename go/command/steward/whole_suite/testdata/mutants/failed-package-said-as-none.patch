@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/test_reads.go
++++ b/go/command/steward/whole_suite/test_reads.go
+@@ -134,8 +134,6 @@
+ 		switch {
+ 		case isCut:
+ 			doubts = append(doubts, directory+"'s test log was cut short, so it may hold less than its tests read")
+-		case !ended[unit]:
+-			doubts = append(doubts, directory+" failed, so its tests may have read less than a pass reads")
+ 		case len(files[unit])+len(listed[unit]) == 0 && slices.Contains(report.Units, unit):
+ 			none = append(none, directory)
+ 		}

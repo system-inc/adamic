@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/tree_links.go
++++ b/go/command/steward/audit_reads/tree_links.go
+@@ -19,7 +19,7 @@
+ 		return target
+ 	}
+ 	resolved, resolveError := filepath.EvalSymlinks(filepath.Join(links.root, filepath.FromSlash(relative)))
+-	if resolveError == nil {
++	if resolveError != nil {
+ 		if landed, inside := within(filepath.ToSlash(resolved), links.root); inside && landed != relative {
+ 			target = landed
+ 		}

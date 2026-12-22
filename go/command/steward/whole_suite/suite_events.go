@@ -36,6 +36,10 @@ type suiteEvents struct {
 	// a fill's pass carries (verdict_plan.go), and censusFailing the packages one of whose skips the census failed.
 	passedPackages map[string]string
 	censusFailing  map[string]bool
+	// failedPackages are the packages that ended with their own fail.
+	failedPackages map[string]bool
+	// packageEnded is told each package that ended with its own pass or fail, as its line is read; nil tells no one.
+	packageEnded func(importPath string)
 	// running are the last lines each test still running said, by package and test, a package's own under no test.
 	running map[testKey][]string
 	// packageLines are the last lines each package still running said, its build's, its own and every one of its
@@ -90,6 +94,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.running = map[testKey][]string{}
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
+		events.failedPackages = map[string]bool{}
 		events.passedPackages = map[string]string{}
 		events.packageLines = map[string][]string{}
 	}
@@ -116,6 +121,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.count(event.Action, key)
 		if event.Action == "pass" && event.Test == "" {
 			events.passedPackages[event.Package] = passLineOf(events.running[key])
+			events.sayEnded(event.Package)
 		}
 		delete(events.running, key)
 		if event.Test == "" {
@@ -123,6 +129,10 @@ func (events *suiteEvents) readLine(line []byte) {
 		}
 	case "fail":
 		events.count(event.Action, key)
+		if event.Test == "" {
+			events.failedPackages[event.Package] = true
+			events.sayEnded(event.Package)
+		}
 		events.fail(key)
 	}
 }
@@ -171,6 +181,25 @@ func (events *suiteEvents) fail(key testKey) {
 		return
 	}
 	events.failures = append(events.failures, testFailure{testKey: key, lines: lines})
+}
+
+// sayEnded tells packageEnded that the package at importPath ended.
+func (events *suiteEvents) sayEnded(importPath string) {
+	if events.packageEnded != nil {
+		events.packageEnded(importPath)
+	}
+}
+
+// endedPackages are the packages whose own end the go test said, each by whether it passed.
+func (events *suiteEvents) endedPackages() map[string]bool {
+	ended := map[string]bool{}
+	for importPath := range events.passedPackages {
+		ended[importPath] = true
+	}
+	for importPath := range events.failedPackages {
+		ended[importPath] = false
+	}
+	return ended
 }
 
 // failCensus marks a package one of whose skips the skip census failed, so a fill writes it no pass.
