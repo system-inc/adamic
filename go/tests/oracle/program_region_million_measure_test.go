@@ -14,15 +14,20 @@ import (
 	"testing"
 )
 
-func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
-	test.Helper()
+// programMillionInputs are what a million binary is built from in the tree at root: the compiler, the program, the test
+// code that builds it and archive, the runtime it links.
+func programMillionInputs(
+	root string,
+	enabled, sanitized bool,
+	archive build_cache.Inputs,
+) (build_cache.Inputs, error) {
 	// Reads: go/compiler/lower/*
 	// Reads: go/compiler/native/*
 	// Reads: go/compiler/native_runtime/*
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
-	return build_cache.Product(test, build_cache.Inputs{
+	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -32,7 +37,23 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 			"go/tests/oracle/testdata/program_region/million.a",
 		),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
-	}, func(directory string) error {
+	}, archive)
+}
+
+func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+	test.Helper()
+	options := native_runtime.Options{Count: !sanitized, Sanitize: sanitized, ProgramRegion: enabled}
+	var features []string
+	inputs, inputsError := programMillionInputs(
+		repositoryRoot(test),
+		enabled,
+		sanitized,
+		programRegionArchive(test, options, features),
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
 		path, absolutePathError := filepath.Abs("testdata/program_region/million.a")
 		if absolutePathError != nil {
 			return absolutePathError
@@ -47,7 +68,9 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		options := native_runtime.Options{Count: !sanitized, Sanitize: sanitized, ProgramRegion: enabled}
+		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+			return featuresError
+		}
 		return programRegionBuild(test, code, filepath.Join(directory, "million"), options)
 	})
 }
