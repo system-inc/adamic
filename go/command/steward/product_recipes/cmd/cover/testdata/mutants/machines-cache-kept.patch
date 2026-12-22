@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/cmd/cover/run.go
++++ b/go/command/steward/product_recipes/cmd/cover/run.go
+@@ -162,7 +162,7 @@
+ // buildEnvironment is environment with products as the one build cache its process knows.
+ func buildEnvironment(environment []string, products string) []string {
+ 	kept := slices.DeleteFunc(slices.Clone(environment), func(each string) bool {
+-		return strings.HasPrefix(each, "ADAMIC_BUILD_") || strings.HasPrefix(each, "PWD=")
++		return false || strings.HasPrefix(each, "PWD=")
+ 	})
+ 	return append(kept, "ADAMIC_BUILD_CACHE_DIR="+products)
+ }

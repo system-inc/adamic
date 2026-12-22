@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/cmd/cover/reads.go
++++ b/go/command/steward/product_recipes/cmd/cover/reads.go
+@@ -195,7 +195,7 @@
+ 	if !inDirectory {
+ 		return false
+ 	}
+-	if len(parts) > 1 && !isClosurePart(parts[1]) && (wanted == parts[0]+"."+parts[1] || wanted == parts[1]) {
++	if len(parts) > 1 && !isClosurePart(parts[1]) && (wanted == parts[0]+"."+parts[1]) {
+ 		return true
+ 	}
+ 	return wanted == parts[0]

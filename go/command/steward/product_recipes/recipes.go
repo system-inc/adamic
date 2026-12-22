@@ -23,7 +23,17 @@ import (
 	"strings"
 )
 
+// RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
+const RecipesPath = "go/command/steward/product_recipes/recipes.json"
+
+// CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
+// job at the pushed commit, over the recipes with no row under their digest and no others' products.
+const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
+	"sandboxed_repositories && bash " + coverScript + "' --kind proof --task <task> --title 'Its recipe declares " +
+	"what it reads' --at adamic@<the pushed commit, 40 digits>"
+
 const (
+	coverScript         = "go/command/steward/product_recipes/cover.sh"
 	buildCacheDirectory = "go/compiler/build_cache"
 	buildCacheImport    = "github.com/system-inc/adamic/" + buildCacheDirectory
 )
@@ -42,6 +52,14 @@ type Recipe struct {
 	Package  string `json:"package"`
 	Function string `json:"function"`
 	Digest   string `json:"digest"`
+}
+
+// A CoveredRecipe is a row of recipes.json: a recipe, and Run, the job that built its products and held every read to
+// what they declare, or Unrun, why none did.
+type CoveredRecipe struct {
+	Recipe
+	Run   string `json:"run,omitempty"`
+	Unrun string `json:"unrun,omitempty"`
 }
 
 // Recipes are the recipes of the tree at root, in order by package and function. build_cache's own are its machinery
