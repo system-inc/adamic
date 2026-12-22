@@ -1,6 +1,7 @@
 package recipe_reads
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,7 +78,9 @@ func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
 // A recipe is covered only when a build was asked for through it and declares all it was heard to read, and its row is
 // then one recipes.json can hold; a file left out is named with its line, and a recipe nothing built is never covered.
 // inputs, which has returned when product asks for the build, is answered by product's, and not by one its test asked
-// another recipe for. Mutants: a recipe with no build covered; the undeclared reads left out of the answer.
+// another recipe for. A failed test leaves its recipe with no answer, and a test another platform alone
+// builds is said. Mutants: a recipe with no build covered; the undeclared reads left out of the answer; a failed test
+// passed over.
 func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 	test.Parallel()
 	found, usageError := UsageOf(treeOf(test, usedTree))
@@ -91,31 +94,40 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 			before: map[string]string{"go/app/handed.a": "go/app/app_test.go:3"},
 		}}
 	}
+	app := []string{"go/app TestProduct_App"}
 	missing := map[string]string{"go/app/a.txt": "go/app/app_test.go:7"}
 	for _, row := range []struct {
 		name    string
 		tests   []string
-		builds  []*Build
+		ran     Ran
 		covered bool
 		says    []string
 	}{
-		{"declared", []string{"go/app TestProduct_App"}, built("go/app.product", nil), true, []string{
+		{"declared", app, Ran{Builds: built("go/app.product", nil)}, true, []string{
 			"go/app inputs: covered: 1 products built",
 			"    {\n        \"package\": \"go/app\",\n        \"function\": \"inputs\",\n" +
 				"        \"digest\": \"d1\",\n        \"run\": \"J-1234567\"\n    }",
 			"1 files read for a cache", "go/app/handed.a, read at go/app/app_test.go:3",
 		}},
-		{"undeclared", []string{"go/app TestProduct_App"}, built("go/app.product", missing), false, []string{
+		{"undeclared", app, Ran{Builds: built("go/app.product", missing)}, false, []string{
 			"go/app inputs: not covered: it reads 1 files",
 			"go/app/a.txt, read at go/app/app_test.go:7, by 1 products, \"made\" among them",
 		}},
-		{"built by another", []string{"go/app TestProduct_App"}, built("go/lib.recipe", nil), false, []string{
+		{"built by another", app, Ran{Builds: built("go/lib.recipe", nil)}, false, []string{
 			"go/app inputs: not built", "`unrun`",
 		}},
-		{"no test", nil, nil, false, []string{"no product test leads to it", "`unrun`"}},
+		{"no test", nil, Ran{}, false, []string{"no product test leads to it", "`unrun`"}},
+		{"failed", []string{"go/app TestProduct_App", "go/app TestProduct_Other"}, Ran{
+			Builds: built("go/app.product", nil),
+			Failed: map[string]error{"go/app TestProduct_Other": errors.New("exit status 1")},
+		}, false, []string{"go/app inputs: no answer", "exit status 1"}},
+		{"another platform's", []string{"go/app TestProduct_App", "go/app TestProduct_Other"}, Ran{
+			Builds: built("go/app.product", nil),
+			Absent: map[string]bool{"go/app TestProduct_Other": true},
+		}, true, []string{"go/app inputs: covered", "not run: go/app TestProduct_Other"}},
 	} {
 		recipe := product_recipes.Recipe{Package: "go/app", Function: "inputs", Digest: "d1"}
-		answered, answerError := AnswerFor(recipe, found, row.tests, row.builds, "J-1234567")
+		answered, answerError := AnswerFor(recipe, found, row.tests, row.ran, "J-1234567")
 		if answerError != nil {
 			test.Fatal(answerError)
 		}

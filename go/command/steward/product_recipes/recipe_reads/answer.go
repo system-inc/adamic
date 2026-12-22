@@ -52,12 +52,21 @@ func buildsThrough(name string, found Usage, builds []*Build) []*Build {
 	return nil
 }
 
-// AnswerFor is recipe's answer from builds, those of tests, each product test that leads to it. job is the run's.
+// Ran is what a run's product tests came to: what they built, why each that failed did, and those this machine's build
+// of their package doesn't hold, which another platform's does.
+type Ran struct {
+	Builds []*Build
+	Failed map[string]error
+	Absent map[string]bool
+}
+
+// AnswerFor is recipe's answer from ran, by tests, each product test that leads to it. job is the run's. A recipe has
+// no answer when one of its tests failed, since what that test would have built wasn't heard.
 func AnswerFor(
 	recipe product_recipes.Recipe,
 	found Usage,
 	tests []string,
-	builds []*Build,
+	ran Ran,
 	job string,
 ) (Answer, error) {
 	titled := func(format string, given ...any) []string {
@@ -67,14 +76,23 @@ func AnswerFor(
 		lines := titled("no product test leads to it, so this run built nothing of it")
 		return Answer{Lines: append(lines, unrunAdvice)}, nil
 	}
-	through := buildsThrough(recipe.Package+"."+recipe.Function, found, builds)
+	var notes []string
+	for _, test := range tests {
+		if failure := ran.Failed[test]; failure != nil {
+			return Answer{Lines: append(titled("no answer, since a product test that leads to it failed:"),
+				failure.Error())}, nil
+		}
+		if ran.Absent[test] {
+			notes = append(notes, "  not run: "+test+", which this platform doesn't build")
+		}
+	}
+	through := buildsThrough(recipe.Package+"."+recipe.Function, found, ran.Builds)
 	if len(through) == 0 {
 		lines := titled("not built: %d product tests lead to it, %s among them, and none asked for a build through it",
 			len(tests), tests[0])
-		return Answer{Lines: append(lines, unrunAdvice)}, nil
+		return Answer{Lines: slices.Concat(lines, notes, []string{unrunAdvice})}, nil
 	}
 	missing := map[string][]string{}
-	var notes []string
 	products := map[string]bool{}
 	apart := map[string]map[string]bool{}
 	before := map[string]string{}

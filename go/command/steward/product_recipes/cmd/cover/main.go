@@ -87,14 +87,14 @@ func cover(names []string, say func(line string)) (bool, error) {
 	if runError != nil {
 		return false, runError
 	}
-	builds, buildsError := runs.builds(slices.Compact(tests), waits)
-	if buildsError != nil {
-		return false, buildsError
+	ran, ranError := runs.tests(slices.Compact(tests), waits)
+	if ranError != nil {
+		return false, ranError
 	}
 	covered := true
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
-		answered, answerError := recipe_reads.AnswerFor(recipe, found, leading, builds,
+		answered, answerError := recipe_reads.AnswerFor(recipe, found, leading, ran,
 			recipe_reads.JobName(os.Environ()))
 		if answerError != nil {
 			return false, answerError
@@ -179,5 +179,5 @@ func newRun(root string, folder string, patches []recipe_reads.Patch) (*run, err
 	if overlayError != nil {
 		return nil, overlayError
 	}
-	return &run{root: root, overlay: overlay, folder: folder, tracked: tracked, programs: map[string]string{}}, nil
+	return &run{root: root, overlay: overlay, folder: folder, tracked: tracked, programs: map[string]program{}}, nil
 }
