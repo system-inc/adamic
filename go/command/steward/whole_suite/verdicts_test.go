@@ -288,7 +288,7 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 				narrow, says, names, cold.Said())
 		}
 		for _, counted := range []string{
-			"Tests: verdicts: contradicted: " + says,
+			"Tests: verdicts: contradicted, KeyTooNarrow: " + says,
 			"Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the shared view",
 		} {
 			if !strings.Contains(cold.StandardOutput, counted) {
@@ -320,11 +320,12 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 	})
 }
 
-// The Finding for a contradicted pass takes its rule from the second run: KeyTooNarrow when the package failed again or
-// has no second verdict, and FlakyPackage when it passed. Whichever it is, its lines name the pass, letter for letter
-// as Loom's server reads them to drop it: go test's line, then the key, the package and the pass's own commit. Mutants:
-// the package named before the key; the commit's word changed; a flake said as a key too narrow, whose good pass Loom
-// would drop; a package with no second verdict said as a flake, whose wrong pass Loom would keep.
+// The Finding for a contradicted pass takes its rule from the second run: KeyTooNarrow when the package failed again,
+// FlakyPackage when it passed and UnansweredPackage, saying why, when it has no second verdict. Whichever it is, its
+// lines name the pass, letter for letter as Loom's server reads them to drop it and hold its key: go test's line, then
+// the key, the package and the pass's own commit. Mutants: the package named before the key; the commit's word changed;
+// a flake said as a key too narrow, which would count against turning reuse on; a package with no second verdict said
+// as a key too narrow, which counts one bad box as many; the rule's name changed, which Loom holds nothing for.
 func TestVerdictsContradictedFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
 	test.Parallel()
 	pass := verdictPass{
@@ -346,7 +347,7 @@ func TestVerdictsContradictedFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
 	}{
 		{secondRun{outcome: secondFailed}, "KeyTooNarrow", "it failed again when it ran alone"},
 		{secondRun{outcome: secondPassed}, "FlakyPackage", "it passed when it ran again alone"},
-		{secondRun{outcome: secondNotRun, why: "it was stopped"}, "KeyTooNarrow",
+		{secondRun{outcome: secondUnanswered, why: "it was stopped"}, "UnansweredPackage",
 			"it has no second verdict (it was stopped)"},
 	} {
 		finding := contradictedFinding(pass, row.second)
@@ -359,7 +360,7 @@ func TestVerdictsContradictedFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
 }
 
 // A run runs again at most five in a hundred of the packages it keyed, one at least, in their order, and each one past
-// that is said as having no second verdict, never as a flake; a run cut off while it runs one again ends there. Mutant:
+// that is unanswered, saying the most it runs; a run cut off while it runs one again ends there. Mutant:
 // every contradicted package run again.
 func TestVerdictsSecondRunsAreCapped(test *testing.T) {
 	test.Parallel()
@@ -369,8 +370,8 @@ func TestVerdictsSecondRunsAreCapped(test *testing.T) {
 		ran   []string
 		rules []string
 	}{
-		{1, []string{"s/a"}, []string{FlakyPackageRule, KeyTooNarrowRule, KeyTooNarrowRule}},
-		{59, []string{"s/a", "s/b"}, []string{FlakyPackageRule, FlakyPackageRule, KeyTooNarrowRule}},
+		{1, []string{"s/a"}, []string{FlakyPackageRule, UnansweredPackageRule, UnansweredPackageRule}},
+		{59, []string{"s/a", "s/b"}, []string{FlakyPackageRule, FlakyPackageRule, UnansweredPackageRule}},
 		{60, []string{"s/a", "s/b", "s/c"}, []string{FlakyPackageRule, FlakyPackageRule, FlakyPackageRule}},
 	} {
 		ran := []string{}
@@ -444,7 +445,7 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 			"Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate runs",
 			"Tests: failed: " + libraryPackage + " TestImageIsTheFixture\n",
 			"Tests: verdicts: " + libraryPackage + " ran again alone: 0 packages ok and 1 FAIL",
-			"Tests: verdicts: contradicted: " + says + ": it failed again when it ran alone",
+			"Tests: verdicts: contradicted, KeyTooNarrow: " + says + ": it failed again when it ran alone",
 			"Tests: reads: ",
 		} {
 			next := strings.Index(run.StandardOutput[at:], line)
@@ -470,10 +471,10 @@ const flakesOnce = "package shape\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t
 	"\ttest.Error(\"the first run in another image fails\")\n}\n"
 
 // A package that fails under a key holding a pass and passes when it runs once more, alone, is a flake: a FlakyPackage
-// Finding naming the pass, and no KeyTooNarrow, so nothing drops it. The second run changes no verdict: the test that
-// failed is still a Finding, the counts are the suite's, the run is red, and it writes no pass, not the healthy other
-// package's either. The other package, which passed, doesn't run again. Mutants: a run whose every contradicted package
-// passed again passing; the second run running the whole suite.
+// Finding naming the pass, and no KeyTooNarrow, so it isn't counted as one. The second run changes no verdict: the test
+// that failed is still a Finding, the counts are the suite's, the run is red, and it writes no pass, not the healthy
+// other package's either. The other package, which passed, doesn't run again. Mutants: a run whose every contradicted
+// package passed again passing; the second run running the whole suite.
 func TestWholeSuiteFillSaysAPackageThatPassesAgainIsAFlake(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -515,9 +516,10 @@ func TestWholeSuiteFillSaysAPackageThatPassesAgainIsAFlake(test *testing.T) {
 		}
 		for _, says := range []string{
 			"Tests: verdicts: " + libraryPackage + " ran again alone: 1 packages ok and 0 FAIL, exited 0\n",
-			"Tests: verdicts: flake: " + libraryPackage + " failed fresh under the key " + recorded[at].Key,
-			"Tests: verdicts: 1 of the 1 keyed packages that failed hold a pass under their key in the shared view, " +
-				"1 of them flakes\n",
+			"Tests: verdicts: contradicted, FlakyPackage: " + libraryPackage + " failed fresh under the key " +
+				recorded[at].Key,
+			"Tests: verdicts: 1 of the 1 keyed packages that failed hold a pass under their key in the shared view: " +
+				"0 KeyTooNarrow, 1 FlakyPackage, 0 UnansweredPackage\n",
 		} {
 			if !strings.Contains(run.StandardOutput, says) {
 				test.Errorf("the fill doesn't say %q\n%s", says, run.Said())
