@@ -1,0 +1,21 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -165,7 +165,7 @@
+ 	runReason := stepContext.RunReason()
+ 	warms := runReason == report.RunReasonWarm || runReason == report.RunReasonReleaseCandidate
+ 	replayNone := !warms && stepContext.Replay() == steward.ReplayNone
+-	compares := warms || replayNone && runReason == report.RunReasonIntegrate
++	compares := replayNone && runReason == report.RunReasonIntegrate
+ 	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
+ 	if notTaken != nil {
+ 		verdictsSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
+@@ -212,6 +212,9 @@
+ 			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
+ 		plan.layer = layer
+ 		plan.commit = commit
++	}
++	if warms {
++		return plan
+ 	}
+ 	if compares {
+ 		if laid := laidPasses(keys, shared); laid > 0 {

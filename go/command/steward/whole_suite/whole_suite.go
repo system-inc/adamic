@@ -20,9 +20,9 @@
 //
 // With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and an Integrate or a
 // Preview leaves out every package whose key holds a pass recorded on main, while a Warm or a ReleaseCandidate runs
-// them all and records each pass, an Integrate that passes whole records the pass of each package it ran, and a cold
-// Integrate, one whose replay is None, says a key too narrow for each package that failed under a key holding a pass
-// (verdict_plan.go). With none laid the suite runs whole.
+// them all and records each pass, an Integrate that passes whole records the pass of each package it ran, and a run
+// that reuses nothing, a fill or a cold Integrate, one whose replay is None, says a key too narrow for each package
+// that failed under a key holding a pass (verdict_plan.go). With none laid the suite runs whole.
 //
 // Each test binary writes go's test log, and once the suite has ended the step holds what each package's own process
 // read to its unit key and says what a key leaves out (test_reads.go). It reports, and changes no verdict.
@@ -398,8 +398,8 @@ func variablesSaid(names []string) string {
 // failed. Once go test has run, each test it skipped is held to the skip census, its rows read from history
 // (censusSkips); then a pass at exit 0, the census's Failure aside, and for go test's own failure a Finding for each
 // test that failed, then a Failure naming them all. A go test that failed under a plan comparing with a shared view, a
-// cold Integrate's, is compared with it first (sayNarrowKeys), so a key too narrow is said beside the tests that
-// failed.
+// fill's or a cold Integrate's, is compared with it first (sayNarrowKeys), so a key too narrow is said beside the tests
+// that failed.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
