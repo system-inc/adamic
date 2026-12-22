@@ -7,7 +7,7 @@ import (
 )
 
 // gateRules are the executor rules of executors.txt as adamic main holds them, with its modes, a comment, an allow
-// line and a reads line between them.
+// line, a reads line and its guard-only line between them.
 const gateRules = "# executor  glob\n" +
 	"mode enforce\n" +
 	"mode guard-reads\n" +
@@ -55,7 +55,8 @@ const gateRules = "# executor  glob\n" +
 	"inert       .claude/*\n" +
 	"a-check-exempt examples/apple/exempt/*.a\n" +
 	"a-check-exempt review/*\n" +
-	"reads cloud go/command/steward/policy/generated.json generated\n"
+	"reads cloud go/command/steward/policy/generated.json generated\n" +
+	"guard-only cloud go/command/steward/policy/generated.json generated\n"
 
 // A glob matches as Python's fnmatch.fnmatchcase reads it, each verdict here the one Python gives: * and ? span
 // directories, a class matches one character it holds, case counts, and a glob without a wildcard is the one path it
@@ -118,10 +119,10 @@ func TestExecutorsMatchReadsAGlobAsPythonsFnmatchcase(test *testing.T) {
 	}
 }
 
-// The gate's own rules read in file order, the comments, modes, allow and reads lines no rules and the exemptions
-// apart from them; a path falls to the first rule whose glob matches it, darwin's go/internal/apple/README.md before
-// inert's *.md; and an exemption is no executor. Mutant: the last matching rule is read, and the darwin paths go to
-// inert.
+// The gate's own rules read in file order, the comments, modes, allow, reads and guard-only lines no rules and the
+// exemptions apart from them; a path falls to the first rule whose glob matches it, darwin's
+// go/internal/apple/README.md before inert's *.md; and an exemption is no executor. Mutant: the last matching rule is
+// read, and the darwin paths go to inert. Mutant: a guard-only line read as a rule, and the file doesn't parse.
 func TestExecutorsParseReadsTheGatesRulesInFileOrder(test *testing.T) {
 	test.Parallel()
 	policy, parseError := Parse([]byte(gateRules))

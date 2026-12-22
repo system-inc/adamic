@@ -42,6 +42,10 @@ type Keyer struct {
 	directories map[string]bool
 	floor       *build_floor.Floor
 
+	// inventoried are the compilers whose guard-only lines leave their consumers' keys, InventoriedCompilers as Open
+	// sets them.
+	inventoried map[string]bool
+
 	run Runner
 
 	mutex      sync.Mutex
@@ -94,6 +98,10 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 			build_floor.Checkout{Root: tree.Root(), Tracked: tree.Paths(), Value: tree.PathValue},
 			baseline,
 		),
+	}
+	keyer.inventoried = map[string]bool{}
+	for _, compiler := range InventoriedCompilers {
+		keyer.inventoried[compiler] = true
 	}
 	for _, source := range []struct {
 		name    string
