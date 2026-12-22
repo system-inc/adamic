@@ -198,11 +198,11 @@ func main() {
 			}
 		}
 		fmt.Printf("LISTINGS %s %d directories, %d topmost: %s\n", strings.TrimPrefix(unit, module), len(listings[unit]),
-			len(topmost), strings.Join(topmost[:min(12, len(topmost))], " "))
+			len(topmost), strings.Join(topmost, " "))
 		order := slices.SortedFunc(maps.Keys(bySite), func(first, second string) int {
 			return bySite[second] - bySite[first]
 		})
-		for _, place := range order[:min(5, len(order))] {
+		for _, place := range order[:min(40, len(order))] {
 			fmt.Printf("  LISTSITE %d %s\n", bySite[place], strings.ReplaceAll(place, "\t", " < "))
 		}
 	}

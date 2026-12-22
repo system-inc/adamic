@@ -83,7 +83,8 @@ for line in open(sys.argv[1], errors="replace"):
 PY
   "$TMPDIR/readlogs" "$TMPDIR/logs" "$root" > "$TMPDIR/read.txt" || { echo "FAIL the audit found something or the reader broke"; failed=1; }
   grep -E "^(LOG|READ|AUDITED|KIND|DOUBT|KEYED)" "$TMPDIR/read.txt" | cut -c1-260
-  grep -E "^(FILE|LOOKUP|NAMEONLY|WHOLETREE|MODULES|LISTINGS|FINDINGS|  LISTSITE) " "$TMPDIR/read.txt" > "$TMPDIR/found.txt"; grep "^FINDINGS" "$TMPDIR/found.txt" || { echo "FAIL the reader said no total"; failed=1; }; grep -v "^FINDINGS" "$TMPDIR/found.txt" | head -400 | cut -c1-2500
+  grep -E "^(FILE|LOOKUP|NAMEONLY|WHOLETREE|MODULES|LISTINGS|FINDINGS|  LISTSITE) " "$TMPDIR/read.txt" > "$TMPDIR/found.txt"; grep "^FINDINGS" "$TMPDIR/found.txt" || { echo "FAIL the reader said no total"; failed=1; }; grep -v "^FINDINGS" "$TMPDIR/found.txt" | head -40 | cut -c1-300
+  echo "=== WHOLE LIST BEGIN $(wc -l < "$TMPDIR/found.txt") lines"; gzip -9c "$TMPDIR/found.txt" | base64 -w 4000; echo "=== WHOLE LIST END"
   [ "$(grep -c '^LOG ' "$TMPDIR/read.txt")" = "$(echo $listed | wc -w)" ] || { echo "FAIL not every log"; failed=1; } ;;
 cohere) cohere_zero ;;
 *) echo "no mode $mode"; exit 2 ;;
