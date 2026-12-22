@@ -19,6 +19,9 @@ func TestTheCompilerMapIsGenerated(test *testing.T) {
 	test.Parallel()
 	// Reads: go/command/steward/policy/compiler-dependencies.json
 	// Reads: *.go
+	// go list opens the assembly and C files beside a package too, for their build constraints.
+	// Reads: *.s
+	// Reads: *.c
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

@@ -132,6 +132,10 @@ func fixtureHookInputsEnvironment(test fixtureTesting, repository string, enviro
 // sys.path itself.
 func hookPython(test fixtureTesting, directory string, environment []string, arguments ...string) behavior {
 	test.Helper()
+	// With stage3 on sys.path python3 lists it for each module it imports, and a file there can stand in for one of the
+	// standard library.
+	// Reads paths: adamic/language/*
+	// Reads: adamic/language/*.py
 	return execute(test, directory, environment, "python3", append([]string{"-I", "-S", "-B"}, arguments...)...)
 }
 
