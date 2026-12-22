@@ -151,6 +151,7 @@ func TestOnlyTheOpenAChdirMakesIsLeftOut(test *testing.T) {
 // testing's Chdir leaves in a real test log, written by this test's own binary, the lines the reader knows it by, so a
 // go that writes others turns this red instead of naming a listing no test made. The test is its own child, which only
 // moves to the directory the variable names.
+// Mutant: the open a Chdir makes kept.
 // Not parallel: test.Chdir, in the child.
 func TestAChdirLeavesTheLinesTheReaderKnows(test *testing.T) {
 	const moveVariable = "AUDIT_READS_MOVES_TO"

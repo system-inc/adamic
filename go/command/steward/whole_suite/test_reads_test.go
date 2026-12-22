@@ -65,8 +65,8 @@ const readingTests = "package shape\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\n"
 
 // A merge whose library's test reads a tracked file its key doesn't declare passes, since the audit changes no
 // verdict, and its Tests step names the file, says the other package has none, and says what a test log can't hear.
-// The tree is keyed as a merge's is, its listing read in the image. Mutants: the key comparison dropped (the file goes
-// unnamed); the suite's go test run with no wrapper (with real tools, no package leaves a log).
+// The tree is keyed as a merge's is, its listing read in the image. Mutant: the key comparison dropped (the file goes
+// unnamed).
 func TestWholeSuiteNamesAReadOutsideAPackagesKey(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
