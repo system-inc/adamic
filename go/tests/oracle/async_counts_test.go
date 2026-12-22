@@ -163,6 +163,11 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 			build_cache.Tool("node", "--version"),
 		},
 	}
+	features := native_runtime.Features(code)
+	inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Count: true}, features))
+	if !original { // the control and the mutant are sanitized
+		inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Sanitize: true}, features))
+	}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		if original {
 			return native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true})

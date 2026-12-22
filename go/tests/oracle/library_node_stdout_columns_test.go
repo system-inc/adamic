@@ -106,6 +106,10 @@ func stdoutColumnsProducts(test *testing.T) string {
 		},
 		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
+	options := native_runtime.Options{Sanitize: true}
+	// The resolved await program's. The probe turns on none.
+	features := []string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_NODE_HOST"}
+	inputs = holding(test, inputs, linkedArchive(test, options, nil), linkedArchive(test, options, features))
 	return build_cache.Product(test, inputs, func(directory string) error {
 		read := func(path string) (string, error) {
 			content, readError := os.ReadFile(filepath.Join(repository, path))
@@ -114,6 +118,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 		probe, readError := read("go/tests/oracle/testdata/stdout_columns/loop.c")
 		if readError != nil {
 			return readError
+		}
+		if featuresError := turnsOnNamed(probe, nil); featuresError != nil {
+			return featuresError
 		}
 		if buildError := native.Build(
 			probe,
@@ -178,6 +185,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 			return loweredError
 		}
 		code := native.C(program)
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
+			return featuresError
+		}
 		if buildError := native.Build(
 			code,
 			filepath.Join(directory, "resolved-await"),
