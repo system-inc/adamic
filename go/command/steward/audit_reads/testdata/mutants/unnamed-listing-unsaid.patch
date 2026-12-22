@@ -1,9 +1,9 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -283,7 +283,7 @@
- 		name = listed
+@@ -288,7 +288,7 @@
+ 		// same file at a path no key could name, so the link itself stands for the read.
+ 		access = build_cache.TraceContent
  	}
- 	access := line.Call.Access()
 -	if access == build_cache.TraceListing && name == "" && underRun {
 +	if access == build_cache.TraceListing && name == "/" && underRun {
  		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(

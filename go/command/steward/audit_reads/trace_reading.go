@@ -283,6 +283,11 @@ func (reading *traceReading) call(numbered numberedLine) {
 		name = listed
 	}
 	access := line.Call.Access()
+	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
+		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
+		// same file at a path no key could name, so the link itself stands for the read.
+		access = build_cache.TraceContent
+	}
 	if access == build_cache.TraceListing && name == "" && underRun {
 		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
 			"line %d, of thread %d, lists a directory the trace doesn't name, and may hide a listing",
