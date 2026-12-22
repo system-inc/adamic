@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -104,7 +104,7 @@
+@@ -122,7 +122,7 @@
  		notes = append(notes, fmt.Sprintf("  look at: %d files its test read before it asked for a build, which "+
  			"matter if the build is made from them:%s", len(files), shown))
  	}

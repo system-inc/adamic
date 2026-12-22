@@ -1,11 +1,11 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -68,7 +68,7 @@
- 		return Answer{Lines: append(lines, unrunAdvice)}, nil
+@@ -87,7 +87,7 @@
+ 		}
  	}
- 	through := buildsThrough(recipe.Package+"."+recipe.Function, found, builds)
+ 	through := buildsThrough(recipe.Package+"."+recipe.Function, found, ran.Builds)
 -	if len(through) == 0 {
 +	if false && len(through) == 0 {
  		lines := titled("not built: %d product tests lead to it, %s among them, and none asked for a build through it",
  			len(tests), tests[0])
- 		return Answer{Lines: append(lines, unrunAdvice)}, nil
+ 		return Answer{Lines: slices.Concat(lines, notes, []string{unrunAdvice})}, nil
