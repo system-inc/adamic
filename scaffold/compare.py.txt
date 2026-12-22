@@ -1,0 +1,11 @@
+import json,sys
+old,new=[{r["package"]:r for r in map(json.loads,open(p)) if "package" in r} for p in sys.argv[1:3]]
+assert old.keys()==new.keys() and len(new)>100
+moved={p for p in new if old[p]["key"]!=new[p]["key"]}
+named={p for p in old if old[p].get("names")}
+print("units",len(new),"moved",len(moved),"with a name held",len(named))
+print("moved with no name held:",sorted(moved-named)); print("a name held and not moved:",sorted(named-moved))
+for p in sorted(new):
+    a,b=set(old[p].get("names") or []),set(new[p].get("names") or [])
+    if a!=b: print("NAMES",p,"left the names:",sorted(a-b),"joined:",sorted(b-a),"now declared:",all(x in (new[p].get("declared") or {}) for x in a-b))
+sys.exit(0 if moved==named else 1)
