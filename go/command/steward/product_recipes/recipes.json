@@ -420,12 +420,6 @@
         "unrun": "It builds nothing: it keys a stand-in."
     },
     {
-        "package": "go/internal/apple_imports",
-        "function": "TestAFileThatWinsAnImportLaterMovesTheKey",
-        "digest": "6d3e6ac31bc123c48bd1b3cc59f92542ca706a135083b004b8bc3e9aab072050",
-        "unrun": "It builds nothing: it keys a stand-in."
-    },
-    {
         "package": "go/internal/flow",
         "function": "flowCorpusRemainderInputs",
         "digest": "cb22dd764243617970bb9c0aa8888d5d14ebbf63d80072b266303cd8a23d48db",

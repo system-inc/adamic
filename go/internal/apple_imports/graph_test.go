@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-
-	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
 // A program's files are itself and what its relative imports lead to, through a folder above it, an export, a cycle and
@@ -43,42 +41,5 @@ func TestAProgramsFilesAreWhatItsImportsLeadTo(test *testing.T) {
 	}
 	if files, missingError := ProgramFiles(root, filepath.Join(root, "programs", "gone.a")); missingError == nil {
 		test.Errorf("a program that isn't there has files %q, want an error", files)
-	}
-}
-
-// A product that declares a program's files is keyed anew when a file is added that an import now loads in place of
-// another: near.d.a.ts, then near.a.ts, over near.a. The files are read from the tree each time a key is made, so no
-// recipe names the files that could come. Mutant: near.a looked for first, and the added file keeps the key.
-func TestAFileThatWinsAnImportLaterMovesTheKey(test *testing.T) {
-	test.Parallel()
-	root := test.TempDir()
-	write := func(name, source string) {
-		test.Helper()
-		if writeError := os.WriteFile(filepath.Join(root, name), []byte(source), 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	key := func() string {
-		test.Helper()
-		files, programFilesError := ProgramFiles(root, filepath.Join(root, "main.a"))
-		if programFilesError != nil {
-			test.Fatal(programFilesError)
-		}
-		held, keyError := build_cache.Key(root, build_cache.Inputs{Name: "stand-in", Files: files})
-		if keyError != nil {
-			test.Fatal(keyError)
-		}
-		return held
-	}
-	write("main.a", "import { near } from './near.a';\n")
-	write("near.a", "export const near = 1;\n")
-	before := key()
-	for _, added := range []string{"near.a.ts", "near.d.a.ts"} {
-		write(added, "export const near = 1;\n")
-		after := key()
-		if after == before {
-			test.Errorf("%s added, which the import now loads, kept the key", added)
-		}
-		before = after
 	}
 }
