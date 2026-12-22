@@ -96,7 +96,7 @@ A status entry may declare `"platform": "linux"` (using Go's GOOS names). An
 omitted platform runs everywhere. A different platform skips the fixture before
 Node, checker or native execution, with the declared and current platforms in
 the printed reason. Linux is the gate of record. Only host/09_realpath.a,
-host/14_getCurrentDirectory.a and host/24_useCaseSensitiveFileNames.a carry this
+host/14_getCurrentDirectory.ts and host/24_useCaseSensitiveFileNames.ts carry this
 field because their recorded filesystem observations are Linux-specific.
 Those three metadata additions are the only edits to another worker's bucket;
 recorded Node and stage0 values are unchanged.

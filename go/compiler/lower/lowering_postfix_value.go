@@ -24,7 +24,8 @@ func (lowering *lowering) updateValue(node, written *ast.Node, form string) (ir.
 		return nil, lowering.notYet(node, "a "+form+" update value whose target is not a plain name")
 	}
 	local, known := lowering.local(operand)
-	if !known || lowering.result.Locals[local].Type != ir.Number {
+	if !known || lowering.result.Locals[local].Type != ir.Number &&
+		!(lowering.unsetLets[local] && lowering.result.Locals[local].Type == ir.MaybeNumber) {
 		return nil, lowering.notYet(node, "a "+form+" update value whose name is not stored as a number")
 	}
 	index := len(lowering.result.Functions)
