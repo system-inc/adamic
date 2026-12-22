@@ -27,7 +27,10 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	}
 	// This lists the whole folder, so a file added or removed there moves the key.
 	// Reads paths: go/progress/census/latent/refusal_rewrite/*
-	// Reads: go/progress/census/latent/declared.py
+	// make_overlay.py puts the latent census's folder first on python3's path and takes declared.py from it. python3
+	// lists that folder for each module it imports, and a file there can stand in for one of the standard library.
+	// Reads paths: go/progress/census/latent/*
+	// Reads: go/progress/census/latent/*.py
 	inputs.Files = append(inputs.Files,
 		"go/progress/census/scan-all/products_test.go",
 		"go/progress/census/scan-all/make_overlay.py",

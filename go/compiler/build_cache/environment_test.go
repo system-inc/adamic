@@ -143,6 +143,10 @@ func TestAGoProductIsTheSameWhateverElseTheEnvironmentHolds(test *testing.T) {
 	// No `GOFLAGS` of the caller's, so the configuration file's would be go's, and go list would stamp a build through
 	// git.
 	test.Setenv("GOFLAGS", "")
+	// The go list with no flags stamps the build through git, whose status of the whole tree reads each ignore file and
+	// the submodules' list.
+	// Reads: .gitmodules
+	// Reads: *.gitignore
 	build := func() (string, []byte) {
 		test.Helper()
 		cached(test)
