@@ -673,15 +673,27 @@
     },
     {
         "package": "go/tests/oracle",
+        "function": "programParseBuildInputs",
+        "digest": "fde913736538b5649bc253bbc4fc99040b5a9c217e87588936f1ecf650042808",
+        "run": "J-fvfnk4s"
+    },
+    {
+        "package": "go/tests/oracle",
         "function": "programParseBuildKind",
-        "digest": "da116b3269ae707db5cbd6d8b86876b6b3e77848e5ceea3e30ff8a7985b6d060",
-        "run": "J-z8284t5"
+        "digest": "6069a70f58a2ad8d29d846c5ff68be06520868762e2203ca4c48d62e25e6e07d",
+        "run": "J-fvfnk4s"
     },
     {
         "package": "go/tests/oracle",
         "function": "programParseLower",
-        "digest": "9df6519369cb3dc987fcd2b6930123f2da1437ba8e73b79b727fb8d20d3eb217",
-        "run": "J-z8284t5"
+        "digest": "e8c7c1c304b104160b9343c47d60c40d58aa73586faafb4e6212d2708b2ab020",
+        "run": "J-fvfnk4s"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programParseSourceInputs",
+        "digest": "e4d1ff786ea70abffcc1af95ca45386b16307b266d09a56e2719da3c44755654",
+        "run": "J-fvfnk4s"
     },
     {
         "package": "go/tests/oracle",

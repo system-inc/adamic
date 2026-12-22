@@ -6412,7 +6412,7 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "programParseLower",
+            "function": "programParseSourceInputs",
             "callHash": "5a6707d9949efc3f5234a7f0f9da4ee1ee066674731e02c99f110ef5555fd8fa"
         },
         {

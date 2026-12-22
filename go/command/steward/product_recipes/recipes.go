@@ -7,6 +7,9 @@
 // A digest holds a recipe's own words and its lists, and not the other functions it calls. So a helper edited to read a
 // file it didn't moves no digest and asks for no run: whoever edits one checks by hand that each recipe calling it
 // declares the file.
+//
+// A key says nothing of another product the build reads. So a recipe that builds from one declares at least what that
+// one declares, or holds what it takes from it in a flag.
 package product_recipes
 
 import (
