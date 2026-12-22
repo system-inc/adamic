@@ -635,3 +635,23 @@ func TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName(test *testing.T) {
 			report.Doubts, want)
 	}
 }
+
+// A hard link's first path is shared, never written: lib links shared/gap.txt into its scratch and reads it there by
+// its new name, which reads the tracked file, so shared/gap.txt is a finding and no doubt. A file its key holds, linked
+// out, is held. Mutant: a hard link's first path taken for one it writes, so shared/gap.txt is doubted as written and
+// the read of it goes unnamed.
+func TestAnAuditTakesAHardLinksFirstPathForARead(test *testing.T) {
+	test.Parallel()
+	report := audited(test, readLines(test, cleanRun(
+		`201 linkat(AT_FDCWD, "/work/adamic/shared/gap.txt", AT_FDCWD, "/tmp/scratch/gap", 0) = 0`,
+		`201 openat(AT_FDCWD, "/tmp/scratch/gap", O_RDONLY) = 3</tmp/scratch/gap>`,
+		`201 link("/work/adamic/shared/link.txt", "/tmp/scratch/held") = 0`,
+	)), fillKeys())
+	want := []string{fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
+		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
+	}
+	if report.Held != 2 {
+		test.Errorf("the audit holds %d reads, want lib's testdata and the link its key holds", report.Held)
+	}
+}
