@@ -11,11 +11,5 @@ namespace State {
     }
 }
 console.log('before');
-try {
-    State.show();
-}
-catch(error) {
-    console.log(error instanceof TypeError ? 'TypeError' : 'other');
-}
-State.set();
 State.show();
+State.set();

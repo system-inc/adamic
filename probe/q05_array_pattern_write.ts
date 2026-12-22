@@ -2,8 +2,10 @@ let count: number;
 const show = (): void => {
     console.log(count === undefined ? 'unset' : 'set ' + String(count));
 };
+const pair: [number] = [7];
+const named = { count: 8 };
 show();
-[count] = [7];
+[count] = pair;
 show();
-({ count } = { count: 8 });
+({ count } = named);
 show();
