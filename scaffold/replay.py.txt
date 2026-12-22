@@ -1,0 +1,40 @@
+import fnmatch,json,sys,collections
+short="github.com/system-inc/adamic/"
+compilers=json.load(open("go/command/steward/policy/compiler-dependencies.json"))["packages"]
+history=json.load(open("scaffold/history.txt"))
+def m(g,f): return g==f or any(c in g for c in "*?[") and fnmatch.fnmatchcase(f,g)
+def side(name,holds,executors):
+    rows={r["package"][len(short):]:r for r in map(json.loads,open(holds))}
+    bad={u:r.get("refusal") or r.get("why") for u,r in rows.items() if "refusal" in r or r.get("wide")}
+    print("%s: %d units, %d wide or refused"%(name,len(rows),len(bad)))
+    for u,w in sorted(bad.items())[:12]: print("    WIDE",u,str(w)[:420])
+    total=0; per={}; commits=collections.Counter(); one=lambda f:f.endswith(".go") and not f.endswith("_test.go")
+    gocommits=[c for c,fs in history.items() if any(f.endswith(".go") for s,f in fs)]
+    for u,r in rows.items():
+        held=set(r.get("declared") or {})|set(r.get("beyond") or {}); globs=r.get("globs") or []
+        hit=set(history) if u in bad else {c for c,fs in history.items() if any(f in held or s!="M" and any(m(g,f) for g in globs) for s,f in fs)}
+        per[u]=len(hit); total+=len(hit)
+        for c in hit: commits[c]+=1
+    counts=sorted(commits.get(c,0) for c in history); n=len(counts); q=sorted(commits.get(c,0) for c in gocommits)
+    print("   %d unit reruns over %d commits, %d%% of all; a commit reruns %d at p25, %d at the median, %d at p75; one that changes a .go file %d at the median; a unit holds %d files at the median"%(total,n,100*total/(n*len(rows)),counts[n//4],counts[n//2],counts[3*n//4],q[len(q)//2],sorted(len(r.get("declared") or {}) for r in rows.values())[len(rows)//2]))
+    return per
+P=[side(*sys.argv[i:i+3]) for i in range(1,len(sys.argv),3)]
+for u in sorted(P[0],key=lambda u:-P[-1][u])[:26]: print("  ",u,*[p[u] for p in P])
+# Why: for a few plain units, the folders whose held files caused each rerun, and the commits only that folder caused.
+for i in range(1,len(sys.argv),3):
+    if sys.argv[i] not in ("narrowed","no-settled"): continue
+    rows={r["package"][len(short):]:r for r in map(json.loads,open(sys.argv[i+1]))}
+    for u in ("go/internal/fuzz","go/compiler/load","go/command/steward/workers"):
+        r=rows[u]; parts={**(r.get("beyond") or {}),**(r.get("declared") or {})}; held=set(parts); globs=r.get("globs") or []
+        any_,only=collections.Counter(),collections.Counter()
+        for c,fs in history.items():
+            why=set()
+            for s,f in fs:
+                if f in held: why.add(("/".join(f.split("/")[:4]),parts[f]))
+                elif s!="M":
+                    g=next((g for g in globs if m(g,f)),None)
+                    if g: why.add(("added or removed under "+g,"glob"))
+            for w in why: any_[w]+=1
+            if len(why)==1: only[next(iter(why))]+=1
+        print("WHY",sys.argv[i],u,"holds",len(held),"globs",len(globs))
+        for w,n in any_.most_common(14): print("     %4d commits, %3d by it alone: %s"%(n,only[w],w))

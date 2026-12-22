@@ -1,0 +1,47 @@
+import base64,collections,fnmatch,gzip,json,sys
+short="github.com/system-inc/adamic/"
+compilers=json.load(open("go/command/steward/policy/compiler-dependencies.json"))["packages"]
+merges=json.load(open("scaffold/merges.txt"))
+def m(g,f): return g==f or any(c in g for c in "*?[") and fnmatch.fnmatchcase(f,g)
+def rows(path): return {r["package"][len(short):]:r for r in map(json.loads,open(path))}
+old,new=rows(sys.argv[1]),rows(sys.argv[2])
+bad=[u for side in (old,new) for u,r in side.items() if "refusal" in r or r.get("wide")]
+if bad: print("FAIL wide or refused",sorted(set(bad))); sys.exit(1)
+dropped=collections.defaultdict(list)
+for line in open(sys.argv[3]):
+    w=line.split()
+    if w and w[0]=="guard-only": dropped[w[1]].append((w[2]," ".join(w[3:])))
+held={}
+for name,side in (("old",old),("new",new)):
+    for u,r in side.items(): held[name,u]=(set(r.get("declared") or {})|set(r.get("beyond") or {}),r.get("globs") or [])
+def hits(name,u,files):
+    files_held,globs=held[name,u]
+    return [(s,f) for s,f in files if f in files_held or s!="M" and any(m(g,f) for g in globs)]
+def line_of(u,s,f):
+    named=[c[len(short):] if c.startswith(short) else c for c in compilers.get(u) or []]
+    found=[]
+    for how,packages in (("",named),(" (by its settle's waits)",[p for p in dropped if p not in named])):
+        for p in packages:
+            for path,mode in dropped.get(p,[]):
+                if m(path,f) and (mode!="paths" or s!="M"): found.append("%s %s%s%s"%(p,path," paths" if mode=="paths" else "",how))
+        if found: return found
+    return []
+full,unexplained,gained,before,after=[],0,0,0,0
+print("merge       files  packages rerun before -> after")
+for merge in merges:
+    files=[tuple(x) for x in merge["files"]]; b=a=0; groups=collections.defaultdict(list)
+    for u in sorted(old):
+        o,n=hits("old",u,files),hits("new",u,files); b+=bool(o); a+=bool(n)
+        if n and not o: gained+=1; print("GAINED",merge["merge"],u,n[:3])
+        if o and not n:
+            for s,f in o:
+                lines=line_of(u,s,f)
+                if not lines: unexplained+=1; print("UNEXPLAINED",merge["merge"],u,s,f)
+                full.append("\t".join((merge["merge"],u,s,f,"; ".join(lines))))
+                groups[s,f,"; ".join(lines[:3])+(" and %d more"%(len(lines)-3) if len(lines)>3 else "")].append(u)
+    before+=b; after+=a
+    print("%s %6d  %3d -> %3d   %s"%(merge["merge"],len(files),b,a,merge["title"][:70]))
+    for (s,f,lines),units in sorted(groups.items(),key=lambda x:-len(x[1]))[:4]: print("      %3d stop for %s %s | %s"%(len(units),s,f,lines))
+print("TOTAL %d merges, %d reruns before, %d after, %d rows, %d unexplained, %d gained"%(len(merges),before,after,len(full),unexplained,gained))
+print("=== TABLE BEGIN"); print(base64.b64encode(gzip.compress("\n".join(full).encode(),9)).decode()); print("=== TABLE END")
+sys.exit(1 if unexplained or gained else 0)
