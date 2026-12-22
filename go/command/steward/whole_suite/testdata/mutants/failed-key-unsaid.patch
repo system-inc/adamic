@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -349,7 +349,6 @@
+ 		// Ignored: as above.
+ 		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
+ 	}
+-	sayFailedKeys(stepContext, plan, events)
+ 	lines := ran.Lines()
+ 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
+ 		// Ignored: as above.

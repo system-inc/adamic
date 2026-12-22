@@ -296,6 +296,12 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
 			}
 		}
+		// The other package holds no pass, and its key is said all the same, so a pass can be planted under it.
+		otherKey := regexp.MustCompile("(?m)^Tests: verdicts: " + otherImportPath +
+			" failed under the key [0-9a-f]{64}$")
+		if !otherKey.MatchString(cold.StandardOutput) {
+			test.Errorf("the cold merge doesn't say the key the other package failed under\n%s", cold.Said())
+		}
 		if again := strings.Count(cold.StandardOutput, " ran again alone: "); again != 1 ||
 			!strings.Contains(cold.StandardOutput, libraryPackage+" ran again alone: ") {
 			test.Errorf("the cold merge ran %d packages again, want the library alone, since no pass is kept for the "+
@@ -465,7 +471,7 @@ func TestVerdictsASecondRunThatNeverEndsIsStopped(test *testing.T) {
 // pass on its output, after the test that failed and before anything of the packages' reads, and as a KeyTooNarrow
 // Finding, and writes no pass. Mutants: a fill's comparison skipped (nothing is contradicted); a fill that leaves out a
 // package whose pass is laid (nothing runs and it passes); the contradicted pass left off the output; the reads said
-// before the run's outcome; the test that failed named after the second run.
+// before the run's outcome; the test that failed named after the second run; the key the library failed under unsaid.
 func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -513,6 +519,7 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 		for _, line := range []string{
 			"Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate runs",
 			"Tests: failed: " + libraryPackage + " TestImageIsTheFixture\n",
+			"Tests: verdicts: " + libraryPackage + " failed under the key " + recorded.Key + "\n",
 			"Tests: verdicts: " + libraryPackage + " ran again alone: 0 packages ok and 1 FAIL",
 			"Tests: verdicts: contradicted, KeyTooNarrow: " + says + ": it failed again when it ran alone",
 			"Tests: reads: ",
@@ -593,6 +600,9 @@ func TestWholeSuiteFillSaysAPackageThatPassesAgainIsAFlake(test *testing.T) {
 			if !strings.Contains(run.StandardOutput, says) {
 				test.Errorf("the fill doesn't say %q\n%s", says, run.Said())
 			}
+		}
+		if strings.Contains(run.StandardOutput, otherImportPath+" failed under the key ") {
+			test.Errorf("the fill says a key for the other package, which passed\n%s", run.Said())
 		}
 		if written := passesIn(test, laid.layer); len(written) != 0 {
 			test.Errorf("the fill with a flake wrote %+v into its layer, want none", written)
