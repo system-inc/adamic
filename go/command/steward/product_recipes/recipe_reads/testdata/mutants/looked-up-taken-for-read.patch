@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -176,7 +176,7 @@
+ 				found := productPlace.FindStringSubmatch(kept)
+ 				built := opened[label]
+ 				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&
+-					built.products[found[1]] == "" && apartFrom(site) == "" {
++					built.products[found[1]] == "" {
+ 					built.products[found[1]] = readAt(site, root)
+ 				}
+ 				continue

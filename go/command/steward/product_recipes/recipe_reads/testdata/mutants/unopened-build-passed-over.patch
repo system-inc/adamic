@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -136,6 +136,7 @@
+@@ -200,6 +200,7 @@
  			}
  			built := opened[label]
  			if built == nil || built.heard == nil {
