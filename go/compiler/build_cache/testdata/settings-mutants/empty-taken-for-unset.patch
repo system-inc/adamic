@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -67,7 +67,7 @@
+@@ -71,7 +71,7 @@
  func settings(root string, field func(kind, value string)) {
  	for _, name := range keyedSettings {
  		value, isSet := os.LookupEnv(name)

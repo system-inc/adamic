@@ -24,9 +24,11 @@ var keyedSettings = []string{
 	appleBindings,
 }
 
-// unkeyedSettings are the other ADAMIC_ variables go/compiler and go/internal read outside their tests, each with why
-// it changes no product. TestEverySettingReadIsKeyedOrExplained holds the two lists to what the source reads.
+// unkeyedSettings are the other ADAMIC_ variables the compiler, its command and go/internal read outside their tests,
+// each with why it changes no product. TestEverySettingReadIsKeyedOrExplained holds the two lists to what the source
+// reads.
 var unkeyedSettings = map[string]string{
+	"ADAMIC_BIN":                  "is where `adamic upgrade` links the release it lays, and no build runs an upgrade",
 	"ADAMIC_BUILD_AUDIT":          "has a product the store holds built again to compare, and changes none",
 	"ADAMIC_BUILD_AUDIT_KEYS":     "names the keys ADAMIC_BUILD_AUDIT rebuilds",
 	"ADAMIC_BUILD_CACHE":          "says whether products are read, built or only found, never what one holds",
@@ -47,11 +49,13 @@ var unkeyedSettings = map[string]string{
 	"ADAMIC_CYCLE_LEDGER_ROOT":    "is where the image lays a checkout git may read though root owns it",
 	"ADAMIC_GATE_UNCACHED":        "leaves the cache of split units alone, so each is compiled afresh",
 	"ADAMIC_HOUSE_VALUES":         "hands a key the machine's files already valued, each in the key by that value",
+	"ADAMIC_INSTALL_ROOT":         "is where `adamic upgrade` lays a release, and no build runs an upgrade",
 	"ADAMIC_NATIVE_JOBS":          "is how many units clang compiles at once, never how a program is split into them",
 	"ADAMIC_NATIVE_OBJECT_TRUST":  "says whether main.c's object may come from a cache that keys all it holds",
 	"ADAMIC_NATIVE_UNIT_CACHE":    "turns off the cache of split units, which holds each by all it is made from",
 	"ADAMIC_NATIVE_UNIT_CHECK":    "says how often a cached unit is compiled again to compare",
 	"ADAMIC_ORACLE_WASI":          "says whether the WebAssembly archives are built at all, each under its own flags",
+	"ADAMIC_RELEASES":             "is where `adamic upgrade` gets a release, and no build runs an upgrade",
 	"ADAMIC_SANDBOX":              "refuses a tool that isn't declared, and changes none that is",
 	"ADAMIC_TOOLS":                "is where tools are found, each held by its own report, and <tools> in every key",
 	"ADAMIC_TRACE_REPORT":         "is where a trace's verdict is written",

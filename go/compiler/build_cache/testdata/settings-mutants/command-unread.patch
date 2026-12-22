@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/settings_test.go
++++ b/go/compiler/build_cache/settings_test.go
+@@ -284,7 +284,7 @@
+ 
+ // settingFolders are where what builds a product is: the compiler, the command a product's build runs it by, and what
+ // both share.
+-var settingFolders = []string{"go/compiler", "go/command/adamic", "go/internal"}
++var settingFolders = []string{"go/compiler", "go/internal"}
+ 
+ // Every ADAMIC_ variable settingFolders read outside their tests is held by every key or listed with why it changes no
+ // product, and a read by a name the source doesn't spell is listed by its function with what it reads, so a new setting
