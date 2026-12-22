@@ -13,6 +13,9 @@ import (
 // is wide at once, and adding it to the baseline is the choice this pins. The compiler count stands alone: it is how
 // many C compiler runs have arguments the floor can't see, which is what they read. So does the product input count:
 // how many places give a product inputs the floor can't read, none of whose units reuses until a trace reads clean.
+// Most of those declare compiler_inputs.Lowering(), a list generated from what go links, which the walker reads as a
+// function's result. Written out at each site it would be a copy nothing holds to go's own list, so they stay unread
+// here until the walker reads that call.
 const (
 	baselineSiteCount             = 1170
 	baselineCompilerSiteCount     = 76
