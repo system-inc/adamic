@@ -664,6 +664,8 @@ func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *te
 			test.Errorf("%q: refused (%v), want it taken", arguments, refusal)
 		}
 	}
+	// The guard asks whether README.md is there and refuses it for its `..`, so nothing opens it.
+	// Reads paths: README.md
 	for _, arguments := range [][]string{
 		{"types", "main.go"},
 		{"types", otherPackage},

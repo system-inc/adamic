@@ -46,6 +46,8 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		importsCode, importsTest bool
 	}
 	directories := map[string]*directory{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

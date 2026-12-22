@@ -143,6 +143,8 @@ func parallelCheckEachTest(
 	root string,
 	visit func(rel string, function *ast.FuncDecl, parameter string, positions *token.FileSet, lines []string),
 ) error {
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

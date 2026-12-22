@@ -331,6 +331,9 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{Name: "native-fs-watch-" + variant,
 		Files: append(
 			compiler_inputs.Lowering(),

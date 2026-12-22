@@ -15,6 +15,7 @@ import (
 )
 
 func init() {
+	// Reads: go/tests/typescript/parser/stack/*.a
 	for _, name := range []string{"legal", "benchmark", "pathological"} {
 		fixtures = append(fixtures, struct {
 			path            string

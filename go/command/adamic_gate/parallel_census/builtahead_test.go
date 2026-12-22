@@ -21,6 +21,8 @@ func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
 	// Reads: *_test.go
 	root := parallelCheckRoot(test)
 	positions := token.NewFileSet()
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

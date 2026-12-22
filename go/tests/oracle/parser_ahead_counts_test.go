@@ -3,6 +3,9 @@ package oracle
 import "testing"
 
 func init() {
+	// Reads: go/tests/typescript/parser/factories/*.a
+	// Reads: go/tests/typescript/parser/node-array/*.a
+	// Reads: go/tests/typescript/parser/rulings/*.a
 	for _, path := range []string{
 		"go/tests/typescript/parser/factories/already-complete.a",
 		"go/tests/typescript/parser/factories/complete.a",

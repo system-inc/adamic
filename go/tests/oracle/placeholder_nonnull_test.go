@@ -386,6 +386,7 @@ func TestSlice5WitnessSpeculation(test *testing.T) {
 // A witness is exact source bytes and an exact stop; its type-correct repair must agree with Node.
 func assertSlice5Witness(test *testing.T, fixture string) {
 	test.Helper()
+	// Reads: go/tests/admission/negative-witnesses.json
 	data, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
 	if readError != nil {
 		test.Fatal(readError)

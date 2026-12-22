@@ -39,6 +39,7 @@ func freshPrograms(test *testing.T) []string {
 		"../../tests/oracle/testdata/non_null_refused/non_null_possible_*.a",
 		"../../tests/oracle/testdata/non_null_refused/non_null_refuse_*.a",
 		"../../tests/oracle/testdata/modules/main.a",
+		// Reads paths: go/internal/flow/testdata/*
 		"../flow/testdata/*.a",
 	} {
 		matches, globError := filepath.Glob(pattern)

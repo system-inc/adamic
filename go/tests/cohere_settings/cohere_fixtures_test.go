@@ -717,6 +717,10 @@ func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
 	test.Parallel()
 	// fixtureFilesProblems walks every path of the tree, .git, node_modules and the cohere submodule aside, for a
 	// file an override's pattern matches outside its listed directories.
+	// Reads: Cohere.ts
+	// Reads: tsconfig.json
+	// Reads: go/compiler/load/projects/node/Cohere.ts
+	// Reads: go/compiler/load/projects/node/tsconfig.json
 	// Reads paths: *
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {

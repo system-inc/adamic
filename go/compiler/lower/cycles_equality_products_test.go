@@ -35,6 +35,7 @@ var cycleEqualityProducts = map[string]string{
 // separate from compiler_inputs: fixture imports must remain keyed even if the
 // compiler's input list becomes narrower.
 func cycleEqualityProgramFiles(path string) []string {
+	// Reads: go/progress/drivers/parser/*
 	return []string{
 		"go/compiler/lower/testdata/loom-implied-target",
 		"go/tests/typescript/fixtures/cycles",
@@ -45,6 +46,9 @@ func cycleEqualityProgramFiles(path string) []string {
 
 func cycleEqualityProduct(test *testing.T, path string) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	name, ok := cycleEqualityProducts[path]
 	if !ok {
 		test.Fatalf("no cycle equality product for %s", path)
