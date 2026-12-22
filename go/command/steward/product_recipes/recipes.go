@@ -3,6 +3,10 @@
 // so a recipe that reads a file it doesn't declare leaves a stale product standing. recipes.json names, by digest, the
 // run that held each recipe's reads to its declaration, and a recipe that is new or edited is red until a run covers
 // it. Such a run hears the files the test's own process reads, not those a compiler or Node it starts reads.
+//
+// A digest holds a recipe's own words and its lists, and not the other functions it calls. So a helper edited to read a
+// file it didn't moves no digest and asks for no run: whoever edits one checks by hand that each recipe calling it
+// declares the file.
 package product_recipes
 
 import (
