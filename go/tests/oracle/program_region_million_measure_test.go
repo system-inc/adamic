@@ -51,7 +51,7 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 		repositoryRoot(test),
 		enabled,
 		sanitized,
-		programRegionArchive(test, options, features),
+		linkedArchive(test, options, features),
 	)
 	if inputsError != nil {
 		test.Fatal(inputsError)
@@ -71,7 +71,7 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
 			return featuresError
 		}
 		return programRegionBuild(test, code, filepath.Join(directory, "million"), options)
