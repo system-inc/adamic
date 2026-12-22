@@ -127,6 +127,8 @@ func runManifestShard(test *testing.T, name string) {
 	// adapted_tree.Product keys the tree through build_cache, which lists what the checkout tracks with git ls-files
 	// and diff-files, and git reads the root .gitattributes to compare a file whose stat changed.
 	// Reads: .gitattributes
+	// The product is made from the checkout adapted_tree finds by its go.mod.
+	// Reads: go.mod
 	tree := filepath.Join(adapted_tree.Product(test), "tree")
 	root := repositoryRoot(test)
 	selected, manifestUnitError := manifestUnit(filepath.Join(root, "go/progress/lane/shards.json"), name)

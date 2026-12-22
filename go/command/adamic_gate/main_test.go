@@ -86,6 +86,12 @@ func TestAnchoredSelectors(test *testing.T) {
 // selectorProbe is testdata/selectorprobe's test binary and go's test2json, both products built ahead.
 func selectorProbe(test *testing.T) (string, string) {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	probe := build_cache.GoTest(
 		test,
 		"go/command/adamic_gate/testdata/selectorprobe",

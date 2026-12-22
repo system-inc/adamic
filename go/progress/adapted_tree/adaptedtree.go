@@ -277,6 +277,7 @@ func repositoryRoot(test testing.TB) string {
 		test.Fatal(workingDirectoryError)
 	}
 	for {
+		// Reads: go.mod
 		content, readError := os.ReadFile(filepath.Join(directory, "go.mod"))
 		if readError == nil && strings.HasPrefix(string(content), "module "+modulePath+"\n") {
 			return directory
