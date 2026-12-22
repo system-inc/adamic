@@ -21,8 +21,9 @@ type build struct {
 	undeclared map[string]string
 	// apart are those read for something else's key (apartReaders), by file, each with what for.
 	apart map[string]string
-	// before are the tracked files its test read before it asked for the build, and it doesn't declare.
-	before map[string]bool
+	// before are the tracked files its test read before it asked for the build, and it doesn't declare, each with the
+	// line that read it.
+	before map[string]string
 	// heard are the tracked files it read, declared or not.
 	heard map[string]bool
 }
@@ -51,7 +52,7 @@ const (
 func buildsOf(log io.Reader, root string, directory string, tracked map[string]bool) ([]*build, error) {
 	var builds []*build
 	opened := map[string]*build{}
-	waiting := map[string]map[string]bool{}
+	waiting := map[string]map[string]string{}
 	working := path.Join(root, directory)
 	label, test, site := "", "", ""
 	lines := bufio.NewReader(log)
@@ -80,7 +81,7 @@ func buildsOf(log io.Reader, root string, directory string, tracked map[string]b
 			built := &build{
 				undeclared: map[string]string{},
 				apart:      map[string]string{},
-				before:     map[string]bool{},
+				before:     map[string]string{},
 				heard:      map[string]bool{},
 			}
 			if decodeError := json.Unmarshal([]byte(line[len(opensLine):]), built); decodeError != nil {
@@ -92,14 +93,14 @@ func buildsOf(log io.Reader, root string, directory string, tracked map[string]b
 			opened[built.Window] = built
 			builds = append(builds, built)
 		case strings.HasPrefix(line, askedLine):
-			asked := &build{before: map[string]bool{}}
+			asked := &build{before: map[string]string{}}
 			if decodeError := json.Unmarshal([]byte(line[len(askedLine):]), asked); decodeError != nil {
 				return nil, decodeError
 			}
 			for reader, files := range waiting {
-				for relative := range files {
+				for relative, at := range files {
 					if related(test, reader) && !asked.declares(relative) {
-						asked.before[relative] = true
+						asked.before[relative] = at
 					}
 				}
 			}
@@ -112,10 +113,16 @@ func buildsOf(log io.Reader, root string, directory string, tracked map[string]b
 				continue
 			}
 			if label == "" {
-				if waiting[test] == nil {
-					waiting[test] = map[string]bool{}
+				// build_cache reads go.mod to find the tree's root, for itself.
+				if strings.HasPrefix(site, "go/compiler/build_cache.") {
+					continue
 				}
-				waiting[test][relative] = true
+				if waiting[test] == nil {
+					waiting[test] = map[string]string{}
+				}
+				if waiting[test][relative] == "" {
+					waiting[test][relative] = readAt(site, root)
+				}
 				continue
 			}
 			built := opened[label]

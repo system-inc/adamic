@@ -66,7 +66,7 @@ func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
 		test.Fatal(wavesError)
 	}
 	want := []wave{{"a D", "b C"}, {"b B"}, {"a A"}}
-	if !slices.EqualFunc(waves, want, func(a wave, b wave) bool { return slices.Equal(a, b) }) {
+	if !slices.EqualFunc(waves, want, func(made wave, wanted wave) bool { return slices.Equal(made, wanted) }) {
 		test.Errorf("the waves are %q, want %q", waves, want)
 	}
 	if _, loopError := wavesOf([]string{"x X"}, waits); loopError == nil {
@@ -88,7 +88,7 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 		return []*build{{
 			Name: "made", Askers: []string{asker, "go/app.TestProduct_App"}, undeclared: undeclared,
 			apart:  map[string]string{"go/app/cache.txt": "a cache"},
-			before: map[string]bool{"go/app/handed.a": true},
+			before: map[string]string{"go/app/handed.a": "go/app/app_test.go:3"},
 		}}
 	}
 	missing := map[string]string{"go/app/a.txt": "go/app/app_test.go:7"}
@@ -103,11 +103,11 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 			"go/app inputs: covered: 1 products built",
 			"    {\n        \"package\": \"go/app\",\n        \"function\": \"inputs\",\n" +
 				"        \"digest\": \"d1\",\n        \"run\": \"J-1234567\"\n    }",
-			"1 files read for a cache", "go/app/handed.a",
+			"1 files read for a cache", "go/app/handed.a, read at go/app/app_test.go:3",
 		}},
 		{"undeclared", []string{"go/app TestProduct_App"}, built("go/app.product", missing), false, []string{
-			"go/app inputs: not covered: 1 reads",
-			"go/app/a.txt, read at go/app/app_test.go:7, by the product \"made\"",
+			"go/app inputs: not covered: it reads 1 files",
+			"go/app/a.txt, read at go/app/app_test.go:7, by 1 products, \"made\" among them",
 		}},
 		{"built by another", []string{"go/app TestProduct_App"}, built("go/lib.recipe", nil), false, []string{
 			"go/app inputs: not built", "`unrun`",
@@ -157,5 +157,18 @@ func TestAProductTestKnowsTheRunsCacheAlone(test *testing.T) {
 	want := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/made"}
 	if got := buildEnvironment(given, "/made"); !slices.Equal(got, want) {
 		test.Errorf("the environment is %q, want %q", got, want)
+	}
+}
+
+// A row names the job that ran, by the user Loom makes for it, and never one of two. Mutant: the first of two taken.
+func TestTheRowNamesTheJobThatRan(test *testing.T) {
+	test.Parallel()
+	for want, environment := range map[string][]string{
+		"J-1234567":        {"USER=loom-job-j-1234567-1", "HOME=/jobs/J-1234567/home", "A=J-12345678"},
+		"<this run's job>": {"USER=loom-job-j-1234567-1", "OTHER=J-7654321"},
+	} {
+		if job := jobName(environment); job != want {
+			test.Errorf("%q names the job %s, want %s", environment, job, want)
+		}
 	}
 }

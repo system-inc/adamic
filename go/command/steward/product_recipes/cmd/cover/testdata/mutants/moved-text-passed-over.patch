@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/cmd/cover/overlay.go
 +++ b/go/command/steward/product_recipes/cmd/cover/overlay.go
-@@ -138,7 +138,7 @@
+@@ -148,7 +148,7 @@
  		}
  		text := string(source)
  		for _, pair := range each.replaced {
