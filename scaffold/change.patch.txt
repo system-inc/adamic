@@ -1,0 +1,325 @@
+diff --git a/go/command/steward/audit_reads/audit_reads.mutants.md b/go/command/steward/audit_reads/audit_reads.mutants.md
+index 699262c4c6..d85c13b2ff 100644
+--- a/go/command/steward/audit_reads/audit_reads.mutants.md
++++ b/go/command/steward/audit_reads/audit_reads.mutants.md
+@@ -12,34 +12,36 @@ tested on a small repository of its own, so each mutant below turns its test red
+ go's own test logs are read as runs of the same audit (#mytpbkm), each package's by itself: what its test process asked
+ of package os, through every link, without the open testing's Chdir makes, and a log a dying process cut said.
+ 
+-| Mutant                         | Edit                                                                                                                                        | Patch                                                                                  | Red                                                                    | Run                                                                                                                                                                    |
+-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| key-comparison-dropped         | Every content read of the tree is held, so a read its unit's key leaves out is never named.                                                 | `go/command/steward/audit_reads/testdata/mutants/key-comparison-dropped.patch`         | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| children-not-followed          | A process a test binary starts is no part of its run, so its reads are lost.                                                                | `go/command/steward/audit_reads/testdata/mutants/children-not-followed.patch`          | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| module-cache-a-tree-file       | go's module cache is classed as a tree file, so a module's read is named as a finding.                                                      | `go/command/steward/audit_reads/testdata/mutants/module-cache-a-tree-file.patch`       | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| beyond-counted-declared        | A read the key holds only beyond its declared parts counts as held, so go.mod goes unnamed.                                                 | `go/command/steward/audit_reads/testdata/mutants/beyond-counted-declared.patch`        | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| module-entries-counted-held    | A module file the key holds by entries alone is taken for one it hashes, so an edit elsewhere in it goes unsaid.                            | `go/command/steward/audit_reads/testdata/mutants/module-entries-counted-held.patch`    | `TestAModuleFileIsHeldOnlyWhereTheKeyHashesIt`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAModuleFileIsHeldOnlyWhereTheKeyHashesIt$' ./go/command/steward/audit_reads/`                         |
+-| name-counted-content           | A content read of a path the key holds by name alone counts as held, so it goes unnamed.                                                    | `go/command/steward/audit_reads/testdata/mutants/name-counted-content.patch`           | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| submodule-file-apart           | A file a submodule tracks is classed apart, so a read of one the key leaves out goes unnamed.                                               | `go/command/steward/audit_reads/testdata/mutants/submodule-file-apart.patch`           | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| loss-ignored                   | The tracer's losses are left out of the doubts, so a lost trace clears its units.                                                           | `go/command/steward/audit_reads/testdata/mutants/loss-ignored.patch`                   | `TestAnAuditDoubtsEveryLossTheTracerSays`                              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsEveryLossTheTracerSays$' ./go/command/steward/audit_reads/`                              |
+-| escape-read-as-settle          | Paths are read as Settle reads them, so a one-digit escape names no file and its read goes unnamed.                                         | `go/command/steward/audit_reads/testdata/mutants/escape-read-as-settle.patch`          | `TestAnAuditReadsAPathAsTheTracerSpellsIt`                             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditReadsAPathAsTheTracerSpellsIt$' ./go/command/steward/audit_reads/`                             |
+-| resolved-path-unread           | A read is held by its spelled path alone, so a link's target the key leaves out goes unnamed.                                               | `go/command/steward/audit_reads/testdata/mutants/resolved-path-unread.patch`           | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| any-lookup-held                | Every lookup of the tree is held, so a tracked file the key holds neither by content nor by name goes unnamed.                              | `go/command/steward/audit_reads/testdata/mutants/any-lookup-held.patch`                | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| any-listing-held               | Every listing of a tree directory is held, so a directory the reads part holds as no set goes unnamed.                                      | `go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch`               | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
+-| listing-held-by-a-file-beneath | A listing is held by a file the key holds beneath it, so a package added beneath a package's directory moves no key.                        | `go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch` | `TestAnAuditHoldsNoListingOfAPackagesOwnDirectory`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoListingOfAPackagesOwnDirectory$' ./go/command/steward/audit_reads/`                     |
+-| any-directory-lookup-held      | Every lookup of a tree directory is held, so a directory whose only content is a nested package goes unnamed.                               | `go/command/steward/audit_reads/testdata/mutants/any-directory-lookup-held.patch`      | `TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage$' ./go/command/steward/audit_reads/` |
+-| units-without-runs-unsaid      | A unit with no run in the trace is never said, so the trace clears it unseen.                                                               | `go/command/steward/audit_reads/testdata/mutants/units-without-runs-unsaid.patch`      | `TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf`                       | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf$' ./go/command/steward/audit_reads/`                       |
+-| command-end-unasked            | The command's end is never asked for, so a trace cut short reads whole.                                                                     | `go/command/steward/audit_reads/testdata/mutants/command-end-unasked.patch`            | `TestAnAuditDoubtsATraceCutShort`                                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATraceCutShort$' ./go/command/steward/audit_reads/`                                      |
+-| missing-order-holds-no-waits   | A missing product order is read as one that holds no waits, so a checkout that lost its order opens.                                        | `go/command/steward/audit_reads/testdata/mutants/missing-order-holds-no-waits.patch`   | `TestOpenKeysRefusesACheckoutThatLostItsProductOrder`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOpenKeysRefusesACheckoutThatLostItsProductOrder$' ./go/command/steward/audit_reads/`                  |
+-| log-links-unfollowed           | A test log's read through a link is held by its spelled path alone, so the target the key leaves out goes unnamed.                          | `go/command/steward/audit_reads/testdata/mutants/log-links-unfollowed.patch`           | `TestATestLogsReadsAreHeldToItsPackagesKey`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogsReadsAreHeldToItsPackagesKey$' ./go/command/steward/audit_reads/`                            |
+-| chdir-open-kept                | The open of `.` that testing's Chdir makes is kept, so a package that only moves is said to list its directory.                             | `go/command/steward/audit_reads/testdata/mutants/chdir-open-kept.patch`                | `TestOnlyTheOpenAChdirMakesIsLeftOut`                                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyTheOpenAChdirMakesIsLeftOut$' ./go/command/steward/audit_reads/`                                  |
+-| every-open-of-dot-left-out     | Every open of `.` is left out, so a test's own listing of its directory goes unsaid.                                                        | `go/command/steward/audit_reads/testdata/mutants/every-open-of-dot-left-out.patch`     | `TestOnlyTheOpenAChdirMakesIsLeftOut`                                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyTheOpenAChdirMakesIsLeftOut$' ./go/command/steward/audit_reads/`                                  |
+-| cut-log-read-whole             | Every test log reads as whole, so one a dying process cut is taken for all its package read.                                                | `go/command/steward/audit_reads/testdata/mutants/cut-log-read-whole.patch`             | `TestATestLogCutShortIsSaid`                                           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogCutShortIsSaid$' ./go/command/steward/audit_reads/`                                           |
+-| taken-log-kept                 | A test log taken is left where it was, so a suite's logs are all on disk at once.                                                           | `go/command/steward/audit_reads/testdata/mutants/taken-log-kept.patch`                 | `TestATestLogTakenIsDeleted`                                           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogTakenIsDeleted$' ./go/command/steward/audit_reads/`                                           |
+-| chdir-open-kept                | The same edit, over a real log this test's binary wrote.                                                                                    | `go/command/steward/audit_reads/testdata/mutants/chdir-open-kept.patch`                | `TestAChdirLeavesTheLinesTheReaderKnows`                               | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAChdirLeavesTheLinesTheReaderKnows$' ./go/command/steward/audit_reads/`                               |
+-| symlink-target-named           | A symlink's target is read as a path it writes, so a tracked file a scratch link points at is doubted as written and its read goes unnamed. | `go/command/steward/audit_reads/testdata/mutants/symlink-target-named.patch`           | `TestAnAuditTakesASymlinksTargetForNoWrite`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesASymlinksTargetForNoWrite$' ./go/command/steward/audit_reads/`                            |
+-| second-path-unread             | The second path a call writes is left unread, so a rename over a tracked file goes unsaid.                                                  | `go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch`             | `TestAnAuditDoubtsATrackedFileARenameReplaces`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATrackedFileARenameReplaces$' ./go/command/steward/audit_reads/`                         |
+-| reads-before-a-write-unjudged  | A written file's reads before the write are left unjudged, so one its key leaves out goes unnamed.                                          | `go/command/steward/audit_reads/testdata/mutants/reads-before-a-write-unjudged.patch`  | `TestAnAuditJudgesAFilesReadsUpToItsRunsWrite`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditJudgesAFilesReadsUpToItsRunsWrite$' ./go/command/steward/audit_reads/`                         |
+-| directory-opened-listed        | Every directory opened is judged as listed, so one a program only walks through is named.                                                   | `go/command/steward/audit_reads/testdata/mutants/directory-opened-listed.patch`        | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
+-| listings-always-heard          | Every trace is read as one that says its listings, so a directory opened in a trace that says none goes unnamed.                            | `go/command/steward/audit_reads/testdata/mutants/listings-always-heard.patch`          | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
+-| unnamed-listing-unsaid         | A listing whose directory the trace doesn't name is passed over, so the audit reads clean of it.                                            | `go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch`         | `TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName$' ./go/command/steward/audit_reads/`              |
++| Mutant                           | Edit                                                                                                                                        | Patch                                                                                    | Red                                                                    | Run                                                                                                                                                                    |
++| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| key-comparison-dropped           | Every content read of the tree is held, so a read its unit's key leaves out is never named.                                                 | `go/command/steward/audit_reads/testdata/mutants/key-comparison-dropped.patch`           | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| children-not-followed            | A process a test binary starts is no part of its run, so its reads are lost.                                                                | `go/command/steward/audit_reads/testdata/mutants/children-not-followed.patch`            | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| module-cache-a-tree-file         | go's module cache is classed as a tree file, so a module's read is named as a finding.                                                      | `go/command/steward/audit_reads/testdata/mutants/module-cache-a-tree-file.patch`         | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| beyond-counted-declared          | A read the key holds only beyond its declared parts counts as held, so go.mod goes unnamed.                                                 | `go/command/steward/audit_reads/testdata/mutants/beyond-counted-declared.patch`          | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| module-entries-counted-held      | A module file the key holds by entries alone is taken for one it hashes, so an edit elsewhere in it goes unsaid.                            | `go/command/steward/audit_reads/testdata/mutants/module-entries-counted-held.patch`      | `TestAModuleFileIsHeldOnlyWhereTheKeyHashesIt`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAModuleFileIsHeldOnlyWhereTheKeyHashesIt$' ./go/command/steward/audit_reads/`                         |
++| name-counted-content             | A content read of a path the key holds by name alone counts as held, so it goes unnamed.                                                    | `go/command/steward/audit_reads/testdata/mutants/name-counted-content.patch`             | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| submodule-file-apart             | A file a submodule tracks is classed apart, so a read of one the key leaves out goes unnamed.                                               | `go/command/steward/audit_reads/testdata/mutants/submodule-file-apart.patch`             | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| loss-ignored                     | The tracer's losses are left out of the doubts, so a lost trace clears its units.                                                           | `go/command/steward/audit_reads/testdata/mutants/loss-ignored.patch`                     | `TestAnAuditDoubtsEveryLossTheTracerSays`                              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsEveryLossTheTracerSays$' ./go/command/steward/audit_reads/`                              |
++| escape-read-as-settle            | Paths are read as Settle reads them, so a one-digit escape names no file and its read goes unnamed.                                         | `go/command/steward/audit_reads/testdata/mutants/escape-read-as-settle.patch`            | `TestAnAuditReadsAPathAsTheTracerSpellsIt`                             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditReadsAPathAsTheTracerSpellsIt$' ./go/command/steward/audit_reads/`                             |
++| resolved-path-unread             | A read is held by its spelled path alone, so a link's target the key leaves out goes unnamed.                                               | `go/command/steward/audit_reads/testdata/mutants/resolved-path-unread.patch`             | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| any-lookup-held                  | Every lookup of the tree is held, so a tracked file the key holds neither by content nor by name goes unnamed.                              | `go/command/steward/audit_reads/testdata/mutants/any-lookup-held.patch`                  | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| any-listing-held                 | Every listing of a tree directory is held, so a directory the reads part holds as no set goes unnamed.                                      | `go/command/steward/audit_reads/testdata/mutants/any-listing-held.patch`                 | `TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut$' ./go/command/steward/audit_reads/`          |
++| listing-held-by-a-file-beneath   | A listing is held by a file the key holds beneath it, so a package added beneath a package's directory moves no key.                        | `go/command/steward/audit_reads/testdata/mutants/listing-held-by-a-file-beneath.patch`   | `TestAnAuditHoldsNoListingOfAPackagesOwnDirectory`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoListingOfAPackagesOwnDirectory$' ./go/command/steward/audit_reads/`                     |
++| any-directory-lookup-held        | Every lookup of a tree directory is held, so a directory whose only content is a nested package goes unnamed.                               | `go/command/steward/audit_reads/testdata/mutants/any-directory-lookup-held.patch`        | `TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage$' ./go/command/steward/audit_reads/` |
++| units-without-runs-unsaid        | A unit with no run in the trace is never said, so the trace clears it unseen.                                                               | `go/command/steward/audit_reads/testdata/mutants/units-without-runs-unsaid.patch`        | `TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf`                       | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsEveryUnitTheTraceHoldsNoRunOf$' ./go/command/steward/audit_reads/`                       |
++| command-end-unasked              | The command's end is never asked for, so a trace cut short reads whole.                                                                     | `go/command/steward/audit_reads/testdata/mutants/command-end-unasked.patch`              | `TestAnAuditDoubtsATraceCutShort`                                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATraceCutShort$' ./go/command/steward/audit_reads/`                                      |
++| missing-order-holds-no-waits     | A missing product order is read as one that holds no waits, so a checkout that lost its order opens.                                        | `go/command/steward/audit_reads/testdata/mutants/missing-order-holds-no-waits.patch`     | `TestOpenKeysRefusesACheckoutThatLostItsProductOrder`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOpenKeysRefusesACheckoutThatLostItsProductOrder$' ./go/command/steward/audit_reads/`                  |
++| log-links-unfollowed             | A test log's read through a link is held by its spelled path alone, so the target the key leaves out goes unnamed.                          | `go/command/steward/audit_reads/testdata/mutants/log-links-unfollowed.patch`             | `TestATestLogsReadsAreHeldToItsPackagesKey`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogsReadsAreHeldToItsPackagesKey$' ./go/command/steward/audit_reads/`                            |
++| chdir-open-kept                  | The open of `.` that testing's Chdir makes is kept, so a package that only moves is said to list its directory.                             | `go/command/steward/audit_reads/testdata/mutants/chdir-open-kept.patch`                  | `TestOnlyTheOpenAChdirMakesIsLeftOut`                                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyTheOpenAChdirMakesIsLeftOut$' ./go/command/steward/audit_reads/`                                  |
++| every-open-of-dot-left-out       | Every open of `.` is left out, so a test's own listing of its directory goes unsaid.                                                        | `go/command/steward/audit_reads/testdata/mutants/every-open-of-dot-left-out.patch`       | `TestOnlyTheOpenAChdirMakesIsLeftOut`                                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyTheOpenAChdirMakesIsLeftOut$' ./go/command/steward/audit_reads/`                                  |
++| cut-log-read-whole               | Every test log reads as whole, so one a dying process cut is taken for all its package read.                                                | `go/command/steward/audit_reads/testdata/mutants/cut-log-read-whole.patch`               | `TestATestLogCutShortIsSaid`                                           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogCutShortIsSaid$' ./go/command/steward/audit_reads/`                                           |
++| taken-log-kept                   | A test log taken is left where it was, so a suite's logs are all on disk at once.                                                           | `go/command/steward/audit_reads/testdata/mutants/taken-log-kept.patch`                   | `TestATestLogTakenIsDeleted`                                           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestATestLogTakenIsDeleted$' ./go/command/steward/audit_reads/`                                           |
++| chdir-open-kept                  | The same edit, over a real log this test's binary wrote.                                                                                    | `go/command/steward/audit_reads/testdata/mutants/chdir-open-kept.patch`                  | `TestAChdirLeavesTheLinesTheReaderKnows`                               | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAChdirLeavesTheLinesTheReaderKnows$' ./go/command/steward/audit_reads/`                               |
++| symlink-target-named             | A symlink's target is read as a path it writes, so a tracked file a scratch link points at is doubted as written and its read goes unnamed. | `go/command/steward/audit_reads/testdata/mutants/symlink-target-named.patch`             | `TestAnAuditTakesASymlinksTargetForNoWrite`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesASymlinksTargetForNoWrite$' ./go/command/steward/audit_reads/`                            |
++| second-path-unread               | The second path a call writes is left unread, so a rename over a tracked file goes unsaid.                                                  | `go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch`               | `TestAnAuditDoubtsATrackedFileARenameReplaces`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATrackedFileARenameReplaces$' ./go/command/steward/audit_reads/`                         |
++| reads-before-a-write-unjudged    | A written file's reads before the write are left unjudged, so one its key leaves out goes unnamed.                                          | `go/command/steward/audit_reads/testdata/mutants/reads-before-a-write-unjudged.patch`    | `TestAnAuditJudgesAFilesReadsUpToItsRunsWrite`                         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditJudgesAFilesReadsUpToItsRunsWrite$' ./go/command/steward/audit_reads/`                         |
++| directory-opened-listed          | Every directory opened is judged as listed, so one a program only walks through is named.                                                   | `go/command/steward/audit_reads/testdata/mutants/directory-opened-listed.patch`          | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
++| listings-always-heard            | Every trace is read as one that says its listings, so a directory opened in a trace that says none goes unnamed.                            | `go/command/steward/audit_reads/testdata/mutants/listings-always-heard.patch`            | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
++| unnamed-listing-unsaid           | A listing whose directory the trace doesn't name is passed over, so the audit reads clean of it.                                            | `go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch`           | `TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName$' ./go/command/steward/audit_reads/`              |
++| hard-link-source-written         | A hard link's first path is taken for one it writes, so a tracked file read by its new name goes unnamed.                                   | `go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch`         | `TestAnAuditTakesAHardLinksFirstPathForARead`                          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesAHardLinksFirstPathForARead$' ./go/command/steward/audit_reads/`                          |
++| write-by-second-name-passed-over | A write by the name a hard link gave a tracked file is passed over, so the file changes unsaid.                                             | `go/command/steward/audit_reads/testdata/mutants/write-by-second-name-passed-over.patch` | `TestAnAuditDoubtsATrackedFileWrittenThroughAHardLink`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsATrackedFileWrittenThroughAHardLink$' ./go/command/steward/audit_reads/`                 |
+diff --git a/go/command/steward/audit_reads/hard_links.go b/go/command/steward/audit_reads/hard_links.go
+new file mode 100644
+index 0000000000..39ec256a2e
+--- /dev/null
++++ b/go/command/steward/audit_reads/hard_links.go
+@@ -0,0 +1,53 @@
++package audit_reads
++
++import (
++	"strings"
++
++	"github.com/system-inc/adamic/go/compiler/build_cache"
++)
++
++// hardLinks are the second names a run's hard links gave files, each to the first name the run linked it by. A write by
++// a second name writes the file itself, so it is a write of the first. A name is let go when the run unlinks it or
++// renames another file over it, and it moves with a rename, its own or that of a folder above it.
++type hardLinks map[string]string
++
++// nameCalls are the calls that change which names there are and never what a file holds.
++var nameCalls = map[string]bool{
++	"link": true, "linkat": true, "symlink": true, "symlinkat": true, "unlink": true, "unlinkat": true, "rename": true,
++	"renameat": true, "renameat2": true, "mkdir": true, "mkdirat": true, "rmdir": true, "mknod": true, "mknodat": true,
++}
++
++// writtenThrough is the first name of the file call writes by a second one, at, or "" when it writes none so. An open
++// to read and write is a write here, though the call reader takes it for a read: what it may write is a tracked file.
++func (links hardLinks) writtenThrough(call build_cache.TraceCall, at string) string {
++	opensToWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
++	if nameCalls[call.Name] || call.Access() != build_cache.TraceWrite && !opensToWrite {
++		return ""
++	}
++	return links[at]
++}
++
++// follow takes a call that succeeded and changes names: its first path name, and written, the second it writes.
++func (links hardLinks) follow(call build_cache.TraceCall, name, written string) {
++	switch call.Name {
++	case "link", "linkat":
++		if first, linked := links[name]; linked {
++			name = first
++		}
++		links[written] = name
++	case "unlink", "unlinkat":
++		delete(links, name)
++	case "rename", "renameat", "renameat2":
++		delete(links, written)
++		moved := map[string]string{}
++		for second, first := range links {
++			if second == name || strings.HasPrefix(second, name+"/") {
++				moved[written+strings.TrimPrefix(second, name)] = first
++				delete(links, second)
++			}
++		}
++		for second, first := range moved {
++			links[second] = first
++		}
++	}
++}
+diff --git a/go/command/steward/audit_reads/report_test.go b/go/command/steward/audit_reads/report_test.go
+index 37c29e3f29..4440c440a9 100644
+--- a/go/command/steward/audit_reads/report_test.go
++++ b/go/command/steward/audit_reads/report_test.go
+@@ -635,3 +635,61 @@ func TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName(test *testing.T) {
+ 			report.Doubts, want)
+ 	}
+ }
++
++// A hard link's first path is shared, never written: lib links shared/gap.txt into its scratch and reads it there by
++// its new name, which reads the tracked file, so shared/gap.txt is a finding and no doubt. A file its key holds, linked
++// out, is held. Mutant: a hard link's first path taken for one it writes, so shared/gap.txt is doubted as written and
++// the read of it goes unnamed.
++func TestAnAuditTakesAHardLinksFirstPathForARead(test *testing.T) {
++	test.Parallel()
++	report := audited(test, readLines(test, cleanRun(
++		`201 linkat(AT_FDCWD, "/work/adamic/shared/gap.txt", AT_FDCWD, "/tmp/scratch/gap", 0) = 0`,
++		`201 openat(AT_FDCWD, "/tmp/scratch/gap", O_RDONLY) = 3</tmp/scratch/gap>`,
++		`201 link("/work/adamic/shared/link.txt", "/tmp/scratch/held") = 0`,
++	)), fillKeys())
++	want := []string{fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it"}
++	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
++		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
++	}
++	if report.Held != 2 {
++		test.Errorf("the audit holds %d reads, want lib's testdata and the link its key holds", report.Held)
++	}
++}
++
++// A write by a hard link's new name writes the tracked file, so it is a doubt: opened to write, opened to read and
++// write, or cut short, and by the name a rename of the link, or of the folder it's in, gave it. A name the run took
++// away, or replaced, is another file's from then on, and a write there is none of the tracked file's. Mutant: a write
++// by a second name passed over, so the tracked file changes unsaid.
++func TestAnAuditDoubtsATrackedFileWrittenThroughAHardLink(test *testing.T) {
++	test.Parallel()
++	const written = `201 openat(AT_FDCWD, "/tmp/scratch/held", O_WRONLY|O_TRUNC) = 3</tmp/scratch/held>`
++	for _, row := range []struct {
++		name    string
++		lines   []string
++		doubted bool
++	}{
++		{"opened to write", []string{written}, true},
++		{"opened to read and write", []string{`201 openat(AT_FDCWD, "/tmp/scratch/held", O_RDWR) = 3`}, true},
++		{"cut short", []string{`201 truncate("/tmp/scratch/held", 0) = 0`}, true},
++		{"linked again", []string{
++			`201 link("/tmp/scratch/held", "/tmp/scratch/again") = 0`,
++			`201 openat(AT_FDCWD, "/tmp/scratch/again", O_WRONLY) = 3`,
++		}, true},
++		{"its folder renamed", []string{
++			`201 rename("/tmp/scratch", "/tmp/moved") = 0`,
++			`201 openat(AT_FDCWD, "/tmp/moved/held", O_WRONLY) = 3`,
++		}, true},
++		{"only read", []string{`201 openat(AT_FDCWD, "/tmp/scratch/held", O_RDONLY) = 3`}, false},
++		{"taken away and made anew", []string{`201 unlink("/tmp/scratch/held") = 0`, written}, false},
++		{"replaced by a rename", []string{`201 rename("/tmp/scratch/new", "/tmp/scratch/held") = 0`, written}, false},
++	} {
++		lines := append([]string{`201 link("/work/adamic/shared/link.txt", "/tmp/scratch/held") = 0`}, row.lines...)
++		report := audited(test, readLines(test, cleanRun(lines...)), fillKeys())
++		doubted := len(report.Doubts) == 1 &&
++			strings.Contains(report.Doubts[0], "wrote shared/link.txt, a tracked file")
++		if doubted != row.doubted || !row.doubted && len(report.Doubts) != 0 || len(report.Findings) != 0 {
++			test.Errorf("%s: the audit names %q and doubts %q, want shared/link.txt doubted %t and nothing else",
++				row.name, findingLines(report.Findings), report.Doubts, row.doubted)
++		}
++	}
++}
+diff --git a/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch b/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch
+new file mode 100644
+index 0000000000..a0200bea4e
+--- /dev/null
++++ b/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/audit_reads/trace_reading.go
+++++ b/go/command/steward/audit_reads/trace_reading.go
++@@ -283,7 +283,7 @@
++ 		name = listed
++ 	}
++ 	access := line.Call.Access()
++-	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
+++	if access == build_cache.TraceWrite && line.Call.Name == "" {
++ 		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
++ 		// same file at a path no key could name, so the link itself stands for the read.
++ 		access = build_cache.TraceContent
+diff --git a/go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch b/go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch
+index a728038535..231d41e887 100644
+--- a/go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch
++++ b/go/command/steward/audit_reads/testdata/mutants/second-path-unread.patch
+@@ -1,6 +1,6 @@
+ --- a/go/command/steward/audit_reads/trace_reading.go
+ +++ b/go/command/steward/audit_reads/trace_reading.go
+-@@ -310,7 +310,7 @@
++@@ -318,7 +318,7 @@
+  	if resolved != "" && resolved != name {
+  		reading.reached(process, resolved, access, reader)
+  	}
+@@ -8,4 +8,4 @@
+ +	if written == "/" {
+  		reading.reached(process, written, build_cache.TraceWrite, reader)
+  	}
+- }
++ 	links := reading.links[reading.run[process]]
+diff --git a/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch b/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
+index cf442d0bdd..f96a2e0995 100644
+--- a/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
++++ b/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
+@@ -1,9 +1,9 @@
+ --- a/go/command/steward/audit_reads/trace_reading.go
+ +++ b/go/command/steward/audit_reads/trace_reading.go
+-@@ -283,7 +283,7 @@
+- 		name = listed
++@@ -288,7 +288,7 @@
++ 		// same file at a path no key could name, so the link itself stands for the read.
++ 		access = build_cache.TraceContent
+  	}
+- 	access := line.Call.Access()
+ -	if access == build_cache.TraceListing && name == "" && underRun {
+ +	if access == build_cache.TraceListing && name == "/" && underRun {
+  		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+diff --git a/go/command/steward/audit_reads/testdata/mutants/write-by-second-name-passed-over.patch b/go/command/steward/audit_reads/testdata/mutants/write-by-second-name-passed-over.patch
+new file mode 100644
+index 0000000000..edb2626843
+--- /dev/null
++++ b/go/command/steward/audit_reads/testdata/mutants/write-by-second-name-passed-over.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/audit_reads/hard_links.go
+++++ b/go/command/steward/audit_reads/hard_links.go
++@@ -24,7 +24,7 @@
++ 	if nameCalls[call.Name] || call.Access() != build_cache.TraceWrite && !opensToWrite {
++ 		return ""
++ 	}
++-	return links[at]
+++	return ""
++ }
++ 
++ // follow takes a call that succeeded and changes names: its first path name, and written, the second it writes.
+diff --git a/go/command/steward/audit_reads/trace_reading.go b/go/command/steward/audit_reads/trace_reading.go
+index cc8b19cb4c..415df2276c 100644
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -103,8 +103,10 @@ type traceReading struct {
+ 	directory map[int]string
+ 	program   map[int]string
+ 	run       map[int]int
+-	waiting   map[int][]numberedLine
+-	trace     Trace
++	// links are each run's hard links, by the run's place in the trace's runs.
++	links   map[int]hardLinks
++	waiting map[int][]numberedLine
++	trace   Trace
+ 	// root is the trace's first thread, the command the tracer ran, and rootEnded whether the trace showed it end;
+ 	// unfinished are the threads whose call the reader holds unfinished and that haven't ended since.
+ 	root       int
+@@ -124,6 +126,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
+ 		directory:  map[int]string{},
+ 		program:    map[int]string{},
+ 		run:        map[int]int{},
++		links:      map[int]hardLinks{},
+ 		waiting:    map[int][]numberedLine{},
+ 		unfinished: map[int]int{},
+ 	}
+@@ -283,6 +286,11 @@ func (reading *traceReading) call(numbered numberedLine) {
+ 		name = listed
+ 	}
+ 	access := line.Call.Access()
++	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
++		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
++		// same file at a path no key could name, so the link itself stands for the read.
++		access = build_cache.TraceContent
++	}
+ 	if access == build_cache.TraceListing && name == "" && underRun {
+ 		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+ 			"line %d, of thread %d, lists a directory the trace doesn't name, and may hide a listing",
+@@ -313,6 +321,13 @@ func (reading *traceReading) call(numbered numberedLine) {
+ 	if written != "" {
+ 		reading.reached(process, written, build_cache.TraceWrite, reader)
+ 	}
++	links := reading.links[reading.run[process]]
++	for _, at := range []string{name, resolved} {
++		if first := links.writtenThrough(line.Call, at); first != "" {
++			reading.reached(process, first, build_cache.TraceWrite, reader)
++		}
++	}
++	links.follow(line.Call, name, written)
+ }
+ 
+ // reached notes that reader, of process's run, reached name by access.
+@@ -371,6 +386,7 @@ func (reading *traceReading) executed(process int, program string) {
+ 		return
+ 	}
+ 	reading.run[process] = len(reading.trace.Runs)
++	reading.links[len(reading.trace.Runs)] = hardLinks{}
+ 	reading.trace.Runs = append(reading.trace.Runs, TestRun{
+ 		Pid:       process,
+ 		Program:   program,
