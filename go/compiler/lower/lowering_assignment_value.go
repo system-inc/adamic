@@ -48,7 +48,12 @@ func (lowering *lowering) assignmentValue(node *ast.Node) (ir.Expression, error)
 			Of:     result,
 		}
 	}
-	if value.Type() == ir.Union && result != ir.Union {
+	if lowering.unsetLets[local] &&
+		value.Type() == ir.Union &&
+		lowering.nullableObjectUnion(lowering.unsetLetType(target)) {
+		// The value just written may be null, which its slot holds apart from undefined.
+		value = lowering.checkedNullableObject(node, value)
+	} else if value.Type() == ir.Union && result != ir.Union {
 		value = ir.Narrow{Value: value, To: result}
 	} else {
 		value = fit(value, result)
