@@ -1,0 +1,121 @@
+// Command files_probe lists, by type and never by text, each place under go/ that writes, addresses or keys
+// build_cache.Inputs' Files in a file that doesn't import build_cache, and counts those that do as its control.
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"go/types"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/tools/go/packages"
+)
+
+const buildCache = "github.com/system-inc/adamic/go/compiler/build_cache"
+
+// isFiles says object is the field Files of build_cache.Inputs, by the file that declares the struct.
+func isFiles(position func(token.Pos) token.Position, object types.Object) bool {
+	field, isField := object.(*types.Var)
+	return isField && field.IsField() && field.Name() == "Files" && field.Pkg() != nil && field.Pkg().Path() == buildCache &&
+		filepath.Base(position(field.Pos()).Filename) == "make_inputs.go"
+}
+
+func main() {
+	loaded, loadError := packages.Load(&packages.Config{
+		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports |
+			packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax | packages.NeedTypesInfo,
+		Tests: true,
+	}, "./go/...")
+	if loadError != nil {
+		fmt.Println("load:", loadError)
+		os.Exit(1)
+	}
+	root, _ := os.Getwd()
+	seen, errors := map[string]bool{}, map[string]bool{}
+	files, importing, unseen, own := map[string]bool{}, 0, 0, 0
+	for _, held := range loaded {
+		for _, one := range held.Errors {
+			errors[one.Error()] = true
+		}
+		for _, file := range held.Syntax {
+			name := held.Fset.Position(file.Pos()).Filename
+			relative, _ := filepath.Rel(root, name)
+			if strings.HasPrefix(relative, "..") {
+				continue
+			}
+			files[relative] = true
+			imports := false
+			for _, one := range file.Imports {
+				imports = imports || one.Path.Value == `"`+buildCache+`"`
+			}
+			// inputsFiles says expression, or what it indexes or slices, is Inputs' own Files, promoted or not.
+			inputsFiles := func(expression ast.Expr) bool {
+				for {
+					switch typed := expression.(type) {
+					case *ast.ParenExpr:
+						expression = typed.X
+						continue
+					case *ast.IndexExpr:
+						expression = typed.X
+						continue
+					case *ast.SelectorExpr:
+						return isFiles(held.Fset.Position, held.TypesInfo.Uses[typed.Sel])
+					}
+					return false
+				}
+			}
+			found := func(node ast.Node, what string) {
+				place := held.Fset.Position(node.Pos())
+				line := fmt.Sprintf("%s:%d:%d %s", relative, place.Line, place.Column, what)
+				if seen[line] {
+					return
+				}
+				seen[line] = true
+				switch {
+				case imports:
+					importing++
+				case strings.HasPrefix(held.PkgPath, buildCache):
+					own++
+				default:
+					unseen++
+					fmt.Println("UNSEEN", line)
+				}
+			}
+			ast.Inspect(file, func(node ast.Node) bool {
+				switch typed := node.(type) {
+				case *ast.AssignStmt:
+					for _, left := range typed.Lhs {
+						if inputsFiles(left) {
+							found(left, "assigns")
+						}
+					}
+				case *ast.UnaryExpr:
+					if typed.Op.String() == "&" && inputsFiles(typed.X) {
+						found(typed, "addresses")
+					}
+				case *ast.CompositeLit:
+					for _, element := range typed.Elts {
+						if keyed, isKeyed := element.(*ast.KeyValueExpr); isKeyed {
+							if key, isName := keyed.Key.(*ast.Ident); isName && isFiles(held.Fset.Position, held.TypesInfo.Uses[key]) {
+								found(key, "keys a literal")
+							}
+						}
+					}
+				}
+				return true
+			})
+		}
+	}
+	for one := range errors {
+		fmt.Println("LOAD ERROR", one)
+	}
+	fmt.Printf("SEARCHED %d files, %d load errors: %d places in files that import build_cache, %d in build_cache's own, %d UNSEEN\n",
+		len(files), len(errors), importing, own, unseen)
+	if importing == 0 {
+		fmt.Println("the control found nothing, so the search proves nothing")
+		os.Exit(1)
+	}
+}
