@@ -17,7 +17,8 @@ import (
 // non-test code. Its vars that wrap a function in sync.OnceValue declare one read a guard test asks for, one a product
 // test does, one whose argument is a call, which runs at once, and one in a file whose sync is another package. A glob
 // a guard and a product comment both declare is one line. Package broken holds a guard test beside a file that doesn't
-// parse.
+// parse. Package starter starts reader's tests by names in strings: one whole, one by the start a -run pattern gives,
+// and one only by a start in a string that is no pattern, which starts nothing.
 func classFixture(test *testing.T) (string, []string) {
 	test.Helper()
 	root := test.TempDir()
@@ -40,6 +41,14 @@ func classFixture(test *testing.T) (string, []string) {
 			"func unreached() {\n\t// Reads: unknown/unreached.txt\n}\n\n" +
 			"// Reads: unknown/between.txt\n\n" +
 			"const placed = 1\n",
+		"reader/started_test.go": "package reader\n\nimport \"testing\"\n\n" +
+			"func TestStartedByName(test *testing.T) {\n\t// Reads: named/whole.txt\n}\n\n" +
+			"func TestPartlyNamed(test *testing.T) {\n\t// Reads: named/part.txt\n}\n\n" +
+			"// TestMentionedOnly is named in this comment and by a part of its name.\n" +
+			"func TestMentionedOnly(test *testing.T) {\n\t// Reads: named/mention.txt\n}\n",
+		"starter/starter_test.go": "package starter\n\nimport \"testing\"\n\n" +
+			"func TestProduct_Start(test *testing.T) {\n" +
+			"\t_ = []string{\"-test.run=TestPartly\", \"\\nTestStartedByName\", \"TestMentioned\"}\n}\n",
 		"reader/once_test.go": "package reader\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\n" +
 			"var guardOnce = sync.OnceValue(func() int {\n\t// Reads: once/guard.txt\n\treturn 1\n})\n\n" +
 			"var productOnce = sync.OnceValue(func() int {\n\t// Reads: once/product.txt\n\treturn 1\n})\n\n" +
@@ -76,7 +85,8 @@ func classFixture(test *testing.T) (string, []string) {
 // Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard. Mutants of the once rule: every
 // var's initializer run at the start makes once/guard.txt Product; any argument taken for a function not yet called
 // makes once/called.txt a Guard; and a sync of another name's package taken for the standard library's makes
-// once/eager.txt one.
+// once/eager.txt one. Mutants of the names in strings: none read, and named/whole.txt is a Guard; the start in a -run
+// pattern unread, and named/part.txt is one.
 func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 	test.Parallel()
 	root, paths := classFixture(test)
@@ -103,6 +113,9 @@ func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 		"once/product.txt":        {Product},
 		"once/called.txt":         {Product},
 		"once/eager.txt":          {Product},
+		"named/whole.txt":         {Product},
+		"named/part.txt":          {Product},
+		"named/mention.txt":       {Guard},
 		"unknown/unreached.txt":   {Unknown},
 		"unknown/between.txt":     {Unknown},
 		"broken/guard.txt":        {Unknown},
@@ -137,6 +150,7 @@ func TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare(test *testing.T) {
 		"guard-only reader guard/helper.txt",
 		"guard-only reader guard/listed.txt",
 		"guard-only reader guard/test.txt",
+		"guard-only reader named/mention.txt",
 		"guard-only reader once/guard.txt",
 	}
 	if !slices.Equal(marked, want) {
