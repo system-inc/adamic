@@ -17,6 +17,7 @@
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/link.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/shared/target.txt>
 201 readlink("/work/adamic/shared/other-link.txt", "target.txt", 4096) = 10
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/shared>
+201 getdents64(5</work/adamic/shared>, 0x7ff0 /* 8 entries */, 32768) = 240
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/go.mod", O_RDONLY|O_CLOEXEC) = 3</work/adamic/go.mod>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/libraries/sub/other.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/libraries/sub/other.txt>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/.git/HEAD", O_RDONLY|O_CLOEXEC) = 3</work/adamic/.git/HEAD>

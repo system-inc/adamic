@@ -292,7 +292,7 @@ func TestAnAuditDoubtsATraceCutShort(test *testing.T) {
 	}
 	held := audited(test, readLines(test, append(slices.Clone(lines),
 		`301 openat(AT_FDCWD, "/work/adamic/tool/tool.go", O_RDONLY <unfinished ...>`)), fillKeys())
-	want := "line 44 holds a call of thread 301 that the trace never finished, so it was cut short"
+	want := "line 45 holds a call of thread 301 that the trace never finished, so it was cut short"
 	if !slices.Equal(held.Doubts, []string{want}) {
 		test.Errorf("the fill with a call left unfinished doubts %q, want %q", held.Doubts, want)
 	}
@@ -521,5 +521,117 @@ func TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage(test *
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 || report.Held != 2 {
 		test.Errorf("the findings are %q, the doubts %q and %d held, want %q, none and 2", got, report.Doubts,
 			report.Held, want)
+	}
+}
+
+// A symlink's first argument is what the link says, a path the call never touches: lib makes a link in its scratch to
+// shared/gap.txt, which writes nothing in the tree, so its read of that file is judged and named. The link itself is
+// written, so one made in the tree at a tracked path is a doubt. Mutant: the target read as the path a symlink names,
+// so shared/gap.txt is doubted as written and its read goes unnamed.
+func TestAnAuditTakesASymlinksTargetForNoWrite(test *testing.T) {
+	test.Parallel()
+	report := audited(test, readLines(test, cleanRun(
+		`201 symlinkat("/work/adamic/shared/gap.txt", AT_FDCWD</work/adamic/lib>, "/tmp/scratch/link") = 0`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 3`,
+		`201 symlink("/tmp/scratch/elsewhere", "/work/adamic/shared/link.txt") = 0`,
+	)), fillKeys())
+	want := []string{fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) {
+		test.Errorf("the findings are %q, want %q", got, want)
+	}
+	if len(report.Doubts) != 1 || !strings.Contains(report.Doubts[0], "wrote shared/link.txt, a tracked file") {
+		test.Errorf("the doubts are %q, want the link made at shared/link.txt alone", report.Doubts)
+	}
+}
+
+// A rename writes its second path: lib writes a file in its scratch and renames it over shared/declared.txt, a tracked
+// file, which is a doubt. Mutant: a call's second path left unread, so the tracked file is replaced unsaid.
+func TestAnAuditDoubtsATrackedFileARenameReplaces(test *testing.T) {
+	test.Parallel()
+	report := audited(test, readLines(test, cleanRun(
+		`201 openat(AT_FDCWD, "/tmp/scratch/new", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3`,
+		`201 renameat(AT_FDCWD, "/tmp/scratch/new", AT_FDCWD, "/work/adamic/shared/declared.txt") = 0`,
+	)), fillKeys())
+	if len(report.Findings) != 0 || len(report.Doubts) != 1 ||
+		!strings.Contains(report.Doubts[0], "wrote shared/declared.txt, a tracked file") {
+		test.Errorf("the audit names %q and doubts %q, want shared/declared.txt doubted as written",
+			findingLines(report.Findings), report.Doubts)
+	}
+}
+
+// What a run read of a tracked file before it wrote it is the tree's, and is judged as any read is: lib looks up
+// shared/looked.txt, reads shared/gap.txt, writes both and reads both again. Each is a doubt and a finding by its read
+// before the write, the lookup as a lookup, though a content read followed it. Mutant: a written file's reads all left
+// unjudged, so neither is named.
+func TestAnAuditJudgesAFilesReadsUpToItsRunsWrite(test *testing.T) {
+	test.Parallel()
+	report := audited(test, readLines(test, cleanRun(
+		`201 newfstatat(AT_FDCWD, "/work/adamic/shared/looked.txt", 0x7ffd, 0) = 0`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/looked.txt", O_WRONLY|O_TRUNC) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_WRONLY|O_TRUNC) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/looked.txt", O_RDONLY) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 3`,
+	)), fillKeys())
+	want := []string{
+		fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it",
+		fillModule + "/lib\tshared/looked.txt\t201 lib.test\tlooked up, and no part of the key holds it by content " +
+			"or by name",
+	}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 2 {
+		test.Errorf("the findings are %q and the doubts %q, want %q and both files doubted as written", got,
+			report.Doubts, want)
+	}
+}
+
+// A directory only opened reads none of its names, so it's looked up and never listed: lib walks through shared to a
+// file its key holds, as a program that opens each folder of a path does (wasmtime), and lists its own testdata, and
+// neither is a finding. Its own folder, opened and then listed, is one. A trace that holds no getdents can't tell the
+// two apart, and there every directory opened is judged as listed, as go's test logs need. Mutant: every directory
+// opened judged as listed, so shared is named. Mutant: every trace read as one that says its listings, so a trace that
+// holds none names nothing.
+func TestAnAuditTakesADirectoryOnlyOpenedForNoListing(test *testing.T) {
+	test.Parallel()
+	keys := fillKeys()
+	keys.TrackedFiles["lib/inner/inner.go"] = true
+	walk := []string{
+		`201 openat(AT_FDCWD, "/work/adamic/shared", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/shared>`,
+		`201 openat(5</work/adamic/shared>, "link.txt", O_RDONLY|O_CLOEXEC) = 6</work/adamic/shared/link.txt>`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared", O_RDONLY|O_CLOEXEC) = 7</work/adamic/shared>`,
+	}
+	listed := "\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may not move the key"
+	for _, row := range []struct {
+		name  string
+		lines []string
+		want  []string
+	}{
+		{"with its listings heard", append(slices.Clone(walk),
+			`201 getdents64(8</work/adamic/lib/testdata>, 0x7ff0 /* 3 entries */, 32768) = 80`), []string{}},
+		{"one of them its own folder's", append(slices.Clone(walk),
+			`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 8</work/adamic/lib>`,
+			`201 getdents64(8</work/adamic/lib>, 0x7ff0 /* 5 entries */, 32768) = 120`),
+			[]string{fillModule + "/lib\tlib" + listed}},
+		{"with none heard", walk, []string{fillModule + "/lib\tshared" + listed}},
+	} {
+		report := audited(test, readLines(test, cleanRun(row.lines...)), keys)
+		if got := findingLines(report.Findings); !slices.Equal(got, row.want) || len(report.Doubts) != 0 {
+			test.Errorf("%s: the findings are %q and the doubts %q, want %q and none", row.name, got, report.Doubts,
+				row.want)
+		}
+	}
+}
+
+// A listing whose directory the trace doesn't name is a doubt, since the directory's open says no listing.
+// Mutant: such a listing passed over, so the audit reads clean of it.
+func TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName(test *testing.T) {
+	test.Parallel()
+	report := audited(test, readLines(test, cleanRun(
+		`201 openat(AT_FDCWD, "/work/adamic/shared", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5`,
+		`201 getdents64(5, 0x7ff0 /* 8 entries */, 32768) = 240`,
+	)), fillKeys())
+	want := []string{"line 9, of thread 201, lists a directory the trace doesn't name, and may hide a listing"}
+	if len(report.Findings) != 0 || !slices.Equal(report.Doubts, want) {
+		test.Errorf("the audit names %q and doubts %q, want %q doubted alone", findingLines(report.Findings),
+			report.Doubts, want)
 	}
 }

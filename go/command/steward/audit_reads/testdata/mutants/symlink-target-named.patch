@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/trace_call.go
++++ b/go/compiler/build_cache/trace_call.go
+@@ -20,7 +20,7 @@
+ // never a path that names no file. A symlink names none here: its first argument is what the link says, not a path the
+ // call touches, and the link it makes is Written's.
+ func (call TraceCall) Path(directory string) (string, error) {
+-	if call.Name == "symlink" || call.Name == "symlinkat" {
++	if call.Name == "" {
+ 		return "", nil
+ 	}
+ 	name, _, _, decodeError := decodedTarget(call.Name, call.Arguments, directory, exactPaths)

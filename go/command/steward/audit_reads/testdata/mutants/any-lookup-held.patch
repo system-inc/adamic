@@ -1,11 +1,11 @@
 --- a/go/command/steward/audit_reads/report.go
 +++ b/go/command/steward/audit_reads/report.go
-@@ -165,7 +165,7 @@
- 		if reader.Pid == 0 {
- 			reader = access.Listing
+@@ -172,7 +172,7 @@
+ 	}
+ 	for _, reader := range []Reader{reads.Lookup, opened, reads.Listing} {
+ 		if reader.Pid != 0 {
+-			return wayLookup, reader, held.heldLookup(at.relative, at.gitlink, at.directory)
++			return wayLookup, reader, true
  		}
--		return wayLookup, reader, held.heldLookup(at.relative, at.gitlink, at.directory)
-+		return wayLookup, reader, true
  	}
  	return "", Reader{}, false
- }

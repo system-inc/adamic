@@ -1,11 +1,11 @@
 --- a/go/command/steward/audit_reads/report.go
 +++ b/go/command/steward/audit_reads/report.go
-@@ -157,7 +157,7 @@
- 	case at.directory && access.Content.Pid != 0:
- 		return wayListing, access.Content, held.heldListing(at.relative)
- 	case access.Content.Pid != 0:
--		return wayContent, access.Content, held.heldContent(at.relative, at.gitlink) != ""
-+		return wayContent, access.Content, true
- 	case access.Listing.Pid != 0 && at.directory:
- 		return wayListing, access.Listing, held.heldListing(at.relative)
- 	case access.Lookup.Pid != 0 || access.Listing.Pid != 0:
+@@ -158,7 +158,7 @@
+ // listing (listingsHeard), and as listed where it says none. The way is "" for a path the run only wrote.
+ func judged(held Held, at placed, reads Reads, listingsHeard bool) (string, Reader, bool) {
+ 	if !at.directory && reads.Content.Pid != 0 {
+-		return wayContent, reads.Content, held.heldContent(at.relative, at.gitlink) != ""
++		return wayContent, reads.Content, true
+ 	}
+ 	opened := reads.Content
+ 	if opened.Pid == 0 {
