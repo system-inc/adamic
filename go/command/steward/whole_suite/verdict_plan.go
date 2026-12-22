@@ -522,15 +522,22 @@ func narrowKeysOf(plan verdictPlan, events *suiteEvents) ([]report.Finding, []st
 				"%s and the package %s, so it tells nothing of the key", importPath, keyed.key, pass.Key, pass.Package))
 			continue
 		}
-		findings = append(findings, report.Finding{
-			Rule: KeyTooNarrowRule,
-			Message: fmt.Sprintf("%s failed fresh under the key %s, which holds its pass recorded at %s: the key "+
-				"holds too little of what its tests read, or one of its tests is a flake", importPath, keyed.key,
-				pass.Commit),
-			Lines: []string{pass.PassLine},
-		})
+		findings = append(findings, narrowKeyFinding(pass))
 	}
 	return findings, said, failed
+}
+
+// narrowKeyFinding is the Finding for a package that failed fresh under the key pass was recorded under. Its lines are
+// the pass's `ok` line, then the pass itself, a word and its value to a line: `key <64 lowercase hex>`, `package
+// <import path>` and `commit <40 lowercase hex>`, the commit the pass names. Loom's server reads those three strictly,
+// in this order, to drop the pass a run contradicted, so a change to them is a change to Loom's reader first.
+func narrowKeyFinding(pass verdictPass) report.Finding {
+	return report.Finding{
+		Rule: KeyTooNarrowRule,
+		Message: fmt.Sprintf("%s failed fresh under the key %s, which holds its pass recorded at %s: the key holds "+
+			"too little of what its tests read, or one of its tests is a flake", pass.Package, pass.Key, pass.Commit),
+		Lines: []string{pass.PassLine, "key " + pass.Key, "package " + pass.Package, "commit " + pass.Commit},
+	}
 }
 
 // writePasses writes each pass of a fill's or an Integrate's run (passesOf) into plan's layer. An Integrate writes all
