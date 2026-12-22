@@ -1,11 +1,11 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -283,7 +283,7 @@
- 		name = listed
- 	}
- 	access := line.Call.Access()
--	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
-+	if access == build_cache.TraceWrite && line.Call.Name == "" {
- 		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
- 		// same file at a path no key could name, so the link itself stands for the read.
- 		access = build_cache.TraceContent
+@@ -336,7 +336,7 @@
+ 	opensToReadAndWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
+ 	switch {
+ 	case call.Name == "link" || call.Name == "linkat":
+-		return []build_cache.TraceAccess{build_cache.TraceContent}
++		return []build_cache.TraceAccess{build_cache.TraceWrite}
+ 	case opensToReadAndWrite && strings.Contains(call.Arguments, "O_TRUNC"):
+ 		return []build_cache.TraceAccess{build_cache.TraceWrite}
+ 	case opensToReadAndWrite:

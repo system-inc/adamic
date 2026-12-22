@@ -286,11 +286,6 @@ func (reading *traceReading) call(numbered numberedLine) {
 		name = listed
 	}
 	access := line.Call.Access()
-	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
-		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
-		// same file at a path no key could name, so the link itself stands for the read.
-		access = build_cache.TraceContent
-	}
 	if access == build_cache.TraceListing && name == "" && underRun {
 		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
 			"line %d, of thread %d, lists a directory the trace doesn't name, and may hide a listing",
@@ -312,11 +307,13 @@ func (reading *traceReading) call(numbered numberedLine) {
 	// A read is held to the path as the kernel reached it as well as the path as spelled: a read through a link reads
 	// its target, which the key must hold beside the link (Adamic Loom's M2 on #dx89306).
 	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
-	if name != "" {
-		reading.reached(process, name, access, reader)
-	}
-	if resolved != "" && resolved != name {
-		reading.reached(process, resolved, access, reader)
+	for _, each := range accessesOf(line.Call) {
+		if name != "" {
+			reading.reached(process, name, each, reader)
+		}
+		if resolved != "" && resolved != name {
+			reading.reached(process, resolved, each, reader)
+		}
 	}
 	if written != "" {
 		reading.reached(process, written, build_cache.TraceWrite, reader)
@@ -328,6 +325,24 @@ func (reading *traceReading) call(numbered numberedLine) {
 		}
 	}
 	links.follow(line.Call, name, written)
+}
+
+// accessesOf are how a call that succeeded reached the first path it names, a read before a write: the call reader's
+// one access, but for two calls. A hard link writes its second path alone. Its first gets a second name, and a read by
+// that name reads the same file at a path no key could name, so the link itself stands for the read. An open to read
+// and write is both, since the trace holds the open and neither what was read by it nor what was written, unless it
+// cuts the file short, which leaves nothing of the tree's to read.
+func accessesOf(call build_cache.TraceCall) []build_cache.TraceAccess {
+	opensToReadAndWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
+	switch {
+	case call.Name == "link" || call.Name == "linkat":
+		return []build_cache.TraceAccess{build_cache.TraceContent}
+	case opensToReadAndWrite && strings.Contains(call.Arguments, "O_TRUNC"):
+		return []build_cache.TraceAccess{build_cache.TraceWrite}
+	case opensToReadAndWrite:
+		return []build_cache.TraceAccess{build_cache.TraceContent, build_cache.TraceWrite}
+	}
+	return []build_cache.TraceAccess{call.Access()}
 }
 
 // reached notes that reader, of process's run, reached name by access.
