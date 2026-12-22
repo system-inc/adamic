@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -21,7 +21,6 @@
+ 	"ADAMIC_PROGRAM_REGION",
+ 	"ADAMIC_OWNERSHIP_QUERY",
+ 	"ADAMIC_NATIVE_SPLIT",
+-	appleBindings,
+ }
+ 
+ // unkeyedSettings are the other ADAMIC_ variables the compiler, its command and go/internal read outside their tests,
