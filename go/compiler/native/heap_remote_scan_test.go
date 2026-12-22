@@ -30,18 +30,10 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{Name: fmt.Sprintf("heap-remote-scan-%t", sanitized), Files: []string{
-		"go/compiler/native_runtime/c",
-		"go/compiler/native/heap_remote_scan_test.go",
-		"go/compiler/native/slab_quarantine_test.go",
-		"go/compiler/native/runtime_statics_parallel_test.go",
-		"go/compiler/native/product_compile_test.go",
-		"go/compiler/native/testdata/heap_remote_scan.c",
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native_runtime/target.go",
+		"go/compiler",
+		"go/internal",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
 		build_cache.CompilerReport(compiler),
 		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),

@@ -331,9 +331,13 @@ func caseMappingHarness(test *testing.T) (binary, oracle string) {
 	// Build reads ADAMIC_NATIVE_SPLIT, and the source's bytes, alphabet and all, key it beside the flags.
 	// Reads: go/compiler/native/*
 	// Reads: go/compiler/native_runtime/*
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	directory := build_cache.Product(test, build_cache.Inputs{
-		Name:  "case-mapping-probe",
-		Files: []string{"go/compiler/native", "go/compiler/native_runtime"},
+		Name: "case-mapping-probe",
+		Files: []string{
+			"go/compiler",
+			"go/internal",
+		},
 		Flags: append(
 			native_runtime.Flags(options),
 			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),

@@ -121,18 +121,12 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 		test.Fatal(runtimeRequestOfError)
 	}
 	libraries := regexpClosureLibraries(test, compiler)
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "regexp-witness-closure-inventory",
 		Files: []string{
-			"go/compiler/native/regexp_witness_closure_test.go",
-			"go/compiler/native/regexp_test.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
-			"go/compiler/native_runtime/jobserver.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/target.go",
-			"go/compiler/native_runtime/c",
+			"go/compiler",
+			"go/internal",
 		},
 		Flags: slices.Clone(request.Portable),
 		Toolchain: []string{

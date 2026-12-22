@@ -130,7 +130,6 @@ func TestNoGoFileReadsTheRuntimeWhereItWas(test *testing.T) {
 var wholeNativeWithoutTheRuntime = map[string]string{
 	"go/command/adamic_gate/parallel_census/names_test.go nameCensusPinned":                "the packages a test's name collides across, not a key's files",
 	"go/compiler/ir/method_callee_test.go TestEveryCalleeFieldReadGoesThroughMethodCallee": "the package directories whose Go is parsed for reads of a call's callee field, not a key's files; no C is read",
-	"go/tests/oracle/program_region_parse_test.go programParseLower":                       "native.C's text and the JavaScript backend's, written as files; nothing is compiled, so no runtime C is read",
 }
 
 // A key that names go/compiler/native whole names go/compiler/native_runtime beside it: until the runtime's C moved

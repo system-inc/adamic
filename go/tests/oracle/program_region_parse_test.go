@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/javascript"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
@@ -23,22 +24,55 @@ import (
 func programParseBuild(test *testing.T, enabled bool) string {
 	return programParseBuildKind(test, enabled, false)
 }
+
+// programParseBuildInputs are what a parse binary is built from: all its C is made from (programParseSourceInputs),
+// since the binary's key says nothing of the product it reads that C out of, the test code that builds it, and archive,
+// the runtime it links, by its key in the tree at root.
+func programParseBuildInputs(
+	root string,
+	enabled, sanitized bool,
+	archive build_cache.Inputs,
+) (build_cache.Inputs, error) {
+	inputs := programParseSourceInputs(enabled)
+	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
+	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
+	return build_cache.HoldingProducts(root, inputs, archive)
+}
+
+// An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
+// key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and that edit keeps the key.
+func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
+	test.Parallel()
+	own := []string{
+		"go/tests/oracle/program_region_parse_test.go",
+		"go/tests/oracle/program_region_products_test.go",
+		"go/tests/oracle/testdata/program_region",
+	}
+	if checkKeyError := compiler_inputs.CheckKey(own, func(root string) (string, error) {
+		inputs, inputsError := programParseBuildInputs(root, true, false, build_cache.Inputs{Name: "archive"})
+		if inputsError != nil {
+			return "", inputsError
+		}
+		return build_cache.Key(root, inputs)
+	}); checkKeyError != nil {
+		test.Fatal(checkKeyError)
+	}
+}
+
 func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 	test.Helper()
-	// Reads: go/compiler/lower/*
-	// Reads: go/compiler/native/*
-	// Reads: go/compiler/native_runtime/*
-	return build_cache.Product(test, build_cache.Inputs{
-		Name: fmt.Sprint("program-parse-", enabled, "-", sanitized),
-		Files: []string{
-			"go/tests/oracle/program_region_parse_test.go",
-			"go/tests/oracle/program_region_products_test.go",
-			"go/tests/oracle/testdata/program_region",
-			"go/compiler/lower",
-			"go/compiler/native",
-			"go/compiler/native_runtime",
-		},
-	}, func(directory string) error {
+	options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
+	features := []string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CLOSURE_DISCARDS"}
+	inputs, inputsError := programParseBuildInputs(
+		repositoryRoot(test),
+		enabled,
+		sanitized,
+		programRegionArchive(test, options, features),
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
 		if readError != nil {
 			return readError
@@ -53,11 +87,10 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
-		if enabled {
-			return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
+		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+			return featuresError
 		}
-		return native.Build(code, filepath.Join(directory, "parse"), options)
+		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
 	})
 }
 func TestProduct_ProgramParseOn(test *testing.T) {
@@ -185,18 +218,25 @@ func TestProduct_ProgramParseSanitizedOff(test *testing.T) {
 	programParseBuildKind(test, false, true)
 }
 
-func programParseLower(test *testing.T, enabled bool) string {
-	test.Helper()
-	return build_cache.Product(test, build_cache.Inputs{
+// programParseSourceInputs are what the parse program's C and JavaScript are made from.
+func programParseSourceInputs(enabled bool) build_cache.Inputs {
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
+	return build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-source-", enabled),
-		Files: []string{
+		Files: append(
+			compiler_inputs.Lowering(),
 			"go/tests/oracle/program_region_parse_test.go",
 			"go/tests/oracle/testdata/program_region",
-			"go/compiler/lower",
-			"go/compiler/native",
-			"go/compiler/javascript",
-		},
-	}, func(directory string) error {
+		),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+	}
+}
+
+func programParseLower(test *testing.T, enabled bool) string {
+	test.Helper()
+	return build_cache.Product(test, programParseSourceInputs(enabled), func(directory string) error {
 		source, loadError := load.Load([]string{"testdata/program_region/parse.a"})
 		if loadError != nil {
 			return loadError

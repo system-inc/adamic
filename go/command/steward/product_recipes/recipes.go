@@ -3,6 +3,13 @@
 // so a recipe that reads a file it doesn't declare leaves a stale product standing. recipes.json names, by digest, the
 // run that held each recipe's reads to its declaration, and a recipe that is new or edited is red until a run covers
 // it. Such a run hears the files the test's own process reads, not those a compiler or Node it starts reads.
+//
+// A digest holds a recipe's own words and its lists, and not the other functions it calls. So a helper edited to read a
+// file it didn't moves no digest and asks for no run: whoever edits one checks by hand that each recipe calling it
+// declares the file.
+//
+// A key says nothing of another product the build reads. So a recipe that builds from one declares at least what that
+// one declares, or holds what it takes from it in a flag.
 package product_recipes
 
 import (
@@ -29,10 +36,11 @@ const (
 )
 
 // recipeNames are build_cache's names that make a function a recipe: the functions that ask for a product of inputs
-// their caller declares, and the two types those inputs are. Its Go builds (GoBuild, GoTest and the like) aren't here:
-// their callers declare nothing by hand, since go list says what they read.
+// their caller declares, the one that has those inputs hold other products, and the two types they are. Its Go builds
+// (GoBuild, GoTest and the like) aren't here: their callers declare nothing by hand, since go list says what they read.
 var recipeNames = []string{
-	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "Handed", "Inputs",
+	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "HoldingProducts",
+	"Handed", "Inputs",
 }
 
 // A Recipe is one function's part in a product, by its package's directory from the root and its name, "Type.Method"
