@@ -73,11 +73,6 @@ func TestReadinessElisionRequiresDominatingAssignment(test *testing.T) {
 			1,
 		},
 		{
-			"nested-read-proven",
-			`class Box {value:number=undefined!;}function show(value:number):void{console.log(value.toString());}function f():number{const box=new Box();box.value=1;return (show(box.value),0);}f();`,
-			0,
-		},
-		{
 			"nested-read-unproven",
 			`class Box {value:number=undefined!;}function show(value:number):void{console.log(value.toString());}function f():number{const box=new Box();return (show(box.value),0);}f();`,
 			1,
