@@ -284,10 +284,13 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 			test.Errorf("the cold merge's KeyTooNarrow findings are %+v, want the one saying %q\n%s", narrow, says,
 				cold.Said())
 		}
-		counted := "Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the " +
-			"shared view"
-		if !strings.Contains(cold.StandardOutput, counted) {
-			test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
+		for _, counted := range []string{
+			"Tests: verdicts: contradicted: " + says,
+			"Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the shared view",
+		} {
+			if !strings.Contains(cold.StandardOutput, counted) {
+				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
+			}
 		}
 		offMain := recorded
 		offMain.Commit = strings.Repeat("c", 40)
@@ -309,10 +312,70 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 	})
 }
 
-// A cold Integrate's comparison is a KeyTooNarrow Finding for each keyed package that failed fresh, in a test or
-// outside any, where the shared view holds a pass under its key that reads whole and names that key and that package,
-// naming the package, the key and the pass's commit. A package that passed, one the census alone failed, one that
-// failed with no pass under its key, and one that isn't keyed are no Finding; a pass that doesn't read, or names
+// A fill compares as a cold Integrate does, since once merges reuse it is the run left that runs everything: a
+// ReleaseCandidate laid the pass main's fill recorded, over an image changed under the same manifest, still runs the
+// library, which fails under that pass's key. It names the contradicted pass on its output, after the test that failed
+// and before anything of the packages' reads, and as a KeyTooNarrow Finding, and writes no pass. Mutants: a fill's
+// comparison skipped (nothing is contradicted); a fill that leaves out a package whose pass is laid (nothing runs and
+// it passes); the contradicted pass left off the output; the reads said before the run's outcome.
+func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		layManifest(test, fixture.block)
+		fixture.base = fixture.made.Commit(map[string]string{"library/image_test.go": readsTheImage})
+		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
+		fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools)
+		if fill.ExitCode != 0 || len(passesIn(test, filled.layer)) != 1 {
+			test.Fatalf("the fill exited %d and wrote %d passes, want 0 and the library's\n%s", fill.ExitCode,
+				len(passesIn(test, filled.layer)), fill.Said())
+		}
+		recorded := passesIn(test, filled.layer)[0]
+		environment := filepath.Join(fixture.block, environmentScript)
+		laidEnvironment, readError := os.ReadFile(environment)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+			0o755); writeError != nil {
+			test.Fatal(writeError)
+		}
+		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		run := verifyWithVerdicts(fixture, laid, report.RunReasonReleaseCandidate, "", tools)
+		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" || len(findingsOf(run, TestFailedRule)) != 1 {
+			test.Fatalf("the fill laid a wrong pass exited %d with %q, want 1, Tests Failed and the library's test "+
+				"failed\n%s", run.ExitCode, endedOf(run), run.Said())
+		}
+		says := libraryPackage + " failed fresh under the key " + recorded.Key +
+			", which holds its pass recorded at " + fixture.base
+		if narrow := findingsOf(run, KeyTooNarrowRule); len(narrow) != 1 ||
+			!strings.HasPrefix(narrow[0].Message, says) {
+			test.Errorf("the fill's KeyTooNarrow findings are %+v, want the one saying %q\n%s", narrow, says,
+				run.Said())
+		}
+		at := 0
+		for _, line := range []string{
+			"Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate runs",
+			"Tests: failed: " + libraryPackage + " TestImageIsTheFixture\n",
+			"Tests: verdicts: contradicted: " + says,
+			"Tests: reads: ",
+		} {
+			next := strings.Index(run.StandardOutput[at:], line)
+			if next < 0 {
+				test.Fatalf("the fill doesn't say %q after what comes before it\n%s", line, run.Said())
+			}
+			at += next
+		}
+		if written := passesIn(test, laid.layer); len(written) != 0 {
+			test.Errorf("the fill that failed wrote %+v into its layer, want none", written)
+		}
+	})
+}
+
+// A cold Integrate's comparison, and a fill's, is a KeyTooNarrow Finding for each keyed package that failed fresh, in a
+// test or outside any, where the shared view holds a pass under its key that reads whole and names that key and that
+// package, naming the package, the key and the pass's commit. A package that passed, one the census alone failed, one
+// that failed with no pass under its key, and one that isn't keyed are no Finding; a pass that doesn't read, or names
 // another key or another package, is a line said and no Finding. Mutants: passing packages compared too (s/passed is a
 // Finding); the package's failure outside any test left out (s/crashed is none); the key the pass names left unread
 // (s/misnamed is a Finding).
@@ -471,32 +534,46 @@ func TestWholeSuiteProofWritesNoPass(test *testing.T) {
 	})
 }
 
-// A fill runs every package though the shared view holds a pass under its key, since a fill that reused one would
-// carry it past the next fill, and writes the pass again from its own run. Mutant: a fill that reuses as a merge does
-// (its test doesn't run, and its layer holds nothing).
+// A fill runs every package though the shared view holds a pass under its key, since a fill that reused one would carry
+// it past the next fill, and writes the pass of its own run, never the one laid, which here names the commit before its
+// own on main's line, one a merge would reuse. It says how many passes it was laid, and the first fill, laid an empty
+// view, that it compares nothing. Mutants: a fill that reuses as a merge does (its test doesn't run, and its layer
+// holds nothing); the laid pass written as the fill's own (its layer names the laid pass's commit); an empty view said
+// as one compared.
 func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		layManifest(test, fixture.block)
 		first := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
-		if run := verifyWithVerdicts(fixture, first, report.RunReasonWarm, "", tools); run.ExitCode != 0 ||
-			len(passesIn(test, first.layer)) != 1 {
-			test.Fatalf("the first fill exited %d and wrote %d passes, want 0 and one\n%s", run.ExitCode,
-				len(passesIn(test, first.layer)), run.Said())
+		emptyRun := verifyWithVerdicts(fixture, first, report.RunReasonWarm, "", tools)
+		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no pass is laid under any of the 1 " +
+			"packages' keys"
+		if emptyRun.ExitCode != 0 || len(passesIn(test, first.layer)) != 1 ||
+			!strings.Contains(emptyRun.StandardOutput, comparesNothing) {
+			test.Fatalf("the first fill exited %d and wrote %d passes, want 0, one and %q\n%s", emptyRun.ExitCode,
+				len(passesIn(test, first.layer)), comparesNothing, emptyRun.Said())
+		}
+		was := passesIn(test, first.layer)[0]
+		laid := was
+		laid.Commit = fixture.made.Git("rev-parse", fixture.base+"^")
+		if writeError := writePass(first.layer, laid); writeError != nil {
+			test.Fatal(writeError)
 		}
 		second := verdictsLaid{shared: first.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, second, report.RunReasonWarm, "", tools)
+		holdsOne := "Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this Warm runs " +
+			"each"
 		if run.ExitCode != 0 || !countsSaid(run.StandardOutput, 1, 0, 0, 1, 0) ||
-			strings.Contains(run.StandardOutput, " reuses its pass ") {
-			test.Errorf("the second fill exited %d, want 0 with its one test run and no pass reused\n%s",
-				run.ExitCode, run.Said())
+			strings.Contains(run.StandardOutput, " reuses its pass ") ||
+			!strings.Contains(run.StandardOutput, holdsOne) {
+			test.Errorf("the second fill exited %d, want 0 with its one test run, no pass reused and %q\n%s",
+				run.ExitCode, holdsOne, run.Said())
 		}
 		// The pass line says how long go test took, which differs from run to run.
-		was := passesIn(test, first.layer)[0]
 		if again := passesIn(test, second.layer); len(again) != 1 || again[0].Key != was.Key ||
 			again[0].Package != was.Package || again[0].Commit != was.Commit {
-			test.Errorf("the second fill wrote %+v, want the pass the first wrote, %+v", again, was)
+			test.Errorf("the second fill wrote %+v, want the pass of its own run, as the first's %+v", again, was)
 		}
 	})
 }
