@@ -99,7 +99,7 @@ index 0000000000..d6239dbbf7
 +| sourced-script-left-off  | A script the sandbox sources is left off the list.                                           | `go/command/steward/whole_run_paths/testdata/mutants/sourced-script-left-off.patch`  | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
 diff --git a/go/command/steward/whole_run_paths/whole_run_paths_test.go b/go/command/steward/whole_run_paths/whole_run_paths_test.go
 new file mode 100644
-index 0000000000..7c18c4d908
+index 0000000000..4dc3b35272
 --- /dev/null
 +++ b/go/command/steward/whole_run_paths/whole_run_paths_test.go
 @@ -0,0 +1,233 @@
@@ -154,8 +154,8 @@ index 0000000000..7c18c4d908
 +	return string(contents)
 +}
 +
-+// listed are the entries of listPath's wholeRunPaths. The file is JSONC as cohere writes it: a comma may follow the
-+// last member, and a comment has its line to itself. Anything else json can't read is red.
++// listed are the entries of listPath's wholeRunPaths. The file is laid out as cohere writes it: a comma may follow
++// the last member, and a comment has its line to itself. Anything else json can't read is red.
 +func listed(test *testing.T) []string {
 +	test.Helper()
 +	var lines []string
