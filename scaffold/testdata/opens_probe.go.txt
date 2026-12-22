@@ -1,0 +1,1089 @@
+// A scaffold probe, never landed: every place the non-test code of the inventoried compilers, and of the packages of
+// this module they import, opens, lists, walks, globs or stats a file, found twice. The rule reads syntax and imports
+// alone, as a walker in unit_key would; the truth type-checks every package from source, the standard library and the
+// other modules with them, and follows references to the system calls. What the truth finds and the rule doesn't is
+// MISSED, and each planted function shows what the rule can say.
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"io"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const module = "github.com/system-inc/adamic"
+
+var compilers = []string{
+	"go/command/adamic", "go/compiler/ir", "go/compiler/javascript", "go/compiler/load", "go/compiler/lower",
+	"go/compiler/native", "go/compiler/native_runtime", "go/internal/flow",
+}
+
+type listed struct {
+	ImportPath     string
+	Dir            string
+	GoFiles        []string
+	CgoFiles       []string
+	CFiles         []string
+	SFiles         []string
+	EmbedPatterns  []string
+	IgnoredGoFiles []string
+	Imports        []string
+	Deps           []string
+	ImportMap      map[string]string
+	Error          *struct{ Err string }
+}
+
+func inModule(importPath string) bool {
+	return importPath == module || strings.HasPrefix(importPath, module+"/")
+}
+
+func short(importPath string) string {
+	return strings.TrimPrefix(importPath, module+"/")
+}
+
+func set(names string) map[string]bool {
+	held := map[string]bool{}
+	for _, name := range strings.Fields(names) {
+		held[name] = true
+	}
+	return held
+}
+
+// quietNames are, for each package that opens files, its names that open none: every other name of it is a site.
+var quietNames = map[string]map[string]bool{
+	"os": set("Getenv LookupEnv Setenv Unsetenv Environ ExpandEnv Expand Exit Args Stderr Stdout Stdin Getpid Getppid " +
+		"Getuid Geteuid Getgid Hostname Getwd Executable UserHomeDir UserCacheDir UserConfigDir TempDir DevNull " +
+		"File FileInfo FileMode DirEntry PathError LinkError SyscallError Process ProcAttr Signal Interrupt Kill " +
+		"ErrNotExist ErrExist ErrPermission ErrInvalid ErrClosed ErrProcessDone ErrDeadlineExceeded " +
+		"IsNotExist IsExist IsPermission IsTimeout IsPathSeparator PathSeparator PathListSeparator SameFile " +
+		"ModeSymlink ModePerm ModeDir ModeType ModeNamedPipe ModeSocket ModeDevice ModeCharDevice ModeAppend " +
+		"O_RDONLY O_WRONLY O_RDWR O_APPEND O_CREATE O_EXCL O_SYNC O_TRUNC SEEK_SET SEEK_CUR SEEK_END " +
+		"WriteFile Create CreateTemp Mkdir MkdirAll MkdirTemp Remove RemoveAll Rename Chmod Chtimes Chown Lchown " +
+		"Symlink Link Truncate Pipe FindProcess Getpagesize"),
+	"path/filepath": set("Join Dir Base Ext IsAbs ToSlash FromSlash Clean Rel Abs Separator ListSeparator SplitList " +
+		"Split SkipDir SkipAll IsLocal Localize Match VolumeName WalkFunc ErrBadPattern"),
+	"io/fs": set("FS DirEntry FileInfo FileMode File PathError WalkDirFunc ErrNotExist ErrExist ErrPermission " +
+		"ErrInvalid ErrClosed SkipDir SkipAll ValidPath FormatFileInfo FormatDirEntry FileInfoToDirEntry " +
+		"ModeSymlink ModePerm ModeDir ModeType ReadDirFS ReadFileFS StatFS SubFS GlobFS ReadDirFile"),
+	"syscall": set("Flock Kill Signal SysProcAttr Errno Stat_t Statfs_t Getuid Getpid WaitStatus Rusage Close Mkfifo"),
+	"os/exec": set("Cmd ExitError Error ErrNotFound ErrDot ErrWaitDelay"),
+	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs": {},
+}
+
+// quietName says a name of a package that opens files opens none: one the list holds, or a constant of syscall, which
+// is spelled in capitals whole, so Exec is none.
+func quietName(imported, name string) bool {
+	return quietNames[imported][name] || imported == "syscall" && name == strings.ToUpper(name)
+}
+
+// fileMethods are the names a file system's methods go by, whatever value they are called on.
+var fileMethods = set("Open OpenFile OpenRoot ReadFile ReadDir Stat Lstat Glob WalkDir Walk Sub Readlink ReadLink " +
+	"FileExists DirectoryExists GetAccessibleEntries GetEntries Realpath RealPath Readdir Readdirnames")
+
+type site struct {
+	kind, importPath, file, function, reference, hash, text string
+	line                                                    int
+	position                                                token.Pos
+}
+
+func (each site) row() string {
+	return each.importPath + "\x00" + each.function + "\x00" + each.hash
+}
+
+type loaded struct {
+	listed  *listed
+	files   []*ast.File
+	names   []string
+	sources map[*ast.File][]byte
+	checked *types.Package
+	info    *types.Info
+}
+
+var (
+	fileSet = token.NewFileSet()
+	failed  bool
+)
+
+func fail(format string, arguments ...any) {
+	failed = true
+	fmt.Printf("FAIL "+format+"\n", arguments...)
+}
+
+func functionName(declaration *ast.FuncDecl) string {
+	if declaration.Recv == nil || len(declaration.Recv.List) == 0 {
+		return declaration.Name.Name
+	}
+	receiver := declaration.Recv.List[0].Type
+	for {
+		switch typed := receiver.(type) {
+		case *ast.StarExpr:
+			receiver = typed.X
+		case *ast.IndexExpr:
+			receiver = typed.X
+		case *ast.IndexListExpr:
+			receiver = typed.X
+		case *ast.Ident:
+			return typed.Name + "." + declaration.Name.Name
+		default:
+			return declaration.Name.Name
+		}
+	}
+}
+
+func orPackage(function string) string {
+	if function == "" {
+		return "(package)"
+	}
+	return function
+}
+
+func hashOf(text []byte) string {
+	sum := sha256.Sum256(text)
+	return hex.EncodeToString(sum[:])
+}
+
+func shown(text string, most int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if len(text) > most {
+		text = text[:most] + "..."
+	}
+	return text
+}
+
+// written is what a syntax tree spans in its file's source.
+func written(source []byte, at ast.Node) []byte {
+	return source[fileSet.Position(at.Pos()).Offset:fileSet.Position(at.End()).Offset]
+}
+
+// declaredIn are the names a function declares anywhere in it, each of which hides an import of the same name.
+func declaredIn(function *ast.FuncDecl) map[string]bool {
+	hidden := map[string]bool{}
+	hide := func(expressions ...ast.Expr) {
+		for _, expression := range expressions {
+			if name, isName := expression.(*ast.Ident); isName {
+				hidden[name.Name] = true
+			}
+		}
+	}
+	ast.Inspect(function, func(at ast.Node) bool {
+		switch typed := at.(type) {
+		case *ast.Field:
+			for _, name := range typed.Names {
+				hide(name)
+			}
+		case *ast.AssignStmt:
+			if typed.Tok == token.DEFINE {
+				hide(typed.Lhs...)
+			}
+		case *ast.ValueSpec:
+			for _, name := range typed.Names {
+				hide(name)
+			}
+		case *ast.RangeStmt:
+			if typed.Tok == token.DEFINE {
+				hide(typed.Key, typed.Value)
+			}
+		}
+		return true
+	})
+	return hidden
+}
+
+// ruleSites are a file's sites by syntax: each selector on an import of a package that opens files whose name isn't
+// quiet, called or only named, and each selector on anything else named as a file system's method. The second result
+// is each import or directive the rule can't see through.
+func ruleSites(importPath, name string, file *ast.File, source []byte) ([]site, []string) {
+	var sites []site
+	var unresolved []string
+	imports := map[string]string{}
+	for _, spec := range file.Imports {
+		imported, _ := strconv.Unquote(spec.Path.Value)
+		local := imported[strings.LastIndex(imported, "/")+1:]
+		if spec.Name != nil {
+			local = spec.Name.Name
+		}
+		if imported == "C" || imported == "unsafe" || local == "." {
+			unresolved = append(unresolved, fmt.Sprintf("%s:%d import %s as %s", name,
+				fileSet.Position(spec.Pos()).Line, imported, local))
+		}
+		imports[local] = imported
+	}
+	for _, group := range file.Comments {
+		for _, comment := range group.List {
+			if strings.HasPrefix(comment.Text, "//go:linkname") {
+				unresolved = append(unresolved, fmt.Sprintf("%s:%d %s", name, fileSet.Position(comment.Pos()).Line,
+					comment.Text))
+			}
+		}
+	}
+	for _, declaration := range file.Decls {
+		function, hidden := "", map[string]bool{}
+		if typed, isFunction := declaration.(*ast.FuncDecl); isFunction {
+			function, hidden = functionName(typed), declaredIn(typed)
+		}
+		var stack []ast.Node
+		ast.Inspect(declaration, func(at ast.Node) bool {
+			if at == nil {
+				stack = stack[:len(stack)-1]
+				return true
+			}
+			stack = append(stack, at)
+			selector, isSelector := at.(*ast.SelectorExpr)
+			if !isSelector {
+				return true
+			}
+			kind, reference := "METHOD", "."+selector.Sel.Name
+			base, isName := selector.X.(*ast.Ident)
+			if isName && imports[base.Name] != "" && !hidden[base.Name] {
+				imported := imports[base.Name]
+				if _, opener := quietNames[imported]; !opener || quietName(imported, selector.Sel.Name) {
+					return true
+				}
+				kind, reference = "OPEN", imported+reference
+				if imported == "os/exec" {
+					kind = "EXEC"
+				}
+			} else if !fileMethods[selector.Sel.Name] {
+				return true
+			}
+			var whole ast.Node = selector
+			shape := "value"
+			if len(stack) > 1 {
+				if call, isCall := stack[len(stack)-2].(*ast.CallExpr); isCall && call.Fun == ast.Expr(selector) {
+					whole, shape = call, "call"
+				}
+			}
+			text := written(source, whole)
+			sites = append(sites, site{
+				kind: kind + "-" + shape, importPath: importPath, file: name, function: function,
+				reference: reference, hash: hashOf(text), text: string(text),
+				line: fileSet.Position(selector.Pos()).Line, position: selector.Sel.Pos(),
+			})
+			return true
+		})
+	}
+	return sites, unresolved
+}
+
+func list(arguments ...string) []*listed {
+	command := exec.Command("go", append([]string{"list", "-buildvcs=false", "-e"}, arguments...)...)
+	command.Env = append(os.Environ(), "CGO_ENABLED=0")
+	command.Stderr = os.Stderr
+	output, runError := command.Output()
+	if runError != nil {
+		fmt.Println("FAIL go list:", runError)
+		os.Exit(1)
+	}
+	var packages []*listed
+	decoder := json.NewDecoder(bytes.NewReader(output))
+	for {
+		each := &listed{}
+		decodeError := decoder.Decode(each)
+		if decodeError == io.EOF {
+			return packages
+		}
+		if decodeError != nil {
+			fmt.Println("FAIL go list's JSON:", decodeError)
+			os.Exit(1)
+		}
+		packages = append(packages, each)
+	}
+}
+
+type importerFunction func(path string) (*types.Package, error)
+
+func (each importerFunction) Import(path string) (*types.Package, error) { return each(path) }
+
+func parse(name string, content []byte) *ast.File {
+	file, parseError := parser.ParseFile(fileSet, name, content, parser.ParseComments|parser.SkipObjectResolution)
+	if parseError != nil {
+		fmt.Printf("FAIL %s doesn't parse: %v\n", name, parseError)
+		os.Exit(1)
+	}
+	return file
+}
+
+func fullName(object types.Object) string {
+	if function, isFunction := object.(*types.Func); isFunction {
+		return function.FullName()
+	}
+	if object.Pkg() != nil {
+		return object.Pkg().Path() + "." + object.Name()
+	}
+	return object.Name()
+}
+
+func byFullName(first, second types.Object) int {
+	return strings.Compare(fullName(first), fullName(second))
+}
+
+func origin(object types.Object) types.Object {
+	switch typed := object.(type) {
+	case *types.Func:
+		return typed.Origin()
+	case *types.Var:
+		return typed.Origin()
+	}
+	return object
+}
+
+func interfaceMethod(object types.Object) bool {
+	function, isFunction := object.(*types.Func)
+	if !isFunction {
+		return false
+	}
+	receiver := function.Signature().Recv()
+	return receiver != nil && types.IsInterface(receiver.Type())
+}
+
+// planted is the control: a function for each shape a new open can take, with what the rule should say of it.
+const planted = `package planted
+
+import (
+	"io/fs"
+	"os"
+	. "os"
+	renamed "os"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+type disk struct{ fs.ReadFileFS }
+
+var plantedValue = os.ReadFile
+
+func plantedQuiet(name string) string { return strings.ToLower(filepath.Join(os.Getenv("X"), name)) }
+func plantedRead()                    { _, _ = os.ReadFile("go/tests/x.json") }
+func plantedRenamed()                 { _, _ = renamed.ReadFile("go/tests/x.json") }
+func plantedStat()                    { _, _ = os.Stat("go/tests/x.json") }
+func plantedGlob()                    { _, _ = filepath.Glob("go/tests/*") }
+func plantedSyscall()                 { _, _ = syscall.Open("go/tests/x.json", 0, 0) }
+func plantedExec()                    { _ = syscall.Exec("/bin/cat", nil, nil) }
+func plantedStart()                   { _, _ = os.StartProcess("/bin/cat", nil, nil) }
+func plantedPassed(read func(string) ([]byte, error)) { plantedPassed(os.ReadFile) }
+func plantedMethod(held disk)         { _, _ = held.ReadFile("go/tests/x.json") }
+func plantedMethodValue(held disk)    { read := held.ReadFile; _, _ = read("go/tests/x.json") }
+func plantedDot()                     { _, _ = ReadFile("go/tests/x.json") }
+func plantedHelper(name string)       { _, _ = os.ReadFile(name) }
+func plantedCaller()                  { plantedHelper("go/tests/x.json") }
+func plantedFarHelper(folder string)  { path := filepath.Join(folder, "x"); plantedHelper(path) }
+func plantedFarCaller()               { plantedFarHelper("go/tests") }
+`
+
+var plants = []struct {
+	function string
+	direct   bool
+	through  bool
+}{
+	{"(package)", true, false},
+	{"plantedQuiet", false, false},
+	{"plantedRead", true, false},
+	{"plantedRenamed", true, false},
+	{"plantedStat", true, false},
+	{"plantedGlob", true, false},
+	{"plantedSyscall", true, false},
+	{"plantedExec", true, false},
+	{"plantedStart", true, false},
+	{"plantedPassed", true, false},
+	{"plantedMethod", true, false},
+	{"plantedMethodValue", true, false},
+	{"plantedDot", false, false},
+	{"plantedHelper", true, false},
+	{"plantedCaller", false, true},
+	{"plantedFarHelper", false, true},
+	{"plantedFarCaller", false, true},
+}
+
+// A truth is every package type-checked from source, and what each function and package variable of them names.
+type truth struct {
+	all          map[string]*loaded
+	ordered      []*loaded
+	typeErrors   int
+	nodes        map[types.Object]map[types.Object]bool
+	initializers map[string]map[types.Object]bool
+}
+
+// check type-checks one package, whose imports are checked before it.
+func (whole *truth) check(held *loaded) {
+	held.info = &types.Info{Uses: map[*ast.Ident]types.Object{}, Defs: map[*ast.Ident]types.Object{}}
+	configuration := types.Config{
+		FakeImportC: true,
+		Sizes:       types.SizesFor("gc", "amd64"),
+		Error: func(typeError error) {
+			whole.typeErrors++
+			if whole.typeErrors < 20 {
+				fmt.Println("TYPEERROR", typeError)
+			}
+		},
+		Importer: importerFunction(func(path string) (*types.Package, error) {
+			if path == "unsafe" {
+				return types.Unsafe, nil
+			}
+			if mapped := held.listed.ImportMap[path]; mapped != "" {
+				path = mapped
+			}
+			if found := whole.all[path]; found != nil && found.checked != nil {
+				return found.checked, nil
+			}
+			return nil, fmt.Errorf("%s isn't loaded", path)
+		}),
+	}
+	// Ignored: each type error is said and counted by the Error function above.
+	held.checked, _ = configuration.Check(held.listed.ImportPath, fileSet, held.files, held.info)
+}
+
+// refer notes every function and package variable root names in into.
+func refer(held *loaded, into map[types.Object]bool, root ast.Node) {
+	ast.Inspect(root, func(at ast.Node) bool {
+		name, isName := at.(*ast.Ident)
+		if !isName {
+			return true
+		}
+		switch used := held.info.Uses[name].(type) {
+		case *types.Func:
+			into[used.Origin()] = true
+		case *types.Var:
+			if used.Pkg() != nil && used.Parent() == used.Pkg().Scope() {
+				into[used] = true
+			}
+		}
+		return true
+	})
+}
+
+// graph fills nodes and initializers: a function by its body, a package variable by its initializer, and a package by
+// every initializer and init function of it.
+func (whole *truth) graph(packages []*loaded) {
+	whole.nodes, whole.initializers = map[types.Object]map[types.Object]bool{}, map[string]map[types.Object]bool{}
+	for _, held := range packages {
+		if held.info == nil {
+			continue
+		}
+		starts := map[types.Object]bool{}
+		whole.initializers[held.listed.ImportPath] = starts
+		for _, file := range held.files {
+			for _, declaration := range file.Decls {
+				switch typed := declaration.(type) {
+				case *ast.FuncDecl:
+					switch object := held.info.Defs[typed.Name]; {
+					case typed.Body == nil:
+					case typed.Recv == nil && typed.Name.Name == "init":
+						refer(held, starts, typed.Body)
+					case object != nil:
+						whole.nodes[object] = map[types.Object]bool{}
+						refer(held, whole.nodes[object], typed.Body)
+					}
+				case *ast.GenDecl:
+					for _, spec := range typed.Specs {
+						values, isValues := spec.(*ast.ValueSpec)
+						if !isValues || typed.Tok != token.VAR {
+							continue
+						}
+						for _, value := range values.Values {
+							refer(held, starts, value)
+							for _, name := range values.Names {
+								if object := held.info.Defs[name]; object != nil {
+									if whole.nodes[object] == nil {
+										whole.nodes[object] = map[types.Object]bool{}
+									}
+									refer(held, whole.nodes[object], value)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+var (
+	openCalls = set("Open Openat openat Creat Stat Lstat stat lstat fstatat Fstatat Readlink readlinkat Readlinkat " +
+		"Access Faccessat faccessat Statfs ReadDirent Getdents Eaccess")
+	execCalls = set("StartProcess forkExec ForkExec Exec forkAndExecInChild forkAndExecInChild1")
+)
+
+// sinkOf is what a system call's function does: open, exec or neither.
+func sinkOf(object types.Object) string {
+	if object.Pkg() == nil {
+		return ""
+	}
+	switch object.Pkg().Path() {
+	case "syscall", "internal/syscall/unix":
+		if openCalls[object.Name()] {
+			return "open"
+		}
+		if execCalls[object.Name()] {
+			return "exec"
+		}
+	}
+	return ""
+}
+
+// road is the shortest way from any of starting to a system call of kind, by references and never through an
+// interface's method, or nil.
+func (whole *truth) road(starting map[types.Object]bool, kind string) []string {
+	type step struct {
+		object types.Object
+		before int
+	}
+	var steps []step
+	seen := map[types.Object]bool{}
+	add := func(from map[types.Object]bool, before int) {
+		for _, object := range slices.SortedFunc(maps.Keys(from), byFullName) {
+			if !seen[object] && !interfaceMethod(object) {
+				seen[object] = true
+				steps = append(steps, step{object, before})
+			}
+		}
+	}
+	add(starting, -1)
+	for index := 0; index < len(steps); index++ {
+		if sinkOf(steps[index].object) == kind {
+			var names []string
+			for at := index; at >= 0; at = steps[at].before {
+				names = append(names, fullName(steps[at].object))
+			}
+			slices.Reverse(names)
+			return names
+		}
+		add(whole.nodes[steps[index].object], index)
+	}
+	return nil
+}
+
+func main() {
+	arguments := []string{"-deps", "-json=ImportPath,Dir,GoFiles,CgoFiles,CFiles,SFiles,EmbedPatterns," +
+		"IgnoredGoFiles,Imports,ImportMap,Error"}
+	for _, compiler := range compilers {
+		arguments = append(arguments, "./"+compiler)
+	}
+	whole := &truth{all: map[string]*loaded{}}
+	var inside []*loaded
+	for _, each := range list(arguments...) {
+		if each.Error != nil {
+			fail("%s: %s", each.ImportPath, each.Error.Err)
+		}
+		held := &loaded{listed: each, sources: map[*ast.File][]byte{}}
+		whole.all[each.ImportPath] = held
+		whole.ordered = append(whole.ordered, held)
+		if inModule(each.ImportPath) {
+			inside = append(inside, held)
+			fmt.Printf("PACKAGE %s go=%d cgo=%d c=%d s=%d ignored=%s embed=%q\n", short(each.ImportPath),
+				len(each.GoFiles), len(each.CgoFiles), len(each.CFiles), len(each.SFiles), each.IgnoredGoFiles,
+				each.EmbedPatterns)
+		}
+	}
+	for _, held := range whole.ordered {
+		if held.listed.ImportPath == "unsafe" {
+			continue
+		}
+		for _, name := range slices.Concat(held.listed.GoFiles, held.listed.CgoFiles) {
+			content, readError := os.ReadFile(filepath.Join(held.listed.Dir, name))
+			if readError != nil {
+				fail("%v", readError)
+				continue
+			}
+			file := parse(short(held.listed.ImportPath)+"/"+name, content)
+			held.files, held.names = append(held.files, file), append(held.names, name)
+			held.sources[file] = content
+		}
+		whole.check(held)
+	}
+	plantFile := parse("planted/planted.go", []byte(planted))
+	plant := &loaded{
+		listed:  &listed{ImportPath: module + "/planted"},
+		files:   []*ast.File{plantFile},
+		names:   []string{"planted.go"},
+		sources: map[*ast.File][]byte{plantFile: []byte(planted)},
+	}
+	whole.check(plant)
+	if whole.typeErrors > 0 {
+		fail("%d type errors, so the truth isn't whole", whole.typeErrors)
+	}
+	whole.graph(append(slices.Clone(whole.ordered), plant))
+
+	places, reaching := outsideUses(whole, inside)
+	initializersThatReach(whole)
+
+	// The rule, over the same files and the ones this platform's build leaves out.
+	var sites []site
+	flagged := map[token.Pos]bool{}
+	take := func(found []site, unresolved []string) {
+		sites = append(sites, found...)
+		for _, each := range unresolved {
+			fmt.Println("UNRESOLVED", each)
+		}
+	}
+	for _, held := range inside {
+		importPath := short(held.listed.ImportPath)
+		for index, file := range held.files {
+			take(ruleSites(importPath, held.names[index], file, held.sources[file]))
+		}
+		for _, name := range held.listed.IgnoredGoFiles {
+			if strings.HasSuffix(name, "_test.go") {
+				continue
+			}
+			content, readError := os.ReadFile(filepath.Join(held.listed.Dir, name))
+			if readError != nil {
+				fail("%v", readError)
+				continue
+			}
+			file := parse(importPath+"/"+name, content)
+			take(ruleSites(importPath, name, file, content))
+			for _, spec := range file.Imports {
+				imported, _ := strconv.Unquote(spec.Path.Value)
+				if whole.all[imported] == nil {
+					fmt.Printf("IGNOREDIMPORT %s/%s (package %s) imports %s, outside the closure here\n", importPath,
+						name, file.Name.Name, imported)
+				}
+			}
+		}
+	}
+	rows, counts, perPackage := map[string]int{}, map[string]int{}, map[string]int{}
+	for _, each := range sites {
+		flagged[each.position] = true
+		rows[each.row()]++
+		counts[each.kind]++
+		perPackage[each.importPath]++
+		fmt.Printf("SITE %s %s/%s:%d %s %s %s | %s\n", each.kind, each.importPath, each.file, each.line,
+			orPackage(each.function), each.reference, each.hash[:12], shown(each.text, 150))
+	}
+	repeated := 0
+	for _, count := range rows {
+		if count > 1 {
+			repeated++
+		}
+	}
+	missed := 0
+	for _, object := range slices.SortedFunc(maps.Keys(reaching), byFullName) {
+		for _, place := range places[object] {
+			switch position := fileSet.Position(place); {
+			case flagged[place]:
+			case quietName(object.Pkg().Path(), object.Name()):
+				counts["quiet by name, though it reaches one"]++
+			default:
+				missed++
+				fmt.Printf("MISSED %s:%d %s reaches %s\n", position.Filename, position.Line, fullName(object),
+					reaching[object])
+			}
+		}
+	}
+
+	// Which functions hand a parameter of theirs to a site, who calls them, and what the rule says of each plant.
+	plantSites, plantUnresolved := ruleSites("planted", "planted.go", plantFile, []byte(planted))
+	direct, through := map[string]bool{}, map[string]bool{}
+	for _, each := range plantSites {
+		flagged[each.position] = true
+		direct[orPackage(each.function)] = true
+	}
+	wrappers, wrapperSites := wrapped(append(slices.Clone(inside), plant), flagged)
+	wrapperRows, wrapperPerPackage := map[string]bool{}, map[string]int{}
+	origins, wrapperCalls := 0, 0
+	for _, each := range wrapperSites {
+		if each.importPath == "planted" {
+			through[each.function] = true
+			continue
+		}
+		wrapperCalls++
+		wrapperRows[each.row()] = true
+		wrapperPerPackage[each.importPath]++
+		if each.kind == "origin" {
+			origins++
+		}
+		fmt.Printf("WRAPPERCALL %s %s:%d %s -> %s | %s\n", each.kind, each.file, each.line, orPackage(each.function),
+			each.reference, shown(each.text, 120))
+	}
+	for _, each := range plants {
+		word := "PASS"
+		if direct[each.function] != each.direct || through[each.function] != each.through {
+			word, failed = "FAIL", true
+		}
+		fmt.Printf("%s plant %s direct=%t through=%t\n", word, each.function, direct[each.function],
+			through[each.function])
+	}
+	fmt.Printf("PLANT unresolved %q\n", plantUnresolved)
+	if len(plantUnresolved) != 1 {
+		fail("the planted dot import isn't said")
+	}
+
+	linked(perPackage)
+	cost(inside)
+	fmt.Printf("SUMMARY packages=%d loaded=%d sites=%d rows=%d repeatedRows=%d kinds=%v missed=%d\n", len(inside),
+		len(whole.ordered), len(sites), len(rows), repeated, counts, missed)
+	fmt.Printf("SUMMARY wrappers=%d wrapperCalls=%d wrapperRows=%d origins=%d\n", len(wrappers), wrapperCalls,
+		len(wrapperRows), origins)
+	for _, held := range inside {
+		importPath := short(held.listed.ImportPath)
+		fmt.Printf("PERPACKAGE %s sites=%d wrapperCalls=%d\n", importPath, perPackage[importPath],
+			wrapperPerPackage[importPath])
+	}
+	if len(inside) < len(compilers) || len(sites) == 0 {
+		fail("the closure is %d packages with %d sites, so the walk read nothing", len(inside), len(sites))
+	}
+	if missed > 0 {
+		fail("%d uses reach a file or a program and the rule says none of them", missed)
+	}
+	if failed {
+		os.Exit(1)
+	}
+}
+
+// outsideUses prints each name outside the module that inside's packages use and what it reaches, and each package
+// they import. It returns where each is used, and what each that reaches a system call reaches.
+func outsideUses(whole *truth, inside []*loaded) (map[types.Object][]token.Pos, map[types.Object]string) {
+	places := map[types.Object][]token.Pos{}
+	importers := map[string]int{}
+	for _, held := range inside {
+		for _, imported := range held.listed.Imports {
+			if !inModule(imported) {
+				importers[imported]++
+			}
+		}
+		for name, object := range held.info.Uses {
+			object = origin(object)
+			if object.Pkg() == nil || inModule(object.Pkg().Path()) {
+				continue
+			}
+			variable, isVariable := object.(*types.Var)
+			_, isFunction := object.(*types.Func)
+			if isFunction || isVariable && variable.Parent() == variable.Pkg().Scope() {
+				places[object] = append(places[object], name.Pos())
+			}
+		}
+	}
+	reaching := map[types.Object]string{}
+	reachingPackages := map[string]bool{}
+	for _, object := range slices.SortedFunc(maps.Keys(places), byFullName) {
+		slices.Sort(places[object])
+		if interfaceMethod(object) {
+			if fileMethods[object.Name()] || strings.Contains(object.Pkg().Path(), "vfs") ||
+				object.Pkg().Path() == "io/fs" {
+				fmt.Printf("INTERFACE %s uses=%d\n", fullName(object), len(places[object]))
+			}
+			continue
+		}
+		for _, kind := range []string{"open", "exec"} {
+			if names := whole.road(map[types.Object]bool{object: true}, kind); names != nil {
+				reaching[object] += kind + " "
+				reachingPackages[object.Pkg().Path()] = true
+				fmt.Printf("REACH %s %s uses=%d via %s\n", kind, fullName(object), len(places[object]),
+					strings.Join(names, " > "))
+			}
+		}
+	}
+	for _, imported := range slices.Sorted(maps.Keys(importers)) {
+		_, opener := quietNames[imported]
+		fmt.Printf("IMPORT %s opener=%t reaches=%t by=%d\n", imported, opener, reachingPackages[imported],
+			importers[imported])
+	}
+	return places, reaching
+}
+
+// initializersThatReach prints each package whose own start reaches a system call.
+func initializersThatReach(whole *truth) {
+	for _, imported := range slices.Sorted(maps.Keys(whole.initializers)) {
+		for _, kind := range []string{"open", "exec"} {
+			if names := whole.road(whole.initializers[imported], kind); names != nil && !strings.HasSuffix(imported, "/planted") {
+				fmt.Printf("INIT %s %s via %s\n", kind, imported, strings.Join(names, " > "))
+			}
+		}
+	}
+}
+
+// A body is one function of the module, with the parameters each of its names may hold.
+type body struct {
+	held        *loaded
+	declaration *ast.FuncDecl
+	file        *ast.File
+	object      types.Object
+	taint       map[types.Object]map[int]bool
+}
+
+// mentions are the parameters the names in expressions may hold, a function literal's own body left out.
+func (each *body) mentions(expressions ...ast.Expr) map[int]bool {
+	found := map[int]bool{}
+	for _, expression := range expressions {
+		if expression == nil {
+			continue
+		}
+		ast.Inspect(expression, func(at ast.Node) bool {
+			if _, isLiteral := at.(*ast.FuncLit); isLiteral {
+				return false
+			}
+			if name, isName := at.(*ast.Ident); isName {
+				maps.Copy(found, each.taint[each.held.info.Uses[name]])
+			}
+			return true
+		})
+	}
+	return found
+}
+
+// spread carries the function's parameters through its assignments until nothing changes: a name holds the parameters
+// of whatever it is given, and a function literal's parameters those of the call it is handed to.
+func (each *body) spread() {
+	changed := true
+	give := func(expression ast.Expr, from map[int]bool) {
+		name, isName := expression.(*ast.Ident)
+		if !isName {
+			return
+		}
+		object := each.held.info.Defs[name]
+		if object == nil {
+			object = each.held.info.Uses[name]
+		}
+		if object == nil {
+			return
+		}
+		for index := range from {
+			if each.taint[object][index] {
+				continue
+			}
+			if each.taint[object] == nil {
+				each.taint[object] = map[int]bool{}
+			}
+			each.taint[object][index] = true
+			changed = true
+		}
+	}
+	for changed {
+		changed = false
+		ast.Inspect(each.declaration.Body, func(at ast.Node) bool {
+			switch typed := at.(type) {
+			case *ast.AssignStmt:
+				for index, left := range typed.Lhs {
+					if len(typed.Lhs) == len(typed.Rhs) {
+						give(left, each.mentions(typed.Rhs[index]))
+					} else {
+						give(left, each.mentions(typed.Rhs...))
+					}
+				}
+			case *ast.ValueSpec:
+				for _, name := range typed.Names {
+					give(name, each.mentions(typed.Values...))
+				}
+			case *ast.RangeStmt:
+				give(typed.Key, each.mentions(typed.X))
+				give(typed.Value, each.mentions(typed.X))
+			case *ast.CallExpr:
+				for _, argument := range typed.Args {
+					literal, isLiteral := argument.(*ast.FuncLit)
+					if !isLiteral {
+						continue
+					}
+					for _, field := range literal.Type.Params.List {
+						for _, name := range field.Names {
+							give(name, each.mentions(typed.Args...))
+						}
+					}
+				}
+			}
+			return true
+		})
+	}
+}
+
+// callee is the function a call names and the name it is called by, or nil.
+func (each *body) callee(call *ast.CallExpr) (types.Object, *ast.Ident) {
+	function := call.Fun
+	if index, isIndex := function.(*ast.IndexExpr); isIndex {
+		function = index.X
+	}
+	name, isName := function.(*ast.Ident)
+	if selector, isSelector := function.(*ast.SelectorExpr); isSelector {
+		name, isName = selector.Sel, true
+	}
+	if !isName {
+		return nil, nil
+	}
+	if object := each.held.info.Uses[name]; object != nil {
+		return origin(object), name
+	}
+	return nil, nil
+}
+
+// handed are a call's arguments at the parameters indexes names, a variadic one's every argument.
+func handed(call *ast.CallExpr, indexes map[int]bool, function *types.Func) []ast.Expr {
+	var expressions []ast.Expr
+	for index, argument := range call.Args {
+		if indexes[min(index, function.Signature().Params().Len()-1)] {
+			expressions = append(expressions, argument)
+		}
+	}
+	return expressions
+}
+
+// wrapped are the module's functions a parameter of which reaches a site's arguments, by the parameters that do, and
+// the calls of them: "through" when the caller hands its own parameter on, "origin" when it doesn't.
+func wrapped(packages []*loaded, flagged map[token.Pos]bool) (map[types.Object]map[int]bool, []site) {
+	var bodies []*body
+	for _, held := range packages {
+		for _, file := range held.files {
+			for _, declaration := range file.Decls {
+				typed, isFunction := declaration.(*ast.FuncDecl)
+				if !isFunction || typed.Body == nil {
+					continue
+				}
+				each := &body{held: held, declaration: typed, file: file, object: held.info.Defs[typed.Name],
+					taint: map[types.Object]map[int]bool{}}
+				if function, isObject := each.object.(*types.Func); isObject {
+					for index := 0; index < function.Signature().Params().Len(); index++ {
+						each.taint[function.Signature().Params().At(index)] = map[int]bool{index: true}
+					}
+				}
+				each.spread()
+				bodies = append(bodies, each)
+			}
+		}
+	}
+	wrappers := map[types.Object]map[int]bool{}
+	for changed := true; changed; {
+		changed = false
+		for _, each := range bodies {
+			ast.Inspect(each.declaration.Body, func(at ast.Node) bool {
+				call, isCall := at.(*ast.CallExpr)
+				if !isCall {
+					return true
+				}
+				object, name := each.callee(call)
+				if object == nil {
+					return true
+				}
+				var from map[int]bool
+				if flagged[name.Pos()] {
+					from = each.mentions(call.Args...)
+				} else if function, isFunction := object.(*types.Func); isFunction && wrappers[object] != nil {
+					from = each.mentions(handed(call, wrappers[object], function)...)
+				}
+				for index := range from {
+					if wrappers[each.object][index] {
+						continue
+					}
+					if wrappers[each.object] == nil {
+						wrappers[each.object] = map[int]bool{}
+					}
+					wrappers[each.object][index] = true
+					changed = true
+				}
+				return true
+			})
+		}
+	}
+	var sites []site
+	for _, each := range bodies {
+		ast.Inspect(each.declaration.Body, func(at ast.Node) bool {
+			call, isCall := at.(*ast.CallExpr)
+			if !isCall {
+				return true
+			}
+			object, name := each.callee(call)
+			if object == nil || flagged[name.Pos()] || wrappers[object] == nil {
+				return true
+			}
+			function, isFunction := object.(*types.Func)
+			if !isFunction {
+				return true
+			}
+			kind := "origin"
+			if len(each.mentions(handed(call, wrappers[object], function)...)) > 0 {
+				kind = "through"
+			}
+			text := written(each.held.sources[each.file], call)
+			position := fileSet.Position(call.Pos())
+			sites = append(sites, site{
+				kind: kind, importPath: short(each.held.listed.ImportPath), file: position.Filename,
+				line: position.Line, function: functionName(each.declaration), reference: fullName(object),
+				hash: hashOf(text), text: string(text),
+			})
+			return true
+		})
+	}
+	return wrappers, sites
+}
+
+// linked says, for each package with sites, how many of the units that declare the compilers hold it in their own test
+// binary, and how many don't: the floor walks a unit's own closure, so it reads that package's execs for the first
+// alone.
+func linked(perPackage map[string]int) {
+	content, readError := os.ReadFile("go/command/steward/policy/compiler-dependencies.json")
+	if readError != nil {
+		fail("%v", readError)
+		return
+	}
+	var held struct {
+		Packages map[string][]string `json:"packages"`
+	}
+	if decodeError := json.Unmarshal(content, &held); decodeError != nil {
+		fail("%v", decodeError)
+		return
+	}
+	binaries := map[string]map[string]bool{}
+	for _, each := range list("-deps", "-test", "-json=ImportPath,Deps", "./...") {
+		name, isMain := strings.CutSuffix(each.ImportPath, ".test")
+		if !isMain {
+			continue
+		}
+		binaries[name] = map[string]bool{}
+		for _, dependency := range each.Deps {
+			plain, _, _ := strings.Cut(dependency, " ")
+			binaries[name][plain] = true
+		}
+	}
+	for _, importPath := range slices.Sorted(maps.Keys(perPackage)) {
+		holds := 0
+		var lacks []string
+		for _, unit := range slices.Sorted(maps.Keys(held.Packages)) {
+			switch {
+			case !slices.Contains(held.Packages[unit], "go/command/adamic"):
+			case binaries[module+"/"+unit] == nil:
+				fail("%s has no test binary in the listing", unit)
+			case binaries[module+"/"+unit][module+"/"+importPath]:
+				holds++
+			default:
+				lacks = append(lacks, unit)
+			}
+		}
+		fmt.Printf("LINKED %s: %d of the units that declare go/command/adamic link it, %d don't, such as %s\n",
+			importPath, holds, len(lacks), lacks[:min(4, len(lacks))])
+	}
+}
+
+// cost is the closure's files read, parsed and ruled again, whole, five times over.
+func cost(inside []*loaded) {
+	for run := range 5 {
+		began := time.Now()
+		files, size := 0, 0
+		for _, held := range inside {
+			for _, name := range slices.Concat(held.listed.GoFiles, held.listed.IgnoredGoFiles) {
+				if strings.HasSuffix(name, "_test.go") {
+					continue
+				}
+				content, readError := os.ReadFile(filepath.Join(held.listed.Dir, name))
+				if readError != nil {
+					fail("%v", readError)
+					return
+				}
+				files, size = files+1, size+len(content)
+				ruleSites("cost", name, parse(name, content), content)
+			}
+		}
+		fmt.Printf("COST run %d: %d files, %d bytes, %s on one core\n", run+1, files, size, time.Since(began))
+	}
+}
