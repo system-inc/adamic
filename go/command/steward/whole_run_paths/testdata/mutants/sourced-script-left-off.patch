@@ -1,0 +1,10 @@
+--- a/steward/Verify.jsonc
++++ b/steward/Verify.jsonc
+@@ -13,7 +13,6 @@
+         "go/tests/helpers/lean_census/",
+         "go/tests/helpers/tracked/",
+         "go/setup/sandboxed-job.sh",
+-        "go/setup/cohere-typescript-path.sh",
+         "libraries/cohere",
+         ".gitmodules",
+         "go.mod",

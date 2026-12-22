@@ -237,6 +237,12 @@ reads go/command/steward/product_recipes/recipe_reads go/compiler/build_cache/tr
 reads go/command/steward/product_recipes/recipe_reads go/compiler/native_runtime/library.go
 reads go/command/steward/product_recipes/recipe_reads go/internal/flow/corpus_products_test.go
 reads go/command/steward/product_recipes/recipe_reads go/tests/oracle/record_union_slots_test.go
+reads go/command/steward/whole_run_paths * paths
+reads go/command/steward/whole_run_paths *.go
+reads go/command/steward/whole_run_paths .gitmodules
+reads go/command/steward/whole_run_paths go.mod
+reads go/command/steward/whole_run_paths go/setup/*.sh
+reads go/command/steward/whole_run_paths steward/Verify.jsonc
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
