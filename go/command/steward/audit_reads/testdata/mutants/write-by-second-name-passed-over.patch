@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/hard_links.go
++++ b/go/command/steward/audit_reads/hard_links.go
+@@ -24,7 +24,7 @@
+ 	if nameCalls[call.Name] || call.Access() != build_cache.TraceWrite && !opensToWrite {
+ 		return ""
+ 	}
+-	return links[at]
++	return ""
+ }
+ 
+ // follow takes a call that succeeded and changes names: its first path name, and written, the second it writes.

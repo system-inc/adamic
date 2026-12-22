@@ -655,3 +655,41 @@ func TestAnAuditTakesAHardLinksFirstPathForARead(test *testing.T) {
 		test.Errorf("the audit holds %d reads, want lib's testdata and the link its key holds", report.Held)
 	}
 }
+
+// A write by a hard link's new name writes the tracked file, so it is a doubt: opened to write, opened to read and
+// write, or cut short, and by the name a rename of the link, or of the folder it's in, gave it. A name the run took
+// away, or replaced, is another file's from then on, and a write there is none of the tracked file's. Mutant: a write
+// by a second name passed over, so the tracked file changes unsaid.
+func TestAnAuditDoubtsATrackedFileWrittenThroughAHardLink(test *testing.T) {
+	test.Parallel()
+	const written = `201 openat(AT_FDCWD, "/tmp/scratch/held", O_WRONLY|O_TRUNC) = 3</tmp/scratch/held>`
+	for _, row := range []struct {
+		name    string
+		lines   []string
+		doubted bool
+	}{
+		{"opened to write", []string{written}, true},
+		{"opened to read and write", []string{`201 openat(AT_FDCWD, "/tmp/scratch/held", O_RDWR) = 3`}, true},
+		{"cut short", []string{`201 truncate("/tmp/scratch/held", 0) = 0`}, true},
+		{"linked again", []string{
+			`201 link("/tmp/scratch/held", "/tmp/scratch/again") = 0`,
+			`201 openat(AT_FDCWD, "/tmp/scratch/again", O_WRONLY) = 3`,
+		}, true},
+		{"its folder renamed", []string{
+			`201 rename("/tmp/scratch", "/tmp/moved") = 0`,
+			`201 openat(AT_FDCWD, "/tmp/moved/held", O_WRONLY) = 3`,
+		}, true},
+		{"only read", []string{`201 openat(AT_FDCWD, "/tmp/scratch/held", O_RDONLY) = 3`}, false},
+		{"taken away and made anew", []string{`201 unlink("/tmp/scratch/held") = 0`, written}, false},
+		{"replaced by a rename", []string{`201 rename("/tmp/scratch/new", "/tmp/scratch/held") = 0`, written}, false},
+	} {
+		lines := append([]string{`201 link("/work/adamic/shared/link.txt", "/tmp/scratch/held") = 0`}, row.lines...)
+		report := audited(test, readLines(test, cleanRun(lines...)), fillKeys())
+		doubted := len(report.Doubts) == 1 &&
+			strings.Contains(report.Doubts[0], "wrote shared/link.txt, a tracked file")
+		if doubted != row.doubted || !row.doubted && len(report.Doubts) != 0 || len(report.Findings) != 0 {
+			test.Errorf("%s: the audit names %q and doubts %q, want shared/link.txt doubted %t and nothing else",
+				row.name, findingLines(report.Findings), report.Doubts, row.doubted)
+		}
+	}
+}
