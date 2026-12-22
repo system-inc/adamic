@@ -1,0 +1,12 @@
+--- a/go/command/steward/product_recipes/recipe_reads/read_before.go
++++ b/go/command/steward/product_recipes/recipe_reads/read_before.go
+@@ -35,6 +35,9 @@
+ // unexplained are the files explanation doesn't name, by themselves or by a folder above them, in order.
+ func unexplained(files map[string]string, explanation string) []string {
+ 	named, _, _ := strings.Cut(strings.TrimPrefix(explanation, product_recipes.ReadBefore), ": ")
++	if explanation != "" {
++		return nil
++	}
+ 	places := strings.Split(named, ", ")
+ 	return slices.DeleteFunc(slices.Sorted(maps.Keys(files)), func(file string) bool {
+ 		return slices.ContainsFunc(places, func(place string) bool { return isUnder(file, place) })

@@ -22,11 +22,12 @@ func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	}
 	// Reads: go/compiler/build_cache/buildcache.go
 	// Reads: go/compiler/build_cache/trace.go
+	// Reads: go/compiler/native_runtime/library.go
 	// Reads: go/internal/flow/corpus_products_test.go
 	// Reads: go/tests/oracle/record_union_slots_test.go
 	root := filepath.Join("..", "..", "..", "..", "..")
 	patches := slices.Concat(KitPatches, ControlPatches)
-	overlay, overlayError := LayOverlay(goroot, root, test.TempDir(), patches)
+	overlay, overlayError := LayOverlay(goroot, root, test.TempDir(), patches, ControlFiles)
 	if overlayError != nil {
 		test.Fatal(overlayError)
 	}
@@ -38,8 +39,8 @@ func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	if decodeError := json.Unmarshal(contents, &laid); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	if len(laid.Replace) != len(patches)+1 {
-		test.Errorf("the overlay replaces %d files, want %d and the build's window", len(laid.Replace), len(patches))
+	if want := len(patches) + 1 + len(ControlFiles); len(laid.Replace) != want {
+		test.Errorf("the overlay replaces %d files, want %d", len(laid.Replace), want)
 	}
 	for path, target := range laid.Replace {
 		_, parseError := parser.ParseFile(token.NewFileSet(), target, nil, parser.SkipObjectResolution)
@@ -62,7 +63,8 @@ func TestATextThatMovedStopsTheKit(test *testing.T) {
 		"two":   "holds this text 2 times",
 		"three": "holds this text 0 times",
 	} {
-		_, overlayError := LayOverlay("", root, test.TempDir(), []Patch{{"a.go", false, [][2]string{{text, "new"}}}})
+		patches := []Patch{{"a.go", false, [][2]string{{text, "new"}}}}
+		_, overlayError := LayOverlay("", root, test.TempDir(), patches, nil)
 		if want == "" {
 			if overlayError != nil {
 				test.Errorf("%q: %v, want it replaced", text, overlayError)
