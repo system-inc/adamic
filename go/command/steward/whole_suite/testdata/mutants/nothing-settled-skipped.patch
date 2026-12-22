@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -233,7 +233,7 @@
+ 	}
+ 	settled := suite.settled
+ 	if settled == nil {
+-		return steward.Refuse(fmt.Sprintf("no test ran, since %s settled nothing for %s to run on: it didn't pass, "+
++		return steward.Skip(fmt.Sprintf("no test ran, since %s settled nothing for %s to run on: it didn't pass, "+
+ 			"or the run didn't ask for it", ProductsName, TestsName))
+ 	}
+ 	suite.settled = nil

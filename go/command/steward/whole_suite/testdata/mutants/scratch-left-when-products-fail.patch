@@ -1,0 +1,14 @@
+--- a/go/command/steward/whole_suite/products_step.go
++++ b/go/command/steward/whole_suite/products_step.go
+@@ -140,11 +140,6 @@
+ 		temporary: filepath.Join(path, temporaryName),
+ 		state:     filepath.Join(path, stateName),
+ 	}
+-	defer func() {
+-		if suite.settled != settled {
+-			settled.scratch.remove(stepContext.StandardOutput, ProductsName)
+-		}
+-	}()
+ 	use, useError := watchScratch(path)
+ 	if useError != nil {
+ 		// Ignored: a log that can't be written loses only what a person reads.

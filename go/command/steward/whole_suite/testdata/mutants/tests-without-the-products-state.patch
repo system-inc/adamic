@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -199,8 +199,7 @@
+ // vets, and its go test isn't run, since go test named no package tests the directory it runs in.
+ var testsScript = fmt.Sprintf(`exec 3>&1 1>&2
+ cd -P "$1" || exit %[1]d
+-unset packages $(compgen -e)
+-. "$9"
++packages=$(. "$9" && echo "$packages")
+ if [ -z "${packages+named}" ]; then
+ 	echo "suite: the state the products settled in can't be read from $9"
+ 	exit %[1]d

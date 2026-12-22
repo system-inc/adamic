@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/products_step.go
++++ b/go/command/steward/whole_suite/products_step.go
+@@ -192,8 +192,8 @@
+ 		return steward.NotNow(fmt.Sprintf("bash couldn't settle the suite's products on this box: %v", runError))
+ 	}
+ 	sayProducts(stepContext, ran)
+-	if stageError := stageOutcome(stepContext, settled.commit, ran); stageError != nil {
+-		return stageError
++	if ran.ExitCode != 0 {
++		return nil
+ 	}
+ 	if ran.ExitCode != 0 {
+ 		return stepContext.Fail(report.Failure{

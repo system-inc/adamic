@@ -1,0 +1,24 @@
+--- a/go/command/steward/whole_suite/products_step.go
++++ b/go/command/steward/whole_suite/products_step.go
+@@ -172,9 +172,6 @@
+ 	// Ignored: as above.
+ 	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
+ 		int(time.Since(began).Seconds()))
+-	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
+-		return settleError
+-	}
+ 	suite.settled = settled
+ 	return nil
+ }
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -238,6 +238,9 @@
+ 	}
+ 	suite.settled = nil
+ 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
++	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
++		return settleError
++	}
+ 	keys := func() (audit_reads.Keys, error) {
+ 		return suite.keysOf(func() (*unit_key.Keyer, error) {
+ 			if settled.plan.keyer != nil {
