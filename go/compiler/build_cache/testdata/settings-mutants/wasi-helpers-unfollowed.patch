@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/wasi_sysroot_test.go
++++ b/go/compiler/build_cache/wasi_sysroot_test.go
+@@ -163,7 +163,7 @@
+ 			part := parts[waiting[0]]
+ 			wasi, named = wasi || part.wasi, named || part.named
+ 			for used := range part.uses {
+-				if parts[used] != nil && !reached[used] {
++				if false && parts[used] != nil && !reached[used] {
+ 					reached[used] = true
+ 					waiting = append(waiting, used)
+ 				}

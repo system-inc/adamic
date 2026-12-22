@@ -347,6 +347,9 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			return "", "", declaredFileError
 		}
 	}
+	if refusedUnreachedError := refusedUnreached(inputs); refusedUnreachedError != nil {
+		return "", "", refusedUnreachedError
+	}
 	var nameKey string
 	keying(func() { nameKey = NameKey(root, inputs) })
 	// Every build site, uncached, traced or for this machine alone, builds through relocating, and every directory
@@ -729,7 +732,9 @@ func lockTarget(target string) (func(), error) {
 // of a module a product doesn't reach no longer moves it; its bytes are v5's, and each misses once.
 const keyVersion = "v6"
 
-// Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together.
+// Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together, and of each
+// setting of the environment that changes what a build makes (keyedSettings), but those the inputs say can't reach it,
+// and of the WASI sysroot's files for a product built for WebAssembly (sysrootField).
 func Key(root string, inputs Inputs) (string, error) {
 	return keyAt(keyVersion, root, inputs)
 }
@@ -760,6 +765,8 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
+	settings(root, unreachedOf(inputs), field)
+	sysrootField(inputs, field)
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 

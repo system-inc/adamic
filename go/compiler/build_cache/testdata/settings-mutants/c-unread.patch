@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings_test.go
++++ b/go/compiler/build_cache/settings_test.go
+@@ -522,7 +522,6 @@
+ 	// Reads: *.[ch]
+ 	root := repositoryRootForTest(test)
+ 	reads := environmentReads(sourcePackages(test, root, settingFolders...))
+-	reads = append(reads, cReads(test, root, settingFolders...)...)
+ 	read, computed := map[string]bool{}, map[string]bool{}
+ 	for _, each := range reads {
+ 		switch {
