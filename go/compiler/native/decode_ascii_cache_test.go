@@ -25,13 +25,12 @@ func decodeAsciiCorpus(test *testing.T) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: "decode-ascii-corpus",
 		Files: []string{
-			"go/compiler/native/decode_ascii/corpus.mjs",
-			"go/compiler/native/decode_ascii_cache_test.go",
-			"go/compiler/native/split_units_test.go",
-			"go/compiler/native/test_shard_test.go",
+			"go/compiler",
+			"go/internal",
 		},
 		Flags:     []string{fmt.Sprintf("prefixes=%d", decodePrefixes), fmt.Sprintf("range=%d", decodePrefixUnitSize)},
 		Toolchain: []string{build_cache.Tool("node", "--version")},
@@ -91,14 +90,10 @@ func decodeAsciiDecoder(test *testing.T, target string) string {
 	}
 	// Reads: go/compiler/native_runtime/c/*.c
 	runtimeDirectory := "go/compiler/native_runtime/c"
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
-		Name: "decode-ascii-" + target,
-		Files: []string{
-			runtimeDirectory,
-			"go/compiler/native/decode_ascii/probe.c",
-			"go/compiler/native/decode_ascii/baseline.c",
-			"go/compiler/native/decode_ascii_cache_test.go",
-		},
+		Name:  "decode-ascii-" + target,
+		Files: []string{"go/compiler", "go/internal"},
 	}
 	// A planted runtime (ADAMIC_DECODE_RUNTIME, as the cache mutants plant one) lies outside the tree, so its content
 	// keys the decoder. It is built for this machine alone.

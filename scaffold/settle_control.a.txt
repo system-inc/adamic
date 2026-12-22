@@ -1,0 +1,4 @@
+const words: string[] = ["settle", "control"];
+for(const word of words) {
+    console.log(word);
+}

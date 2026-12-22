@@ -82,17 +82,11 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		test.Fatal(headersReadError)
 	}
 	// Reads: go.mod
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
+		"go/compiler",
+		"go/internal",
 		"go.mod",
-		"go/compiler/bridge/typescript_go/tsgo.h",
-		"go/compiler/native_runtime/c",
-		"go/compiler/native/gcc_invariants_test.go",
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native/build_runtime.go",
-		"go/compiler/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
 		build_cache.CompilerReport(compiler),
 		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),

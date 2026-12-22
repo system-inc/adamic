@@ -29,21 +29,13 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 		test.Fatal(headersReadError)
 	}
 	// Reads: go.mod
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "runtime-unfused-" + profile,
 		Files: []string{
+			"go/compiler",
+			"go/internal",
 			"go.mod",
-			"go/compiler/native_runtime/c",
-			"go/compiler/bridge/typescript_go/tsgo.h",
-			"go/compiler/native/gcc_runtime_test.go",
-			"go/compiler/native/runtime_unfused_test.go",
-			"go/compiler/native/product_compile_test.go",
-			"go/compiler/native/runtime_statics_parallel_test.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
-			"go/compiler/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
 		Toolchain: []string{build_cache.CompilerReport(compiler), build_cache.Tool("ar", "--version")},

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/javascript"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
@@ -28,15 +29,15 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 	// Reads: go/compiler/lower/*
 	// Reads: go/compiler/native/*
 	// Reads: go/compiler/native_runtime/*
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-", enabled, "-", sanitized),
 		Files: []string{
+			"go/compiler",
+			"go/internal",
 			"go/tests/oracle/program_region_parse_test.go",
 			"go/tests/oracle/program_region_products_test.go",
 			"go/tests/oracle/testdata/program_region",
-			"go/compiler/lower",
-			"go/compiler/native",
-			"go/compiler/native_runtime",
 		},
 	}, func(directory string) error {
 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
@@ -187,15 +188,17 @@ func TestProduct_ProgramParseSanitizedOff(test *testing.T) {
 
 func programParseLower(test *testing.T, enabled bool) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-source-", enabled),
-		Files: []string{
+		Files: append(
+			compiler_inputs.Lowering(),
 			"go/tests/oracle/program_region_parse_test.go",
 			"go/tests/oracle/testdata/program_region",
-			"go/compiler/lower",
-			"go/compiler/native",
-			"go/compiler/javascript",
-		},
+		),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}, func(directory string) error {
 		source, loadError := load.Load([]string{"testdata/program_region/parse.a"})
 		if loadError != nil {
