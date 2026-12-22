@@ -57,10 +57,11 @@ import (
 // the key this run made for the package, of this scheme since the scheme is in the key, says the package passed where
 // its key was the same and fails here. Either the key holds too little of what the package's tests read or one of its
 // tests is a flake, so the package runs once more, alone (second_run.go), and the step says which, on its output and as
-// a KeyTooNarrowRule or a FlakyPackageRule Finding naming the package, the key and the pass's commit, which the server
-// reads to hold promotion. A pass that doesn't read, or that names another key or another package, is a doubt, said on
-// the step's output and never a Finding. A laid pass is compared and nothing else: what a run writes is the passes of
-// its own packages alone. An Integrate that may reuse compares nothing, nor does a Preview.
+// a KeyTooNarrowRule, a FlakyPackageRule or an UnansweredPackageRule Finding naming the package, the key and the pass's
+// commit, which Loom's server reads to drop the pass and hold its key. A pass that doesn't read, or that names another
+// key or another package, is a doubt, said on the step's output and never a Finding. A laid pass is compared and
+// nothing else: what a run writes is the passes of its own packages alone. An Integrate that may reuse compares
+// nothing, nor does a Preview.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -87,7 +88,7 @@ const manifestName = "manifest.json"
 const imageTool = "image"
 
 // KeyTooNarrowRule is the rule of the Finding a run that reuses nothing makes for a package that failed fresh under a
-// key the shared view holds a pass for, and didn't pass when it was run once more (contradictedFinding).
+// key the shared view holds a pass for, and failed again when it was run once more, alone (contradictedFinding).
 const KeyTooNarrowRule = "KeyTooNarrow"
 
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
@@ -532,14 +533,10 @@ func sayContradicted(
 	if againError != nil {
 		return againError
 	}
-	flakes := 0
+	counts := map[string]int{}
 	for _, finding := range findings {
-		opens := "contradicted"
-		if finding.Rule == FlakyPackageRule {
-			opens = "flake"
-			flakes++
-		}
-		verdictsSaid(stepContext, "%s: %s", opens, finding.Message)
+		counts[finding.Rule]++
+		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
 		if findingError := stepContext.Finding(finding); findingError != nil {
 			return findingError
 		}
@@ -548,7 +545,8 @@ func sayContradicted(
 		verdictsSaid(stepContext, "%s", line)
 	}
 	verdictsSaid(stepContext, "%d of the %d keyed packages that failed hold a pass under their key in the shared "+
-		"view, %d of them flakes", len(findings), failed, flakes)
+		"view: %d %s, %d %s, %d %s", len(findings), failed, counts[KeyTooNarrowRule], KeyTooNarrowRule,
+		counts[FlakyPackageRule], FlakyPackageRule, counts[UnansweredPackageRule], UnansweredPackageRule)
 	return nil
 }
 
