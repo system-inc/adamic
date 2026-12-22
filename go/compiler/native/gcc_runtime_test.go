@@ -24,6 +24,8 @@ func gccRuntimeUnit(test *testing.T, name string) string {
 }
 
 func gccRuntimeProduct(test *testing.T, name, mutant string) string {
+	const edited = true
+	_ = edited
 	test.Helper()
 	compiler := gccAuditCompiler(test)
 	files, flags, _, _, gccAuditRuntimeInputsError := gccAuditRuntimeInputs(
