@@ -30,6 +30,8 @@ type answer struct {
 	Findings [][5]string    `json:"findings"`
 	Doubts   []string       `json:"doubts"`
 	Apart    map[string]int `json:"apart"`
+
+	machine []audit_reads.MachineRead
 }
 
 // orderedKeys are a tree's keys with every unit keyed already, so no trace decides which unit is keyed before another.
@@ -146,6 +148,7 @@ func audited(file string, keys audit_reads.Keys) (said answer) {
 	for place, count := range report.Apart {
 		said.Apart[fmt.Sprint(place)] = count
 	}
+	said.machine = report.Machine
 	return said
 }
 
@@ -180,6 +183,7 @@ func main() {
 	var mutex sync.Mutex
 	var group sync.WaitGroup
 	done := 0
+	paths := machinePaths{}
 	for range workers {
 		group.Add(1)
 		go func() {
@@ -190,6 +194,9 @@ func main() {
 				done++
 				if encodeError := encoder.Encode(said); encodeError != nil {
 					panic(encodeError)
+				}
+				for _, read := range said.machine {
+					paths.add(read)
 				}
 				if done%50 == 0 {
 					fmt.Println("audited", done, "of", len(files))
@@ -205,6 +212,9 @@ func main() {
 	group.Wait()
 	if closeError := written.Close(); closeError != nil {
 		panic(closeError)
+	}
+	if writeError := paths.write(out + ".paths"); writeError != nil {
+		panic(writeError)
 	}
 	fmt.Println("audited", done, "of", len(files))
 }
