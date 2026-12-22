@@ -172,7 +172,11 @@ func commentsIn(root string, paths []string) ([]Comment, error) {
 			goFiles = append(goFiles, name)
 		}
 	}
-	classes := newClassifier(root, goFiles)
+	spelled, spelledError := spelledTestsIn(root, goFiles)
+	if spelledError != nil {
+		return nil, spelledError
+	}
+	classes := newClassifier(root, goFiles, spelled)
 	var comments []Comment
 	for _, name := range goFiles {
 		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
