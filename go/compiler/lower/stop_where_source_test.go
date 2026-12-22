@@ -105,6 +105,7 @@ var stopWhereAllowed = []struct {
 	{"lowering_host_bindings.go hostBindingRefusal", 1, stopWhereNode},
 	{"lowering_interface_cast.go interfaceCast", 1, stopWhereNode},
 	{"lowering_interface_cast.go legacyView", 3, stopWhereNode},
+	{"lowering_unset_let.go unsetLetRefusal", 1, stopWhereNode},
 	{"lowering_widening_sites.go literalSetterRefusal", 1, stopWhereNode},
 	{"lowering_widening_slots.go refuseElementWidening", 1, stopWhereNode},
 	{"lowering_widening_slots.go refuseFieldWidening", 2, stopWhereNode},
