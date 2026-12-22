@@ -869,10 +869,10 @@ index a910c6c09c..8a900c2776 100644
 +guard-only go/tests/typescript/fixtures adamic/language/caches.py
 diff --git a/go/command/steward/unit_key/guard_only.mutants.md b/go/command/steward/unit_key/guard_only.mutants.md
 new file mode 100644
-index 0000000000..9931daeedc
+index 0000000000..5df83cb164
 --- /dev/null
 +++ b/go/command/steward/unit_key/guard_only.mutants.md
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,24 @@
 +# What a compiler's consumers leave out of their keys: mutants
 +
 +A unit that uses a compiler keys the compiler's reads lines, but for those only the compiler's ordinary tests declare,
@@ -896,6 +896,7 @@ index 0000000000..9931daeedc
 +| part-of-a-name-unread            | A test a -run pattern starts by the start of its name is read as an ordinary one.                                           | `go/command/steward/unit_key/testdata/mutants/part-of-a-name-unread.patch`            | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
 +| pattern-from-pieces-untold       | A -run pattern put together from pieces starts none of the tests its file names.                                            | `go/command/steward/unit_key/testdata/mutants/pattern-from-pieces-untold.patch`       | `TestARunPatternStartsTheTestsItsFileNames`                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestARunPatternStartsTheTestsItsFileNames$' ./go/internal/reads_lines/`                          |
 +| unnamed-pattern-untold           | A file that puts a pattern together and names no test goes unsaid, so what it starts is in no key.                          | `go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch`           | `TestEveryRunPatternSaysWhatItStarts`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryRunPatternSaysWhatItStarts$' ./go/internal/reads_lines/`                                |
++| scheme-with-its-number-alone     | The key's scheme is a number with no words for its change, so two branches that each raise it merge in silence.             | `go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch`     | `TestASchemeNamesItsChange`                                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestASchemeNamesItsChange$' ./go/command/steward/unit_key/`                                      |
 diff --git a/go/command/steward/unit_key/keyer.go b/go/command/steward/unit_key/keyer.go
 index 1a71401e3f..a89cb5d910 100644
 --- a/go/command/steward/unit_key/keyer.go
@@ -1376,20 +1377,23 @@ index 55514e1327..0a6e8ab572 100644
  			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
  		}
 diff --git a/go/command/steward/unit_key/parts.go b/go/command/steward/unit_key/parts.go
-index 7340184bb1..a016ab22e5 100644
+index 7340184bb1..b5f1a85c00 100644
 --- a/go/command/steward/unit_key/parts.go
 +++ b/go/command/steward/unit_key/parts.go
-@@ -41,7 +41,7 @@ import (
+@@ -40,8 +40,9 @@ import (
+ )
  
  // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
- // of the old shape matches a key of the new.
+-// of the old shape matches a key of the new.
 -const Scheme = "adamic-unit-v6"
-+const Scheme = "adamic-unit-v7"
++// of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
++// different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
++const Scheme = "adamic-unit-v7-guard-reads-apart"
  
  // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
  type Select struct {
 diff --git a/go/command/steward/unit_key/parts_test.go b/go/command/steward/unit_key/parts_test.go
-index 3f894d1815..2ac71edd97 100644
+index 3f894d1815..dd660c8415 100644
 --- a/go/command/steward/unit_key/parts_test.go
 +++ b/go/command/steward/unit_key/parts_test.go
 @@ -104,7 +104,7 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
@@ -1397,10 +1401,26 @@ index 3f894d1815..2ac71edd97 100644
  			test.Parallel()
  			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
 -			sum := sha256.Sum256([]byte("adamic-unit-v6\n" + each.canonical))
-+			sum := sha256.Sum256([]byte("adamic-unit-v7\n" + each.canonical))
++			sum := sha256.Sum256([]byte("adamic-unit-v7-guard-reads-apart\n" + each.canonical))
  			want := hex.EncodeToString(sum[:])
  			if got := keyOrFail(test, each.parts); got != want {
  				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
+@@ -113,6 +113,15 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
+ 	}
+ }
+ 
++// The scheme ends in words for its change, since two branches that each raise a bare number write the same line, which
++// git merges in silence along with the test that spells it out. Mutant: the scheme with its number alone.
++func TestASchemeNamesItsChange(test *testing.T) {
++	test.Parallel()
++	if !regexp.MustCompile(`^adamic-unit-v[0-9]+(-[a-z]+){2,}$`).MatchString(Scheme) {
++		test.Errorf("the scheme %q doesn't end in words for its change", Scheme)
++	}
++}
++
+ func TestAKeyOfNilToolsEnvironmentAndLaunchRunsIsTheKeyOfEmptyOnes(test *testing.T) {
+ 	test.Parallel()
+ 	cases := []struct {
 diff --git a/go/command/steward/unit_key/reads_test.go b/go/command/steward/unit_key/reads_test.go
 index bcff308bf6..dc650c0f6f 100644
 --- a/go/command/steward/unit_key/reads_test.go
@@ -1644,6 +1664,23 @@ index 0000000000..d05b75887d
 + 	case testFile && (runsAs(name, "Test") || runsAs(name, "Benchmark") || runsAs(name, "Fuzz") ||
 + 		runsAs(name, "Example")):
 + 		return guardRoot
+diff --git a/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch b/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch
+new file mode 100644
+index 0000000000..345cf6eca8
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/parts.go
+++++ b/go/command/steward/unit_key/parts.go
++@@ -42,7 +42,7 @@
++ // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
++ // of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
++ // different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
++-const Scheme = "adamic-unit-v7-guard-reads-apart"
+++const Scheme = "adamic-unit-v7"
++ 
++ // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
++ type Select struct {
 diff --git a/go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch b/go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch
 new file mode 100644
 index 0000000000..569a340e2a
