@@ -61,6 +61,22 @@ step)
 cohere)
   . scaffold/cohere.sh
   ;;
+older)
+  count=0
+  for document in $W/verdict_plan.mutants.md $W/test_reads.mutants.md; do
+    while IFS='|' read -r _ name _ patch red _; do
+      name="$(echo $name)"; patch="$(echo $patch | tr -d '`')"; red="$(echo $red | tr -d '`')"
+      case "$patch" in *.patch) ;; *) continue ;; esac
+      git apply "$patch" || { echo "FAIL $name doesn't apply"; failed=1; continue; }
+      go vet ./$W/ > "$TMPDIR/vet.log" 2>&1 || { echo "FAIL $name doesn't build"; head -5 "$TMPDIR/vet.log"; failed=1; }
+      if go test -count=1 -run "^$red\$" ./$W/ > "$TMPDIR/older.log" 2>&1; then echo "FAIL $name is green"; failed=1
+      else grep -q -- "--- FAIL: $red" "$TMPDIR/older.log" && echo "red $name on $red" || { echo "FAIL $name is red without its test"; failed=1; }; fi
+      git apply -R "$patch" || exit 1
+      count=$((count + 1))
+    done < "$document"
+  done
+  echo "$count older mutants run"; [ "$count" -ge 30 ] || failed=1
+  ;;
 whole)
   side="$2"
   cp scaffold/change.patch.txt "$TMPDIR/change.patch"

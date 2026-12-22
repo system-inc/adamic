@@ -97,8 +97,8 @@ const readsTheState = "package shape\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\n
 // A merge's products settle in Products and its tests run in Tests, each step ending with its own seconds in the
 // report: the first bash runs productsScript and says the products settled, once in the whole run, and the second runs
 // testsScript, in the very state the first left, what the products set and what the setup unset. Mutants: the products
-// settled by Tests (its step runs productsScript); Tests' script taking the packages from the state and no variable (what
-// the products set is missing, and the stale one is read).
+// settled by Tests (its step runs productsScript); Tests' script taking the packages from the state and no variable
+// (what the products set is missing, and the stale one is read).
 func TestTheTestsRunInTheStateTheirProductsSettledIn(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -112,10 +112,11 @@ func TestTheTestsRunInTheStateTheirProductsSettledIn(test *testing.T) {
 			map[string]string{"SUITE_STALE": "stale"})
 		if run.ExitCode != 0 || stepEndedOf(run, ProductsName) != ProductsName+" Passed" ||
 			endedOf(run) != TestsName+" Passed" || !countsSaid(run.Said(), 2, 0, 0, 1, 0) {
-			test.Fatalf("verify exited %d with %q and %q, want 0, both Passed and two tests passed\n%s", run.ExitCode,
-				stepEndedOf(run, ProductsName), endedOf(run), run.Said())
+			test.Fatalf("verify exited %d with %q and %q, want 0, both Passed and two tests passed\n%s",
+				run.ExitCode, stepEndedOf(run, ProductsName), endedOf(run), run.Said())
 		}
-		if want := []string{ProductsName + " " + productsScript, TestsName + " " + testsScript}; !slices.Equal(asked(), want) {
+		want := []string{ProductsName + " " + productsScript, TestsName + " " + testsScript}
+		if !slices.Equal(asked(), want) {
 			test.Errorf("the steps ran the scripts\n%q\nwant\n%q", asked(), want)
 		}
 		settles := "sandboxed-job: products settled for ./library\n"
@@ -131,8 +132,8 @@ func TestTheTestsRunInTheStateTheirProductsSettledIn(test *testing.T) {
 // and the scratch is gone: products that didn't settle and packages that didn't list are the candidate's Failure, the
 // box's gap and a signal hold the run not now, an image that can't set the tree up refuses it, and an exit no stage
 // ends with fails it. Under --all, which goes on past a failure, Tests refuses for want of anything settled, and no
-// test runs. Mutants: a stage's failure answered as a pass (Tests runs over products that never settled); a signal's end
-// left out of stageOutcome (the run fails where it should be held); the scratch left when Products doesn't pass.
+// test runs. Mutants: a stage's failure answered as a pass (Tests runs over products that never settled); a signal's
+// end left out of stageOutcome (the run fails where it should be held); the scratch left when Products doesn't pass.
 func TestNoRunPassesWhoseProductsDidntSettle(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
@@ -179,8 +180,8 @@ func TestNoRunPassesWhoseProductsDidntSettle(test *testing.T) {
 
 // A run whose Products settled and whose Tests never started doesn't pass: End turns its 0 into a refusal, says no test
 // ran, and removes the scratch Tests would have. A run that failed elsewhere keeps its own exit, and one whose Tests
-// ran is left as it is. A run asked for Tests alone is refused, and runs nothing. Mutants: End answering the exit it was
-// given (the run passes); End leaving the scratch; Tests skipping where it has nothing settled (the run passes).
+// ran is left as it is. A run asked for Tests alone is refused, and runs nothing. Mutants: End answering the exit it
+// was given (the run passes); End leaving the scratch; Tests skipping where it has nothing settled (the run passes).
 func TestARunWhoseTestsNeverStartDoesntPass(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)

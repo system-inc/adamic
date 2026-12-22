@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -205,8 +205,8 @@
+@@ -204,8 +204,8 @@
  	echo "suite: the state the products settled in can't be read from $9"
  	exit %[1]d
  fi

@@ -148,27 +148,20 @@ index 72c87f55d1..3902d1220f 100644
  				stepEndedOf(run, BoxName), run.Said())
 diff --git a/go/command/steward/whole_suite/products_step.go b/go/command/steward/whole_suite/products_step.go
 new file mode 100644
-index 0000000000..7da6ffd9a8
+index 0000000000..f2821b6e7d
 --- /dev/null
 +++ b/go/command/steward/whole_suite/products_step.go
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,67 @@
 +package whole_suite
 +
 +import (
 +	"fmt"
-+	"io"
-+	"os"
-+	"path/filepath"
 +	"regexp"
 +	"slices"
 +	"strings"
-+	"time"
 +
 +	"github.com/system-inc/steward-go/source/report"
 +	"github.com/system-inc/steward-go/source/steward"
-+
-+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
-+	"github.com/system-inc/adamic/go/command/steward/unit_key"
 +)
 +
 +// ProductsName is the step's name, which Loom's clock on merges reads.
@@ -178,160 +171,6 @@ index 0000000000..7da6ffd9a8
 +const ProductsDescription = "Copies the commit the Tests step judges, sets its tree up in the box's image and " +
 +	"settles the products its tests read, saying how long the setup, the find pass and each wave took; a run Tests " +
 +	"skips skips it too"
-+
-+// stateName is the file in the scratch, beside the tree, that Products' bash leaves its state in for Tests'.
-+const stateName = "settled-state.sh"
-+
-+// unstartedExit is what a run ends with when Products settled and Tests never started: steward's exit for Refused,
-+// since such a run judged nothing.
-+const unstartedExit = 2
-+
-+// Suite is Adamic's whole suite as one verify run runs it, in two steps: Products, then Tests over the very tree and
-+// shell state Products settled, handed on in the Suite itself. The library starts no step after one that failed, was
-+// refused or was held, so Tests runs only after Products passed; and a Tests with nothing handed to it refuses the
-+// run, so no run passes on products alone. A Suite is one run's: main makes one, hands its two steps to the library
-+// and ends the run through End.
-+type Suite struct {
-+	block  string
-+	lookup func(name string) (string, bool)
-+	keysOf func(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error)
-+	// settled is what Products settled, from its pass until Tests takes it, and nil before and after. The library runs
-+	// the two steps one after the other, so it holds no lock.
-+	settled *settledSuite
-+}
-+
-+// settledSuite is what Products hands Tests: the commit judged and its history, the scratch with the commit's tree,
-+// the suite's temporary directory and the state its bash left, and the run's caches, verdict plan and test logs.
-+type settledSuite struct {
-+	commit    string
-+	history   string
-+	scratch   suiteScratch
-+	tree      string
-+	temporary string
-+	state     string
-+	caches    runnerCaches
-+	plan      verdictPlan
-+	logs      testLogs
-+}
-+
-+// suiteScratch is the scratch the two steps share, directly in root, with the watch on its filesystem's room from
-+// Products' start, nil when the room can't be read.
-+type suiteScratch struct {
-+	root string
-+	path string
-+	use  *scratchUse
-+}
-+
-+// remove says on output, as stepName, what the run took of the scratch's filesystem, then removes the scratch.
-+func (scratch suiteScratch) remove(output io.Writer, stepName string) {
-+	if scratch.use != nil {
-+		scratch.use.say(output, stepName)
-+	}
-+	removeScratch(output, stepName, scratch.root, scratchPrefix, scratch.path)
-+}
-+
-+// NewSuite is the suite of one verify run, its image read from block (Block on a box Loom lays).
-+func NewSuite(block string) *Suite {
-+	return newSuite(block, os.LookupEnv, keysOfTree)
-+}
-+
-+// newSuite is NewSuite with the variable naming the job's scratch read through lookup, and the keys its packages' reads
-+// are held to answered by keysOf, handed what opens the tree's keyer, so a test names its own scratch and keys the tree
-+// only when it is about the reads.
-+func newSuite(
-+	block string,
-+	lookup func(name string) (string, bool),
-+	keysOf func(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error),
-+) *Suite {
-+	return &Suite{block: block, lookup: lookup, keysOf: keysOf}
-+}
-+
-+// End is what the run exits with, given exitCode, the library's, once every step has ended. A run that settled its
-+// products and never started Tests, as one asked for Products alone, exits unstartedExit where it would have passed,
-+// saying so on standardError, and its scratch, which Tests would have removed, is removed here.
-+func (suite *Suite) End(exitCode int, standardError io.Writer) int {
-+	settled := suite.settled
-+	if settled == nil {
-+		return exitCode
-+	}
-+	suite.settled = nil
-+	settled.scratch.remove(standardError, ProductsName)
-+	if exitCode != 0 {
-+		return exitCode
-+	}
-+	// Ignored: the exit already says the run didn't pass, and standard error is the only place left to say why.
-+	fmt.Fprintf(standardError, "steward: refused: %s settled for %s and %s never started, so no test ran\n",
-+		ProductsName, settled.commit, TestsName)
-+	return unstartedExit
-+}
-+
-+// Products is the step before Tests. It skips and refuses the runs Tests does (judgedCommit); holds the run NotNow on a
-+// box with no image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's
-+// runner names one (scratchRootOf), plans what the verdicts cache asks of the run (planVerdicts), and settles the
-+// products of the packages the run doesn't reuse (productsScript). It hands all of it to Tests only when it passes, and
-+// removes the scratch itself when it doesn't, since Tests never starts then.
-+func (suite *Suite) Products(stepContext *steward.Context) error {
-+	commit, history, judgedError := judgedCommit(stepContext)
-+	if judgedError != nil {
-+		return judgedError
-+	}
-+	if _, statError := os.Stat(filepath.Join(suite.block, environmentScript)); statError != nil {
-+		return steward.NotNow(fmt.Sprintf("this box holds no image at %s (%v), and Adamic's suite runs in the "+
-+			"image's toolchain and caches; a box Loom lays for Adamic holds it", suite.block, unwrapped(statError)))
-+	}
-+	began := time.Now()
-+	root := scratchRoot(stepContext, ProductsName, suite.lookup)
-+	path, scratchError := os.MkdirTemp(root, scratchPrefix)
-+	if scratchError != nil {
-+		return steward.NotNow(fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v", commit,
-+			scratchError))
-+	}
-+	settled := &settledSuite{
-+		commit:    commit,
-+		history:   history,
-+		scratch:   suiteScratch{root: root, path: path},
-+		tree:      filepath.Join(path, treeName),
-+		temporary: filepath.Join(path, temporaryName),
-+		state:     filepath.Join(path, stateName),
-+	}
-+	defer func() {
-+		if suite.settled != settled {
-+			settled.scratch.remove(stepContext.StandardOutput, ProductsName)
-+		}
-+	}()
-+	use, useError := watchScratch(path)
-+	if useError != nil {
-+		// Ignored: a log that can't be written loses only what a person reads.
-+		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch's room can't be read: %v\n", ProductsName, useError)
-+	}
-+	settled.scratch.use = use
-+	// Ignored: as above.
-+	fmt.Fprintf(stepContext.StandardOutput, "%s: copying %s and its submodules from the history\n", ProductsName,
-+		commit)
-+	if copyError := copyCommit(history, commit, settled.tree); copyError != nil {
-+		return copyError
-+	}
-+	if makeError := os.Mkdir(settled.temporary, 0o700); makeError != nil {
-+		return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
-+	}
-+	logs, logsError := layTestLogs(path)
-+	if logsError != nil {
-+		return steward.NotNow(fmt.Sprintf("this box can't lay what the suite's test logs are written with: %v",
-+			logsError))
-+	}
-+	settled.logs = logs
-+	settled.caches = stepRunnerCaches(stepContext, ProductsName, suite.lookup)
-+	settled.plan = planVerdicts(stepContext, commit, history, settled.tree, suite.block, settled.temporary,
-+		settled.caches, suite.lookup)
-+	// Ignored: as above.
-+	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
-+		int(time.Since(began).Seconds()))
-+	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
-+		return settleError
-+	}
-+	suite.settled = settled
-+	return nil
-+}
 +
 +// settle runs productsScript in one bash over settled's tree, handed the packages the plan reuses, and says what it
 +// took (sayProducts). It answers nil only when the script ended with 0, its products settled and its state left for
@@ -357,12 +196,6 @@ index 0000000000..7da6ffd9a8
 +		})
 +	}
 +	return nil
-+}
-+
-+// arguments are the first eight the suite's scripts take, the same for each of them (suiteScript).
-+func (settled settledSuite) arguments(block string) []string {
-+	return slices.Concat([]string{settled.tree, block}, settled.caches.goCacheArguments(),
-+		settled.caches.productCacheArguments(), settled.logs.arguments())
 +}
 +
 +// productsTook is a line productsScript or sandboxed_products says how long a stage took with: the setup, the find
@@ -413,10 +246,10 @@ index 0000000000..8cbc18707c
 +| reused-tree-unbuilt                 | Tests ends before the build when every package reuses its pass, so a merge that breaks an untested package passes.                          | `go/command/steward/whole_suite/testdata/mutants/reused-tree-unbuilt.patch`                 | `TestAMergeThatReusesEveryPackageStillBuildsAndVets` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAMergeThatReusesEveryPackageStillBuildsAndVets$' ./go/command/steward/whole_suite/` |
 diff --git a/go/command/steward/whole_suite/products_step_test.go b/go/command/steward/whole_suite/products_step_test.go
 new file mode 100644
-index 0000000000..85d93a59f8
+index 0000000000..e1009c5366
 --- /dev/null
 +++ b/go/command/steward/whole_suite/products_step_test.go
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,301 @@
 +package whole_suite
 +
 +import (
@@ -516,8 +349,8 @@ index 0000000000..85d93a59f8
 +// A merge's products settle in Products and its tests run in Tests, each step ending with its own seconds in the
 +// report: the first bash runs productsScript and says the products settled, once in the whole run, and the second runs
 +// testsScript, in the very state the first left, what the products set and what the setup unset. Mutants: the products
-+// settled by Tests (its step runs productsScript); Tests' script taking the packages from the state and no variable (what
-+// the products set is missing, and the stale one is read).
++// settled by Tests (its step runs productsScript); Tests' script taking the packages from the state and no variable
++// (what the products set is missing, and the stale one is read).
 +func TestTheTestsRunInTheStateTheirProductsSettledIn(test *testing.T) {
 +	test.Parallel()
 +	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -531,10 +364,11 @@ index 0000000000..85d93a59f8
 +			map[string]string{"SUITE_STALE": "stale"})
 +		if run.ExitCode != 0 || stepEndedOf(run, ProductsName) != ProductsName+" Passed" ||
 +			endedOf(run) != TestsName+" Passed" || !countsSaid(run.Said(), 2, 0, 0, 1, 0) {
-+			test.Fatalf("verify exited %d with %q and %q, want 0, both Passed and two tests passed\n%s", run.ExitCode,
-+				stepEndedOf(run, ProductsName), endedOf(run), run.Said())
++			test.Fatalf("verify exited %d with %q and %q, want 0, both Passed and two tests passed\n%s",
++				run.ExitCode, stepEndedOf(run, ProductsName), endedOf(run), run.Said())
 +		}
-+		if want := []string{ProductsName + " " + productsScript, TestsName + " " + testsScript}; !slices.Equal(asked(), want) {
++		want := []string{ProductsName + " " + productsScript, TestsName + " " + testsScript}
++		if !slices.Equal(asked(), want) {
 +			test.Errorf("the steps ran the scripts\n%q\nwant\n%q", asked(), want)
 +		}
 +		settles := "sandboxed-job: products settled for ./library\n"
@@ -550,8 +384,8 @@ index 0000000000..85d93a59f8
 +// and the scratch is gone: products that didn't settle and packages that didn't list are the candidate's Failure, the
 +// box's gap and a signal hold the run not now, an image that can't set the tree up refuses it, and an exit no stage
 +// ends with fails it. Under --all, which goes on past a failure, Tests refuses for want of anything settled, and no
-+// test runs. Mutants: a stage's failure answered as a pass (Tests runs over products that never settled); a signal's end
-+// left out of stageOutcome (the run fails where it should be held); the scratch left when Products doesn't pass.
++// test runs. Mutants: a stage's failure answered as a pass (Tests runs over products that never settled); a signal's
++// end left out of stageOutcome (the run fails where it should be held); the scratch left when Products doesn't pass.
 +func TestNoRunPassesWhoseProductsDidntSettle(test *testing.T) {
 +	test.Parallel()
 +	fixture := newSuiteFixture(test)
@@ -598,8 +432,8 @@ index 0000000000..85d93a59f8
 +
 +// A run whose Products settled and whose Tests never started doesn't pass: End turns its 0 into a refusal, says no test
 +// ran, and removes the scratch Tests would have. A run that failed elsewhere keeps its own exit, and one whose Tests
-+// ran is left as it is. A run asked for Tests alone is refused, and runs nothing. Mutants: End answering the exit it was
-+// given (the run passes); End leaving the scratch; Tests skipping where it has nothing settled (the run passes).
++// ran is left as it is. A run asked for Tests alone is refused, and runs nothing. Mutants: End answering the exit it
++// was given (the run passes); End leaving the scratch; Tests skipping where it has nothing settled (the run passes).
 +func TestARunWhoseTestsNeverStartDoesntPass(test *testing.T) {
 +	test.Parallel()
 +	fixture := newSuiteFixture(test)
@@ -808,6 +642,235 @@ index 7543521d23..51eceb83ac 100644
 +	fmt.Fprintf(output, "%s: scratch used %s and %.1f GiB on %s, %s left, the least left "+
  		"while it ran %s\n", stepName, inodes, float64(usedBytes)/(1<<30), mountOf(use.path), left, least)
  }
+diff --git a/go/command/steward/whole_suite/settled_suite.go b/go/command/steward/whole_suite/settled_suite.go
+new file mode 100644
+index 0000000000..6c6ce7905c
+--- /dev/null
++++ b/go/command/steward/whole_suite/settled_suite.go
+@@ -0,0 +1,23 @@
++package whole_suite
++
++import "slices"
++
++// settledSuite is what Products hands Tests: the commit judged and its history, the scratch with the commit's tree,
++// the suite's temporary directory and the state its bash left, and the run's caches, verdict plan and test logs.
++type settledSuite struct {
++	commit    string
++	history   string
++	scratch   suiteScratch
++	tree      string
++	temporary string
++	state     string
++	caches    runnerCaches
++	plan      verdictPlan
++	logs      testLogs
++}
++
++// arguments are the first eight the suite's scripts take, the same for each of them (suiteScript).
++func (settled settledSuite) arguments(block string) []string {
++	return slices.Concat([]string{settled.tree, block}, settled.caches.goCacheArguments(),
++		settled.caches.productCacheArguments(), settled.logs.arguments())
++}
+diff --git a/go/command/steward/whole_suite/suite.go b/go/command/steward/whole_suite/suite.go
+new file mode 100644
+index 0000000000..13b28af6dd
+--- /dev/null
++++ b/go/command/steward/whole_suite/suite.go
+@@ -0,0 +1,169 @@
++package whole_suite
++
++import (
++	"fmt"
++	"io"
++	"os"
++	"path/filepath"
++	"time"
++
++	"github.com/system-inc/steward-go/source/steward"
++
++	"github.com/system-inc/adamic/go/command/steward/audit_reads"
++	"github.com/system-inc/adamic/go/command/steward/unit_key"
++)
++
++// stateName is the file in the scratch, beside the tree, that Products' bash leaves its state in for Tests'.
++const stateName = "settled-state.sh"
++
++// unstartedExit is what a run ends with when Products settled and Tests never started: steward's exit for Refused,
++// since such a run judged nothing.
++const unstartedExit = 2
++
++// Suite is Adamic's whole suite as one verify run runs it, in two steps: Products, then Tests over the very tree and
++// shell state Products settled, handed on in the Suite itself. The library starts no step after one that failed, was
++// refused or was held, so Tests runs only after Products passed; and a Tests with nothing handed to it refuses the
++// run, so no run passes on products alone. A Suite is one run's: main makes one, hands its two steps to the library
++// and ends the run through End.
++type Suite struct {
++	block  string
++	lookup func(name string) (string, bool)
++	keysOf func(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error)
++	// settled is what Products settled, from its pass until Tests takes it, and nil before and after. The library runs
++	// the two steps one after the other, so it holds no lock.
++	settled *settledSuite
++}
++
++// NewSuite is the suite of one verify run, its image read from block (Block on a box Loom lays).
++func NewSuite(block string) *Suite {
++	return newSuite(block, os.LookupEnv, keysOfTree)
++}
++
++// newSuite is NewSuite with the variable naming the job's scratch read through lookup, and the keys its packages' reads
++// are held to answered by keysOf, handed what opens the tree's keyer, so a test names its own scratch and keys the tree
++// only when it is about the reads.
++func newSuite(
++	block string,
++	lookup func(name string) (string, bool),
++	keysOf func(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error),
++) *Suite {
++	return &Suite{block: block, lookup: lookup, keysOf: keysOf}
++}
++
++// Products is the step before Tests. It skips and refuses the runs Tests does (judgedCommit); holds the run NotNow on a
++// box with no image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's
++// runner names one (scratchRootOf), plans what the verdicts cache asks of the run (planVerdicts), and settles the
++// products of the packages the run doesn't reuse (productsScript). It hands all of it to Tests only when it passes, and
++// removes the scratch itself when it doesn't, since Tests never starts then.
++func (suite *Suite) Products(stepContext *steward.Context) error {
++	commit, history, judgedError := judgedCommit(stepContext)
++	if judgedError != nil {
++		return judgedError
++	}
++	if _, statError := os.Stat(filepath.Join(suite.block, environmentScript)); statError != nil {
++		return steward.NotNow(fmt.Sprintf("this box holds no image at %s (%v), and Adamic's suite runs in the "+
++			"image's toolchain and caches; a box Loom lays for Adamic holds it", suite.block, unwrapped(statError)))
++	}
++	began := time.Now()
++	root := scratchRoot(stepContext, ProductsName, suite.lookup)
++	path, scratchError := os.MkdirTemp(root, scratchPrefix)
++	if scratchError != nil {
++		return steward.NotNow(fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v", commit,
++			scratchError))
++	}
++	settled := &settledSuite{
++		commit:    commit,
++		history:   history,
++		scratch:   suiteScratch{root: root, path: path},
++		tree:      filepath.Join(path, treeName),
++		temporary: filepath.Join(path, temporaryName),
++		state:     filepath.Join(path, stateName),
++	}
++	defer func() {
++		if suite.settled != settled {
++			settled.scratch.remove(stepContext.StandardOutput, ProductsName)
++		}
++	}()
++	use, useError := watchScratch(path)
++	if useError != nil {
++		// Ignored: a log that can't be written loses only what a person reads.
++		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch's room can't be read: %v\n", ProductsName, useError)
++	}
++	settled.scratch.use = use
++	// Ignored: as above.
++	fmt.Fprintf(stepContext.StandardOutput, "%s: copying %s and its submodules from the history\n", ProductsName,
++		commit)
++	if copyError := copyCommit(history, commit, settled.tree); copyError != nil {
++		return copyError
++	}
++	if makeError := os.Mkdir(settled.temporary, 0o700); makeError != nil {
++		return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
++	}
++	logs, logsError := layTestLogs(path)
++	if logsError != nil {
++		return steward.NotNow(fmt.Sprintf("this box can't lay what the suite's test logs are written with: %v",
++			logsError))
++	}
++	settled.logs = logs
++	settled.caches = stepRunnerCaches(stepContext, ProductsName, suite.lookup)
++	settled.plan = planVerdicts(stepContext, commit, history, settled.tree, suite.block, settled.temporary,
++		settled.caches, suite.lookup)
++	// Ignored: as above.
++	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
++		int(time.Since(began).Seconds()))
++	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
++		return settleError
++	}
++	suite.settled = settled
++	return nil
++}
++
++// Tests is the step after Products. It skips and refuses the runs Products does (judgedCommit), and otherwise takes
++// what Products settled, builds, vets and tests that tree in the state its products settled in (testsScript), and
++// removes the scratch, whatever the suite said. With nothing settled, as in a run asked for Tests alone or one that
++// went on past a Products that failed, it refuses, never skips: a skip would let a run pass with no test run. With the
++// runner's verdicts cache laid, an Integrate or a Preview leaves out each package a pass recorded on main holds under
++// its key, a Warm or a ReleaseCandidate runs every package and writes a pass for each that passed whole, and an
++// Integrate that passed whole writes one for each package it ran (verdict_plan.go).
++func (suite *Suite) Tests(stepContext *steward.Context) error {
++	if _, _, judgedError := judgedCommit(stepContext); judgedError != nil {
++		return judgedError
++	}
++	settled := suite.settled
++	if settled == nil {
++		return steward.Refuse(fmt.Sprintf("no test ran, since %s settled nothing for %s to run on: it didn't pass, "+
++			"or the run didn't ask for it", ProductsName, TestsName))
++	}
++	suite.settled = nil
++	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
++	keys := func() (audit_reads.Keys, error) {
++		return suite.keysOf(func() (*unit_key.Keyer, error) {
++			if settled.plan.keyer != nil {
++				return settled.plan.keyer, nil
++			}
++			return openKeyer(stepContext, settled.commit, settled.history, settled.tree, suite.block,
++				settled.temporary, settled.caches)
++		})
++	}
++	return runSuite(stepContext, settled.commit, settled.history, settled.tree, settled.temporary, settled.state,
++		settled.arguments(suite.block), settled.plan, settled.logs, keys)
++}
++
++// End is what the run exits with, given exitCode, the library's, once every step has ended. A run that settled its
++// products and never started Tests, as one asked for Products alone, exits unstartedExit where it would have passed,
++// saying so on standardError, and its scratch, which Tests would have removed, is removed here.
++func (suite *Suite) End(exitCode int, standardError io.Writer) int {
++	settled := suite.settled
++	if settled == nil {
++		return exitCode
++	}
++	suite.settled = nil
++	settled.scratch.remove(standardError, ProductsName)
++	if exitCode != 0 {
++		return exitCode
++	}
++	// Ignored: the exit already says the run didn't pass, and standard error is the only place left to say why.
++	fmt.Fprintf(standardError, "steward: refused: %s settled for %s and %s never started, so no test ran\n",
++		ProductsName, settled.commit, TestsName)
++	return unstartedExit
++}
+diff --git a/go/command/steward/whole_suite/suite_scratch.go b/go/command/steward/whole_suite/suite_scratch.go
+new file mode 100644
+index 0000000000..015885cae3
+--- /dev/null
++++ b/go/command/steward/whole_suite/suite_scratch.go
+@@ -0,0 +1,19 @@
++package whole_suite
++
++import "io"
++
++// suiteScratch is the scratch the two steps share, directly in root, with the watch on its filesystem's room from
++// Products' start, nil when the room can't be read.
++type suiteScratch struct {
++	root string
++	path string
++	use  *scratchUse
++}
++
++// remove says on output, as stepName, what the run took of the scratch's filesystem, then removes the scratch.
++func (scratch suiteScratch) remove(output io.Writer, stepName string) {
++	if scratch.use != nil {
++		scratch.use.say(output, stepName)
++	}
++	removeScratch(output, stepName, scratch.root, scratchPrefix, scratch.path)
++}
 diff --git a/go/command/steward/whole_suite/test_reads_test.go b/go/command/steward/whole_suite/test_reads_test.go
 index bfb32631c6..be5f6042ac 100644
 --- a/go/command/steward/whole_suite/test_reads_test.go
@@ -874,13 +937,13 @@ index 6e8f1c5a91..a58c891e9d 100644
   		}
 diff --git a/go/command/steward/whole_suite/testdata/mutants/nothing-built-unsaid.patch b/go/command/steward/whole_suite/testdata/mutants/nothing-built-unsaid.patch
 new file mode 100644
-index 0000000000..33fd3802ad
+index 0000000000..62c20f51b1
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/nothing-built-unsaid.patch
 @@ -0,0 +1,11 @@
 +--- a/go/command/steward/whole_suite/whole_suite.go
 ++++ b/go/command/steward/whole_suite/whole_suite.go
-+@@ -187,7 +187,7 @@
++@@ -186,7 +186,7 @@
 + var productsScript = setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
 + if [ -n "$packages" ]; then
 + 	%[1]selse
@@ -891,13 +954,13 @@ index 0000000000..33fd3802ad
 + `, productsStage, environmentExit)
 diff --git a/go/command/steward/whole_suite/testdata/mutants/nothing-settled-skipped.patch b/go/command/steward/whole_suite/testdata/mutants/nothing-settled-skipped.patch
 new file mode 100644
-index 0000000000..19e0b77807
+index 0000000000..1c599b602a
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/nothing-settled-skipped.patch
 @@ -0,0 +1,11 @@
-+--- a/go/command/steward/whole_suite/whole_suite.go
-++++ b/go/command/steward/whole_suite/whole_suite.go
-+@@ -233,7 +233,7 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -131,7 +131,7 @@
 + 	}
 + 	settled := suite.settled
 + 	if settled == nil {
@@ -908,13 +971,13 @@ index 0000000000..19e0b77807
 + 	suite.settled = nil
 diff --git a/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch b/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch
 new file mode 100644
-index 0000000000..fbc8b43f47
+index 0000000000..958bb73a8e
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch
-@@ -0,0 +1,24 @@
-+--- a/go/command/steward/whole_suite/products_step.go
-++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -172,9 +172,6 @@
+@@ -0,0 +1,22 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -111,9 +111,6 @@
 + 	// Ignored: as above.
 + 	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
 + 		int(time.Since(began).Seconds()))
@@ -924,9 +987,7 @@ index 0000000000..fbc8b43f47
 + 	suite.settled = settled
 + 	return nil
 + }
-+--- a/go/command/steward/whole_suite/whole_suite.go
-++++ b/go/command/steward/whole_suite/whole_suite.go
-+@@ -238,6 +238,9 @@
++@@ -136,6 +133,9 @@
 + 	}
 + 	suite.settled = nil
 + 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
@@ -938,13 +999,13 @@ index 0000000000..fbc8b43f47
 + 			if settled.plan.keyer != nil {
 diff --git a/go/command/steward/whole_suite/testdata/mutants/products-failure-passes.patch b/go/command/steward/whole_suite/testdata/mutants/products-failure-passes.patch
 new file mode 100644
-index 0000000000..d1d89123f4
+index 0000000000..048ea0fba1
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/products-failure-passes.patch
 @@ -0,0 +1,13 @@
 +--- a/go/command/steward/whole_suite/products_step.go
 ++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -192,8 +192,8 @@
++@@ -31,8 +31,8 @@
 + 		return steward.NotNow(fmt.Sprintf("bash couldn't settle the suite's products on this box: %v", runError))
 + 	}
 + 	sayProducts(stepContext, ran)
@@ -957,13 +1018,13 @@ index 0000000000..d1d89123f4
 + 		return stepContext.Fail(report.Failure{
 diff --git a/go/command/steward/whole_suite/testdata/mutants/reused-tree-unbuilt.patch b/go/command/steward/whole_suite/testdata/mutants/reused-tree-unbuilt.patch
 new file mode 100644
-index 0000000000..2a228a9548
+index 0000000000..2d77ad8a5e
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/reused-tree-unbuilt.patch
 @@ -0,0 +1,13 @@
 +--- a/go/command/steward/whole_suite/whole_suite.go
 ++++ b/go/command/steward/whole_suite/whole_suite.go
-+@@ -205,8 +205,8 @@
++@@ -204,8 +204,8 @@
 + 	echo "suite: the state the products settled in can't be read from $9"
 + 	exit %[1]d
 + fi
@@ -976,13 +1037,13 @@ index 0000000000..2a228a9548
 + // output as it ends, so a person reading a run that passed sees how its tree was set up and built.
 diff --git a/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-products-fail.patch b/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-products-fail.patch
 new file mode 100644
-index 0000000000..46a7a6d003
+index 0000000000..6e26b43d87
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-products-fail.patch
 @@ -0,0 +1,14 @@
-+--- a/go/command/steward/whole_suite/products_step.go
-++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -140,11 +140,6 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -79,11 +79,6 @@
 + 		temporary: filepath.Join(path, temporaryName),
 + 		state:     filepath.Join(path, stateName),
 + 	}
@@ -996,13 +1057,13 @@ index 0000000000..46a7a6d003
 + 		// Ignored: a log that can't be written loses only what a person reads.
 diff --git a/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-tests-never-start.patch b/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-tests-never-start.patch
 new file mode 100644
-index 0000000000..7a0cdcca4d
+index 0000000000..874e35ca7c
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/scratch-left-when-tests-never-start.patch
 @@ -0,0 +1,10 @@
-+--- a/go/command/steward/whole_suite/products_step.go
-++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -101,7 +101,6 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -158,7 +158,6 @@
 + 		return exitCode
 + 	}
 + 	suite.settled = nil
@@ -1012,13 +1073,13 @@ index 0000000000..7a0cdcca4d
 + 	}
 diff --git a/go/command/steward/whole_suite/testdata/mutants/stage-times-from-the-last-lines.patch b/go/command/steward/whole_suite/testdata/mutants/stage-times-from-the-last-lines.patch
 new file mode 100644
-index 0000000000..f705e3cff3
+index 0000000000..e6423e30b4
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/stage-times-from-the-last-lines.patch
 @@ -0,0 +1,11 @@
 +--- a/go/command/steward/whole_suite/products_step.go
 ++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -221,7 +221,7 @@
++@@ -54,7 +54,7 @@
 + // last lines it said that aren't among those, so a person reading a run that passed sees how its tree was set up.
 + func sayProducts(stepContext *steward.Context, ran steward.ToolResult) {
 + 	took := []string{}
@@ -1029,13 +1090,13 @@ index 0000000000..f705e3cff3
 + 		}
 diff --git a/go/command/steward/whole_suite/testdata/mutants/tests-without-the-products-state.patch b/go/command/steward/whole_suite/testdata/mutants/tests-without-the-products-state.patch
 new file mode 100644
-index 0000000000..52c9a4a481
+index 0000000000..e3274e8c4f
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/tests-without-the-products-state.patch
 @@ -0,0 +1,12 @@
 +--- a/go/command/steward/whole_suite/whole_suite.go
 ++++ b/go/command/steward/whole_suite/whole_suite.go
-+@@ -199,8 +199,7 @@
++@@ -198,8 +198,7 @@
 + // vets, and its go test isn't run, since go test named no package tests the directory it runs in.
 + var testsScript = fmt.Sprintf(`exec 3>&1 1>&2
 + cd -P "$1" || exit %[1]d
@@ -1047,21 +1108,19 @@ index 0000000000..52c9a4a481
 + 	exit %[1]d
 diff --git a/go/command/steward/whole_suite/testdata/mutants/unstarted-tests-pass.patch b/go/command/steward/whole_suite/testdata/mutants/unstarted-tests-pass.patch
 new file mode 100644
-index 0000000000..ff99d0584b
+index 0000000000..40212bce2f
 --- /dev/null
 +++ b/go/command/steward/whole_suite/testdata/mutants/unstarted-tests-pass.patch
-@@ -0,0 +1,11 @@
-+--- a/go/command/steward/whole_suite/products_step.go
-++++ b/go/command/steward/whole_suite/products_step.go
-+@@ -108,7 +108,7 @@
+@@ -0,0 +1,9 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -165,5 +165,5 @@
 + 	// Ignored: the exit already says the run didn't pass, and standard error is the only place left to say why.
 + 	fmt.Fprintf(standardError, "steward: refused: %s settled for %s and %s never started, so no test ran\n",
 + 		ProductsName, settled.commit, TestsName)
 +-	return unstartedExit
 ++	return exitCode
 + }
-+ 
-+ // Products is the step before Tests. It skips and refuses the runs Tests does (judgedCommit); holds the run NotNow on a
 diff --git a/go/command/steward/whole_suite/testdata/tool_runs/TestAMergeThatReusesEveryPackageStillBuildsAndVets.txt b/go/command/steward/whole_suite/testdata/tool_runs/TestAMergeThatReusesEveryPackageStillBuildsAndVets.txt
 new file mode 100644
 index 0000000000..fd854a1eac
@@ -35906,7 +35965,7 @@ index 32dc55180a..57b9ff3e38 100644
  		command := toolchain.Command("bash", "-c", script, "stage", row.reused)
  		if command.Err != nil {
 diff --git a/go/command/steward/whole_suite/whole_suite.go b/go/command/steward/whole_suite/whole_suite.go
-index 008cda6e8b..d8160e0afc 100644
+index 008cda6e8b..b050c798a1 100644
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
 @@ -1,16 +1,19 @@
@@ -35914,7 +35973,7 @@ index 008cda6e8b..d8160e0afc 100644
 -// run judges, in one job on one machine, as the sealed recipe runs it green (#rn5cz2q, the Tests step's design).
 +// Package whole_suite is verify's Products and Tests steps: on Loom's integrate road they run Adamic's whole suite over
 +// the commit a run judges, in one job on one machine, as the sealed recipe runs it green (#rn5cz2q, the Tests step's
-+// design). Products copies the commit, sets its tree up and settles the products its tests read (products_step.go), and
++// design). Products copies the commit, sets its tree up and settles the products its tests read (suite.go), and
 +// Tests builds, vets and tests that tree, so a merge's report says what each took (#xb1p5dr).
  //
  // The tree it tests is its own. The runner lays only the paths steward's build reads, and the library's copy of the
@@ -35955,7 +36014,15 @@ index 008cda6e8b..d8160e0afc 100644
  	"io/fs"
  	"os"
  	"path/filepath"
-@@ -63,7 +67,7 @@ const Block = "/opt/adamic-block"
+@@ -45,7 +49,6 @@ import (
+ 
+ 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+ 	"github.com/system-inc/adamic/go/command/steward/gate"
+-	"github.com/system-inc/adamic/go/command/steward/unit_key"
+ )
+ 
+ // TestsName is the step's name.
+@@ -63,7 +66,7 @@ const Block = "/opt/adamic-block"
  // environmentScript is the file under the block a sealed job sources first.
  const environmentScript = "environment.sh"
  
@@ -35964,7 +36031,7 @@ index 008cda6e8b..d8160e0afc 100644
  // temporaryName are the tree copied into it and the temporary directory the suite's tools write in, beside the tree.
  const (
  	scratchPrefix = "adamic-tests-"
-@@ -71,7 +75,7 @@ const (
+@@ -71,7 +74,7 @@ const (
  	temporaryName = "tmp"
  )
  
@@ -35973,7 +36040,7 @@ index 008cda6e8b..d8160e0afc 100644
  // gapExit is sandboxed_repositories' own for a tree the runner's lay didn't lay, the box's gap; environmentExit a
  // preamble or install from the image that failed; and listExit, productsExit, buildExit and vetExit the candidate's
  // own stages, a listing of its packages with tests, its products settled, its build and its vet.
-@@ -88,7 +92,7 @@ const (
+@@ -88,7 +91,7 @@ const (
  // Loom's runner set it on each unit whose key named wasmtime.
  const OracleWasmtimeVariable = "ADAMIC_ORACLE_WASMTIME"
  
@@ -35982,11 +36049,21 @@ index 008cda6e8b..d8160e0afc 100644
  // reads them: the gate's lanes and its uncached oracle, the wasmtime oracle, the WebAssembly System Interface
  // (WASI) sysroot the image names, and the go flags.
  var lanesSaid = []string{
-@@ -101,51 +105,41 @@ var lanesSaid = []string{
+@@ -101,51 +104,51 @@ var lanesSaid = []string{
  	"GOFLAGS",
  }
  
 -// suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2, and the runner's caches
++// productsStage settles the products the packages' tests read.
++var productsStage = fmt.Sprintf("sandboxed_products $packages || exit %d\n", productsExit)
++
++// buildStages build and vet the whole tree, whatever packages the run tests.
++var buildStages = fmt.Sprintf("go build ./... || exit %d\ngo vet ./... || exit %d\n", buildExit, vetExit)
++
++// testStage becomes the go test whose events the step reads.
++const testStage = `exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
++`
++
 +// suiteScript is the suite's whole recipe in bash, handed the tree and the block as $1 and $2, and the runner's caches
  // as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments), and the test logs' wrapper and folder
 -// as $7 and $8 (testLogs' arguments). Every stage before the tests writes on standard error, so standard output holds
@@ -36056,7 +36133,7 @@ index 008cda6e8b..d8160e0afc 100644
  sandboxed_npm adamic/language/api adamic/language/typescript || exit %[1]d
  listed=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit %[3]d
  packages=
-@@ -156,16 +150,66 @@ for directory in $listed; do
+@@ -156,16 +159,56 @@ for directory in $listed; do
  	esac
  done
  [ -n "$packages" ] || exit %[3]d
@@ -36072,16 +36149,6 @@ index 008cda6e8b..d8160e0afc 100644
  
 -// suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own
 -// output as it ends, so a person reading a run that passed sees how its tree was set up.
-+// productsStage settles the products the packages' tests read.
-+var productsStage = fmt.Sprintf("sandboxed_products $packages || exit %d\n", productsExit)
-+
-+// buildStages build and vet the whole tree, whatever packages the run tests.
-+var buildStages = fmt.Sprintf("go build ./... || exit %d\ngo vet ./... || exit %d\n", buildExit, vetExit)
-+
-+// testStage becomes the go test whose events the step reads.
-+const testStage = `exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
-+`
-+
 +// reusedStage takes the packages handed as $9 out of the packages with tests once they are listed, each `./<path>` as
 +// the list names it, space-separated: each is a package whose pass a fill of main or a landed Integrate recorded under
 +// the key it has here (verdict_plan.go), so neither its products nor its tests run. Handed none, it takes out none.
@@ -36131,7 +36198,7 @@ index 008cda6e8b..d8160e0afc 100644
  const suiteLinesSaid = 20
  
  // stageWords say what failed for each of the candidate's own stages, as a Failure's message opens.
-@@ -176,77 +220,35 @@ var stageWords = map[int]string{
+@@ -176,79 +219,6 @@ var stageWords = map[int]string{
  	vetExit:      "go vet found a problem in it",
  }
  
@@ -36205,39 +36272,13 @@ index 008cda6e8b..d8160e0afc 100644
 -			})
 -		}
 -		return runSuite(stepContext, commit, history, tree, block, temporary, caches, plan, logs, keys)
-+// Tests is the step after Products. It skips and refuses the runs Products does (judgedCommit), and otherwise takes
-+// what Products settled, builds, vets and tests that tree in the state its products settled in (testsScript), and
-+// removes the scratch, whatever the suite said. With nothing settled, as in a run asked for Tests alone or one that
-+// went on past a Products that failed, it refuses, never skips: a skip would let a run pass with no test run. With the
-+// runner's verdicts cache laid, an Integrate or a Preview leaves out each package a pass recorded on main holds under
-+// its key, a Warm or a ReleaseCandidate runs every package and writes a pass for each that passed whole, and an
-+// Integrate that passed whole writes one for each package it ran (verdict_plan.go).
-+func (suite *Suite) Tests(stepContext *steward.Context) error {
-+	if _, _, judgedError := judgedCommit(stepContext); judgedError != nil {
-+		return judgedError
-+	}
-+	settled := suite.settled
-+	if settled == nil {
-+		return steward.Refuse(fmt.Sprintf("no test ran, since %s settled nothing for %s to run on: it didn't pass, "+
-+			"or the run didn't ask for it", ProductsName, TestsName))
-+	}
-+	suite.settled = nil
-+	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
-+	keys := func() (audit_reads.Keys, error) {
-+		return suite.keysOf(func() (*unit_key.Keyer, error) {
-+			if settled.plan.keyer != nil {
-+				return settled.plan.keyer, nil
-+			}
-+			return openKeyer(stepContext, settled.commit, settled.history, settled.tree, suite.block,
-+				settled.temporary, settled.caches)
-+		})
- 	}
-+	return runSuite(stepContext, settled.commit, settled.history, settled.tree, settled.temporary, settled.state,
-+		settled.arguments(suite.block), settled.plan, settled.logs, keys)
- }
- 
+-	}
+-}
+-
  // judgedCommit is the commit the run's suite runs over, the change commit on an Integrate or a Preview, and the base
-@@ -291,10 +293,9 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
+ // on a Warm or a ReleaseCandidate, which judge the base itself, main's tip; and the history it is copied from as a
+ // whole path, one the runner named relative read from the checkout as the library reads it. Any other run reason
+@@ -291,10 +261,9 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
  	return commit, filepath.Join(stepContext.WorkingDirectory, *history), nil
  }
  
@@ -36251,7 +36292,7 @@ index 008cda6e8b..d8160e0afc 100644
  // layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, an Integrate's only
  // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
  // with it (sayContradicted). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
-@@ -307,24 +308,16 @@ func runSuite(
+@@ -307,24 +276,16 @@ func runSuite(
  	commit string,
  	history string,
  	tree string,
@@ -36279,7 +36320,7 @@ index 008cda6e8b..d8160e0afc 100644
  	events.flush()
  	taken.finish()
  	if runError != nil {
-@@ -369,8 +362,8 @@ func runSuite(
+@@ -369,8 +330,8 @@ func runSuite(
  }
  
  // suiteTool is one bash running script, suiteScript or one cut from it, over arguments, its $1 on, with the suite's
@@ -36290,7 +36331,7 @@ index 008cda6e8b..d8160e0afc 100644
  	return steward.Tool{
  		Name:      "bash",
  		Arguments: slices.Concat([]string{"-c", script, "adamic-tests"}, arguments),
-@@ -404,23 +397,10 @@ func variablesSaid(names []string) string {
+@@ -404,23 +365,10 @@ func variablesSaid(names []string) string {
  	return said.String()
  }
  
@@ -36318,7 +36359,7 @@ index 008cda6e8b..d8160e0afc 100644
  	switch ran.ExitCode {
  	case -1:
  		return steward.NotNow(fmt.Sprintf("a signal stopped the suite before it ended, as a box out of memory does: "+
-@@ -438,6 +418,28 @@ func outcomeOf(
+@@ -438,6 +386,28 @@ func outcomeOf(
  			Lines:   ran.Lines(),
  		})
  	}
@@ -36347,7 +36388,7 @@ index 008cda6e8b..d8160e0afc 100644
  	if censusError := censusSkips(stepContext, commit, history, events); censusError != nil {
  		return censusError
  	}
-@@ -474,11 +476,11 @@ func outcomeOf(
+@@ -474,11 +444,11 @@ func outcomeOf(
  // path os.MkdirTemp answered, and only when it is a directory directly in root, the scratch root it was made in
  // (scratchRootOf), named with prefix, so a path that isn't the step's own is never removed. A directory the suite left
  // without its write bit is given it back and the removal asked again, since os.RemoveAll can't empty one. One that
@@ -36362,7 +36403,7 @@ index 008cda6e8b..d8160e0afc 100644
  			stepName, scratch, prefix, root)
  		return
  	}
-@@ -495,7 +497,7 @@ func removeScratch(stepContext *steward.Context, stepName string, root string, p
+@@ -495,7 +465,7 @@ func removeScratch(stepContext *steward.Context, stepName string, root string, p
  	})
  	if removeError := os.RemoveAll(scratch); removeError != nil {
  		// Ignored: a log that can't be written loses only what a person reads.

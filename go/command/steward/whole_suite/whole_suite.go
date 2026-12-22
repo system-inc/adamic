@@ -1,6 +1,6 @@
 // Package whole_suite is verify's Products and Tests steps: on Loom's integrate road they run Adamic's whole suite over
 // the commit a run judges, in one job on one machine, as the sealed recipe runs it green (#rn5cz2q, the Tests step's
-// design). Products copies the commit, sets its tree up and settles the products its tests read (products_step.go), and
+// design). Products copies the commit, sets its tree up and settles the products its tests read (suite.go), and
 // Tests builds, vets and tests that tree, so a merge's report says what each took (#xb1p5dr).
 //
 // The tree it tests is its own. The runner lays only the paths steward's build reads, and the library's copy of the
@@ -49,7 +49,6 @@ import (
 
 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/command/steward/gate"
-	"github.com/system-inc/adamic/go/command/steward/unit_key"
 )
 
 // TestsName is the step's name.
@@ -105,6 +104,16 @@ var lanesSaid = []string{
 	"GOFLAGS",
 }
 
+// productsStage settles the products the packages' tests read.
+var productsStage = fmt.Sprintf("sandboxed_products $packages || exit %d\n", productsExit)
+
+// buildStages build and vet the whole tree, whatever packages the run tests.
+var buildStages = fmt.Sprintf("go build ./... || exit %d\ngo vet ./... || exit %d\n", buildExit, vetExit)
+
+// testStage becomes the go test whose events the step reads.
+const testStage = `exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
+`
+
 // suiteScript is the suite's whole recipe in bash, handed the tree and the block as $1 and $2, and the runner's caches
 // as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments), and the test logs' wrapper and folder
 // as $7 and $8 (testLogs' arguments). It is setupStages, productsStage, buildStages and testStage end to end. The two
@@ -153,16 +162,6 @@ done
 %[7]s`, environmentExit, environmentScript, listExit, variablesSaid(lanesSaid), goCacheScript(3, "suite"),
 		productCacheScript(5, "suite"), choosing, laying)
 }
-
-// productsStage settles the products the packages' tests read.
-var productsStage = fmt.Sprintf("sandboxed_products $packages || exit %d\n", productsExit)
-
-// buildStages build and vet the whole tree, whatever packages the run tests.
-var buildStages = fmt.Sprintf("go build ./... || exit %d\ngo vet ./... || exit %d\n", buildExit, vetExit)
-
-// testStage becomes the go test whose events the step reads.
-const testStage = `exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
-`
 
 // reusedStage takes the packages handed as $9 out of the packages with tests once they are listed, each `./<path>` as
 // the list names it, space-separated: each is a package whose pass a fill of main or a landed Integrate recorded under
@@ -218,37 +217,6 @@ var stageWords = map[int]string{
 	productsExit: "its products didn't settle",
 	buildExit:    "it doesn't build",
 	vetExit:      "go vet found a problem in it",
-}
-
-// Tests is the step after Products. It skips and refuses the runs Products does (judgedCommit), and otherwise takes
-// what Products settled, builds, vets and tests that tree in the state its products settled in (testsScript), and
-// removes the scratch, whatever the suite said. With nothing settled, as in a run asked for Tests alone or one that
-// went on past a Products that failed, it refuses, never skips: a skip would let a run pass with no test run. With the
-// runner's verdicts cache laid, an Integrate or a Preview leaves out each package a pass recorded on main holds under
-// its key, a Warm or a ReleaseCandidate runs every package and writes a pass for each that passed whole, and an
-// Integrate that passed whole writes one for each package it ran (verdict_plan.go).
-func (suite *Suite) Tests(stepContext *steward.Context) error {
-	if _, _, judgedError := judgedCommit(stepContext); judgedError != nil {
-		return judgedError
-	}
-	settled := suite.settled
-	if settled == nil {
-		return steward.Refuse(fmt.Sprintf("no test ran, since %s settled nothing for %s to run on: it didn't pass, "+
-			"or the run didn't ask for it", ProductsName, TestsName))
-	}
-	suite.settled = nil
-	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
-	keys := func() (audit_reads.Keys, error) {
-		return suite.keysOf(func() (*unit_key.Keyer, error) {
-			if settled.plan.keyer != nil {
-				return settled.plan.keyer, nil
-			}
-			return openKeyer(stepContext, settled.commit, settled.history, settled.tree, suite.block,
-				settled.temporary, settled.caches)
-		})
-	}
-	return runSuite(stepContext, settled.commit, settled.history, settled.tree, settled.temporary, settled.state,
-		settled.arguments(suite.block), settled.plan, settled.logs, keys)
 }
 
 // judgedCommit is the commit the run's suite runs over, the change commit on an Integrate or a Preview, and the base

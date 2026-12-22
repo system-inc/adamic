@@ -1,11 +1,9 @@
---- a/go/command/steward/whole_suite/products_step.go
-+++ b/go/command/steward/whole_suite/products_step.go
-@@ -108,7 +108,7 @@
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -165,5 +165,5 @@
  	// Ignored: the exit already says the run didn't pass, and standard error is the only place left to say why.
  	fmt.Fprintf(standardError, "steward: refused: %s settled for %s and %s never started, so no test ran\n",
  		ProductsName, settled.commit, TestsName)
 -	return unstartedExit
 +	return exitCode
  }
- 
- // Products is the step before Tests. It skips and refuses the runs Tests does (judgedCommit); holds the run NotNow on a

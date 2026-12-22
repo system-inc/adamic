@@ -1,6 +1,6 @@
---- a/go/command/steward/whole_suite/products_step.go
-+++ b/go/command/steward/whole_suite/products_step.go
-@@ -172,9 +172,6 @@
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -111,9 +111,6 @@
  	// Ignored: as above.
  	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
  		int(time.Since(began).Seconds()))
@@ -10,9 +10,7 @@
  	suite.settled = settled
  	return nil
  }
---- a/go/command/steward/whole_suite/whole_suite.go
-+++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -238,6 +238,9 @@
+@@ -136,6 +133,9 @@
  	}
  	suite.settled = nil
  	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)

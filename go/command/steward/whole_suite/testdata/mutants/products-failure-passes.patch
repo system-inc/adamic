@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/products_step.go
 +++ b/go/command/steward/whole_suite/products_step.go
-@@ -192,8 +192,8 @@
+@@ -31,8 +31,8 @@
  		return steward.NotNow(fmt.Sprintf("bash couldn't settle the suite's products on this box: %v", runError))
  	}
  	sayProducts(stepContext, ran)

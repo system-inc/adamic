@@ -1,6 +1,6 @@
---- a/go/command/steward/whole_suite/products_step.go
-+++ b/go/command/steward/whole_suite/products_step.go
-@@ -101,7 +101,6 @@
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -158,7 +158,6 @@
  		return exitCode
  	}
  	suite.settled = nil
