@@ -351,7 +351,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	keying(func() { nameKey = NameKey(root, inputs) })
 	// Every build site, uncached, traced or for this machine alone, builds through relocating, and every directory
 	// returned is held under its name key: a product names itself and every other product by name key (relative.go).
-	relocatingBuild := relocating(inputs, nameKey, build)
+	relocatingBuild := windowed(inputs, relocating(inputs, nameKey, build))
 	if os.Getenv("ADAMIC_BUILD_CACHE") == "off" {
 		directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-build-")
 		if temporaryDirectoryError != nil {
