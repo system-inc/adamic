@@ -153,7 +153,8 @@
         "package": "go/compiler/native",
         "function": "debugProduct",
         "digest": "59d02973729d070815b45bbecd60d835b381d87d0f6a020b2e3c72495261bdf2",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go/tests/oracle/testdata/review: only to choose which programs are built, and each product's Files hold its own."
     },
     {
         "package": "go/compiler/native",
@@ -165,7 +166,8 @@
         "package": "go/compiler/native",
         "function": "debugReviewInputs",
         "digest": "33a1b2730179a259663d015b10d31cfbdb9e6459c3af535f365ad67251404aac",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go/tests/oracle/testdata/review: only to choose which programs are built, and each product's Files hold its own."
     },
     {
         "package": "go/compiler/native",
@@ -297,7 +299,8 @@
         "package": "go/compiler/native",
         "function": "shapeProbeProduct",
         "digest": "f9b4f6fda4fb27a8cb9e355fe6ff4a60c23f8e4db29ac3c61fa7a6273068bc00",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go/tests/oracle/checked_views_v2_migration_test.go, go/tests/oracle/testdata/json_encoder_contract/runtime.c: all the build takes from them is in the source it generates, which a flag holds."
     },
     {
         "package": "go/compiler/native",
@@ -430,14 +433,14 @@
         "function": "flowCorpusRemainderInputs",
         "digest": "cb22dd764243617970bb9c0aa8888d5d14ebbf63d80072b266303cd8a23d48db",
         "run": "J-vqwr9s2",
-        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's."
+        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's. Read before the build: go/tests/oracle/testdata/modules/main.a: only to see it's there, and the product built from it has it in its Files."
     },
     {
         "package": "go/internal/flow",
         "function": "flowCorpusRemainderProduct",
         "digest": "3a0bed5311a0a04e8a9431022000cba4186363da5e40975ef2a33c10c6bbea92",
         "run": "J-vqwr9s2",
-        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's."
+        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's. Read before the build: go/tests/oracle/testdata/modules/main.a: only to see it's there, and the product built from it has it in its Files."
     },
     {
         "package": "go/internal/lowered",
@@ -557,19 +560,22 @@
         "package": "go/progress/adapted_tree",
         "function": "Product",
         "digest": "f81d1e6a448bc2b4139cc756cd34be22def3ec3156271882a26f490cd30d3074",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go.mod: only to find the tree's root."
     },
     {
         "package": "go/progress/adapted_tree",
         "function": "build",
         "digest": "094891a8a9faef5f52da9c51d2aabf584a353e1c0083f490cb267924a05d002c",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go.mod: only to find the tree's root."
     },
     {
         "package": "go/progress/adapted_tree",
         "function": "pinOf",
         "digest": "85dbc0863ce4c422cde86025b1ff68d84e89ca1c8bfc6f725b63d22035cb5b30",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: go.mod: only to find the tree's root."
     },
     {
         "package": "go/progress/census/latent",
@@ -629,13 +635,15 @@
         "package": "go/tests/oracle",
         "function": "countKeptMeasurements",
         "digest": "f412ca53d646984db526ccd9b28d5b5ae2519bda3938e5efb73ed07d2bd53eb1",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: each row is made from them, and a flag holds the digest of what it runs."
     },
     {
         "package": "go/tests/oracle",
         "function": "countRowsFile",
         "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
         "package": "go/tests/oracle",
@@ -779,19 +787,22 @@
         "package": "go/tests/oracle/count_products",
         "function": "BuildCountMeasurements",
         "digest": "21dc0daf2ec0796262fef38327fa8ab0d709ea0febf3e71e541d831b2e34aaae",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
         "package": "go/tests/oracle/count_products",
         "function": "Product",
         "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
         "package": "go/tests/oracle/count_products",
         "function": "keying.inputs",
         "digest": "2a67da7cd4e57f3253b99a504197decb5ccc172bdf28f5e02eeb5131261c9809",
-        "run": "J-z8284t5"
+        "run": "J-z8284t5",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
         "package": "go/tests/typescript/fixtures",

@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -211,7 +211,7 @@
+@@ -268,7 +268,7 @@
  	if !inDirectory {
  		return false
  	}
