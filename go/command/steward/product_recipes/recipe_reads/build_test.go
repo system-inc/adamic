@@ -127,12 +127,14 @@ func TestAFrameIsInTheFunctionItIsWrittenIn(test *testing.T) {
 }
 
 // A build is heard to read each other product it asks for or opens, by its folder in the run's cache, at the line that
-// did, and not its own, nor one its test asked for, nor what the cache keeps beside a product. Mutant: a product's
-// folder passed over as any place outside the tree is.
+// did, and not its own, nor one its test asked for, nor what the cache keeps beside a product. One looked up through a
+// function no product is made from isn't its read, until the build asks for it itself. Mutants: a product's folder
+// passed over as any place outside the tree is; what those functions look up taken for the build's.
 func TestABuildIsHeardToReadAnotherProduct(test *testing.T) {
 	test.Parallel()
 	one, two, own := strings.Repeat("1", 64), strings.Repeat("2", 64), strings.Repeat("a", 64)
-	log := strings.NewReplacer("ONE", one, "TWO", two, "OWN", own).Replace(`# test log
+	keyed, linked := strings.Repeat("3", 64), strings.Repeat("4", 64)
+	log := strings.NewReplacer("ONE", one, "TWO", two, "OWN", own, "KEYED", keyed, "LINKED", linked).Replace(`# test log
 in \tTestProduct_A\tgo/lib.product /tree/go/lib/lib.go:3;
 stat /kept/local/TWO
 getenv ADAMIC_BUILD_ASKED {"window":"1","key":"OWN","name":"reader"}
@@ -145,13 +147,20 @@ in 1\t\tgo/lib.product.func1 /tree/go/lib/lib.go:8;
 open /kept/local/ONE/said
 open /kept/local/OWN/said
 open /kept/native-units/x
+in 1\t\tgo/compiler/native_runtime.RuntimeLibrary /tree/n.go:5;go/tests/oracle.identity.func1 /tree/o.go:6;
+stat /kept/local/KEYED
+stat /kept/local/LINKED
+in 1\t\tgo/compiler/build_cache.productResolved /tree/b.go:7;go/lib.product.func1 /tree/go/lib/lib.go:9;
+stat /kept/local/TWO
+in 1\t\tgo/compiler/native_runtime.RuntimeLibraryFromInputs /tree/n.go:8;go/lib.product.func1 /tree/go/lib/lib.go:10;
+stat /kept/local/LINKED/runtime.a
 `)
 	log = strings.ReplaceAll(log, "\\t", "\t")
 	builds, buildsError := BuildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked, "/kept")
 	if buildsError != nil {
 		test.Fatal(buildsError)
 	}
-	want := map[string]string{one: "go/lib/lib.go:7"}
+	want := map[string]string{one: "go/lib/lib.go:7", linked: "n.go:8"}
 	if len(builds) != 1 || !maps.Equal(builds[0].products, want) {
 		test.Errorf("the builds are %+v, want one that read %v", builds, want)
 	}

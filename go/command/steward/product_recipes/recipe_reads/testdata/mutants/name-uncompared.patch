@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -70,9 +70,6 @@
+@@ -75,9 +75,6 @@
  		theirs  []string
  		isTheir func(one string) bool
  	}{

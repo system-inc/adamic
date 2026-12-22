@@ -121,6 +121,11 @@ func adamicFrames() string {
 			"\t*coverKey = key\n" + localFilled,
 		},
 	}},
+	// An archive is looked up once a process, so only the build that asked first would be heard to read it.
+	{"go/compiler/native_runtime/library.go", false, [][2]string{{
+		"\t\treturn supplied.library, supplied.supplyError\n",
+		"\t\tos.Stat(supplied.library)\n\t\treturn supplied.library, supplied.supplyError\n",
+	}}},
 	{"go/compiler/build_cache/trace.go", false, [][2]string{{
 		"\tif traceDirectory() == \"\" {\n\t\tcompute()\n\t\treturn\n\t}\n",
 		"\tif traceDirectory() == \"\" {\n\t\tcoverLabelled(\"key\", compute)\n\t\treturn\n\t}\n",

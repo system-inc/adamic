@@ -41,12 +41,17 @@ type Build struct {
 }
 
 // apartReaders are functions whose reads no product is made from, though a build's goroutine makes them, each with why
-// they do no harm, which every answer says: a name is added here only with a reason that holds. identity runs once a
-// process, inside whichever build first asks, and hashes the oracle's sources into its result cache's key. The kit runs
-// under ADAMIC_GATE_UNCACHED=1, as the suite does, so nothing is taken from that cache.
+// they do no harm, which every answer says of a file: a name is added here only with a reason that holds. The products
+// they look up aren't what a build is made from either. identity runs once a process, inside whichever build first
+// asks, and hashes the oracle's sources and three runtime archives' keys into its result cache's key. The kit runs
+// under ADAMIC_GATE_UNCACHED=1, as the suite does, so nothing is taken from that cache. productResolved spells a path
+// by each product the process has met so far, whichever build it met it in, and opens nothing in one. A build that is
+// made from a product one of them looked up is heard to ask for it too, since the kit has a runtime archive looked at
+// each time it's asked for (KitPatches).
 var apartReaders = map[string]string{
 	"go/tests/oracle.identity": "to key the oracle's cache of results, which this run leaves off, so nothing built " +
 		"holds them",
+	"go/compiler/build_cache.productResolved": "to spell a path by a product already met, and opened nothing in it",
 }
 
 // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
@@ -171,7 +176,7 @@ func BuildsOf(
 				found := productPlace.FindStringSubmatch(kept)
 				built := opened[label]
 				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&
-					built.products[found[1]] == "" {
+					built.products[found[1]] == "" && apartFrom(site) == "" {
 					built.products[found[1]] = readAt(site, root)
 				}
 				continue

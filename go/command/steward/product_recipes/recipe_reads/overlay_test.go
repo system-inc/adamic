@@ -22,6 +22,7 @@ func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	}
 	// Reads: go/compiler/build_cache/buildcache.go
 	// Reads: go/compiler/build_cache/trace.go
+	// Reads: go/compiler/native_runtime/library.go
 	// Reads: go/internal/flow/corpus_products_test.go
 	// Reads: go/tests/oracle/record_union_slots_test.go
 	root := filepath.Join("..", "..", "..", "..", "..")
