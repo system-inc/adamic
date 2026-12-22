@@ -295,9 +295,7 @@ func (lowering *lowering) unsetLetRead(node *ast.Node, read ir.Read) (value ir.E
 // unsetLetUse is read where an unset let is used as its type: the program stops there when it's still unset. It gives
 // back what a let of that type holds, so a null kept apart in the box is the bare null pointer again.
 func (lowering *lowering) unsetLetUse(node *ast.Node, read ir.Read) ir.Expression {
-	// node is a bare name, or a qualified one read through its module's namespace.
-	name := lowering.valueSymbol(node).ValueDeclaration().Name().Text()
-	message := "read before assignment: variable '" + name + "' in " + sourceExpression(node)
+	message := lowering.unsetLetMessage(node)
 	if read.Of.IsMaybe() {
 		return ir.Coalesce{
 			Value: read,
@@ -306,6 +304,26 @@ func (lowering *lowering) unsetLetUse(node *ast.Node, read ir.Read) ir.Expressio
 		}
 	}
 	return lowering.unsetLetUnboxed(node, ir.Defined{Value: read, Message: message})
+}
+
+// unsetLetMessage is the stop's words where node, a bare name or one qualified by its module's namespace, reads a let
+// that's still unset.
+func (lowering *lowering) unsetLetMessage(node *ast.Node) string {
+	name := lowering.valueSymbol(node).ValueDeclaration().Name().Text()
+	return "read before assignment: variable '" + name + "' in " + sourceExpression(node)
+}
+
+// unsetLetNamed is unsetLetMessage where node, through parentheses, reads a let stored as its type or undefined, and
+// empty where it reads anything else.
+func (lowering *lowering) unsetLetNamed(node *ast.Node) string {
+	read := ast.SkipParentheses(node)
+	if !ast.IsIdentifier(read) && read.Kind != ast.KindPropertyAccessExpression {
+		return ""
+	}
+	if local, isLocal := lowering.locals[lowering.valueSymbol(read)]; !isLocal || !lowering.unsetLets[local] {
+		return ""
+	}
+	return lowering.unsetLetMessage(read)
 }
 
 // unsetLetUnboxed is value, an unset let's once it's known to be set, as its own type holds it. A type held as a union

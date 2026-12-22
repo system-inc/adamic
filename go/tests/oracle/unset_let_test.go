@@ -63,6 +63,7 @@ func TestUnsetLetAgreesWithNode(test *testing.T) {
 		"array_push.ts",
 		"dead_zone.ts",
 		"module_dead_zone.ts",
+		"guards.ts",
 		"module_namespace.ts",
 		"module_barrel.ts",
 		"module_itself.ts",
@@ -112,6 +113,8 @@ func TestUnsetLetUseStops(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, variable, read string }{
 		{"use_number.ts", "count", "count"},
+		{"use_and.ts", "held", "held"},
+		{"use_and_boolean.ts", "held", "held"},
 		{"use_string.ts", "text", "text"},
 		{"use_string_length.ts", "text", "text"},
 		{"use_boolean.ts", "flag", "flag"},
