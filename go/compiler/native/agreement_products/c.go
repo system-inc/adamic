@@ -123,8 +123,8 @@ func Plant(name, code string) (string, error) {
 // It's a LeanProductOf build of what it's handed, the stage 0 compiler (build_cache.AdamicBuiltElsewhere, found first),
 // whose window values that binary by its product's key: every file of the tree it compiles (lower, load and
 // prelude.d.ts, ir, native's C emitter and the rest, go/command/adamic's GoInputs). The programs and their plants are
-// this package's code, keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which declare the
-// compiler's files and this package's, so a change to the lowering misses it on every machine.
+// this package's code, keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which hold the
+// compiler's product and declare this package, so a change to the lowering misses it on every machine.
 func C(test testing.TB) string {
 	test.Helper()
 	inputs := cInputs(test)
@@ -144,21 +144,30 @@ func FindC(test testing.TB, owner string) string {
 	})
 }
 
-// cInputs key the lower agreement C: its name, the platform, and as files every file of the tree the stage 0 compiler
-// compiles (go/command/adamic's GoInputs, its go version among its tool reports) and this package, which holds the
-// programs and their plants.
+// cInputs is CInputs in this repository.
 func cInputs(test testing.TB) build_cache.Inputs {
 	test.Helper()
-	compiler, goInputsError := build_cache.GoInputs("adamic", "./go/command/adamic", nil, nil)
-	if goInputsError != nil {
-		test.Fatalf("go list ./go/command/adamic: %v", goInputsError)
+	inputs, inputsError := CInputs(build_cache.Absolute("<repository>"))
+	if inputsError != nil {
+		test.Fatal(inputsError)
 	}
-	return build_cache.Inputs{
+	return inputs
+}
+
+// CInputs key the lower agreement C: its name, the platform, this package, which holds the programs and their plants,
+// and the stage 0 compiler by its product's key in the tree at root, which holds every file it compiles, its flags, its
+// go and the modules it links.
+func CInputs(root string) (build_cache.Inputs, error) {
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		return build_cache.Inputs{}, goBuildInInputsError
+	}
+	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		// v1: lowered by stage 0's `adamic c` in a build of what it's handed (#egjbcre).
 		Name:      "lower agreement C v1",
-		Files:     append(slices.Clone(compiler.Files), "go/compiler/native/agreement_products"),
-		Toolchain: append(platform(), compiler.Toolchain...),
-	}
+		Files:     []string{"go/compiler/native/agreement_products"},
+		Toolchain: platform(),
+	}, adamic)
 }
 
 // BuildAgreementC writes every program's source into directory, <name>/main.a, and runs the compiler it's handed, stage
