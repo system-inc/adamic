@@ -41,6 +41,7 @@ func Walk(
 		Wrappers:       map[string]Wrapper{},
 		Built:          map[string]bool{},
 		BuiltVariables: map[string]bool{},
+		Lists:          map[string][]string{},
 		Functions:      map[string]string{},
 	}
 	copies := map[string][]functionCopy{}
@@ -122,6 +123,14 @@ func Walk(
 		for variable := range group.builtVariables {
 			reading.BuiltVariables[variable] = true
 		}
+		if strings.HasSuffix(name, "_test") {
+			continue // no package imports an external test package
+		}
+		for function, list := range group.lists() {
+			if !definedElsewhere(groups, name, function) {
+				reading.Lists[function] = list
+			}
+		}
 	}
 	sort.SliceStable(reading.Sites, func(first, second int) bool {
 		if reading.Sites[first].File != reading.Sites[second].File {
@@ -130,6 +139,17 @@ func Walk(
 		return reading.Sites[first].Line < reading.Sites[second].Line
 	})
 	return reading, nil
+}
+
+// definedElsewhere says a package clause of the directory that isn't name's, nor an external test package's, defines
+// the function too: which of them an import means is the build's to say, so neither list is read.
+func definedElsewhere(groups map[string]*walkGroup, name, function string) bool {
+	for other, group := range groups {
+		if other != name && !strings.HasSuffix(other, "_test") && len(group.functions[function]) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // A functionCopy is one definition of a named function: a name can be defined in several files, each under its own
