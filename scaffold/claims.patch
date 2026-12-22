@@ -1,0 +1,1061 @@
+diff --git a/go/command/steward/product_recipes/recipes.json b/go/command/steward/product_recipes/recipes.json
+index 7f90f9d8b7..cd1f08f5eb 100644
+--- a/go/command/steward/product_recipes/recipes.json
++++ b/go/command/steward/product_recipes/recipes.json
+@@ -101,17 +101,29 @@
+         "digest": "a79e117ed77046d7ffb92f00aea6e70c7367459689d49acb3f4df8771dc71a35",
+         "unrun": "It builds nothing: it keys a stand-in."
+     },
++    {
++        "package": "go/compiler/lower",
++        "function": "TestEachCensusHoldsTheKeyOfTheCorpusItReads",
++        "digest": "432b15d3b2ea90269ad94c5a345b28bd11cb7fd7928e69d24c748ef61aaeef01",
++        "unrun": "It builds nothing: it reads the two censuses' inputs and keys the corpus."
++    },
+     {
+         "package": "go/compiler/lower",
+         "function": "cycleEqualityProduct",
+         "digest": "8b273acdf0c1e1b602cc3e535613d8177258bcc70f826d9a0c1ad17fb17e26bb",
+         "run": "J-z8284t5"
+     },
++    {
++        "package": "go/compiler/lower",
++        "function": "cycleScanningCensusInputs",
++        "digest": "ba5c68d7ad60c8ff2e56bf86157c30fbbe0e4d26dbe10121942c9545428567eb",
++        "run": "J-k8yve6p"
++    },
+     {
+         "package": "go/compiler/lower",
+         "function": "cycleScanningCensusProduct",
+-        "digest": "f5b96cfb6c15e05ae46c2389101333925ae6293ef3cefc6f0c1a0518eaee1543",
+-        "run": "J-z8284t5"
++        "digest": "2e212b0194fe11a0e1c7e9a03f2d77e3892aefebb765b963865a26eba27d32ac",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/compiler/lower",
+@@ -119,11 +131,23 @@
+         "digest": "670ecda7fcc47b371d3abb6f9f4d916b205981ef32db6a0f219388cf5b8dfca5",
+         "run": "J-z8284t5"
+     },
++    {
++        "package": "go/compiler/lower",
++        "function": "programRegionCensusInputs",
++        "digest": "bec37255611dd781bc8d10bca80092d029823635d269a6cea7302d118b5bf20b",
++        "run": "J-k8yve6p"
++    },
+     {
+         "package": "go/compiler/lower",
+         "function": "programRegionCensusProduct",
+-        "digest": "d5f4223408a4c8dd4072ac8573d5ff3eb3ca81b86bfd994dbd0a3d07057a2a89",
+-        "run": "J-z8284t5"
++        "digest": "ad5621196b51c03ed0b3f60f5bfde355d682b852a3b0131f52ffc4c8cd65b086",
++        "run": "J-k8yve6p"
++    },
++    {
++        "package": "go/compiler/lower",
++        "function": "programRegionHolding",
++        "digest": "1d673900930c7f248b2107be03e908961749fdb7411039d7326763de89039879",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/compiler/lower",
+@@ -167,6 +191,12 @@
+         "digest": "33a1b2730179a259663d015b10d31cfbdb9e6459c3af535f365ad67251404aac",
+         "run": "J-z8284t5"
+     },
++    {
++        "package": "go/compiler/native",
++        "function": "debugWitnessInputs",
++        "digest": "871d6afad7bd1de9b00ac5d16b85ef134f720e93d742c6af7133a359cedc35f1",
++        "run": "J-k8yve6p"
++    },
+     {
+         "package": "go/compiler/native",
+         "function": "decodeAsciiCorpus",
+@@ -248,14 +278,20 @@
+     {
+         "package": "go/compiler/native",
+         "function": "regexWitnessRuntime",
+-        "digest": "4a0126524411c5a1c523e467ae90c814778a064c5824fc2bd02560ff8487dfbd",
+-        "run": "J-z8284t5"
++        "digest": "f2a9b6a73a7cc1c6db10f19d0f72941928d89c7cc68b78b63b96644184c6b0d2",
++        "run": "J-k8yve6p"
++    },
++    {
++        "package": "go/compiler/native",
++        "function": "regexWitnessRuntimeInputs",
++        "digest": "30202f31b02b99fc7bf8fb74e19ae4d56ce033d564a771ab9617f19d1a465987",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/compiler/native",
+         "function": "regexpWitnessClosureInventory",
+-        "digest": "acbc5b41056aace9076e3c1e9627dc6ea7c7ffed536939e55f251d8d59d25b60",
+-        "run": "J-z8284t5"
++        "digest": "10e4121c9e064e913db634e14f43d78cd7d6af86a434d3b7241a950f73247167",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/compiler/native",
+@@ -467,11 +503,17 @@
+         "digest": "7f5b3fc1ebcb5f2c155cbdd32a6d835fac93a0cf26c674f530201bc4a43521a5",
+         "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+     },
++    {
++        "package": "go/internal/program_source",
++        "function": "Inputs",
++        "digest": "7fa9bee5fda61e36e1e397f5c13cb2eec1c217191ea7f944ca8d547fe653bd1e",
++        "run": "J-k8yve6p"
++    },
+     {
+         "package": "go/internal/program_source",
+         "function": "Request",
+-        "digest": "444f733d794ee864e7b8c7acfc80ba9d3fa511e5b905004724d79762cad0a7e8",
+-        "run": "J-z8284t5"
++        "digest": "83e242e735cceb22b65969af5ac1218352238c25135d9f42b7415d8206673321",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/internal/split",
+@@ -626,8 +668,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "asyncCountProgramProduct",
+-        "digest": "d163652121ebea4b5b139466e7b3aabce3388255ea2910dc4c63b9677bf2c172",
+-        "run": "J-z8284t5"
++        "digest": "86902c3e20d49cc39fc33166f57c5edee6237e69c4821d000dcaa8f1a3bf0723",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -644,20 +686,38 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "fileSystemWatchProduct",
+-        "digest": "3799cc669737ba42a4687d637836c0a7bc9f399abdf6ab2baa26bc1011439ff4",
+-        "run": "J-z8284t5"
++        "digest": "e3bb0a60052bdb4e2c395e905b7faad0c9c14d6af0b1f8b7f0e8e13c0ced25fa",
++        "run": "J-k8yve6p"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "holding",
++        "digest": "fa4dbef08d31e6ba9d0bf32b20c5bea01f685ec4aa12d1b2ee522f834b2fda94",
++        "run": "J-k8yve6p"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "jsonTypesInputs",
++        "digest": "e0ff86c948ee1f16c29f6477927ba6beb3a8bd6a546eaaa1960a152893971cee",
++        "run": "J-k8yve6p"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "linkedArchive",
++        "digest": "a41b495af6fdc616f19fcd11abb2e34ad8f705fed01abc5167698a3f86a80eaa",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "moveBinary",
+-        "digest": "aab80f6506cfbb870e684bd44a1ae37cbb343db14764439df15be483643edbf6",
+-        "run": "J-z8284t5"
++        "digest": "e17933d37099239aee49929e7051f89eabc74012d988e102aebba75cc5807cc6",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "moveCountedBinary",
+-        "digest": "cff94778a77a9d768412fc6a5d37b429671e9894f1075737b02b8453a058b09d",
+-        "run": "J-z8284t5"
++        "digest": "5815ef8468ab8e23145041ae19dd298f6135fff34fbc379f74e28d3795f946ce",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -686,8 +746,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "ownershipProduct",
+-        "digest": "65042ac10f2a38fc6072094d62fc1dbf44d9843543be265c6d5edec5bf3c4c05",
+-        "run": "J-z8284t5"
++        "digest": "40dc4d6df8c34d9e7b9087334061f7ad74d4eb409e1d674e964919083d9245de",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -698,8 +758,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "programHostMeasuredBuild",
+-        "digest": "da05a1fb59db03f9c5656c1c8768ffe46bf16639ec500999ecc744afb4474117",
+-        "run": "J-5pweecq"
++        "digest": "23e5b651a17779371cec796b66473c8ccc709e9300384b87aeaf8f9a7f352be7",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -710,8 +770,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "programMillionMeasured",
+-        "digest": "161ccffde4e13f89ecafa9afec3349c6f872d464293ac0e39a30954b2f34b0e1",
+-        "run": "J-5pweecq"
++        "digest": "685f0f7d632e09890dd79d2765b25a55fcb43c7eb7a50e9f6854ea4749b60068",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -722,14 +782,14 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "programParseBuildInputs",
+-        "digest": "b5b7e8d39151753eee5e598752957477301da4851fd4efe21f383aa97b0bf426",
+-        "run": "J-5pweecq"
++        "digest": "8c8ba22ec43d2fe7f65f301e80542825bc505f843655560fffb7a5a3397b6ebc",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "programParseBuildKind",
+-        "digest": "89ff140c667eef36f8839d74228e26fbbac963dc702d836a1ff03d6a9689e9a7",
+-        "run": "J-5pweecq"
++        "digest": "bb270b29bf70439aee1d68f55be589013dccaa264325d3ca801feba074443158",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -743,12 +803,6 @@
+         "digest": "e4d1ff786ea70abffcc1af95ca45386b16307b266d09a56e2719da3c44755654",
+         "run": "J-fvfnk4s"
+     },
+-    {
+-        "package": "go/tests/oracle",
+-        "function": "programRegionArchive",
+-        "digest": "fb290abc376e6b322a2858b90bc17f8b6ce743478c1c8b005abcc67c80b770e4",
+-        "run": "J-5pweecq"
+-    },
+     {
+         "package": "go/tests/oracle",
+         "function": "programRegionSource",
+@@ -764,20 +818,20 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "recordUnionSlotsProduct",
+-        "digest": "e6da8c2b5d0f73f545c3e1d8b2ba6b57975357fb1be6ad3af9a2ddd2307aa14f",
+-        "run": "J-z8284t5"
++        "digest": "1205752f54e5a2cf6f3fdf3de23783e8cf3f64edcc6c2656a0370c4382289a5d",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "stdoutColumnsProducts",
+-        "digest": "418e22f49be8e638f9f650a2c62db3a7a35815821fc10e209222332197fa9968",
+-        "run": "J-z8284t5"
++        "digest": "ea159dd5ac521e14b5872a3fbffacff44b9e8db53a3d0291117ec72cafab0df6",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "watchFileProduct",
+-        "digest": "d6b96e42f230991b2f66e2739c49fe67a68106803156763b613c08b57ea60ce8",
+-        "run": "J-z8284t5"
++        "digest": "b998c42a0af4b00f6d4fe7b1610dd39c67d11d968b087c2a041ae024a25bdade",
++        "run": "J-k8yve6p"
+     },
+     {
+         "package": "go/tests/oracle/count_products",
+diff --git a/go/compiler/lower/cycles_census_equality_test.go b/go/compiler/lower/cycles_census_equality_test.go
+index dc167566b9..0423c2aff6 100644
+--- a/go/compiler/lower/cycles_census_equality_test.go
++++ b/go/compiler/lower/cycles_census_equality_test.go
+@@ -327,7 +327,8 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
+ 	return output.Bytes()
+ }
+ 
+-func cycleScanningCensusProduct(test *testing.T) string {
++// cycleScanningCensusInputs key the census the scanning finder makes of the corpus.
++func cycleScanningCensusInputs(test *testing.T) build_cache.Inputs {
+ 	test.Helper()
+ 	// Reads: adamic/language/source.json
+ 	// Reads: go/tests/oracle/testdata/program_region/parse_manifest.json
+@@ -337,13 +338,18 @@ func cycleScanningCensusProduct(test *testing.T) string {
+ 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+ 	// Reads: go.work
+ 	// Reads: libraries/cohere
+-	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: append(
++	return programRegionHolding(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: append(
+ 		compiler_inputs.Lowering(),
+ 		"go/tests/oracle/testdata/program_region/census.csv",
+ 		"adamic/language/source.json",
+ 		"go/tests/oracle/testdata/program_region/parse_manifest.json",
+ 	),
+-		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())}, func(directory string) error {
++		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())})
++}
++
++func cycleScanningCensusProduct(test *testing.T) string {
++	test.Helper()
++	return build_cache.Product(test, cycleScanningCensusInputs(test), func(directory string) error {
+ 		return os.WriteFile(filepath.Join(directory, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)
+ 	})
+ }
+diff --git a/go/compiler/lower/program_region_census_test.go b/go/compiler/lower/program_region_census_test.go
+index aee76f04cf..a2a5640245 100644
+--- a/go/compiler/lower/program_region_census_test.go
++++ b/go/compiler/lower/program_region_census_test.go
+@@ -23,6 +23,7 @@ import (
+ 	"path"
+ 	"path/filepath"
+ 	"regexp"
++	"slices"
+ 	"sort"
+ 	"strings"
+ 	"testing"
+@@ -422,7 +423,41 @@ func programRegionSource(test *testing.T) string {
+ 	)
+ }
+ 
+-func programRegionCensusProduct(test *testing.T, indexed bool) string {
++// programRegionHolding is inputs holding the corpus's key, for a census: its build reads the corpus programRegionSource
++// finds, whose pin and generator nothing else in a census's key names.
++func programRegionHolding(test *testing.T, inputs build_cache.Inputs) build_cache.Inputs {
++	test.Helper()
++	held, holdingError := build_cache.HoldingProducts(
++		build_cache.Absolute("<repository>"),
++		inputs,
++		program_source.Inputs(test, "../../.."),
++	)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
++	return held
++}
++
++// Mutant: the corpus not held, and no flag of either census names its key.
++func TestEachCensusHoldsTheKeyOfTheCorpusItReads(test *testing.T) {
++	test.Parallel()
++	corpus := program_source.Inputs(test, "../../..")
++	key, keyError := build_cache.Key(build_cache.Absolute("<repository>"), corpus)
++	if keyError != nil {
++		test.Fatal(keyError)
++	}
++	for _, inputs := range []build_cache.Inputs{
++		cycleScanningCensusInputs(test),
++		programRegionCensusInputs(test, true),
++	} {
++		if !slices.Contains(inputs.Flags, "product "+corpus.Name+" "+key) {
++			test.Errorf("%s doesn't hold the key of %s, which its build reads", inputs.Name, corpus.Name)
++		}
++	}
++}
++
++// programRegionCensusInputs key a census of the corpus, its regions found by index or pairwise.
++func programRegionCensusInputs(test *testing.T, indexed bool) build_cache.Inputs {
+ 	test.Helper()
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+@@ -430,7 +465,7 @@ func programRegionCensusProduct(test *testing.T, indexed bool) string {
+ 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+ 	// Reads: go.work
+ 	// Reads: libraries/cohere
+-	return build_cache.Product(test, build_cache.Inputs{
++	return programRegionHolding(test, build_cache.Inputs{
+ 		Name: fmt.Sprint("program-region-census-", indexed),
+ 		Files: append(
+ 			compiler_inputs.Lowering(),
+@@ -439,7 +474,12 @@ func programRegionCensusProduct(test *testing.T, indexed bool) string {
+ 			"go/tests/oracle/testdata/program_region/parse_manifest.json",
+ 		),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+-	}, func(directory string) error {
++	})
++}
++
++func programRegionCensusProduct(test *testing.T, indexed bool) string {
++	test.Helper()
++	return build_cache.Product(test, programRegionCensusInputs(test, indexed), func(directory string) error {
+ 		return os.WriteFile(path.Join(directory, "membership.csv"), programRegionCensus(test, indexed), 0o600)
+ 	})
+ }
+diff --git a/go/compiler/native/regexp_test.go b/go/compiler/native/regexp_test.go
+index b09537470c..79a14ff5e1 100644
+--- a/go/compiler/native/regexp_test.go
++++ b/go/compiler/native/regexp_test.go
+@@ -367,20 +367,28 @@ var regexWitnessRuntimeSources = map[string]bool{
+ 	"weak_collection.c":   true,
+ }
+ 
+-// regexWitnessRuntime is the shared recipe used by the product units and
+-// consumers. Portable holds the source, header, platform and option inputs;
+-// tool reports key the compiler and archiver without installation paths.
+-func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest, part int) string {
+-	test.Helper()
++// regexWitnessRuntimeInputs key the witness archive of request's part. Portable holds the source, header, platform and
++// option inputs; tool reports key the compiler and archiver without installation paths.
++func regexWitnessRuntimeInputs(request native_runtime.RuntimeRequest, part int) build_cache.Inputs {
+ 	// The compiler's folders are named whole: the build runs native's code and what it imports.
+-	return build_cache.Product(test, build_cache.Inputs{
++	return build_cache.Inputs{
+ 		Name: fmt.Sprintf("regexp-bytecode-witness-runtime-%d", part), Flags: request.Portable,
+ 		Files: []string{"go/compiler", "go/internal"},
+ 		Toolchain: []string{
+ 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+ 			build_cache.Tool(request.Archiver, "--version"),
+ 		},
+-	}, func(directory string) error { return request.Build(directory, 4, nil) })
++	}
++}
++
++// regexWitnessRuntime is the shared recipe used by the product units and consumers.
++func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest, part int) string {
++	test.Helper()
++	return build_cache.Product(
++		test,
++		regexWitnessRuntimeInputs(request, part),
++		func(directory string) error { return request.Build(directory, 4, nil) },
++	)
+ }
+ 
+ func regexWitnessRequest(test testing.TB, options native_runtime.Options, part int) native_runtime.RuntimeRequest {
+diff --git a/go/compiler/native/regexp_witness_closure_test.go b/go/compiler/native/regexp_witness_closure_test.go
+index 636779ade7..0bc537ef5e 100644
+--- a/go/compiler/native/regexp_witness_closure_test.go
++++ b/go/compiler/native/regexp_witness_closure_test.go
+@@ -145,6 +145,15 @@ func regexpWitnessClosureInventory(test testing.TB) string {
+ 			fmt.Sprintf("symbol library %s %x", filepath.Base(path), sha256.Sum256(data)),
+ 		)
+ 	}
++	inputs, holdingError := build_cache.HoldingProducts(
++		build_cache.Absolute("<repository>"),
++		inputs,
++		regexWitnessRuntimeInputs(regexWitnessRequest(test, options, 0), 0),
++		regexWitnessRuntimeInputs(regexWitnessRequest(test, options, 1), 1),
++	)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		inventory := regexpClosureInventory{Members: map[string]regexpMemberSymbols{}}
+ 		scanArchive := func(path string) map[string]regexpMemberSymbols {
+diff --git a/go/compiler/native/source_lines_products_test.go b/go/compiler/native/source_lines_products_test.go
+index 7ad9a17a9d..d0e907c02c 100644
+--- a/go/compiler/native/source_lines_products_test.go
++++ b/go/compiler/native/source_lines_products_test.go
+@@ -7,6 +7,7 @@ import (
+ 	"os/exec"
+ 	"path/filepath"
+ 	goruntime "runtime"
++	"slices"
+ 	"strings"
+ 	"testing"
+ 
+@@ -156,16 +157,72 @@ func runDebugReviewProducts(test *testing.T, shard, mode int) {
+ 	}
+ }
+ 
++// debugWitnessInputs are the inputs of a product named name whose build runs the witness compiler, compiler, holding
++// that compiler's key in the tree at root: it's built from the command, which no compiler input names whole.
++func debugWitnessInputs(root, name, compiler string) (build_cache.Inputs, error) {
++	witness, witnessError := build_cache.GoBuildInInputs(
++		"",
++		compiler,
++		"./go/command/adamic",
++		nil,
++		debugWitnessMutations,
++	)
++	if witnessError != nil {
++		return build_cache.Inputs{}, witnessError
++	}
++	inputs := debugProductInputs(name, native_runtime.Options{Debug: true, Release: true})
++	return build_cache.HoldingProducts(root, inputs, witness)
++}
++
++const (
++	debugLinesCompiler   = "adamic-debug-lines"
++	debugSharingCompiler = "adamic-debug-sharing"
++)
++
++// Mutant: the witness compiler not held, and no flag of either product names its key.
++func TestAProductTheWitnessCompilerMakesHoldsItsKey(test *testing.T) {
++	test.Parallel()
++	root := build_cache.Absolute("<repository>")
++	for _, compiler := range []string{debugLinesCompiler, debugSharingCompiler} {
++		witness, witnessError := build_cache.GoBuildInInputs(
++			"",
++			compiler,
++			"./go/command/adamic",
++			nil,
++			debugWitnessMutations,
++		)
++		if witnessError != nil {
++			test.Fatal(witnessError)
++		}
++		key, keyError := build_cache.Key(root, witness)
++		if keyError != nil {
++			test.Fatal(keyError)
++		}
++		inputs, inputsError := debugWitnessInputs(root, "standin", compiler)
++		if inputsError != nil {
++			test.Fatal(inputsError)
++		}
++		if !slices.Contains(inputs.Flags, "product "+witness.Name+" "+key) {
++			test.Errorf("a product %s makes doesn't hold its key", compiler)
++		}
++	}
++}
++
+ func debugLineProduct(test *testing.T, build bool) string {
+ 	test.Helper()
+-	return debugProduct(test, debugProductInputs(
++	inputs, inputsError := debugWitnessInputs(
++		build_cache.Absolute("<repository>"),
+ 		"debug-line-table",
+-		native_runtime.Options{Debug: true, Release: true},
+-	), build, func(directory string) error {
++		debugLinesCompiler,
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return debugProduct(test, inputs, build, func(directory string) error {
+ 		compiler := build_cache.GoBuildInMutated(
+ 			test,
+ 			"",
+-			"adamic-debug-lines",
++			debugLinesCompiler,
+ 			"./go/command/adamic",
+ 			nil,
+ 			debugWitnessMutations,
+@@ -350,14 +407,19 @@ func TestProduct_DebugCommandDriver(test *testing.T) {
+ // miss belongs to a built-ahead product; the unit rechecks the recorded log.
+ func debugSharingProduct(test *testing.T, build bool) string {
+ 	test.Helper()
+-	return debugProduct(test, debugProductInputs(
++	inputs, inputsError := debugWitnessInputs(
++		build_cache.Absolute("<repository>"),
+ 		"debug-runtime-sharing",
+-		native_runtime.Options{Debug: true, Release: true},
+-	), build, func(directory string) (sharingError error) {
++		debugSharingCompiler,
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return debugProduct(test, inputs, build, func(directory string) (sharingError error) {
+ 		compiler := build_cache.GoBuildInMutated(
+ 			test,
+ 			"",
+-			"adamic-debug-sharing",
++			debugSharingCompiler,
+ 			"./go/command/adamic",
+ 			nil,
+ 			debugWitnessMutations,
+diff --git a/go/internal/program_source/source.go b/go/internal/program_source/source.go
+index 7975d7e864..bdeff19323 100644
+--- a/go/internal/program_source/source.go
++++ b/go/internal/program_source/source.go
+@@ -14,15 +14,9 @@ import (
+ 	"github.com/system-inc/adamic/go/compiler/build_cache"
+ )
+ 
+-// Request shares the owner's exact key and offline builder with BuiltElsewhere readers.
+-func Request(test testing.TB, repository string) (build_cache.Inputs, func(string) error) {
++// pinned is the upstream commit the corpus is taken from, as the tree at repository pins it.
++func pinned(test testing.TB, repository string) string {
+ 	test.Helper()
+-	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
+-	if source == "" {
+-		test.Fatal(
+-			"ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout; Program sources never fetch",
+-		)
+-	}
+ 	data, readError := os.ReadFile(filepath.Join(repository, "adamic/language/source.json"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+@@ -33,18 +27,38 @@ func Request(test testing.TB, repository string) (build_cache.Inputs, func(strin
+ 	if decodeError := json.Unmarshal(data, &pin); decodeError != nil {
+ 		test.Fatal(decodeError)
+ 	}
+-	inputs := build_cache.Inputs{
++	return pin.Commit
++}
++
++// Inputs key the corpus, for a product whose build reads it to hold (build_cache.HoldingProducts). They name the pin
++// and never where the checkout is, so a reader needs none.
++func Inputs(test testing.TB, repository string) build_cache.Inputs {
++	test.Helper()
++	return build_cache.Inputs{
+ 		Name: "program-tsc-source",
+ 		Files: []string{
+ 			"adamic/language/source.json",
+ 			"go/internal/program_source",
+ 			"go/tests/oracle/testdata/program_region/parse_manifest.json",
+ 		},
+-		Flags:     []string{"typescript " + pin.Commit},
++		Flags:     []string{"typescript " + pinned(test, repository)},
+ 		Toolchain: []string{build_cache.Tool("git", "--version"), build_cache.Tool("node", "--version")},
+ 	}
++}
++
++// Request shares the owner's exact key and offline builder with BuiltElsewhere readers.
++func Request(test testing.TB, repository string) (build_cache.Inputs, func(string) error) {
++	test.Helper()
++	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
++	if source == "" {
++		test.Fatal(
++			"ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout; Program sources never fetch",
++		)
++	}
++	commit := pinned(test, repository)
++	inputs := Inputs(test, repository)
+ 	return inputs, func(directory string) error {
+-		files, pinnedFilesError := build_cache.PinnedFiles(source, inputs, pin.Commit, "Program compiler", func(
++		files, pinnedFilesError := build_cache.PinnedFiles(source, inputs, commit, "Program compiler", func(
+ 			path string,
+ 		) bool {
+ 			return strings.HasPrefix(path, "src/compiler/") || path == "scripts/processDiagnosticMessages.mjs"
+@@ -82,7 +96,7 @@ func Request(test testing.TB, repository string) (build_cache.Inputs, func(strin
+ 		if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
+ 			return decodeError
+ 		}
+-		if manifest.Commit != pin.Commit || len(manifest.Files) != 77 {
++		if manifest.Commit != commit || len(manifest.Files) != 77 {
+ 			return fmt.Errorf("wrong Program parse corpus: commit %s, %d files", manifest.Commit, len(manifest.Files))
+ 		}
+ 		for _, file := range manifest.Files {
+diff --git a/go/tests/oracle/async_counts_test.go b/go/tests/oracle/async_counts_test.go
+index 9d2e4ecd51..6490c61ed9 100644
+--- a/go/tests/oracle/async_counts_test.go
++++ b/go/tests/oracle/async_counts_test.go
+@@ -163,6 +163,11 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
+ 			build_cache.Tool("node", "--version"),
+ 		},
+ 	}
++	features := native_runtime.Features(code)
++	inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Count: true}, features))
++	if !original { // the control and the mutant are sanitized
++		inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Sanitize: true}, features))
++	}
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		if original {
+ 			return native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true})
+diff --git a/go/tests/oracle/json_types_test.go b/go/tests/oracle/json_types_test.go
+index ccdd9ef6f5..c3dbe39021 100644
+--- a/go/tests/oracle/json_types_test.go
++++ b/go/tests/oracle/json_types_test.go
+@@ -17,6 +17,23 @@ func jsonTypes(test testing.TB) string {
+ 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
+ }
+ 
++// jsonTypesInputs are jsonTypes' own inputs, for a recipe whose build runs a program that decodes or encodes JSON on
++// Node to hold. GoBuildInInputs makes the arguments reproducible as GoBuild does, so their key is the product's.
++func jsonTypesInputs(test testing.TB) build_cache.Inputs {
++	test.Helper()
++	inputs, inputsError := build_cache.GoBuildInInputs(
++		"",
++		"json-types",
++		"./go/tests/oracle/node/json_types.go",
++		nil,
++		nil,
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return inputs
++}
++
+ // TestProduct_JsonTypes builds jsonTypes ahead, so no fixture's run pays for it.
+ func TestProduct_JsonTypes(test *testing.T) {
+ 	test.Parallel()
+diff --git a/go/tests/oracle/library_node_stdout_columns_test.go b/go/tests/oracle/library_node_stdout_columns_test.go
+index efe1514f42..3c1501b2a3 100644
+--- a/go/tests/oracle/library_node_stdout_columns_test.go
++++ b/go/tests/oracle/library_node_stdout_columns_test.go
+@@ -106,6 +106,10 @@ func stdoutColumnsProducts(test *testing.T) string {
+ 		},
+ 		Toolchain: []string{build_cache.CompilerReport("clang")},
+ 	}
++	options := native_runtime.Options{Sanitize: true}
++	// The resolved await program's. The probe turns on none.
++	features := []string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_NODE_HOST"}
++	inputs = holding(test, inputs, linkedArchive(test, options, nil), linkedArchive(test, options, features))
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		read := func(path string) (string, error) {
+ 			content, readError := os.ReadFile(filepath.Join(repository, path))
+@@ -115,6 +119,9 @@ func stdoutColumnsProducts(test *testing.T) string {
+ 		if readError != nil {
+ 			return readError
+ 		}
++		if featuresError := turnsOnNamed(probe, nil); featuresError != nil {
++			return featuresError
++		}
+ 		if buildError := native.Build(
+ 			probe,
+ 			filepath.Join(directory, "control"),
+@@ -178,6 +185,9 @@ func stdoutColumnsProducts(test *testing.T) string {
+ 			return loweredError
+ 		}
+ 		code := native.C(program)
++		if featuresError := turnsOnNamed(code, features); featuresError != nil {
++			return featuresError
++		}
+ 		if buildError := native.Build(
+ 			code,
+ 			filepath.Join(directory, "resolved-await"),
+diff --git a/go/tests/oracle/library_node_watch_file_test.go b/go/tests/oracle/library_node_watch_file_test.go
+index 878255cb25..f7780776cd 100644
+--- a/go/tests/oracle/library_node_watch_file_test.go
++++ b/go/tests/oracle/library_node_watch_file_test.go
+@@ -205,12 +205,20 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
+ 			build_cache.CompilerReport("clang"),
+ 			build_cache.Tool("ar", "--version"),
+ 		}}
++	features := []string{"ADAMIC_NODE_HOST"}
++	if fixture == "tsc_close" {
++		features = []string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_NODE_HOST"}
++	}
++	inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Sanitize: true}, features))
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		program, loweredError := lowered(test, watchFilePath(test, fixture))
+ 		if loweredError != nil {
+ 			return loweredError
+ 		}
+ 		source := native.C(program)
++		if featuresError := turnsOnNamed(source, features); featuresError != nil {
++			return featuresError
++		}
+ 		if writeError := os.WriteFile(
+ 			filepath.Join(directory, "program.mjs"),
+ 			[]byte(javascript.JavaScript(program)),
+diff --git a/go/tests/oracle/library_node_watch_test.go b/go/tests/oracle/library_node_watch_test.go
+index 4a1ffce6f6..ad28c2dd5a 100644
+--- a/go/tests/oracle/library_node_watch_test.go
++++ b/go/tests/oracle/library_node_watch_test.go
+@@ -189,12 +189,22 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
+ 			build_cache.CompilerReport("clang"),
+ 			build_cache.Tool("ar", "--version"),
+ 		}}
++	features := []string{"ADAMIC_NODE_HOST", "ADAMIC_CLOSURE_DISCARDS"}
++	inputs = holding(
++		test,
++		inputs,
++		linkedArchive(test, native_runtime.Options{Sanitize: true}, features),
++		linkedArchive(test, native_runtime.Options{Release: true}, features),
++	)
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		program, loweredError := lowered(test, fileSystemWatchPath(test, fixture))
+ 		if loweredError != nil {
+ 			return loweredError
+ 		}
+ 		source := native.C(program)
++		if featuresError := turnsOnNamed(source, features); featuresError != nil {
++			return featuresError
++		}
+ 		if writeError := os.WriteFile(
+ 			filepath.Join(directory, "program.mjs"),
+ 			[]byte(javascript.JavaScript(program)),
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index f3eedb8089..b6fb45db1b 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -152,11 +152,20 @@ func moveCountedBinary(test *testing.T, mutant bool) string {
+ 	inputs.Name = "moves-counted-" + variant
+ 	inputs.Flags = native_runtime.Flags(native_runtime.Options{Count: true})
+ 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
++	inputs = holding(
++		test,
++		inputs,
++		moveSourceInputs(),
++		linkedArchive(test, native_runtime.Options{Count: true}, nil),
++	)
+ 	directory := build_cache.Product(test, inputs, func(directory string) error {
+ 		generated := moveSourceFile(test, "program.c")
+ 		if !strings.Contains(generated, "adamic_parallel_map_move(") {
+ 			return fmt.Errorf("no move ABI")
+ 		}
++		if featuresError := turnsOnNamed(generated, nil); featuresError != nil {
++			return featuresError
++		}
+ 		source := fmt.Sprintf(`#include "adamic.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -323,10 +332,15 @@ func moveBinary(test *testing.T, build string) string {
+ 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("split=true jobs=%d", options.Jobs))
+ 	}
+ 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
++	inputs = holding(test, inputs, moveSourceInputs(), linkedArchive(test, options, nil))
+ 	directory := build_cache.Product(test, inputs, func(directory string) error {
++		code := moveSourceFile(test, "program.c")
++		if featuresError := turnsOnNamed(code, nil); featuresError != nil {
++			return featuresError
++		}
+ 		buildParallelProgram(
+ 			test,
+-			moveSourceFile(test, "program.c"),
++			code,
+ 			filepath.Join(directory, "program"),
+ 			options,
+ 			allocator,
+diff --git a/go/tests/oracle/ownership_query_test.go b/go/tests/oracle/ownership_query_test.go
+index 29228c10e0..579d53034a 100644
+--- a/go/tests/oracle/ownership_query_test.go
++++ b/go/tests/oracle/ownership_query_test.go
+@@ -93,19 +93,15 @@ func ownershipProduct(test *testing.T, tsan bool) string {
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+ 	}
+ 	inputs.Files = append(inputs.Files, ownershipProvenPaths...)
+-	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, "ADAMIC_CANONICAL_CLOSURES")
+-	if runtimeRequestForError != nil {
+-		test.Fatal(runtimeRequestForError)
+-	}
+-	inputs.Flags = append(inputs.Flags, request.Portable...)
+-	inputs.Toolchain = []string{
+-		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+-		build_cache.Tool(request.Archiver, "--version"),
+-		build_cache.Tool("node", "--version"),
+-	}
++	inputs.Toolchain = []string{build_cache.Tool("node", "--version")}
++	// The JavaScript a program is emitted as carries the JSON helpers whether or not the program calls them.
++	inputs = holding(test, inputs, linkedArchive(test, options, nil), jsonTypesInputs(test))
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		for index, path := range ownershipProvenPaths {
+ 			code, truth := ownershipProgram(test, path)
++			if featuresError := turnsOnNamed(code, nil); featuresError != nil {
++				return featuresError
++			}
+ 			if writeError := os.WriteFile(
+ 				filepath.Join(directory, fmt.Sprintf("truth%d", index)),
+ 				truth.stdout,
+diff --git a/go/tests/oracle/product_code_test.go b/go/tests/oracle/product_code_test.go
+index b328b85a26..5c0005e7f0 100644
+--- a/go/tests/oracle/product_code_test.go
++++ b/go/tests/oracle/product_code_test.go
+@@ -1,8 +1,14 @@
+ package oracle
+ 
+ import (
++	"fmt"
+ 	"path/filepath"
++	"slices"
+ 	"testing"
++
++	"github.com/system-inc/adamic/go/compiler/build_cache"
++	"github.com/system-inc/adamic/go/compiler/native/runtime_products"
++	"github.com/system-inc/adamic/go/compiler/native_runtime"
+ )
+ 
+ // repositoryRoot is the repository's root as an absolute path, where a product that holds another is keyed.
+@@ -15,6 +21,37 @@ func repositoryRoot(test *testing.T) string {
+ 	return root
+ }
+ 
++// holding is inputs holding the key of each product its build reads (build_cache.HoldingProducts).
++func holding(test *testing.T, inputs build_cache.Inputs, read ...build_cache.Inputs) build_cache.Inputs {
++	test.Helper()
++	held, holdingError := build_cache.HoldingProducts(repositoryRoot(test), inputs, read...)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
++	return held
++}
++
++// linkedArchive keys the runtime archive a recipe's binary links: under options, for C that turns on features. A recipe
++// holds that key (holding), and with it the C compiler, the archiver, the system headers and the flags its own C is
++// compiled with. A recipe that compiles a changed runtime of its own under options holds it for those too.
++func linkedArchive(test *testing.T, options native_runtime.Options, features []string) build_cache.Inputs {
++	test.Helper()
++	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
++	if runtimeRequestForError != nil {
++		test.Fatal(runtimeRequestForError)
++	}
++	return runtime_products.Inputs(request)
++}
++
++// turnsOnNamed fails a build whose C turns on other features than its recipe named, since it would link an archive
++// whose key the recipe doesn't hold.
++func turnsOnNamed(code string, named []string) error {
++	if features := native_runtime.Features(code); !slices.Equal(features, named) {
++		return fmt.Errorf("the C turns on %q and its recipe names %q: name what it turns on", features, named)
++	}
++	return nil
++}
++
+ // loweringCode is the test code lowered runs in. A product that lowers a program through it declares it, since no
+ // compiler input holds the code of this package's tests and a landing finds a product by what it declares.
+ var loweringCode = []string{
+diff --git a/go/tests/oracle/program_region_measure_test.go b/go/tests/oracle/program_region_measure_test.go
+index 3d5972ed5e..87028f7af0 100644
+--- a/go/tests/oracle/program_region_measure_test.go
++++ b/go/tests/oracle/program_region_measure_test.go
+@@ -47,7 +47,7 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+ 	inputs, inputsError := programHostInputs(
+ 		repositoryRoot(test),
+ 		enabled,
+-		programRegionArchive(test, options, features),
++		linkedArchive(test, options, features),
+ 	)
+ 	if inputsError != nil {
+ 		test.Fatal(inputsError)
+@@ -67,7 +67,7 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++		if featuresError := turnsOnNamed(code, features); featuresError != nil {
+ 			return featuresError
+ 		}
+ 		return programRegionBuild(test, code, filepath.Join(directory, "host"), options)
+diff --git a/go/tests/oracle/program_region_million_measure_test.go b/go/tests/oracle/program_region_million_measure_test.go
+index 1701c4cd6e..f83dd0422c 100644
+--- a/go/tests/oracle/program_region_million_measure_test.go
++++ b/go/tests/oracle/program_region_million_measure_test.go
+@@ -51,7 +51,7 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+ 		repositoryRoot(test),
+ 		enabled,
+ 		sanitized,
+-		programRegionArchive(test, options, features),
++		linkedArchive(test, options, features),
+ 	)
+ 	if inputsError != nil {
+ 		test.Fatal(inputsError)
+@@ -71,7 +71,7 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++		if featuresError := turnsOnNamed(code, features); featuresError != nil {
+ 			return featuresError
+ 		}
+ 		return programRegionBuild(test, code, filepath.Join(directory, "million"), options)
+diff --git a/go/tests/oracle/program_region_parse_test.go b/go/tests/oracle/program_region_parse_test.go
+index acd4232e5a..8f85292281 100644
+--- a/go/tests/oracle/program_region_parse_test.go
++++ b/go/tests/oracle/program_region_parse_test.go
+@@ -25,9 +25,8 @@ func programParseBuild(test *testing.T, enabled bool) string {
+ 	return programParseBuildKind(test, enabled, false)
+ }
+ 
+-// programParseBuildInputs are what a parse binary is built from: all its C is made from (programParseSourceInputs),
+-// since the binary's key says nothing of the product it reads that C out of, the test code that builds it, and archive,
+-// the runtime it links, by its key in the tree at root.
++// programParseBuildInputs are what a parse binary is built from: the test code that builds it, and by their keys in
++// the tree at root, the product it reads its C out of (programParseSourceInputs) and archive, the runtime it links.
+ func programParseBuildInputs(
+ 	root string,
+ 	enabled, sanitized bool,
+@@ -36,11 +35,12 @@ func programParseBuildInputs(
+ 	inputs := programParseSourceInputs(enabled)
+ 	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
+ 	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
+-	return build_cache.HoldingProducts(root, inputs, archive)
++	return build_cache.HoldingProducts(root, inputs, programParseSourceInputs(enabled), archive)
+ }
+ 
+ // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
+-// key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and that edit keeps the key.
++// key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and its product not held, and that edit
++// keeps the key.
+ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
+ 	test.Parallel()
+ 	own := []string{
+@@ -67,7 +67,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
+ 		repositoryRoot(test),
+ 		enabled,
+ 		sanitized,
+-		programRegionArchive(test, options, features),
++		linkedArchive(test, options, features),
+ 	)
+ 	if inputsError != nil {
+ 		test.Fatal(inputsError)
+@@ -87,7 +87,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++		if featuresError := turnsOnNamed(code, features); featuresError != nil {
+ 			return featuresError
+ 		}
+ 		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
+diff --git a/go/tests/oracle/program_region_products_test.go b/go/tests/oracle/program_region_products_test.go
+index 48b1c4c1a7..9b080d0d01 100644
+--- a/go/tests/oracle/program_region_products_test.go
++++ b/go/tests/oracle/program_region_products_test.go
+@@ -2,7 +2,6 @@ package oracle
+ 
+ import (
+ 	"errors"
+-	"fmt"
+ 	"path/filepath"
+ 	"slices"
+ 	"testing"
+@@ -22,27 +21,6 @@ func programRegionRuntimeShard(test *testing.T, variant, group int) {
+ 	}
+ }
+ 
+-// programRegionArchive keys the runtime archive a program region recipe's binary links: under options, for C that turns
+-// on features. A recipe holds that key (build_cache.HoldingProducts), and with it the C compiler, the archiver, the
+-// system headers and the flags its own C is compiled with.
+-func programRegionArchive(test *testing.T, options native_runtime.Options, features []string) build_cache.Inputs {
+-	test.Helper()
+-	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
+-	if runtimeRequestForError != nil {
+-		test.Fatal(runtimeRequestForError)
+-	}
+-	return runtime_products.Inputs(request)
+-}
+-
+-// programRegionFeatures fails a build whose C turns on other features than its recipe named, since it would link an
+-// archive whose key the recipe doesn't hold.
+-func programRegionFeatures(code string, named []string) error {
+-	if features := native_runtime.Features(code); !slices.Equal(features, named) {
+-		return fmt.Errorf("the C turns on %q and its recipe names %q: name what it turns on", features, named)
+-	}
+-	return nil
+-}
+-
+ // A changed clang moves the key of the archive a program region binary links, and so the binary's. Mutant: any one
+ // recipe's archive not held, and a changed clang keeps every flag of its key.
+ func TestAProgramRegionBinaryIsKeyedByTheCompilerOfItsArchive(test *testing.T) {
+diff --git a/go/tests/oracle/record_union_slots_test.go b/go/tests/oracle/record_union_slots_test.go
+index 9a4afc75e2..0e9185944c 100644
+--- a/go/tests/oracle/record_union_slots_test.go
++++ b/go/tests/oracle/record_union_slots_test.go
+@@ -30,7 +30,7 @@ func init() {
+ }
+ 
+ // recordUnionSlotsInputs are what the product is built from: the compiler, both programs and the test code that lowers
+-// them. Its flags and tools are each variant's, which recordUnionSlotsProduct adds.
++// them. recordUnionSlotsProduct has it hold the archive each variant links.
+ func recordUnionSlotsInputs() build_cache.Inputs {
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+@@ -80,16 +80,7 @@ func recordUnionSlotsProduct(test *testing.T) string {
+ 		{"counted", native_runtime.Options{Count: true}},
+ 	}
+ 	for _, variant := range variants {
+-		request, runtimeRequestForError := native_runtime.RuntimeRequestFor(variant.options)
+-		if runtimeRequestForError != nil {
+-			test.Fatal(runtimeRequestForError)
+-		}
+-		inputs.Flags = append(inputs.Flags, request.Portable...)
+-		inputs.Toolchain = append(
+-			inputs.Toolchain,
+-			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+-			build_cache.Tool(request.Archiver, "--version"),
+-		)
++		inputs = holding(test, inputs, linkedArchive(test, variant.options, nil))
+ 	}
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		for _, name := range []string{"null", "presence"} {
+@@ -104,6 +95,9 @@ func recordUnionSlotsProduct(test *testing.T) string {
+ 				return loweredError
+ 			}
+ 			code := native.C(program)
++			if featuresError := turnsOnNamed(code, nil); featuresError != nil {
++				return featuresError
++			}
+ 			for _, variant := range variants {
+ 				if buildError := native.Build(
+ 					code,
