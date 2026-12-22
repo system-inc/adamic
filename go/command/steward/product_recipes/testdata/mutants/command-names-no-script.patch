@@ -8,4 +8,4 @@
 +const coverScript = "go/command/steward/product_recipes/covers.sh"
  
  // CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
- // job at the pushed commit, over the recipes with no row under their digest and no others' products.
+ // job at the pushed commit, over the recipes with no row under their digest and no others' products. It passes by the

@@ -224,6 +224,17 @@ func Report(answers []Answer) ([]string, bool) {
 	return append(lines, checked), len(open) == 0
 }
 
+// Verdict is a run's last line, which cover.sh and CoverCommand each hold it to: only a settled one passes.
+func Verdict(settled bool, unanswered bool) string {
+	switch {
+	case unanswered:
+		return "Verdict: no answer, for the reason above, so nothing is covered."
+	case settled:
+		return "Verdict: settled, with nothing left to do but paste what is above."
+	}
+	return "Verdict: not settled. What is still needed is above."
+}
+
 // summary is the first line of a run that answers for more than one recipe, "" for one, whose own answer begins it.
 func summary(answers []Answer) string {
 	settled := 0

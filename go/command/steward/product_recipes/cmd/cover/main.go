@@ -33,9 +33,9 @@ func main() {
 	log.SetFlags(0)
 	lines, settled, coverError := cover(os.Args[1:])
 	if coverError != nil {
-		log.Print("No answer: ", coverError)
-		os.Exit(2)
+		lines, settled = []string{"No answer: " + coverError.Error()}, false
 	}
+	lines = append(lines, recipe_reads.Verdict(settled, coverError != nil))
 	if _, printError := fmt.Println(strings.Join(lines, "\n")); printError != nil {
 		log.Fatal("cover: ", printError)
 	}
