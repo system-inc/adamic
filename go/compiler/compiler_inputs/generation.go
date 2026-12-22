@@ -53,18 +53,18 @@ func Generate(repositoryRoot string) (table []byte, generateError error) {
 		"go/tests/helpers",
 		"libraries/cohere/libraries/typescript_shim",
 	}
-	lowering := project(sets[0].inputs, coarse)
+	loweringPaths := project(sets[0].inputs, coarse)
 	markdown := project(sets[0].inputs, append(coarse, "libraries/cohere/libraries/typescript_go/tsc"))
-	admission := project(append(sets[2].inputs, "go/command/adamic"), nil)
+	admissionPaths := project(append(sets[2].inputs, "go/command/adamic"), nil)
 	for _, projection := range []struct {
 		name  string
 		paths []string
 	}{
-		{"lowering", lowering},
+		{"lowering", loweringPaths},
 		{"loweringModules", sets[0].modules},
 		{"markdownblocks", markdown},
 		{"markdownblocksModules", sets[0].modules},
-		{"admission", admission},
+		{"admission", admissionPaths},
 		{"admissionModules", sets[2].modules},
 	} {
 		fmt.Fprintf(&source, "var %s = []string{\n", projection.name)
