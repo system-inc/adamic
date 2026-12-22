@@ -6575,6 +6575,13 @@
             "callHash": "02ddd2824cfa9b48bcee9ccbf7aaf15adaa0070dee1fa00720c83304c46eec3d",
             "why": "runGuardBinaryIn(test, binary, versionEnvironment(test, path), []string{\"--version\"}) in TestVersionNamesTheNpmLauncherThatRunsIt runs binary, the byte copy of the running test binary that copyRunning writes under npmInstall's test.TempDir() prefix, so the program is the unit's own test binary under another path; its arguments are runGuardBinaryIn's literal -test.run=^TestExplainChecksDriver$ and -- and the literal --version; versionEnvironment gives it a PATH of test.TempDir()s and an empty test.TempDir() as ADAMIC_TOOLS, so --version finds no clang to run and reads only the build's own information and the adamic files on that PATH, all temporary; nothing it reads is a file of the tree.",
             "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
+            "function": "wrapping",
+            "callHash": "cd6c2e2e77305372586dca6bbdf67928c3a03bb6e379c580efc53641d5c419ec",
+            "why": "toolchain.Command(\"bash\", logs.wrapper, ...) in wrapping runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script that is this package's own constant: testLogWrapper in test_logs.go, in the unit's closure, which layTestLogs writes as test-log.sh in a test.TempDir() just before. Its two callers are the tests in test_logs_test.go, and each hands it temporary paths alone: the logs' folder, the tree the wrapper places a package in and the directory it runs in are each a test.TempDir() or a directory made under one, never this module's tree. The script reads no file: it runs the box's mkdir and sleep, and execs the binary it is handed, which is binaryStandIn, a constant of the test file written to a test.TempDir(), a shell script that echoes its pid, directory and arguments, or missing.test, which is never there. So nothing it runs or reads is a file of the tree, and it runs no go. The hash covers this call's text and not its callers' arguments, so this holds only while every caller of wrapping hands it temporary paths: one that hands it a file of the tree needs that file declared, or this row read again.",
+            "listedPackages": []
         }
     ]
 }
