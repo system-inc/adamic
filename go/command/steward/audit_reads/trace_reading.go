@@ -103,8 +103,10 @@ type traceReading struct {
 	directory map[int]string
 	program   map[int]string
 	run       map[int]int
-	waiting   map[int][]numberedLine
-	trace     Trace
+	// links are each run's hard links, by the run's place in the trace's runs.
+	links   map[int]hardLinks
+	waiting map[int][]numberedLine
+	trace   Trace
 	// root is the trace's first thread, the command the tracer ran, and rootEnded whether the trace showed it end;
 	// unfinished are the threads whose call the reader holds unfinished and that haven't ended since.
 	root       int
@@ -124,6 +126,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 		directory:  map[int]string{},
 		program:    map[int]string{},
 		run:        map[int]int{},
+		links:      map[int]hardLinks{},
 		waiting:    map[int][]numberedLine{},
 		unfinished: map[int]int{},
 	}
@@ -304,15 +307,42 @@ func (reading *traceReading) call(numbered numberedLine) {
 	// A read is held to the path as the kernel reached it as well as the path as spelled: a read through a link reads
 	// its target, which the key must hold beside the link (Adamic Loom's M2 on #dx89306).
 	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
-	if name != "" {
-		reading.reached(process, name, access, reader)
-	}
-	if resolved != "" && resolved != name {
-		reading.reached(process, resolved, access, reader)
+	for _, each := range accessesOf(line.Call) {
+		if name != "" {
+			reading.reached(process, name, each, reader)
+		}
+		if resolved != "" && resolved != name {
+			reading.reached(process, resolved, each, reader)
+		}
 	}
 	if written != "" {
 		reading.reached(process, written, build_cache.TraceWrite, reader)
 	}
+	links := reading.links[reading.run[process]]
+	for _, at := range []string{name, resolved} {
+		if first := links.writtenThrough(line.Call, at); first != "" {
+			reading.reached(process, first, build_cache.TraceWrite, reader)
+		}
+	}
+	links.follow(line.Call, name, written)
+}
+
+// accessesOf are how a call that succeeded reached the first path it names, a read before a write: the call reader's
+// one access, but for two calls. A hard link writes its second path alone. Its first gets a second name, and a read by
+// that name reads the same file at a path no key could name, so the link itself stands for the read. An open to read
+// and write is both, since the trace holds the open and neither what was read by it nor what was written, unless it
+// cuts the file short, which leaves nothing of the tree's to read.
+func accessesOf(call build_cache.TraceCall) []build_cache.TraceAccess {
+	opensToReadAndWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
+	switch {
+	case call.Name == "link" || call.Name == "linkat":
+		return []build_cache.TraceAccess{build_cache.TraceContent}
+	case opensToReadAndWrite && strings.Contains(call.Arguments, "O_TRUNC"):
+		return []build_cache.TraceAccess{build_cache.TraceWrite}
+	case opensToReadAndWrite:
+		return []build_cache.TraceAccess{build_cache.TraceContent, build_cache.TraceWrite}
+	}
+	return []build_cache.TraceAccess{call.Access()}
 }
 
 // reached notes that reader, of process's run, reached name by access.
@@ -371,6 +401,7 @@ func (reading *traceReading) executed(process int, program string) {
 		return
 	}
 	reading.run[process] = len(reading.trace.Runs)
+	reading.links[len(reading.trace.Runs)] = hardLinks{}
 	reading.trace.Runs = append(reading.trace.Runs, TestRun{
 		Pid:       process,
 		Program:   program,

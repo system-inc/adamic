@@ -1,6 +1,6 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -283,7 +283,7 @@
+@@ -286,7 +286,7 @@
  		name = listed
  	}
  	access := line.Call.Access()
