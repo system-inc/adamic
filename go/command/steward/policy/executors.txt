@@ -228,6 +228,8 @@ reads go/command/steward go/release/series
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
 reads go/command/steward/product_recipes *.go
 reads go/command/steward/product_recipes go/* paths
+reads go/command/steward/unit_key/build_floor go.mod
+reads go/command/steward/unit_key/build_floor go.work
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
