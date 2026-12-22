@@ -1,0 +1,15 @@
+--- a/go/command/steward/mutants/mutants.go
++++ b/go/command/steward/mutants/mutants.go
+@@ -322,11 +322,7 @@
+ // since a test says it failed before all that it logged, which may run to more. A first line whose start was let go is
+ // left out.
+ func redOn(ran steward.ToolResult, test string) bool {
+-	lines := strings.Split(string(ran.Output), "\n")
+-	if ran.OutputCut > 0 {
+-		lines = lines[1:]
+-	}
+-	for _, line := range lines {
++	for _, line := range ran.Lines() {
+ 		if strings.HasPrefix(strings.TrimLeft(line, " \t"), "--- FAIL: "+test+" (") ||
+ 			strings.HasPrefix(line, "FAIL: "+test+" (") {
+ 			return true

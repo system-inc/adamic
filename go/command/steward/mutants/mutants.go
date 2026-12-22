@@ -304,7 +304,7 @@ func runRow(
 		red.Rule = "MutantNotCaught"
 		red.Message = fmt.Sprintf("%s: with %s applied, `%s` exited 0, so %s doesn't catch the mutant; make the "+
 			"test fail on it, or fix the row", each.name(), each.patch, each.run, each.test)
-	case redOn(ran.Lines(), each.test):
+	case redOn(ran, each.test):
 		said(stepContext, each, fmt.Sprintf("red on %s", each.test))
 		return nil, nil
 	default:
@@ -317,9 +317,15 @@ func runRow(
 	return &red, nil
 }
 
-// redOn says a run's lines hold the named test's own failure: Go's `--- FAIL: <test> (`, at any indent, or
-// unittest's `FAIL: <test> (` at the start of a line.
-func redOn(lines []string, test string) bool {
+// redOn says what a run said holds the named test's own failure: Go's `--- FAIL: <test> (`, at any indent, or
+// unittest's `FAIL: <test> (` at the start of a line. It reads all of the output that was kept, not Lines' last few,
+// since a test says it failed before all that it logged, which may run to more. A first line whose start was let go is
+// left out.
+func redOn(ran steward.ToolResult, test string) bool {
+	lines := strings.Split(string(ran.Output), "\n")
+	if ran.OutputCut > 0 {
+		lines = lines[1:]
+	}
 	for _, line := range lines {
 		if strings.HasPrefix(strings.TrimLeft(line, " \t"), "--- FAIL: "+test+" (") ||
 			strings.HasPrefix(line, "FAIL: "+test+" (") {
