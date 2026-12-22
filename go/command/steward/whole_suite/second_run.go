@@ -23,8 +23,13 @@ const FlakyPackageRule = "FlakyPackage"
 const secondRunCap = 5
 
 // runAgainScript is suiteScript with $9, one package as `./<path>`, in place of every package with tests, so the second
-// run takes the suite's own road, its image, products, variables and wrapper, for that package alone.
-var runAgainScript = suiteScriptWith("packages=\" $9\"\n")
+// run takes the suite's own road, its image, products, variables and wrapper, for that package alone. The first run's
+// copy of the TypeScript source is still in `TMPDIR`, where sandboxed-job.sh lays it with no runner's scratch named,
+// and sandboxed_typescript_source refuses a copy it finds there unless the variable names it, so the script names it
+// first.
+var runAgainScript = suiteScriptWith(`[ ! -e "$TMPDIR/typescript-source" ] ||
+	export ADAMIC_TYPESCRIPT_SOURCE="$TMPDIR/typescript-source"
+`, "packages=\" $9\"\n")
 
 // secondOutcome is what a second run said of its package.
 type secondOutcome string

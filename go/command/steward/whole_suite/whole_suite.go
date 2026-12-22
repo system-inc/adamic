@@ -112,14 +112,14 @@ var lanesSaid = []string{
 // whole. The tests run with -count=1: a cache lends compiled packages and settled products, never a test's verdict; a
 // pass recorded on main under a package's unit key is the one verdict reused, and only through reusingSuiteScript. Each
 // test binary runs through the wrapper, which has it write its test log in the folder.
-var suiteScript = suiteScriptWith("")
+var suiteScript = suiteScriptWith("", "")
 
 // reusingSuiteScript is suiteScript with the packages handed as $9 taken out of its packages with tests once they are
 // listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main or a
 // landed Integrate recorded under the key it has here (verdict_plan.go), so neither its products nor its tests run. A
 // tree whose every package with tests leaves still builds and vets, and its go test isn't run, since go test named no
 // package tests the directory it runs in.
-var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $9 " running=
+var reusingSuiteScript = suiteScriptWith("", fmt.Sprintf(`reused=" $9 " running=
 for package in $packages; do
 	case "$reused" in
 		*" $package "*) ;;
@@ -134,9 +134,10 @@ if [ -z "$packages" ]; then
 fi
 `, buildExit, vetExit))
 
-// suiteScriptWith is the suite's recipe with reusing, a stage of its own, run once the packages with tests are
-// listed and before anything is built for them; "" is the recipe with no such stage.
-func suiteScriptWith(reusing string) string {
+// suiteScriptWith is the suite's recipe with two stages of its own, "" for the recipe without one: laying, run before
+// the image's TypeScript source is copied, and choosing, run once the packages with tests are listed and before
+// anything is built for them.
+func suiteScriptWith(laying string, choosing string) string {
 	return fmt.Sprintf(`exec 3>&1 1>&2
 tree=$1 block=$2
 cd -P "$tree" || exit %[1]d
@@ -144,7 +145,7 @@ cd -P "$tree" || exit %[1]d
 . go/setup/sandboxed-job.sh || exit %[1]d
 %[8]s%[9]secho "suite:%[7]s"
 sandboxed_repositories || exit %[1]d
-sandboxed_typescript_source || exit %[1]d
+%[11]ssandboxed_typescript_source || exit %[1]d
 sandboxed_npm adamic/language/api adamic/language/typescript || exit %[1]d
 listed=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit %[3]d
 packages=
@@ -160,7 +161,7 @@ go build ./... || exit %[5]d
 go vet ./... || exit %[6]d
 exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -timeout 0 $packages >&3 3>&-
 `, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid),
-		goCacheScript(3, "suite"), productCacheScript(5, "suite"), reusing)
+		goCacheScript(3, "suite"), productCacheScript(5, "suite"), choosing, laying)
 }
 
 // suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own

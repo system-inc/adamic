@@ -1,11 +1,11 @@
 --- a/go/command/steward/whole_suite/second_run.go
 +++ b/go/command/steward/whole_suite/second_run.go
-@@ -24,7 +24,7 @@
- 
- // runAgainScript is suiteScript with $9, one package as `./<path>`, in place of every package with tests, so the second
- // run takes the suite's own road, its image, products, variables and wrapper, for that package alone.
--var runAgainScript = suiteScriptWith("packages=\" $9\"\n")
-+var runAgainScript = suiteScriptWith("")
+@@ -28,7 +28,7 @@
+ // sandboxed_typescript_source refuses a copy it finds there unless the variable names it, so the script names it first.
+ var runAgainScript = suiteScriptWith(`[ ! -e "$TMPDIR/typescript-source" ] ||
+ 	export ADAMIC_TYPESCRIPT_SOURCE="$TMPDIR/typescript-source"
+-`, "packages=\" $9\"\n")
++`, "")
  
  // secondOutcome is what a second run said of its package.
  type secondOutcome string
