@@ -146,10 +146,11 @@ func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T
 	lib := fillModule + "/lib\t"
 	none := "no part of the key holds it"
 	want := []string{
-		lib + "go.mod\t201 lib.test\theld only beyond the unit's declared parts: its modules part reads go.mod",
+		lib + "go.mod\t201 lib.test\tits modules part holds the entries its build reaches and not the file, so an " +
+			"edit elsewhere in it may not move the key",
 		lib + "libraries/sub/other.txt\t201 lib.test\t" + none,
 		lib + "shared\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it " +
-			"moves nothing",
+			"may not move the key",
 		lib + "shared/child.txt\t203 sh\t" + none,
 		lib + "shared/gap.txt\t201 lib.test\t" + none,
 		lib + "shared/looked.txt\t201 lib.test\tlooked up, and no part of the key holds it by content or by name",
@@ -193,6 +194,41 @@ func TestAnAuditOfKeysThatHoldEveryReadNamesNothing(test *testing.T) {
 	report := audited(test, readLines(test, fillLines(test)), keys)
 	if len(report.Findings)+len(report.Doubts) != 0 {
 		test.Errorf("the audit names %q and doubts %q, want neither", findingLines(report.Findings), report.Doubts)
+	}
+}
+
+// A module file is held where the key hashes it whole, and only the entries of the modules a build reaches are where it
+// doesn't, so a test that reads one of those reads what its key leaves out: the file is a finding as any other is.
+// Mutant: a module file held by entries counted as held whole.
+func TestAModuleFileIsHeldOnlyWhereTheKeyHashesIt(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		name  string
+		whole bool
+		kind  FindingKind
+		why   string
+	}{
+		{"by entries", false, FindingFile, "its modules part holds the entries"},
+		{"whole", true, FindingModules, "held only beyond the unit's declared parts: its modules part reads go.mod"},
+	} {
+		keys := fillKeys()
+		lib := keys.Holdings[fillModule+"/lib"]
+		lib.ModulesWhole = row.whole
+		keys.Holdings[fillModule+"/lib"] = lib
+		found := false
+		for _, finding := range audited(test, readLines(test, fillLines(test)), keys).Findings {
+			if finding.File != "go.mod" {
+				continue
+			}
+			found = true
+			if finding.Kind != row.kind || !strings.HasPrefix(finding.Why, row.why) {
+				test.Errorf("%s: go.mod is a %s finding, %q, want a %s one saying %q", row.name, finding.Kind,
+					finding.Why, row.kind, row.why)
+			}
+		}
+		if !found {
+			test.Errorf("%s: go.mod is no finding, want one said", row.name)
+		}
 	}
 }
 
@@ -432,7 +468,7 @@ func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
 		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
 	)), keys)
 	want := []string{fillModule + "/lib\tlib\t201 lib.test\tlisted, and its reads part holds it as no set, so an " +
-		"entry added to it moves nothing"}
+		"entry added to it may not move the key"}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
 	}
@@ -457,7 +493,7 @@ func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
 	report := audited(test, readLines(test, cleanRun(line)), keys)
 	want := []string{
 		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
-			"an entry added to it moves nothing",
+			"an entry added to it may not move the key",
 	}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
