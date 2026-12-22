@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -20,7 +20,6 @@
+ 	"ADAMIC_PROGRAM_REGION",
+ 	"ADAMIC_OWNERSHIP_QUERY",
+ 	"ADAMIC_NATIVE_SPLIT",
+-	appleBindings,
+ }
+ 
+ // archiveName is the one name of the native runtime's archives, the products no setting reaches.

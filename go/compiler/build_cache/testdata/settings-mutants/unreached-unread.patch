@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -88,7 +88,7 @@
+ func settings(root string, unreached map[string]string, field func(kind, value string)) {
+ 	for _, name := range keyedSettings {
+ 		value, isSet := os.LookupEnv(name)
+-		if _, cannotReach := unreached[name]; cannotReach || !isSet {
++		if _, cannotReach := unreached[name]; cannotReach && false || !isSet {
+ 			continue
+ 		}
+ 		field("setting", name+"="+portable(root, value))

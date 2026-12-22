@@ -392,8 +392,8 @@
     {
         "package": "go/compiler/native/runtime_products",
         "function": "Inputs",
-        "digest": "9994bd231c0ee6d5f752cd705c3e4e1c4f3bd4ae90840a403cd827bb48a21c67",
-        "run": "J-z8284t5"
+        "digest": "969c61c846f25ce81b9340f60b3a2cba3cd4e34ae2a6d98f62eec9d3b13bff43",
+        "run": "J-y0kp645"
     },
     {
         "package": "go/compiler/native/runtime_products",
@@ -412,6 +412,12 @@
         "function": "TestAnArchivesBuildIsJournaledAsRuntimeproducts",
         "digest": "d8e46e187a2e6f2ef520a3236cdfd00a26177b21543fd8a27bbdd93ab45238fd",
         "unrun": "It builds a probe that reads nothing, with the cache off."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "TestNoSettingAnArchiveSaysMissesReaches",
+        "digest": "119943c8ecf36ee4638ebe5bdb754bdd0ef15441a37d7a236ba2df92d7b6872c",
+        "unrun": "It builds nothing: it asks for each archive's request and keys it."
     },
     {
         "package": "go/compiler/native/runtime_products",
@@ -448,7 +454,7 @@
     {
         "package": "go/internal/lowered",
         "function": "inputsOf",
-        "digest": "e674f781478c54b99e13a04d58d32eeb41605f6ef3bc563deeed88347c41ec59",
+        "digest": "e6d85be1a42bdd4746aae975950ed48a2dbf86a9e54cc193a3b86a6883a41b32",
         "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
     },
     {

@@ -1,0 +1,12 @@
+--- a/go/compiler/native_runtime/options.go
++++ b/go/compiler/native_runtime/options.go
+@@ -139,6 +139,9 @@
+ 	if resolved.ProgramRegion {
+ 		flags = append(flags, "-DADAMIC_PROGRAM_REGION")
+ 	}
++	if os.Getenv("ADAMIC_NATIVE_SPLIT") == "1" {
++		flags = append(flags, "-DADAMIC_SPLIT")
++	}
+ 	if resolved.Count {
+ 		flags = append(flags, "-DADAMIC_COUNT")
+ 	}
