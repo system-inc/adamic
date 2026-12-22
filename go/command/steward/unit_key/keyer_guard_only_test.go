@@ -134,6 +134,24 @@ func TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare(test *testing.
 	}
 }
 
+// A line a consumer leaves out holds no folder as a set of its key either, so an audit names the consumer's listing of
+// one, while the compiler's own unit holds it. Mutant: the sets taken from every line, those left out with them.
+func TestAFolderALineTheConsumerDropsNamesIsNoSetOfItsKey(test *testing.T) {
+	test.Parallel()
+	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
+		BaseCompilerMap:    []byte(midIsSolosCompiler),
+		BaseExecutors:      []byte("reads mid shared/* paths\nguard-only mid shared/* paths\n"),
+		CandidateExecutors: []byte("reads mid shared/* paths\nguard-only mid shared/* paths\n"),
+	})
+	keyer.inventoried = map[string]bool{"mid": true}
+	results := wholeKeyResults(test, keyer, wholeKeyShared())
+	for unit, want := range map[string]bool{"mid": true, "solo": false} {
+		if holds, rule := results[unit].Sets.Holds("shared"); holds != want {
+			test.Errorf("%s's key holds shared as a set %t (%s), want %t", unit, holds, rule, want)
+		}
+	}
+}
+
 // A guard-only line is read by the reads grammar, its mode and its errors as a reads line's, and marks the reads line
 // of its package, path and kind without being one.
 func TestAGuardOnlyLineMarksItsReadsLineWithoutBeingOne(test *testing.T) {
