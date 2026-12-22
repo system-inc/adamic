@@ -180,7 +180,7 @@ func TestARunsFirstLineIsItsVerdict(test *testing.T) {
 		{[]Answer{covered}, true, []string{"Covered: one", "its row", ""}},
 		{[]Answer{covered, covered}, true, []string{"Nothing left to cover: all 2 recipes are settled.", ""}},
 		{[]Answer{covered, missing}, false,
-			[]string{"Not done: 1 of 2 recipes still need something, first below.", "", "Not covered: two", "",
+			[]string{"Not done: 1 of 2 recipes left to settle, first below.", "", "Not covered: two", "",
 				"Covered: one"}},
 	} {
 		lines, settled := Report(row.answers)

@@ -105,10 +105,6 @@ func AnswerFor(
 	if len(through) == 0 {
 		return unbuilt(recipe, rows, tests, notes), nil
 	}
-	if !slices.Contains(by, name) {
-		notes = append(notes, "  Answered by what "+strings.Join(by, " and ")+" built, since this function had "+
-			"returned by then.\n  If it only finds what another test builds, its row says so in `unrun`.")
-	}
 	said := heardIn(through)
 	notes = append(notes, said.notes()...)
 	if len(said.missing) > 0 {
@@ -126,6 +122,10 @@ func AnswerFor(
 			lines = append(lines, fmt.Sprintf("    and %d more, not listed", left))
 		}
 		return Answer{Rows: rows, Lines: slices.Concat(lines, []string{readsAdvice}, notes)}, nil
+	}
+	if !slices.Contains(by, name) {
+		notes = append(notes, "  Answered by what "+strings.Join(by, " and ")+" built, since this function had "+
+			"returned by then.\n  If it only finds what another test builds, its row says so in `unrun`.")
 	}
 	covered := product_recipes.CoveredRecipe{Recipe: recipe, Run: job}
 	if len(said.products) == 1 && said.products[0] == controlProduct {
@@ -251,8 +251,7 @@ func summary(answers []Answer) string {
 	case settled == len(answers):
 		return fmt.Sprintf("Nothing left to cover: all %d recipes are settled.", len(answers))
 	}
-	return fmt.Sprintf("Not done: %d of %d recipes still need something, first below.", len(answers)-settled,
-		len(answers))
+	return fmt.Sprintf("Not done: %d of %d recipes left to settle, first below.", len(answers)-settled, len(answers))
 }
 
 // unnamedJob stands where a row's job goes when the run can't tell its own, and no row stands with it (Refusal).

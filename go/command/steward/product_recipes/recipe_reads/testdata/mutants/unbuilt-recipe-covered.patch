@@ -8,4 +8,4 @@
 +	if false && len(through) == 0 {
  		return unbuilt(recipe, rows, tests, notes), nil
  	}
- 	if !slices.Contains(by, name) {
+ 	said := heardIn(through)

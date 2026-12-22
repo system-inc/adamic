@@ -1,13 +1,11 @@
 --- a/go/command/steward/product_recipes/recipes_test.go
 +++ b/go/command/steward/product_recipes/recipes_test.go
-@@ -75,8 +75,8 @@
- 		moved = []string{"no recipe moved: the rows are out of order, which is by package and then by function"}
+@@ -76,7 +76,7 @@
  	}
  	return "a product recipe changed, and " + RecipesPath + " doesn't have it as it is now:\n  " +
--		strings.Join(moved, "\n  ") + "\nYou may have done nothing wrong: any edit to a recipe turns this red, a " +
--		"harmless one too, until a run has checked that it declares every file it reads. Push, and run this. It " +
-+		strings.Join(moved, "\n  ") + "\nYou may have done nothing wrong: a recipe is red " +
-+		"until a run has checked that it declares every file it reads. Push, and run this. It " +
- 		"takes minutes, and prints what to paste, or the files to declare:\n\n" + CoverCommand + "\n\nWhere no run can " +
- 		"build a recipe's product, since it builds none or only a lane no gate runs does, its row says so in `unrun` " +
- 		"in place of `run`."
+ 		strings.Join(moved, "\n  ") +
+-		"\nYou may have done nothing wrong: any edit to a recipe turns this red, a harmless one too, until a run has " +
++		"\nYou may have done nothing wrong: a recipe is red until a run has " +
+ 		"checked that it declares every file it reads. Push, and run this. It takes minutes, and prints what to " +
+ 		"paste, or the files to declare:\n\n" + CoverCommand + "\n\nWhere no run can build a recipe's product, since " +
+ 		"it builds none or only a lane no gate runs does, its row says so in `unrun` in place of `run`."
