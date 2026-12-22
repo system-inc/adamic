@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
@@ -141,37 +142,58 @@ func runServiceHost(
 }
 
 // serviceCompiledInputs keys a product the stage 0 compiler makes from the service's files, named name and built for
-// options, by the C compiler it builds them with, its report read under their triple (#5xsd2ha): the stage 0 compiler
-// by its name key (its key computed without building it, as build_cache.Adamic asks for it), and the service's files.
-// The compiler's own files are declared too, as a lowered product's are: a traced key reads the compiler as the product
-// its build ran, but this machine's untraced key reads only declared files, and without them it would keep a product a
-// changed compiler made.
-func serviceCompiledInputs(
-	test *testing.T,
-	repository, name string,
-	options native_runtime.Options,
-) build_cache.Inputs {
-	test.Helper()
+// options, by the C compiler it builds them with, its report read under their triple (#5xsd2ha), the service's files,
+// and the stage 0 compiler by its product's key in the tree at root (its key computed without building it, as
+// build_cache.Adamic asks for it), which holds its files, its flags, its go and the modules it links.
+func serviceCompiledInputs(root, name string, options native_runtime.Options) (build_cache.Inputs, error) {
 	resolved, resolveTargetError := native_runtime.ResolveTarget(options)
 	if resolveTargetError != nil {
-		test.Fatal(resolveTargetError)
+		return build_cache.Inputs{}, resolveTargetError
 	}
 	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
-		test.Fatal(goBuildInInputsError)
+		return build_cache.Inputs{}, goBuildInInputsError
 	}
-	return build_cache.Inputs{
+	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		Name: name,
-		Files: append([]string{
+		Files: []string{
 			serviceSource,
 			serviceTests,
 			"go/compiler/native/programs_test.go",
 			"go/compiler/native/wasm_test.go",
-		}, adamic.Files...),
-		Flags: []string{"compiler " + build_cache.NameKey(repository, adamic)},
+		},
 		Toolchain: []string{
 			build_cache.Tool(native_runtime.CompilerName(resolved), "--target="+resolved.Target, "--version"),
 		},
+	}, adamic)
+}
+
+// A service product moves with a Go module of the compiler that made it and with the compiler's own files. Mutant: the
+// compiler held by its name and files alone, and an edit to go.sum keeps the key.
+func TestTheServiceIsKeyedByTheCompilerThatMakesIt(test *testing.T) {
+	test.Parallel()
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
+	}
+	files := append([]string{
+		serviceSource,
+		serviceTests,
+		"go/compiler/native/programs_test.go",
+		"go/compiler/native/wasm_test.go",
+		"go.mod",
+		"go.sum",
+	}, adamic.Files...)
+	for _, file := range []string{"go.sum", "go/command/adamic/main.go"} {
+		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, files, func(root string) (string, error) {
+			inputs, inputsError := serviceCompiledInputs(root, "wasi-service", native_runtime.Options{})
+			if inputsError != nil {
+				return "", inputsError
+			}
+			return build_cache.Key(root, inputs)
+		}); checkKeyError != nil {
+			test.Error(checkKeyError)
+		}
 	}
 }
 
@@ -185,12 +207,14 @@ func serviceModules(test *testing.T) string {
 		test.Fatal("WASI_SYSROOT is required to build the service modules")
 	}
 	repository := serviceRepository(test)
-	inputs := serviceCompiledInputs(
-		test,
+	inputs, inputsError := serviceCompiledInputs(
 		repository,
 		"wasi-service-modules",
 		native_runtime.Options{Target: "wasm32-wasi"},
 	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
 	for _, mutant := range serviceMutants {
 		inputs.Flags = append(inputs.Flags, "mutant "+
 			mutant.name+
@@ -293,7 +317,10 @@ func serviceRegions(test *testing.T, modules string) string {
 func serviceNative(test *testing.T) string {
 	test.Helper()
 	repository := serviceRepository(test)
-	inputs := serviceCompiledInputs(test, repository, "wasi-service-native", native_runtime.Options{})
+	inputs, inputsError := serviceCompiledInputs(repository, "wasi-service-native", native_runtime.Options{})
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
 	inputs.Files = append(inputs.Files, serviceCommand)
 	inputs.Flags = append(inputs.Flags, "--sanitize", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 	directory := build_cache.Product(test, inputs, func(directory string) error {
