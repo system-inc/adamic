@@ -1,0 +1,22 @@
+import fnmatch,json,sys,collections
+short="github.com/system-inc/adamic/"
+compilers=json.load(open("go/command/steward/policy/compiler-dependencies.json"))["packages"]
+history=json.load(open("scaffold/history.json"))
+def m(g,f): return g==f or any(c in g for c in "*?[") and fnmatch.fnmatchcase(f,g)
+def side(name,holds,executors):
+    rows={r["package"][len(short):]:r for r in map(json.loads,open(holds))}
+    assert len(rows)>100 and not any("refusal" in r or r.get("wide") for r in rows.values()),name
+    L=[l.split() for l in open(executors)]; reads=[l[1:] for l in L if l and l[0]=="reads"]; guard={tuple(l[1:]) for l in L if l and l[0]=="guard-only"}
+    total=0; per={}; commits=collections.Counter()
+    for u,r in rows.items():
+        held=set(r.get("declared") or {})|set(r.get("beyond") or {})
+        globs=[l[1] for l in reads if l[0]==u or l[0] in compilers.get(u,[]) and tuple(l) not in guard]
+        hit={c for c,fs in history.items() if any(f in held or s!="M" and any(m(g,f) for g in globs) for s,f in fs)}
+        per[u]=len(hit); total+=len(hit)
+        for c in hit: commits[c]+=1
+    go=sum(1 for r in rows.values() if len([f for f in (r.get("declared") or {}) if f.endswith(".go")])>8000)
+    counts=sorted((commits.get(c,0) for c in history)); n=len(counts)
+    print("%s: %d unit reruns over %d commits, %d%% of all; a commit reruns %d at the median, %d at p75; units holding over 8,000 .go files %d; files held at the median %d"%(name,total,n,100*total/(n*len(rows)),counts[n//2],counts[3*n//4],go,sorted(len(r.get("declared") or {}) for r in rows.values())[len(rows)//2]))
+    return per
+P=[side(*sys.argv[i:i+3]) for i in range(1,len(sys.argv),3)]
+for u in sorted(P[0],key=lambda u:-P[-1][u])[:45]: print("  ",u,*[p[u] for p in P])
