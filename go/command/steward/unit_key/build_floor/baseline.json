@@ -6393,7 +6393,7 @@
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "programHostInputs",
-            "callHash": "b0775aaae2647219a921941d6121c259998544a2198d712327a9fd02f8efb71f"
+            "callHash": "7b691bbe45a786d3602e1006661429859a01062872a02b6378a6339a81ff2f18"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",

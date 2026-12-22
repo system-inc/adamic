@@ -4,7 +4,7 @@ func init() {
 	fixtures = append(fixtures, struct {
 		path            string
 		lowers, checked bool
-	}{"go/tests/oracle/testdata/closure_convention_host24.a", true, false})
+	}{"go/tests/oracle/testdata/closure_convention_host24.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path            string
 		lowers, checked bool

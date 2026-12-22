@@ -183,6 +183,7 @@ var stopWhereAllowed = []struct {
 	{"lowering_statements.go statement", 2, stopWhereNode},
 	{"lowering_tsgo.go tsgo", 1, stopWhereNode},
 	{"lowering_union_writes.go unionSlotWrite", 2, stopWhereNode},
+	{"lowering_unset_let.go unsetLetRefusal", 1, stopWhereNode},
 	{"lowering_unknown.go inProperty", 1, stopWhereNode},
 	{"lowering_view_arrays.go checkViewArrays", 3, stopWhereOrFile},
 	{"lowering_view_callable_producers.go callableProducerViewRefusal", 3, stopWhereRecorded},
