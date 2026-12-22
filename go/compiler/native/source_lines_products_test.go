@@ -241,12 +241,55 @@ func TestProduct_DebugRuntimeDebugSanitized(test *testing.T) {
 	debugArchiveProduct(test, native_runtime.Options{Debug: true, Sanitize: true}, true)
 }
 
+// debugCommandInputs are the debug build's and the command's two test binaries, by their products' keys in the tree at
+// root: the build copies one and runs the other, and both link test helpers no compiler input names.
+func debugCommandInputs(root string) (build_cache.Inputs, error) {
+	const command = "./go/command/adamic"
+	driver, driverError := build_cache.GoTestInputs("", "command.test", command, nil, nil)
+	if driverError != nil {
+		return build_cache.Inputs{}, driverError
+	}
+	witness, witnessError := build_cache.GoTestInputs("", "command-witness.test", command, nil, debugWitnessMutations)
+	if witnessError != nil {
+		return build_cache.Inputs{}, witnessError
+	}
+	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
+	return build_cache.HoldingProducts(root, inputs, driver, witness)
+}
+
+// Mutant: neither test binary held, and an edit to a helper they link keeps the key.
+func TestTheDebugCommandDriverIsKeyedByTheTestBinariesItCopies(test *testing.T) {
+	test.Parallel()
+	driver, driverError := build_cache.GoTestInputs("", "command.test", "./go/command/adamic", nil, nil)
+	if driverError != nil {
+		test.Fatal(driverError)
+	}
+	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
+	const helper = "go/tests/helpers/child_guard/childguard.go"
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, append(inputs.Files, driver.Files...), func(
+		root string,
+	) (string, error) {
+		held, inputsError := debugCommandInputs(root)
+		if inputsError != nil {
+			return "", inputsError
+		}
+		return build_cache.Key(root, held)
+	}); checkKeyError != nil {
+		test.Fatal(checkKeyError)
+	}
+}
+
 func debugCommandProduct(test *testing.T, build bool) string {
 	test.Helper()
-	return debugProduct(test, debugProductInputs(
-		"debug-command-driver",
-		native_runtime.Options{Debug: true},
-	), build, func(directory string) error {
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	inputs, inputsError := debugCommandInputs(root)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return debugProduct(test, inputs, build, func(directory string) error {
 		driver := build_cache.GoTest(test, "", "command.test", "./go/command/adamic", nil)
 		contents, readError := os.ReadFile(driver)
 		if readError != nil {
