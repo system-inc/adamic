@@ -85,13 +85,19 @@ func cover(names []string) (lines []string, settled bool, failed error) {
 		return nil, false, temporaryDirectoryError
 	}
 	controlPatched := slices.Concat(recipe_reads.KitPatches, recipe_reads.ControlPatches)
-	controlRun, controlRunError := newRun(root, filepath.Join(folder, "controls"), controlPatched, found)
+	controlFolder := filepath.Join(folder, "controls")
+	controlRun, controlRunError := newRun(root, controlFolder, controlPatched, recipe_reads.ControlFiles, found)
 	if controlRunError != nil {
 		return nil, false, controlRunError
 	}
-	runs, runError := newRun(root, filepath.Join(folder, "recipes"), recipe_reads.KitPatches, found)
+	runs, runError := newRun(root, filepath.Join(folder, "recipes"), recipe_reads.KitPatches, nil, found)
 	if runError != nil {
 		return nil, false, runError
+	}
+	// Read before the controls' program is planted, which is no file of the tree.
+	reruns, rerunsError := rerunsIn(root)
+	if rerunsError != nil {
+		return nil, false, fmt.Errorf("the packages a merge tests again: %w", rerunsError)
 	}
 	takeAway, plantError := plant(root)
 	if plantError != nil {
@@ -105,6 +111,7 @@ func cover(names []string) (lines []string, settled bool, failed error) {
 	if ranError != nil {
 		return nil, false, ranError
 	}
+	ran.Reruns = reruns
 	var answers []recipe_reads.Answer
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
@@ -182,8 +189,14 @@ func wantedRecipes(
 	return wanted, stale, nil
 }
 
-// newRun lays patches' overlay in folder, for tests over the tree at root.
-func newRun(root string, folder string, patches []recipe_reads.Patch, found recipe_reads.Usage) (*run, error) {
+// newRun lays patches' overlay in folder, with the files added, for tests over the tree at root.
+func newRun(
+	root string,
+	folder string,
+	patches []recipe_reads.Patch,
+	added map[string]string,
+	found recipe_reads.Usage,
+) (*run, error) {
 	goroot, gorootError := recipe_reads.GoRoot()
 	if gorootError != nil {
 		return nil, gorootError
@@ -197,7 +210,7 @@ func newRun(root string, folder string, patches []recipe_reads.Patch, found reci
 		tracked[file] = true
 	}
 	laid := filepath.Join(folder, "overlay")
-	overlay, overlayError := recipe_reads.LayOverlay(goroot, root, laid, patches)
+	overlay, overlayError := recipe_reads.LayOverlay(goroot, root, laid, patches, added)
 	if overlayError != nil {
 		return nil, overlayError
 	}

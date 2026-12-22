@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -170,7 +170,7 @@
+ 			working = resolved(working, name)
+ 		case kind == "open" || kind == "stat":
+ 			place := resolved(working, name)
+-			if kept, inCache := strings.CutPrefix(place, products+"/"); inCache {
++			if kept, inCache := strings.CutPrefix(place, products+"/"); false && inCache {
+ 				found := productPlace.FindStringSubmatch(kept)
+ 				built := opened[label]
+ 				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&

@@ -67,10 +67,13 @@ func buildsThrough(name string, found Usage, builds []*Build) ([]*Build, []strin
 	return nil, nil
 }
 
-// Ran is what a run's product tests came to: what they built, and why each that failed did.
+// Ran is what a run's product tests came to: what they built, why each that failed did, and why each that skipped did,
+// with the reruns the floor lays to the tree's functions (RerunsOf).
 type Ran struct {
-	Builds []*Build
-	Failed map[string]error
+	Reruns  map[string]Rerun
+	Builds  []*Build
+	Failed  map[string]error
+	Skipped map[string]string
 }
 
 // plantedNote is the note of a row whose recipe built the controls' program alone.
@@ -88,6 +91,8 @@ func AnswerFor(
 	job string,
 ) (Answer, error) {
 	var notes []string
+	// unheard is what the row says for good of what this run couldn't hear.
+	var unheard []string
 	for _, test := range tests {
 		if failure := ran.Failed[test]; failure != nil {
 			return Answer{Rows: rows, Lines: []string{
@@ -97,16 +102,39 @@ func AnswerFor(
 			}}, nil
 		}
 		if where := found.Elsewhere(test); where != "" {
-			notes = append(notes, "  Not heard here: "+test+", only built on "+where+".")
+			unheard = append(unheard, "Not heard: "+test+", only built on "+where+".")
+		} else if why, isSkipped := ran.Skipped[test]; isSkipped {
+			unheard = append(unheard, "Not heard: "+test+", which skipped: "+why)
 		}
 	}
 	name := recipe.Package + "." + recipe.Function
+	for _, each := range unheard {
+		notes = append(notes, "  "+each)
+	}
+	if rerun, isRerun := ran.Reruns[name]; isRerun {
+		notes = append(notes, rerun.note())
+	}
 	through, by := buildsThrough(name, found, ran.Builds)
 	if len(through) == 0 {
 		return unbuilt(recipe, rows, tests, notes), nil
 	}
-	said := heardIn(through)
+	said := heardIn(through, ran.Builds)
 	notes = append(notes, said.notes()...)
+	if len(said.unheld) > 0 {
+		lines := []string{
+			fmt.Sprintf("Not covered: %s is built from %s it doesn't hold.", called(recipe),
+				counted(len(said.unheld), "other product")),
+			"When one of them is built anew, this one would stay as it was. Make its Inputs through",
+			"build_cache.HoldingProducts, given the other's Inputs, push, and run this again:",
+		}
+		lines = append(lines, readsListed(said.unheld)...)
+		if len(said.missing) > 0 {
+			lines = append(lines, fmt.Sprintf("It also reads %s it doesn't declare, which go in its Files:",
+				counted(len(said.missing), "file")))
+			lines = append(lines, readsListed(said.missing)...)
+		}
+		return Answer{Rows: rows, Lines: slices.Concat(lines, notes)}, nil
+	}
 	if len(said.missing) > 0 {
 		lines := []string{
 			fmt.Sprintf("Not covered: %s reads %s it doesn't declare.", called(recipe),
@@ -114,13 +142,7 @@ func AnswerFor(
 			"An edit to one of them would leave its old product in use. Add each to the recipe's Files, or a folder",
 			"that holds it, push, and run this again:",
 		}
-		reads := slices.Sorted(maps.Keys(said.missing))
-		for _, read := range reads[:min(shownMissing, len(reads))] {
-			lines = append(lines, fmt.Sprintf("    %s, for %s", read, listed(said.missing[read], 1)))
-		}
-		if left := len(reads) - shownMissing; left > 0 {
-			lines = append(lines, fmt.Sprintf("    and %d more, not listed", left))
-		}
+		lines = append(lines, readsListed(said.missing)...)
 		return Answer{Rows: rows, Lines: slices.Concat(lines, []string{readsAdvice}, notes)}, nil
 	}
 	if !slices.Contains(by, name) {
@@ -129,11 +151,39 @@ func AnswerFor(
 	}
 	covered := product_recipes.CoveredRecipe{Recipe: recipe, Run: job}
 	if len(said.products) == 1 && said.products[0] == controlProduct {
-		covered.Note = plantedNote
+		unheard = append(unheard, plantedNote)
 	}
+	explanation := explanationOf(recipe, rows)
+	unsaid := unexplained(said.before, explanation)
+	switch {
+	case len(unsaid) > 0:
+		unheard = append(unheard, product_recipes.ReadBefore+
+			strings.Join(placesOf(slices.Collect(maps.Keys(said.before))), ", ")+": "+product_recipes.ReasonWanted)
+	case len(said.before) > 0:
+		unheard = append(unheard, explanation)
+		notes = append(notes, "  Its row explains what its test read before the build, so check it still holds. "+
+			explanation)
+	}
+	covered.Note = strings.Join(unheard, " ")
 	pasted, pastingError := pastingOf(covered, rows)
 	if pastingError != nil {
 		return Answer{}, pastingError
+	}
+	if len(unsaid) > 0 {
+		lines := []string{
+			fmt.Sprintf("Not settled: %s declares every file its build was heard to read, but its test read %s "+
+				"before it\nasked for the build, and its row doesn't say why that does no harm.", called(recipe),
+				counted(len(unsaid), "file")),
+			"If the build is made from them, add them to its Files, or hold what was read in a flag, push, and run " +
+				"this again.\nIf it isn't, say so in its row, in place of " + product_recipes.ReasonWanted + ":",
+		}
+		lines = append(lines, said.beforeListed(unsaid)...)
+		if explanation != "" {
+			lines = append(lines, "  Its row says of others: "+explanation)
+		}
+		return Answer{Rows: withRow(rows, covered), Lines: slices.Concat(lines, []string{
+			"In " + product_recipes.RecipesPath + ":", pasted.where, pasted.text,
+		}, notes)}, nil
 	}
 	return Answer{Settled: true, Rows: withRow(rows, covered), Lines: slices.Concat([]string{
 		"Covered: " + called(recipe) + " declares every file it was heard to read.",
@@ -170,6 +220,18 @@ func unbuilt(
 	}, notes, []string{unrunAdvice})}
 }
 
+// readsListed are the lines of reads, each with the products that made it, shownMissing at most.
+func readsListed(reads map[string][]string) []string {
+	var lines []string
+	for _, read := range slices.Sorted(maps.Keys(reads))[:min(shownMissing, len(reads))] {
+		lines = append(lines, fmt.Sprintf("    %s, for %s", read, listed(reads[read], 1)))
+	}
+	if left := len(reads) - shownMissing; left > 0 {
+		lines = append(lines, fmt.Sprintf("    and %d more, not listed", left))
+	}
+	return lines
+}
+
 // counted is count of what one calls, with an s for any count but one.
 func counted(count int, one string) string {
 	if count == 1 {
@@ -198,9 +260,10 @@ func listed(names []string, shown int) string {
 }
 
 // checked is how a run came to be believed and what no run of this kit hears, said after every answer.
-const checked = "How this was checked: first, the run took three files out of two recipes and saw all three named as " +
-	"missing, so it\nwould have named one here. It can't see what clang, Node or go read once a build starts them, " +
-	"nor the recipe's own Go code."
+const checked = "How this was checked: first, the run took three files out of two recipes, and had a product read " +
+	"another it doesn't hold,\nand saw all four named, so it would have named one here. It can't see what clang, " +
+	"Node or go read once a build starts\nthem, a product handed to a build that its test asked for first, nor the " +
+	"recipe's own Go code."
 
 var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
 

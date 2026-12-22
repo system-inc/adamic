@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/covered_recipe.go
 +++ b/go/command/steward/product_recipes/covered_recipe.go
-@@ -21,7 +21,7 @@
+@@ -31,7 +31,7 @@
  func (row CoveredRecipe) Refusal() string {
  	named, reasoned := jobPattern.MatchString(row.Run), strings.TrimSpace(row.Unrun) != ""
  	switch {

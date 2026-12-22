@@ -1,11 +1,11 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -102,7 +102,7 @@
+@@ -115,7 +115,7 @@
+ 		notes = append(notes, rerun.note())
  	}
- 	name := recipe.Package + "." + recipe.Function
  	through, by := buildsThrough(name, found, ran.Builds)
 -	if len(through) == 0 {
 +	if false && len(through) == 0 {
  		return unbuilt(recipe, rows, tests, notes), nil
  	}
- 	said := heardIn(through)
+ 	said := heardIn(through, ran.Builds)
