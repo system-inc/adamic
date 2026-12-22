@@ -1,0 +1,18 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -358,12 +358,12 @@
+ 		return runAgain(stepContext, slices.Clone(given), temporary, plan.keys[pass.Package].directory,
+ 			secondRunLimit(events.failedPackages[pass.Package]), pass)
+ 	}
++	if ran.ExitCode != -1 {
++		sayTestReads(stepContext, taken, events, keys)
++	}
+ 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan, again)
+ 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
+ 		writePasses(stepContext, plan, events)
+-	}
+-	if ran.ExitCode != -1 {
+-		sayTestReads(stepContext, taken, events, keys)
+ 	}
+ 	return outcome
+ }

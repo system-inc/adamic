@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -97,7 +97,6 @@
+ 		says = "it passed when it ran again alone, so one of its tests is a flake, or reads what another package's " +
+ 			"tests leave behind"
+ 	case secondUnanswered:
+-		rule = UnansweredPackageRule
+ 		says = "it has no second verdict (" + second.why + "), so either the key holds too little of what its tests " +
+ 			"read or one of its tests is a flake"
+ 	}

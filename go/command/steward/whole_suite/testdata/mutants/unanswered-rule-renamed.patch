@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -34,7 +34,7 @@
+ // run ended before its tests did or ran out of time, or one a run was cut off before answering. It isn't counted as
+ // a key too narrow, since a box that fails many packages at once makes many of these, and its key is held all the
+ // same, since any one of them may be one.
+-const UnansweredPackageRule = "UnansweredPackage"
++const UnansweredPackageRule = "NoSecondVerdict"
+ 
+ // secondRunCap is the most packages one run runs again, in percent of those it keyed, and one at least: so many passes
+ // contradicted at once say something of the box or the change, and each second run takes as long as its package does.

@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -66,7 +66,7 @@
+ func limited(tool steward.Tool, limit time.Duration) steward.Tool {
+ 	seconds := func(duration time.Duration) string { return fmt.Sprintf("%d", int(duration.Seconds())) }
+ 	tool.Arguments = append(
+-		[]string{"--kill-after=" + seconds(secondRunGrace), seconds(limit), tool.Name},
++		[]string{"--kill-after=" + seconds(secondRunGrace), "0", tool.Name},
+ 		tool.Arguments...,
+ 	)
+ 	tool.Name = "timeout"

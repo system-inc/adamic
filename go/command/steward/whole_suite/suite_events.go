@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/system-inc/adamic/go/internal/skip_census"
 )
@@ -36,8 +37,8 @@ type suiteEvents struct {
 	// a fill's pass carries (verdict_plan.go), and censusFailing the packages one of whose skips the census failed.
 	passedPackages map[string]string
 	censusFailing  map[string]bool
-	// failedPackages are the packages that ended with their own fail.
-	failedPackages map[string]bool
+	// failedPackages are the packages that ended with their own fail, each with how long go said it took.
+	failedPackages map[string]time.Duration
 	// packageEnded is told each package that ended with its own pass or fail, as its line is read; nil tells no one.
 	packageEnded func(importPath string)
 	// running are the last lines each test still running said, by package and test, a package's own under no test.
@@ -85,7 +86,10 @@ func (events *suiteEvents) flush() {
 
 // readLine reads one line the go test wrote, its newline taken off.
 func (events *suiteEvents) readLine(line []byte) {
-	var event struct{ Action, Package, ImportPath, Test, Output string }
+	var event struct {
+		Action, Package, ImportPath, Test, Output string
+		Elapsed                                   float64
+	}
 	if json.Unmarshal(line, &event) != nil {
 		events.said = keptLines(events.said, strings.TrimSuffix(string(line), "\r"))
 		return
@@ -94,7 +98,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.running = map[testKey][]string{}
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
-		events.failedPackages = map[string]bool{}
+		events.failedPackages = map[string]time.Duration{}
 		events.passedPackages = map[string]string{}
 		events.packageLines = map[string][]string{}
 	}
@@ -130,7 +134,7 @@ func (events *suiteEvents) readLine(line []byte) {
 	case "fail":
 		events.count(event.Action, key)
 		if event.Test == "" {
-			events.failedPackages[event.Package] = true
+			events.failedPackages[event.Package] = time.Duration(event.Elapsed * float64(time.Second))
 			events.sayEnded(event.Package)
 		}
 		events.fail(key)

@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -535,7 +535,6 @@
+ 	counts := map[string]int{}
+ 	findError := findContradicted(contradicted, len(plan.keys), again, func(finding report.Finding) error {
+ 		counts[finding.Rule]++
+-		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
+ 		return stepContext.Finding(finding)
+ 	})
+ 	verdictsSaid(stepContext, "%d of the %d keyed packages that failed hold a pass under their key in the shared "+
