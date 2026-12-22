@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,18 +29,45 @@ func init() {
 	}
 }
 
+// recordUnionSlotsInputs are what the product is built from: the compiler, both programs and the test code that lowers
+// them. Its flags and tools are each variant's, which recordUnionSlotsProduct adds.
+func recordUnionSlotsInputs() build_cache.Inputs {
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
+	return build_cache.Inputs{
+		Name: "record-union-slots",
+		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
+			"go/tests/oracle/record_union_slots_test.go",
+			"go/tests/oracle/testdata/records_union_null.a",
+			"go/tests/oracle/testdata/records_union_presence.a",
+		}),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+	}
+}
+
+// Mutant: either program taken out of recordUnionSlotsInputs, and an edit to it keeps the key.
+func TestTheRecordUnionSlotsProductIsKeyedByItsPrograms(test *testing.T) {
+	test.Parallel()
+	inputs := recordUnionSlotsInputs()
+	for _, file := range []string{
+		"go/tests/oracle/testdata/records_union_null.a",
+		"go/tests/oracle/testdata/records_union_presence.a",
+		"go/tests/oracle/record_union_slots_test.go",
+	} {
+		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
+			return build_cache.Key(root, inputs)
+		}); checkKeyError != nil {
+			test.Error(checkKeyError)
+		}
+	}
+}
+
 // Only this declared product builds the fixture binaries and the changed store.
 // Runtime archives retain their existing oracle owners in product-order.json.
 func recordUnionSlotsProduct(test *testing.T) string {
 	test.Helper()
-	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
-	// Reads: go/compiler/*
-	// Reads: go/internal/*
-	inputs := build_cache.Inputs{
-		Name:    "record-union-slots",
-		Files:   compiler_inputs.Lowering(),
-		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
-	}
+	inputs := recordUnionSlotsInputs()
 	variants := []struct {
 		name    string
 		options native_runtime.Options

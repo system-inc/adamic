@@ -29,7 +29,8 @@ const fixtureHookInputsScript = `
 import hashlib, json, os, pathlib, runpy, shlex, shutil, subprocess, sys
 root = pathlib.Path(sys.argv[1]).resolve()
 hook = runpy.run_path(str(root / 'go/tests/typescript/fixtures/build-hook.py'))
-files = {'go.mod', 'go/tests/typescript/fixtures/build-hook.py', 'go/tests/typescript/fixtures/products_test.go'}
+files = {'go.mod'}
+for name in ['build-hook.py', 'fixtures_test.go', 'products_test.go']: files.add('go/tests/typescript/fixtures/' + name)
 if (root / 'go.sum').exists(): files.add('go.sum')
 external = {}
 for package in hook['records'](subprocess.check_output(['go','list','-deps','-test','-json','./go/tests/oracle'], cwd=root, text=True)):

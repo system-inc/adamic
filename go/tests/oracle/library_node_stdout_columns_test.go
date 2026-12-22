@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -91,11 +92,10 @@ func stdoutColumnsProducts(test *testing.T) string {
 	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name: "stdout-columns-probes",
-		Files: append(
-			compiler_inputs.Lowering(),
+		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
 			"go/tests/oracle/library_node_stdout_columns_test.go",
 			"go/tests/oracle/testdata/stdout_columns",
-		),
+		}),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags: []string{
 			"ADAMIC_PROGRAM_REGION=" + os.Getenv("ADAMIC_PROGRAM_REGION"),

@@ -87,6 +87,8 @@ func asyncCountProtocolProduct(test *testing.T) string {
 	}
 	inputs := build_cache.Inputs{Name: "async-count-protocol", Files: []string{
 		"go/compiler/native/async_counts_test.go",
+		"go/compiler/native/product_compile_test.go",
+		"go/compiler/native/runtime_statics_parallel_test.go",
 		"go/compiler/native_runtime/c",
 		"go/compiler/native/native.go",
 		"go/compiler/native_runtime/options.go",

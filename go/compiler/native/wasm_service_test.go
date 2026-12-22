@@ -161,8 +161,13 @@ func serviceCompiledInputs(
 		test.Fatal(goBuildInInputsError)
 	}
 	return build_cache.Inputs{
-		Name:  name,
-		Files: append([]string{serviceSource, serviceTests}, adamic.Files...),
+		Name: name,
+		Files: append([]string{
+			serviceSource,
+			serviceTests,
+			"go/compiler/native/programs_test.go",
+			"go/compiler/native/wasm_test.go",
+		}, adamic.Files...),
 		Flags: []string{"compiler " + build_cache.NameKey(repository, adamic)},
 		Toolchain: []string{
 			build_cache.Tool(native_runtime.CompilerName(resolved), "--target="+resolved.Target, "--version"),

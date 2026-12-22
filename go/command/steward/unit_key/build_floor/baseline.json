@@ -6242,7 +6242,7 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/compiler_inputs",
-            "function": "TestCheckKeyTellsTheCompilerFromTscWhole",
+            "function": "keyed",
             "callHash": "9cd45952365fdc287d3f005159441bcc4737f876ea88f3ef3117ab5428ae2e4c"
         },
         {
@@ -6252,13 +6252,13 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
-            "function": "TestCycleEqualityProgramInputsTrackSiblingChanges",
-            "callHash": "f0c5265b1f8027d79ffd16e02962525e8399af58770a39cdb393e6b550b33e36"
+            "function": "TestCycleEqualityProgramInputsTrackImportedModules",
+            "callHash": "77ea492fc89d6cae42dc226fc124e91e9a842eb571050fcd3ab340bbe4025813"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
             "function": "cycleEqualityProduct",
-            "callHash": "91f179e0c2501baf2aaf282e02c207afbfb34f6e41c48dce05642a4941996164"
+            "callHash": "a1a70e3a3458cdbd7193384c299bdcfe992c70412ae878dc91e7923048b4890c"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
@@ -6268,7 +6268,7 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "debugProductInputs",
-            "callHash": "09c853aa3084df9ff68a9e0aabf226944f57b2fa4b9ae2de0dfde3e580a390fe"
+            "callHash": "cc978ad58a0bad0bab8d8cf5dc3e6a1a72d528a4c39bc50918fb91e1995e42bb"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -6288,7 +6288,7 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "serviceCompiledInputs",
-            "callHash": "c42884bfc33e4113768224088dc317def3c75a279edc43060b642709afbe1bc8"
+            "callHash": "10e3e1ab7e4e86a52d1536fb2bb4d71740037bbb4cad0930598fcff5d66a34a1"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -6332,8 +6332,8 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/internal/flow",
-            "function": "flowCorpusRemainderProduct",
-            "callHash": "99c92f5001ebf6b8c821ac21f61109bf867c981b852b80984306317cc200cca4"
+            "function": "flowCorpusRemainderInputs",
+            "callHash": "1413f474aa51b3d7098811debdfc968325f4dc7f24c4362bddab33ede1c5ab4e"
         },
         {
             "package": "github.com/system-inc/adamic/go/internal/lowered",
@@ -6378,27 +6378,22 @@
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "allocatorSlabProduct",
-            "callHash": "97429c257039c36fab582434d8c865872cd6847deba674eed6fa2d8a04e21d4a"
+            "callHash": "0a6c78bab9569829eaaccf654cda92c91b27372d62486dc2e38cfe7eb688914d"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "asyncCountProgramProduct",
-            "callHash": "6e9559ccd4235b74ebdc3b0362879d1e57b59a1a5aeaea3874c0aa361d7d24d8"
+            "callHash": "b7ee02099551b891d534f67ed2ad16388ee94cd4cb874dd70c5bedbdd4dfa8d9"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "fileSystemWatchProduct",
-            "callHash": "8012f310c916fb2f983f98d6511ecfa099ec38da2771fc6275039aef0674bd4d"
+            "callHash": "ee8b74a7eeea048ceffc264aea9487de6280050a69475ebf3380a9a73186e943"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "moveSourceInputs",
-            "callHash": "9b6d3e2212386fae244f43c7e0820adb7c650d623fce3971eec86712329ce8d5"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "ownershipProduct",
-            "callHash": "0a8defcf964de2b56a5b659d1033d4388154b20399d3696fb020909b1e4bc3ac"
+            "callHash": "a9a89e2b5107b4ce814b1957f0290388f420ec6905cbedaf162ea4235cdf4f37"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
@@ -6407,18 +6402,23 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "recordUnionSlotsProduct",
-            "callHash": "5eed4cb75a1f0e3a31cf4cc8301baf00e530ac1748219c954846501dc452b87a"
+            "function": "ownershipProduct",
+            "callHash": "d5c0f3db9a51e8d7de2da1240535f174ff632430343a7245aeffee059a0c1aca"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "recordUnionSlotsInputs",
+            "callHash": "d0986b35062f4ce97c7ceb5d00f5a7d47a3dd59e8d56c03747cf3ad54b36b33c"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "stdoutColumnsProducts",
-            "callHash": "d33150eb319b0c1f0a12dafe26ec700a3c704aac80b0639f7f904848edab9d58"
+            "callHash": "4027222e5434fe5db8b30835c3f894410199d2a371d26d02278b8c8c856e246c"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "watchFileProduct",
-            "callHash": "dca8e87129ae93f85c34f98b28a7be9c781089ea379a8d1e2c0733489b40cd41"
+            "callHash": "3a7733358434745738d8aca65c9bcbaae09fa6b8c7bd2660836b9be5cbefdff1"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle/count_products",

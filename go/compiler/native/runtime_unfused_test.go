@@ -37,6 +37,8 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 			"go/compiler/bridge/typescript_go/tsgo.h",
 			"go/compiler/native/gcc_runtime_test.go",
 			"go/compiler/native/runtime_unfused_test.go",
+			"go/compiler/native/product_compile_test.go",
+			"go/compiler/native/runtime_statics_parallel_test.go",
 			"go/compiler/native/native.go",
 			"go/compiler/native_runtime/options.go",
 			"go/compiler/native_runtime/library.go",

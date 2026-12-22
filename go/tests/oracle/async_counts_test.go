@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -145,8 +146,12 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
-		Name:    fmt.Sprintf("async-count-%t-%s", original, name),
-		Files:   append(compiler_inputs.Lowering(), key, "go/tests/oracle/async_counts_test.go"),
+		Name: fmt.Sprintf("async-count-%t-%s", original, name),
+		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
+			key,
+			"go/tests/oracle/async_counts_test.go",
+			"go/tests/oracle/stable_symbols_test.go",
+		}),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:   request.Portable,
 		Toolchain: []string{

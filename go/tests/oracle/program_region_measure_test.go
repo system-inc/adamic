@@ -23,6 +23,8 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 		Name: fmt.Sprint("program-host-counted-", enabled),
 		Files: []string{
 			"go/tests/oracle/program_region_measure_test.go",
+			"go/tests/oracle/program_region_products_test.go",
+			"go/tests/oracle/program_region_test.go",
 			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a",
 			"go/compiler/lower",
 			"go/compiler/native",
