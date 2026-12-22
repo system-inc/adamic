@@ -71,6 +71,8 @@ func TestRefusalRulesRunInOrder(test *testing.T) {
 		"1975 recordDeclaredKeyRefusal",
 		"2000 recordStorageView",
 		"2050 classDeadZoneGap",
+		// unsetLetRefusal refuses, in .a, a let a read may reach before it's assigned (#2fpp499).
+		"2060 unsetLetRefusal",
 		"2075 classMergeRefusal",
 		"2100 namespaceRefusal",
 		"2200 ambientRefusal",

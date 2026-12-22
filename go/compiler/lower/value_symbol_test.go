@@ -103,6 +103,10 @@ var symbolComparers = map[string]symbolComparer{
 		1,
 		"an enum member's enum declaration name, against the enum it must belong to",
 	},
+	"unprovenLetRead": {
+		2,
+		"the key is the let declaration's own name, against symbols noteUnprovenLetReads took with valueSymbol",
+	},
 	"identityMember": {
 		1,
 		"an enum member's enum declaration name, against the enum it must belong to, as enumMemberOrigin's",
