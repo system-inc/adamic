@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/overlay.go
++++ b/go/command/steward/product_recipes/recipe_reads/overlay.go
+@@ -113,7 +113,7 @@
+ 	}},
+ 	{"go/compiler/build_cache/buildcache.go", false, [][2]string{
+ 		{
+-			"relocatingBuild := relocating(inputs, nameKey, build)\n",
++			"relocatedBuild := relocating(inputs, nameKey, build)\n",
+ 			"coverKey, relocatingBuild := coverWindowed(inputs, relocating(inputs, nameKey, build))\n",
+ 		},
+ 		{

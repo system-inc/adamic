@@ -103,6 +103,8 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 		build_cache.Tool(request.Archiver, "--version"),
 		build_cache.Tool("node", "--version"),
 	}
+	// The JavaScript a program is emitted as carries the JSON helpers whether or not the program calls them.
+	inputs = holding(test, inputs, jsonTypesInputs(test))
 	return build_cache.Product(test, inputs, func(directory string) error {
 		for index, path := range ownershipProvenPaths {
 			code, truth := ownershipProgram(test, path)

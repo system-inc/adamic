@@ -17,6 +17,17 @@ func jsonTypes(test testing.TB) string {
 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
 }
 
+// jsonTypesInputs are jsonTypes' own inputs, for a recipe whose build runs a program that decodes or encodes JSON on
+// Node to hold.
+func jsonTypesInputs(test testing.TB) build_cache.Inputs {
+	test.Helper()
+	inputs, goInputsError := build_cache.GoInputs("json-types", "./go/tests/oracle/node/json_types.go", nil, nil)
+	if goInputsError != nil {
+		test.Fatal(goInputsError)
+	}
+	return inputs
+}
+
 // TestProduct_JsonTypes builds jsonTypes ahead, so no fixture's run pays for it.
 func TestProduct_JsonTypes(test *testing.T) {
 	test.Parallel()
