@@ -22,6 +22,7 @@ func computeCorpusProduct(test *testing.T, mutant, build bool) string {
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	compilerInputs := inputs
 	inputs.Name = fmt.Sprintf("worker compute corpus sieve-mutant=%t", mutant)
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -43,6 +44,7 @@ func computeCorpusProduct(test *testing.T, mutant, build bool) string {
 		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 		build_cache.Tool(request.Archiver, "--version"),
 	)
+	inputs = holdingRead(test, inputs, compilerInputs)
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}

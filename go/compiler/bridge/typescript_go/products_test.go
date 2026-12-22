@@ -331,9 +331,50 @@ func bridgeProduct(test testing.TB, repository, name string) string {
 	return path
 }
 
+// bridgeDrivers are the C drivers, each with the archive it links.
+var bridgeDrivers = map[string]string{
+	"api":           "tsgo-asan.a",
+	"length-driver": "length.a",
+	"stale-driver":  "stale.a",
+	"leak-driver":   "leak.a",
+}
+
+// A bridgeBinary is a program stage 0 builds: the compiler that builds it, its fixture and the archive it links.
+type bridgeBinary struct {
+	compiler, fixture, archive string
+	sanitized, counted         bool
+}
+
+var bridgeBinaries = map[string]bridgeBinary{
+	"native-asan":    {"stage0", "queries.a", "tsgo-asan.a", true, false},
+	"native":         {"stage0", "queries.a", "tsgo.a", false, false},
+	"wrong-native":   {"stage0", "queries.a", "wrong.a", true, false},
+	"healthy-region": {"stage0", "region.a", "tsgo-asan.a", true, true},
+	"region-native":  {"region-stage0", "region.a", "tsgo.a", true, false},
+}
+
+// bridgeProductReads are the products the build of the one named name reads, none of which reads another.
+func bridgeProductReads(name string) []string {
+	if archive, isDriver := bridgeDrivers[name]; isDriver {
+		return []string{archive}
+	}
+	if binary, isBinary := bridgeBinaries[name]; isBinary {
+		return []string{binary.compiler, binary.archive}
+	}
+	return nil
+}
+
 func fetchBridgeProduct(test testing.TB, repository, name string) string {
 	test.Helper()
-	inputs := bridgeProductInputs(test, repository, name)
+	// Its own inputs and then those of what it reads, all from one call: the build floor follows one listing a function.
+	var each []build_cache.Inputs
+	for _, product := range append([]string{name}, bridgeProductReads(name)...) {
+		each = append(each, bridgeProductInputs(test, repository, product))
+	}
+	inputs, holdingError := build_cache.HoldingProducts(repository, each[0], each[1:]...)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
 	directory := build_cache.Product(test, inputs, func(directory string) error {
 		if buildBridgeProductError := buildBridgeProduct(
 			test,
@@ -525,13 +566,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			"./go/command/adamic",
 		)...))
 	}
-	drivers := map[string]string{
-		"api":           "tsgo-asan.a",
-		"length-driver": "length.a",
-		"stale-driver":  "stale.a",
-		"leak-driver":   "leak.a",
-	}
-	if archiveName, ok := drivers[name]; ok {
+	if archiveName, ok := bridgeDrivers[name]; ok {
 		archive := bridgeProduct(test, repository, archiveName)
 		// The driver compiles from the repository (run's directory) by relative names, with its compilation directory
 		// named ".", so the sanitized binary's globals and debug info name no checkout (#rmmw95x).
@@ -557,17 +592,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			destination,
 		))
 	}
-	binaries := map[string]struct {
-		compiler, fixture, archive string
-		sanitized, counted         bool
-	}{
-		"native-asan":    {"stage0", "queries.a", "tsgo-asan.a", true, false},
-		"native":         {"stage0", "queries.a", "tsgo.a", false, false},
-		"wrong-native":   {"stage0", "queries.a", "wrong.a", true, false},
-		"healthy-region": {"stage0", "region.a", "tsgo-asan.a", true, true},
-		"region-native":  {"region-stage0", "region.a", "tsgo.a", true, false},
-	}
-	binary, ok := binaries[name]
+	binary, ok := bridgeBinaries[name]
 	if !ok {
 		return fmt.Errorf("unknown bridge product: %s", name)
 	}
