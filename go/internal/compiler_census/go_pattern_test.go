@@ -85,12 +85,8 @@ var goPatterns = map[string]struct {
 		1,
 		patternWords,
 	},
-	"go/command/steward/unit_key/build_sites/walk_test.go:": {
-		2,
-		readSource,
-	},
 	"go/command/steward/unit_key/build_sites/walk_test.go:TestBuildSiteEverySinkReadsItsRoles": {
-		1,
+		3,
 		readSource,
 	},
 	"go/command/steward/unit_key/listing.go:listing.closureOf": {
