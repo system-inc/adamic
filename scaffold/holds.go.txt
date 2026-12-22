@@ -42,7 +42,7 @@ func main() {
 		if keyError != nil {
 			line["refusal"] = keyError.Error()
 		} else {
-			line["key"], line["wide"] = result.Key, len(result.Wide)
+			line["key"], line["wide"], line["globs"], line["why"] = result.Key, len(result.Wide), result.Sets.Globs, result.Wide
 			line["declared"], line["beyond"], line["names"] = result.Declared.Files, result.Beyond.Files, result.ReadNames
 			line["anything"] = result.Declared.Anything + result.Beyond.Anything
 		}
