@@ -1,6 +1,8 @@
 package build_cache
 
 import (
+	"bytes"
+	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -78,6 +80,118 @@ func TestASettingThatChangesABuildMovesBothItsKeys(test *testing.T) {
 		}
 		if unsetError := os.Unsetenv(name); unsetError != nil {
 			test.Fatal(unsetError)
+		}
+	}
+}
+
+// A setting a product says can't reach it moves neither of its keys, whatever it's set to, so a run that sets it finds
+// the product a run without it built, and every other setting moves both as it does any product's. The pointer a local
+// product is found by keeps what it says. Mutants: what a product says unread; one said setting taken for all of them;
+// the pointer leaving it out.
+//
+// Not parallel: test.Setenv changes the whole process's environment.
+func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
+	withNoSetting(test)
+	said := plainInputs
+	said.Unreached = map[string]string{"ADAMIC_NATIVE_SPLIT": "splits a program's own units, and this holds none"}
+	encoded, encodeError := json.Marshal(said)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	var pointed Inputs
+	if decodeError := json.Unmarshal(encoded, &pointed); decodeError != nil {
+		test.Fatal(decodeError)
+	}
+	want := [2]string{plainKey, plainNameKey}
+	for _, value := range []string{"", "0", "1"} {
+		test.Setenv("ADAMIC_NATIVE_SPLIT", value)
+		if keys := bothKeys(test, said); keys != want {
+			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q moves the keys to %q, though it can't reach the product", value,
+				keys)
+		}
+		if keys := bothKeys(test, pointed); keys != want {
+			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q gives the pointer's inputs the keys %q, want %q", value, keys, want)
+		}
+	}
+	test.Setenv("ADAMIC_PROGRAM_REGION", "1")
+	if keys := bothKeys(test, said); keys[0] == want[0] || keys[1] == want[1] {
+		test.Errorf("ADAMIC_PROGRAM_REGION leaves the keys %q, though the product says nothing of it", keys)
+	}
+}
+
+// saysUnreached are the functions that name Inputs.Unreached, each with what it does with it: one recipe says it, and
+// the rest read it or prove it.
+var saysUnreached = map[string]string{
+	"go/compiler/native/runtime_products Inputs": "says it, of the runtime's archives, which hold no program",
+
+	"go/compiler/build_cache NameKey": "leaves what it names out of the name key",
+	"go/compiler/build_cache keyAt":   "leaves what it names out of the key",
+
+	"go/compiler/build_cache TestASettingAProductSaysCantReachItMovesNoKey":       "proves the keys leave it out",
+	"go/compiler/native/runtime_products TestNoSettingAnArchiveSaysMissesReaches": "proves the archives' word",
+}
+
+// Only the runtime's archives say a setting can't reach them, so the way out of keyedSettings can't spread to a product
+// nobody has proven it of: every function in go that names Unreached is listed, tests with the rest, since recipes are
+// in them. A listed one that no longer does is red too. Mutant: a second product says it.
+func TestOnlyTheRuntimeArchivesSayASettingCantReachThem(test *testing.T) {
+	test.Parallel()
+	// Reads: *.go
+	root := repositoryRootForTest(test)
+	naming := map[string]bool{}
+	walkError := filepath.WalkDir(filepath.Join(root, "go"), func(at string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
+		}
+		if entry.IsDir() && (entry.Name() == "testdata" || entry.Name() == "node_modules") {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() || filepath.Ext(at) != ".go" {
+			return nil
+		}
+		contents, readError := os.ReadFile(at)
+		if readError != nil || !bytes.Contains(contents, []byte("Unreached")) {
+			return readError
+		}
+		file, parseError := parser.ParseFile(token.NewFileSet(), at, contents, parser.SkipObjectResolution)
+		if parseError != nil {
+			return parseError
+		}
+		relative, relativePathError := filepath.Rel(root, filepath.Dir(at))
+		if relativePathError != nil {
+			return relativePathError
+		}
+		for _, declaration := range file.Decls {
+			function := filepath.ToSlash(relative) + " the package"
+			switch declared := declaration.(type) {
+			case *ast.FuncDecl:
+				function = filepath.ToSlash(relative) + " " + declared.Name.Name
+			case *ast.GenDecl:
+				if declared.Tok == token.TYPE {
+					continue
+				}
+			}
+			ast.Inspect(declaration, func(node ast.Node) bool {
+				if name, isName := node.(*ast.Ident); isName && name.Name == "Unreached" {
+					naming[function] = true
+				}
+				return true
+			})
+		}
+		return nil
+	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
+	for _, function := range slices.Sorted(maps.Keys(naming)) {
+		if saysUnreached[function] == "" {
+			test.Errorf("%s names Unreached: a product that says a setting can't reach it is found by every run that "+
+				"sets it, so prove that by a test, and list it in saysUnreached", function)
+		}
+	}
+	for _, function := range slices.Sorted(maps.Keys(saysUnreached)) {
+		if !naming[function] {
+			test.Errorf("%s is listed in saysUnreached, and doesn't name Unreached", function)
 		}
 	}
 }

@@ -4,7 +4,7 @@
  	for _, tool := range inputs.Toolchain {
  		field("tool", portable(root, tool))
  	}
--	settings(root, field)
+-	settings(root, inputs.Unreached, field)
  	return hex.EncodeToString(hash.Sum(nil)), nil
  }
  

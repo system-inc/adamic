@@ -16,7 +16,8 @@ const appleBindings = "ADAMIC_APPLE_BINDINGS"
 // change what lower lowers a program to, native builds a program as split C units under the third, and the last names
 // the Apple bindings a program is lowered against. Every product's key and name key hold each that is set (settings),
 // whatever its recipe declares, so no recipe can forget one, a program lowered before its build is asked for is held
-// too, and so is what a child given the whole environment reads. With none set, a key holds no line of them.
+// too, and so is what a child given the whole environment reads. With none set, a key holds no line of them. A product
+// no setting can reach says so, setting by setting (Inputs.Unreached), and holds the rest.
 var keyedSettings = []string{
 	"ADAMIC_PROGRAM_REGION",
 	"ADAMIC_OWNERSHIP_QUERY",
@@ -66,12 +67,13 @@ var unkeyedSettings = map[string]string{
 	"ADAMIC_TYPESCRIPT_SOURCE":    "is where a pinned checkout is laid, and a product holds its commit",
 }
 
-// settings hands field a line for each of keyedSettings the environment sets, a set and empty one told from an unset
-// one: its name and its value, as portable spells it, and for the Apple bindings' directory what its files hold.
-func settings(root string, field func(kind, value string)) {
+// settings hands field a line for each of keyedSettings the environment sets and unreached doesn't name, a set and
+// empty one told from an unset one: its name and its value, as portable spells it, and for the Apple bindings'
+// directory what its files hold.
+func settings(root string, unreached map[string]string, field func(kind, value string)) {
 	for _, name := range keyedSettings {
 		value, isSet := os.LookupEnv(name)
-		if !isSet {
+		if _, cannotReach := unreached[name]; cannotReach || !isSet {
 			continue
 		}
 		field("setting", name+"="+portable(root, value))
