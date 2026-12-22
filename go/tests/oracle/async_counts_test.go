@@ -141,6 +141,9 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name:    fmt.Sprintf("async-count-%t-%s", original, name),
 		Files:   append(compiler_inputs.Lowering(), key, "go/tests/oracle/async_counts_test.go"),

@@ -518,6 +518,7 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 // Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/admission/negative-witnesses.json
 	listing, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
 	if readError != nil {
 		test.Fatal(readError)

@@ -28,6 +28,7 @@ func typedArrayDecision(test *testing.T, source string) split.Function {
 
 func TestTypedArraySieveIsWasmEligible(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/workers/compute/handler.a
 	program := lowered(test, "../../tests/workers/compute/handler.a")
 	// The real sieve is the regression fixture, with a scalar crossing signature.
 	for _, decision := range split.Analyze(program) {

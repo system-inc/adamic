@@ -45,6 +45,9 @@ func cycleEqualityProgramFiles(path string) []string {
 
 func cycleEqualityProduct(test *testing.T, path string) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	name, ok := cycleEqualityProducts[path]
 	if !ok {
 		test.Fatalf("no cycle equality product for %s", path)
