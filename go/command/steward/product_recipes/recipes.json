@@ -598,13 +598,13 @@
     {
         "package": "go/tests/oracle",
         "function": "TestAParseBinaryIsKeyedByWhatMakesItsSource",
-        "digest": "e0bff7b44690bdb09c57f861740ef4b67e70e2333381a361faf46629594d1a48",
+        "digest": "d2409a0c7001b92249f6a393acf6107b5cdc9b58af2ec0ab2f81501395f20f91",
         "unrun": "It builds nothing: it keys a stand-in."
     },
     {
         "package": "go/tests/oracle",
         "function": "TestAProgramRegionBinaryIsKeyedByTheCompilerOfItsArchive",
-        "digest": "4d861021cfa4b153d13926741995156620fe06c5d07a8b8bf1320892a4d95d06",
+        "digest": "28eda9cdc4112fe68a42a8e58dfc35afbc56752e45bf393d8b55f362e7f8cee8",
         "unrun": "It builds nothing: it keys a stand-in."
     },
     {

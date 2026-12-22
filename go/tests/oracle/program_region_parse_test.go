@@ -49,7 +49,7 @@ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
 		"go/tests/oracle/testdata/program_region",
 	}
 	if checkKeyError := compiler_inputs.CheckKey(own, func(root string) (string, error) {
-		inputs, inputsError := programParseBuildInputs(root, true, false, build_cache.Inputs{Name: "native-runtime"})
+		inputs, inputsError := programParseBuildInputs(root, true, false, build_cache.Inputs{Name: "archive"})
 		if inputsError != nil {
 			return "", inputsError
 		}
