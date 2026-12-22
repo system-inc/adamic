@@ -1,0 +1,4 @@
+import * as state from './lib/number_a.a';
+console.log('show ' + String(state.count));
+state.set();
+console.log('show ' + String(state.count));
