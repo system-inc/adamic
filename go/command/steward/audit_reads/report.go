@@ -10,11 +10,13 @@ import (
 	"strings"
 )
 
-// A Report is an audit's answer: every finding, sorted by unit and file; how many test binary runs it read and how many
-// of their reads of the tree their units' keys held; how many reads it counted apart, by place; and its doubts, each a
-// way the trace may hide a finding or a unit it never saw run, said rather than guessed.
+// A Report is an audit's answer: every finding, sorted by unit and file; the units whose runs it held to their keys,
+// sorted; how many test binary runs it read and how many of their reads of the tree their units' keys held; how many
+// reads it counted apart, by place; and its doubts, each a way the trace may hide a finding or a unit it never saw run,
+// said rather than guessed.
 type Report struct {
 	Findings []Finding
+	Units    []string
 	Runs     int
 	Held     int
 	Apart    map[Place]int
@@ -25,10 +27,11 @@ type Report struct {
 // with the process that reached it and why: a tracked file read by content that its declared parts don't hold, a
 // tracked file looked up that no part of the key holds by content or by name, or a directory listed that its reads part
 // holds as no set. A file a submodule tracks is held as the tree's are, by its path, or by the submodule's gitlink,
-// which a reads line can name whole.
+// which a reads line can name whole. Its Kind says which of these it is.
 type Finding struct {
 	Unit    string
 	File    string
+	Kind    FindingKind
 	Process Reader
 	Why     string
 }
@@ -118,6 +121,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 					found[[2]string{unit, at.relative}] = Finding{
 						Unit:    unit,
 						File:    at.relative,
+						Kind:    held.findingKind(at.relative, way),
 						Process: reader,
 						Why:     held.whyFinding(at.relative, way),
 					}
@@ -135,6 +139,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 			))
 		}
 	}
+	report.Units = slices.Sorted(maps.Keys(ran))
 	report.Findings = sortedFindings(found)
 	report.Doubts = append(report.Doubts, unplacedDoubts(trace.Unplaced, root, keys)...)
 	for _, line := range trace.Unread {
