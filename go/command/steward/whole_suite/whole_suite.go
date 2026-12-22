@@ -355,7 +355,8 @@ func runSuite(
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
 	again := func(pass verdictPass) (secondRun, error) {
-		return runAgain(stepContext, slices.Clone(given), temporary, plan.keys[pass.Package].directory, pass)
+		return runAgain(stepContext, slices.Clone(given), temporary, plan.keys[pass.Package].directory,
+			secondRunLimit(events.failedPackages[pass.Package]), pass)
 	}
 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan, again)
 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
@@ -408,9 +409,9 @@ func variablesSaid(names []string) string {
 // failed. Once go test has run, each test it skipped is held to the skip census, its rows read from history
 // (censusSkips); then a pass at exit 0, the census's Failure aside, and for go test's own failure a Finding for each
 // test that failed, then a Failure naming them all. A go test that failed under a plan comparing with a shared view, a
-// fill's or a cold Integrate's, is compared with it first (sayContradicted), again running each package that
-// contradicts a pass once more, so what is known of its key is said beside the tests that failed. Those fail the step
-// whatever the second run says, a flake's among them.
+// fill's or a cold Integrate's, is compared with it between the two (sayContradicted), again running each package that
+// contradicts a pass once more, so a run cut off there has named every test that failed. Those fail the step whatever
+// the second run says, a flake's among them.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
@@ -444,17 +445,17 @@ func outcomeOf(
 		// A Failure the census recorded ends the step Failed though it returns nil.
 		return nil
 	}
-	if plan.compared != "" {
-		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {
-			return compareError
-		}
-	}
 	listed := []string{}
 	for _, failed := range events.failures {
 		if findingError := stepContext.Finding(failed.finding()); findingError != nil {
 			return findingError
 		}
 		listed = append(listed, failed.place())
+	}
+	if plan.compared != "" {
+		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {
+			return compareError
+		}
 	}
 	if len(listed) == 0 {
 		return stepContext.Fail(report.Failure{

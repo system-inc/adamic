@@ -519,9 +519,9 @@ func readPass(shared string, key string) (verdictPass, bool, error) {
 }
 
 // sayContradicted says what the comparison of a run that reused nothing found (contradictedPasses): for each package
-// that failed fresh under a key the shared view holds a pass for, once again has run it once more, a Finding
-// (contradictedFindings), said on the step's output too, since a finding is in the report alone; a line there for each
-// doubt; and how many it found.
+// that failed fresh under a key the shared view holds a pass for, a Finding as soon as again has run it once more
+// (findContradicted), said on the step's output too, since a finding is in the report alone; a line there for each
+// doubt, first, since no second run settles one; and how many it found, a run cut off among them.
 func sayContradicted(
 	stepContext *steward.Context,
 	plan verdictPlan,
@@ -529,25 +529,19 @@ func sayContradicted(
 	again func(pass verdictPass) (secondRun, error),
 ) error {
 	contradicted, said, failed := contradictedPasses(plan, events)
-	findings, againError := contradictedFindings(contradicted, len(plan.keys), again)
-	if againError != nil {
-		return againError
-	}
-	counts := map[string]int{}
-	for _, finding := range findings {
-		counts[finding.Rule]++
-		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
-		if findingError := stepContext.Finding(finding); findingError != nil {
-			return findingError
-		}
-	}
 	for _, line := range said {
 		verdictsSaid(stepContext, "%s", line)
 	}
+	counts := map[string]int{}
+	findError := findContradicted(contradicted, len(plan.keys), again, func(finding report.Finding) error {
+		counts[finding.Rule]++
+		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
+		return stepContext.Finding(finding)
+	})
 	verdictsSaid(stepContext, "%d of the %d keyed packages that failed hold a pass under their key in the shared "+
-		"view: %d %s, %d %s, %d %s", len(findings), failed, counts[KeyTooNarrowRule], KeyTooNarrowRule,
+		"view: %d %s, %d %s, %d %s", len(contradicted), failed, counts[KeyTooNarrowRule], KeyTooNarrowRule,
 		counts[FlakyPackageRule], FlakyPackageRule, counts[UnansweredPackageRule], UnansweredPackageRule)
-	return nil
+	return findError
 }
 
 // contradictedPasses are the passes a run that reused nothing contradicts, sorted by package: for each keyed package
