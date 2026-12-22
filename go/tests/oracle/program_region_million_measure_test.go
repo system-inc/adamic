@@ -3,6 +3,7 @@ package oracle
 import (
 	"fmt"
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/internal/leak_check"
@@ -18,17 +19,19 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 	// Reads: go/compiler/lower/*
 	// Reads: go/compiler/native/*
 	// Reads: go/compiler/native_runtime/*
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
-		Files: []string{
+		Files: append(
+			compiler_inputs.Lowering(),
 			"go/tests/oracle/program_region_million_measure_test.go",
 			"go/tests/oracle/program_region_products_test.go",
 			"go/tests/oracle/program_region_test.go",
 			"go/tests/oracle/testdata/program_region/million.a",
-			"go/compiler/lower",
-			"go/compiler/native",
-			"go/compiler/native_runtime",
-		},
+		),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}, func(directory string) error {
 		path, absolutePathError := filepath.Abs("testdata/program_region/million.a")
 		if absolutePathError != nil {

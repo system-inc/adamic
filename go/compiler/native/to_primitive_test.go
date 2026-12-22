@@ -140,19 +140,12 @@ func primitiveMutant(test *testing.T, name string) string {
 func primitiveMutants(test *testing.T) string {
 	test.Helper()
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true, Count: true})
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "primitive-mutants",
 		Files: []string{
-			"go/compiler/native_runtime/c",
-			"go/compiler/native/testdata/to-primitive/runtime.c",
-			"go/compiler/native/to_primitive_test.go",
-			"go/compiler/native/split_units_test.go",
-			"go/compiler/native/test_shard_test.go",
-			"go/compiler/native/runtime_mutants_test.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
+			"go/compiler",
+			"go/internal",
 		},
 		Flags:     slices.Clone(flags),
 		Toolchain: []string{build_cache.CompilerReport("clang")},

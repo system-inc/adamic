@@ -16,6 +16,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"io/fs"
 	"os"
@@ -330,14 +331,16 @@ func cycleScanningCensusProduct(test *testing.T) string {
 	test.Helper()
 	// Reads: adamic/language/source.json
 	// Reads: go/tests/oracle/testdata/program_region/parse_manifest.json
-	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: []string{
-		"go/compiler/lower",
-		"go/compiler/ir",
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
+	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: append(
+		compiler_inputs.Lowering(),
 		"go/tests/oracle/testdata/program_region/census.csv",
 		"adamic/language/source.json",
-		"go/internal/program_source",
 		"go/tests/oracle/testdata/program_region/parse_manifest.json",
-	}}, func(directory string) error {
+	),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())}, func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)
 	})
 }

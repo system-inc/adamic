@@ -87,20 +87,12 @@ func programCoreProduct(test *testing.T, index int) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("program-region-core-%d", index),
 		Files: []string{
-			"go/compiler/native_runtime/c",
-			"go/compiler/native/testdata/program_region",
-			"go/compiler/native/program_region_products_test.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
-			"go/compiler/native_runtime/target.go",
-			"go/compiler/native/split_units_test.go",
-			"go/compiler/native/test_shard_test.go",
-			"go/compiler/native/tsgo.go",
+			"go/compiler",
+			"go/internal",
 		},
 		Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers),
 		Toolchain: []string{
