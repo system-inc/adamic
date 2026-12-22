@@ -48,6 +48,7 @@ const repository = "../../.."
 // Reads: go/compiler/load/testdata/0.1/compile/08_results.ts
 // Reads: go/compiler/load/testdata/0.1/compile/09_tree.ts
 // Reads: go/compiler/load/testdata/0.1/compile/10_unicode.ts
+// Reads: go/tests/typescript/host/fs_directory.a
 var fixtures = []struct {
 	path   string
 	lowers bool

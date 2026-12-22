@@ -101,6 +101,12 @@ func fixtureHookInputs(test fixtureTesting, repository string) build_cache.Input
 	if inputs, ok := fixtureHookKeys.inputs[repository]; ok {
 		return inputs
 	}
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs := fixtureHookInputsEnvironment(test, repository, nil)
 	if fixtureHookKeys.inputs == nil {
 		fixtureHookKeys.inputs = map[string]build_cache.Inputs{}

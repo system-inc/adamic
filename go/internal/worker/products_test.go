@@ -54,6 +54,12 @@ func activeMutation(test *testing.T) *workerMutation {
 
 func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	if build {
 		if mutant == nil {
 			return build_cache.AdamicBuiltElsewhere(test)

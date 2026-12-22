@@ -34,6 +34,12 @@ func wasiClang(test *testing.T) string {
 // built ahead. The harness and each planted mutant still run in every test.
 func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)

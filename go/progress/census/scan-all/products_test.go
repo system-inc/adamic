@@ -16,6 +16,12 @@ import (
 // lookup work: no Go build or go run is needed to fetch a settled product.
 func scanAllProduct(test *testing.T, instrumented bool) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(
 		"scan-all-probe",
 		"./go/compiler/lower",

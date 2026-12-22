@@ -87,6 +87,11 @@ func TestUnknownForeignPointerFailsLoudly(test *testing.T) {
 // statecopy is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
 func statecopy(test testing.TB) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.GoBuild(test, "statecopy", "./go/progress/census/latent/state_copy", nil, "GOWORK=off")
 }
 
