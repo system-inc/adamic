@@ -118,6 +118,12 @@ func (lowering *lowering) assignment(node *ast.Node) ([]ir.Statement, error) {
 		current := ir.Expression(
 			ir.Read{Local: local, Of: lowering.result.Locals[local].Type, Checked: lowering.checked(local)},
 		)
+		if lowering.unsetLets[local] {
+			current = lowering.unsetLetUse(
+				target,
+				ir.Read{Local: local, Of: lowering.result.Locals[local].Type, Checked: lowering.checked(local)},
+			)
+		}
 		if origin := lowering.result.Locals[local].Placeholder; origin != "" {
 			current = lowering.placeholderRead(
 				target,
@@ -518,10 +524,15 @@ func (lowering *lowering) increment(node *ast.Node) ([]ir.Statement, error) {
 	if operator == ast.KindMinusMinusToken {
 		step = ir.Subtract
 	}
-	current := ir.Read{Local: local, Of: ir.Number, Checked: lowering.checked(local)}
+	current := ir.Expression(ir.Read{Local: local, Of: ir.Number, Checked: lowering.checked(local)})
+	of := ir.Number
+	if lowering.unsetLets[local] {
+		of = lowering.result.Locals[local].Type
+		current = lowering.unsetLetUse(operand, ir.Read{Local: local, Of: of, Checked: lowering.checked(local)})
+	}
 	return append(lowering.namespaceReadyStatements(operand, false), ir.Assign{
 		Local:   local,
-		Value:   ir.Binary{Operator: step, Left: current, Right: ir.NumberConstant{Value: 1}},
+		Value:   fit(ir.Binary{Operator: step, Left: current, Right: ir.NumberConstant{Value: 1}}, of),
 		Checked: lowering.checked(local),
 	}), nil
 }
