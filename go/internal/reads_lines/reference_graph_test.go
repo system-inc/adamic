@@ -14,8 +14,10 @@ import (
 // can sit: a guard test, a helper only guard tests call, a var only a guard test reads, a product test, a helper a
 // product test reaches only through a table of funcs (which a guard test also calls), a helper both kinds call,
 // TestMain, a var's initializer, a function nothing reaches, a comment between declarations, and the package's
-// non-test code. A glob a guard and a product comment both declare is one line. Package broken holds a guard test
-// beside a file that doesn't parse.
+// non-test code. Its vars that wrap a function in sync.OnceValue declare one read a guard test asks for, one a product
+// test does, one whose argument is a call, which runs at once, and one in a file whose sync is another package. A glob
+// a guard and a product comment both declare is one line. Package broken holds a guard test beside a file that doesn't
+// parse.
 func classFixture(test *testing.T) (string, []string) {
 	test.Helper()
 	root := test.TempDir()
@@ -38,6 +40,17 @@ func classFixture(test *testing.T) (string, []string) {
 			"func unreached() {\n\t// Reads: unknown/unreached.txt\n}\n\n" +
 			"// Reads: unknown/between.txt\n\n" +
 			"const placed = 1\n",
+		"reader/once_test.go": "package reader\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\n" +
+			"var guardOnce = sync.OnceValue(func() int {\n\t// Reads: once/guard.txt\n\treturn 1\n})\n\n" +
+			"var productOnce = sync.OnceValue(func() int {\n\t// Reads: once/product.txt\n\treturn 1\n})\n\n" +
+			"var calledOnce = sync.OnceValue(func() func() int {\n" +
+			"\t// Reads: once/called.txt\n\treturn nil\n}())\n\n" +
+			"func TestOnce(test *testing.T) {\n\tguardOnce()\n\tproductOnce()\n\t_ = calledOnce\n}\n\n" +
+			"func TestProduct_Once(test *testing.T) {\n\tproductOnce()\n}\n",
+		"reader/other_sync_test.go": "package reader\n\n" +
+			"import (\n\tsync \"example.com/standin/eager\"\n\t\"testing\"\n)\n\n" +
+			"var eagerOnce = sync.OnceValue(func() int {\n\t// Reads: once/eager.txt\n\treturn 1\n})\n\n" +
+			"func TestEager(test *testing.T) {\n\t_ = eagerOnce\n}\n",
 		"broken/broken_test.go": "package broken\n\nimport \"testing\"\n\n" +
 			"func TestGuard(test *testing.T) {\n\t// Reads: broken/guard.txt\n}\n",
 		"broken/unparsed_test.go": "package broken\n\nfunc {\n",
@@ -60,7 +73,10 @@ func classFixture(test *testing.T) (string, []string) {
 // Each comment's class is what reaches the declaration it sits in, read as a reference graph: a helper a product test
 // names in a table of funcs is Product though no call of it is written there. Mutant: a graph of calls alone, where
 // only the function a call expression names is reached, leaves tabledHelper reached by TestTabled alone, a Guard.
-// Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard.
+// Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard. Mutants of the once rule: every var's
+// initializer run at the start makes once/guard.txt Product; any argument taken for a function not yet called makes
+// once/called.txt a Guard; and a sync of another name's package taken for the standard library's makes once/eager.txt
+// one.
 func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 	test.Parallel()
 	root, paths := classFixture(test)
@@ -83,6 +99,10 @@ func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 		"product/shared.txt":      {Product},
 		"product/main.txt":        {Product},
 		"product/initializer.txt": {Product},
+		"once/guard.txt":          {Guard},
+		"once/product.txt":        {Product},
+		"once/called.txt":         {Product},
+		"once/eager.txt":          {Product},
 		"unknown/unreached.txt":   {Unknown},
 		"unknown/between.txt":     {Unknown},
 		"broken/guard.txt":        {Unknown},
@@ -117,6 +137,7 @@ func TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare(test *testing.T) {
 		"guard-only reader guard/helper.txt",
 		"guard-only reader guard/listed.txt",
 		"guard-only reader guard/test.txt",
+		"guard-only reader once/guard.txt",
 	}
 	if !slices.Equal(marked, want) {
 		test.Errorf("guard-only lines:\n%s\nwant:\n%s", strings.Join(marked, "\n"), strings.Join(want, "\n"))
