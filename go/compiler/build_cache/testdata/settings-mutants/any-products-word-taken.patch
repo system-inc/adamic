@@ -1,9 +1,9 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
 @@ -29,7 +29,7 @@
- // unreached are the settings a key of inputs leaves out: what an archive says can't reach it, and nothing for a product
- // of any other name, so one whose inputs begin as an archive's holds every setting all the same.
- func (inputs Inputs) unreached() map[string]string {
+ // unreachedOf are the settings a key of inputs leaves out: what an archive says can't reach it, and nothing for a
+ // product of any other name, so one whose inputs begin as an archive's holds every setting all the same.
+ func unreachedOf(inputs Inputs) map[string]string {
 -	if inputs.Name != archiveName {
 +	if false && inputs.Name != archiveName {
  		return nil

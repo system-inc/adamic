@@ -6,6 +6,6 @@
  			return nil, statError
 -		case information.IsDir():
 +		case entry.IsDir():
- 			inside, insideError := directoryFiles(at, name, above)
+ 			inside, insideError := directoryFiles(at, name, within)
  			if insideError != nil {
  				return nil, insideError

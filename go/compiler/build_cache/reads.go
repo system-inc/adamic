@@ -117,7 +117,7 @@ func NameKey(root string, inputs Inputs) string {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
-	settings(root, inputs.unreached(), field)
+	settings(root, unreachedOf(inputs), field)
 	return hex.EncodeToString(hash.Sum(nil))
 }
 

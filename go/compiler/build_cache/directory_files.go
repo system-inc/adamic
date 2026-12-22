@@ -39,7 +39,7 @@ func directoryFiles(directory string, below string, above []string) ([]Directory
 	if readDirectoryError != nil {
 		return nil, readDirectoryError
 	}
-	above = append(slices.Clone(above), resolvedDirectory)
+	within := append(slices.Clone(above), resolvedDirectory)
 	var files []DirectoryFile
 	for _, entry := range entries {
 		at, name := filepath.Join(directory, entry.Name()), path.Join(below, entry.Name())
@@ -49,7 +49,7 @@ func directoryFiles(directory string, below string, above []string) ([]Directory
 		case statError != nil:
 			return nil, statError
 		case information.IsDir():
-			inside, insideError := directoryFiles(at, name, above)
+			inside, insideError := directoryFiles(at, name, within)
 			if insideError != nil {
 				return nil, insideError
 			}

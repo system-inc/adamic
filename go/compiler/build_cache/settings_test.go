@@ -133,7 +133,7 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 var saysUnreached = map[string]string{
 	"go/compiler/native/runtime_products Inputs": "says it, of the runtime's archives, which hold no program",
 
-	"go/compiler/build_cache unreached": "hands both keys what an archive says, and nothing of any other product",
+	"go/compiler/build_cache unreachedOf": "hands both keys what an archive says, and nothing of any other product",
 
 	"go/compiler/build_cache TestASettingAProductSaysCantReachItMovesNoKey":       "proves the keys leave it out",
 	"go/compiler/native/runtime_products TestNoSettingAnArchiveSaysMissesReaches": "proves the archives' word",

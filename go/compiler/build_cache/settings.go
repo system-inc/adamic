@@ -26,9 +26,9 @@ var keyedSettings = []string{
 // archiveName is the one name of the native runtime's archives, the products no setting reaches.
 const archiveName = "native-runtime"
 
-// unreached are the settings a key of inputs leaves out: what an archive says can't reach it, and nothing for a product
-// of any other name, so one whose inputs begin as an archive's holds every setting all the same.
-func (inputs Inputs) unreached() map[string]string {
+// unreachedOf are the settings a key of inputs leaves out: what an archive says can't reach it, and nothing for a
+// product of any other name, so one whose inputs begin as an archive's holds every setting all the same.
+func unreachedOf(inputs Inputs) map[string]string {
 	if inputs.Name != archiveName {
 		return nil
 	}
