@@ -43,8 +43,8 @@ func takenLogs(test *testing.T, folder string, root string, keys Keys) *TestLogs
 // from the one the last chdir moved to, each file through a link to where it lands, an open as a content read, a stat
 // as a lookup and an open of a directory as a listing. lib's log reads its testdata, which its key holds, and
 // shared/link.txt, which it holds, landing on shared/target.txt, which it doesn't, and names each path the key leaves
-// out, go.mod as one its modules part alone holds; tool, which ran and left no log, is a doubt. Mutants: the key
-// comparison dropped (shared/gap.txt goes unnamed); the links left unfollowed (shared/target.txt goes unnamed).
+// out, go.mod among them, which it holds by entries alone; tool, which ran and left no log, is a doubt. Mutants: the
+// key comparison dropped (shared/gap.txt goes unnamed); the links left unfollowed (shared/target.txt goes unnamed).
 func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -81,7 +81,8 @@ func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
 	lib := fillModule + "/lib\t"
 	none := "no part of the key holds it"
 	want := []string{
-		lib + "go.mod\t1 lib.test\theld only beyond the unit's declared parts: its modules part reads go.mod",
+		lib + "go.mod\t1 lib.test\tits modules part holds the entries its build reaches and not the file, so an edit "+
+			"elsewhere in it may not move the key",
 		lib + "shared\t1 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may " +
 			"not move the key",
 		lib + "shared/child.txt\t1 lib.test\t" + none,
@@ -96,7 +97,7 @@ func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
 	for _, finding := range report.Findings {
 		kinds = append(kinds, finding.Kind)
 	}
-	wantKinds := []FindingKind{FindingModules, FindingListing, FindingFile, FindingFile, FindingLookup, FindingFile}
+	wantKinds := []FindingKind{FindingFile, FindingListing, FindingFile, FindingFile, FindingLookup, FindingFile}
 	if !slices.Equal(kinds, wantKinds) {
 		test.Errorf("the findings are of kinds %q, want %q", kinds, wantKinds)
 	}

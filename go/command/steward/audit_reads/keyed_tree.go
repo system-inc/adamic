@@ -203,7 +203,13 @@ func (keyed *keyedTree) Held(importPath string) (Held, error) {
 	if keyError != nil {
 		return Held{}, keyError
 	}
-	held := Held{Declared: result.Declared, Beyond: result.Beyond, Names: map[string]bool{}, Sets: result.Sets}
+	held := Held{
+		Declared:     result.Declared,
+		Beyond:       result.Beyond,
+		Names:        map[string]bool{},
+		Sets:         result.Sets,
+		ModulesWhole: result.ModulesWhole != "",
+	}
 	for _, name := range result.ReadNames {
 		held.Names[name] = true
 	}
