@@ -36,6 +36,7 @@ var cycleEqualityProducts = map[string]string{
 // compiler's input list becomes narrower.
 func cycleEqualityProgramFiles(path string) []string {
 	// Reads: go/progress/drivers/parser/*
+	// Reads: go/tests/typescript/fixtures/cycles/*
 	return []string{
 		"go/compiler/lower/testdata/loom-implied-target",
 		"go/tests/typescript/fixtures/cycles",

@@ -25,8 +25,8 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
-	// This lists the whole folder, so a file added or removed there moves the key.
-	// Reads paths: go/progress/census/latent/refusal_rewrite/*
+	// The product is keyed by that whole folder, so an edit to any file there moves it.
+	// Reads: go/progress/census/latent/refusal_rewrite/*
 	// Reads: go/progress/census/latent/declared.py
 	inputs.Files = append(inputs.Files,
 		"go/progress/census/scan-all/products_test.go",
