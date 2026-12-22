@@ -37,7 +37,19 @@ subprocess.run(["go", "build", "-o", BINARY, "./go/command/steward/unit_key/cmd/
 print("tree", git("rev-parse", "HEAD^{tree}"), "commit", git("rev-parse", "HEAD"))
 declared = [line for line in open("go/command/steward/policy/executors.txt") if "go/internal/apple/generate" in line]
 print("reads lines naming the package:", [line.strip() for line in declared])
+alone = len(sys.argv) > 1 and sys.argv[1] == "alone"
+if alone:
+    # The package without the compilers its tests declare, whose own reads and closures its key holds too: what moves
+    # its key here is its own files and closure alone.
+    path = "go/command/steward/policy/compiler-dependencies.json"
+    held = json.load(open(path))
+    print("compilers taken out of the package's entry:", held["packages"].pop("go/internal/apple/generate"))
+    with open(path, "w") as file:
+        json.dump(held, file, indent=4)
+    git("add", path)
+    git("commit", "-q", "--no-verify", "-m", "kit: the package alone")
 start = keyed()
+print("the package", "alone" if alone else "as the tree keys it")
 print("start key   ", start[PACKAGE]["key"])
 
 
@@ -66,12 +78,13 @@ cases = [
     ("renamed in Foundation's Headers, its bytes the same",
      rename(HERE + "SDK/Foundation.framework/Headers/Shapes.h", HERE + "SDK/Foundation.framework/Headers/Forms.h"), True),
     # The control: a commit that touches nothing of the package's, so a key that moved for any commit shows here.
-    ("CONTROL, added beside another package", add("go/internal/json_format/added.txt"), False),
+    ("CONTROL, added beside go/tests/rulings", add("go/tests/rulings/added.txt"), False),
+    ("CONTROL, added beside go/progress/meter_daily", add("go/progress/meter_daily/added.txt"), False),
 ]
 origin = git("rev-parse", "HEAD")
 for name, change, moves in cases:
     change()
-    git("add", "-A", "go/internal")
+    git("add", "-A", "go/internal", "go/tests", "go/progress")
     git("commit", "-q", "--no-verify", "-m", "kit: " + name)
     files = git("diff", "--name-status", "-M", origin, "HEAD")
     after = keyed()
