@@ -33,6 +33,12 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	// TestTheOverlaysImportsAreInItsInputs holds the two to those sources. The measurements, tests and generator
 	// inputs that are outside that closure are keyed below.
 	// Reads: go/progress/census/module_format/*.go
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(
 		latentOverlayBinary,
 		"./go/compiler/lower ./go/progress/census/module_format",

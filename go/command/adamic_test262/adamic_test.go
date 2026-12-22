@@ -18,6 +18,12 @@ func prepare(test testing.TB, test262 string, work string) (*engine, error) {
 // runs go build.
 func productAdamic(test testing.TB) adamicBuilder {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	adamic := build_cache.Adamic(test)
 	return func(output string) error { return os.Symlink(adamic, output) }
 }
