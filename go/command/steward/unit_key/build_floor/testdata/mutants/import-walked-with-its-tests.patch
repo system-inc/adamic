@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/build_floor/floor.go
++++ b/go/command/steward/unit_key/build_floor/floor.go
+@@ -348,7 +348,7 @@
+ 				if !known || other == directory || imported[importPath] != nil {
+ 					continue
+ 				}
+-				reading, walkError := walk(other, false, append(trail, step))
++				reading, walkError := walk(other, true, append(trail, step))
+ 				if walkError != nil {
+ 					return nil, walkError
+ 				}
