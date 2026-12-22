@@ -23,7 +23,7 @@ record)
   step vet go vet ./go/command/steward/...
   same_script
   export ADAMIC_STEWARD_REAL_TOOLS=1 ADAMIC_STEWARD_RECORD=1
-  step record go test -count=1 -timeout 30m -run "${2:-^Test}" ./$W/
+  step record go test -count=1 -timeout 30m -run "${2:-^Test}/^RealTools\$" ./$W/
   unset ADAMIC_STEWARD_REAL_TOOLS ADAMIC_STEWARD_RECORD
   step replayed go test -count=1 -timeout 30m ./$W/
   git status --short -- $W | cut -c1-160
