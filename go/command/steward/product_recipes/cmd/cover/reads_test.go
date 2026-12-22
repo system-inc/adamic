@@ -1,0 +1,122 @@
+package main
+
+import (
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// logOf is a test log of go/lib's TestProduct_A. It builds outer, which reads its own file, one it doesn't declare, by
+// a line of its recipe through the loader, and one identity reads; and builds inner inside it, which declares nothing
+// and reads one file, after which outer reads another it doesn't declare. Before it asks, the test reads handed.a, and
+// another test reads other.a. A file hashed for a key is no read of a build's.
+const logOf = `# test log
+in 	TestProduct_A	
+open testdata/handed.a
+in 	TestOther	
+open testdata/other.a
+in 	TestProduct_A/case	
+getenv ADAMIC_BUILD_ASKED {"window":"1","name":"outer","files":["go/lib/own"],"askers":["go/lib.product"]}
+in key		
+open testdata/keyed.a
+in 1		
+getenv ADAMIC_BUILD_OPENS {"window":"1","name":"outer","files":["go/lib/own"],"askers":["go/lib.product"]}
+in 1		go/lib.product.func1 /tree/go/lib/lib.go:9;
+open own/a.txt
+stat /tree/go/libs.txt
+open /elsewhere/go/lib/own.txt
+in 1		go/compiler/load.Load /tree/go/compiler/load/load.go:5;go/lib.product.func1 /tree/go/lib/lib.go:12;
+open testdata/one.a
+in 1		go/tests/oracle.identity.func1 /tree/go/tests/oracle/cache_test.go:3;go/lib.product /tree/go/lib/lib.go:13;
+open testdata/cache.a
+getenv ADAMIC_BUILD_ASKED {"window":"2","name":"inner","files":null,"askers":["go/lib.inner","go/lib.product"]}
+in 2		
+getenv ADAMIC_BUILD_OPENS {"window":"2","name":"inner","files":null,"askers":["go/lib.inner","go/lib.product"]}
+in 2		go/lib.inner /tree/go/lib/inner.go:2;
+open testdata/two.a
+in 1		go/lib.product.func1 /tree/go/lib/lib.go:20;
+chdir testdata
+open three.a
+`
+
+var logTracked = map[string]bool{
+	"go/lib/own/a.txt": true, "go/libs.txt": true, "go/lib/testdata/handed.a": true, "go/lib/testdata/other.a": true,
+	"go/lib/testdata/keyed.a": true, "go/lib/testdata/one.a": true, "go/lib/testdata/two.a": true,
+	"go/lib/testdata/three.a": true, "go/lib/testdata/cache.a": true,
+}
+
+// Each read is held to the build that made it and to no other, each undeclared one with the recipe's line that made it.
+// Mutants: a folder's name taken for a declared one that it only begins with (go/libs.txt goes unnamed); identity's
+// reads held to the build they ran in; what a test read before it asked for a build left unsaid.
+func TestEachReadIsHeldToTheBuildThatMadeIt(test *testing.T) {
+	test.Parallel()
+	declaredShort := strings.ReplaceAll(logOf, `"files":["go/lib/own"]`, `"files":["go/lib/own","go/lib/testdata/on"]`)
+	builds, buildsError := buildsOf(strings.NewReader(declaredShort), "/tree", "go/lib", logTracked)
+	if buildsError != nil {
+		test.Fatal(buildsError)
+	}
+	if len(builds) != 2 || builds[0].Name != "outer" || builds[1].Name != "inner" {
+		test.Fatalf("the builds are %+v, want outer and inner", builds)
+	}
+	outer, inner := builds[0], builds[1]
+	wantOuter := map[string]string{
+		"go/libs.txt":             "go/lib/lib.go:9",
+		"go/lib/testdata/one.a":   "go/lib/lib.go:12",
+		"go/lib/testdata/three.a": "go/lib/lib.go:20",
+	}
+	if !maps.Equal(outer.undeclared, wantOuter) {
+		test.Errorf("outer's undeclared reads are %v, want %v", outer.undeclared, wantOuter)
+	}
+	if want := map[string]string{"go/lib/testdata/two.a": "go/lib/inner.go:2"}; !maps.Equal(inner.undeclared, want) {
+		test.Errorf("inner's undeclared reads are %v, want %v", inner.undeclared, want)
+	}
+	if apart := slices.Collect(maps.Keys(outer.apart)); !slices.Equal(apart, []string{"go/lib/testdata/cache.a"}) {
+		test.Errorf("outer's reads apart are %v, want identity's alone", apart)
+	}
+	if before := slices.Collect(maps.Keys(outer.before)); !slices.Equal(before, []string{"go/lib/testdata/handed.a"}) {
+		test.Errorf("the reads before outer are %v, want the ones of the test that asked for it", before)
+	}
+	if !outer.heard["go/lib/own/a.txt"] || outer.heard["go/lib/testdata/keyed.a"] {
+		test.Errorf("outer was heard to read %v, want its own file and not the one hashed for its key", outer.heard)
+	}
+}
+
+// A log that can't be held whole is an error and never a shorter list: one cut mid-line, one with a read in a build it
+// never opened, and one whose labels aren't the kit's. Mutant: a read in a build that never opened passed over.
+func TestALogThatCantBeHeldWholeIsAnError(test *testing.T) {
+	test.Parallel()
+	for name, log := range map[string]string{
+		"cut":      strings.TrimSuffix(logOf, "\n"),
+		"unopened": "in 7\t\t\nopen own/a.txt\n",
+		"labels":   "in 1\nopen own/a.txt\n",
+	} {
+		if builds, buildsError := buildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked); buildsError == nil {
+			test.Errorf("%s: %d builds and no error", name, len(builds))
+		}
+	}
+}
+
+// A stack names a function in the ways go does. Mutant: an inlined function's closure taken for its caller's alone.
+func TestAFrameIsInTheFunctionItIsWrittenIn(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		frame, name string
+		in          bool
+	}{
+		{"go/lib.product", "go/lib.product", true},
+		{"go/lib.product.func2.1", "go/lib.product", true},
+		{"go/lib.(*keying).inputs", "go/lib.keying.inputs", true},
+		{"go/lib.keying.inputs.func1", "go/lib.keying.inputs", true},
+		{"go/lib.product[...]", "go/lib.product", true},
+		{"go/lib_test.product", "go/lib.product", true},
+		{"go/lib.TestProduct_A.product.func1", "go/lib.product", true},
+		{"go/lib.TestProduct_A.product.func1", "go/lib.TestProduct_A", true},
+		{"go/lib.products", "go/lib.product", false},
+		{"go/other.product", "go/lib.product", false},
+	} {
+		if in := inFunction(row.frame, row.name); in != row.in {
+			test.Errorf("%s in %s is %t, want %t", row.frame, row.name, in, row.in)
+		}
+	}
+}

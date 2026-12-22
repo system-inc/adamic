@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/cmd/cover/controls.go
++++ b/go/command/steward/product_recipes/cmd/cover/controls.go
+@@ -70,7 +70,7 @@
+ 		case built.heard[each.file]:
+ 			said = "Declared"
+ 		case said == "NotBuilt":
+-			said = "NeverHeard"
++			said = "Undeclared"
+ 		}
+ 	}
+ 	return said
