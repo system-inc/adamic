@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -111,7 +111,7 @@
+ 	for _, each := range unheard {
+ 		notes = append(notes, "  "+each)
+ 	}
+-	if rerun, isRerun := ran.Reruns[name]; isRerun {
++	if rerun, isRerun := ran.Reruns[name]; false && isRerun {
+ 		notes = append(notes, rerun.note())
+ 	}
+ 	through, by := buildsThrough(name, found, ran.Builds)

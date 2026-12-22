@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/command/steward/product_recipes"
+	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
 )
 
 // treeOf writes files, by path, under a root of their own.
@@ -190,8 +191,9 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 
 // What a test read before it asked for a build leaves its recipe unsettled until its row says why, with the row to
 // paste begun, and each file is explained only by a reason that names it or a folder above it, so one read later is
-// asked about again. An edited recipe keeps its reason, said to be checked. Mutants: files with no reason settled; a
-// file no reason names taken for explained; a reason nobody gave taken for one.
+// asked about again. An edited recipe keeps its reason, said to be checked. A folder at the tree's top explains
+// nothing. Mutants: files with no reason settled; the tree's top taken for a reason; a file no reason names taken for
+// explained; a reason nobody gave taken for one.
 func TestWhatWasReadBeforeABuildIsSettledOnlyByItsRowsReason(test *testing.T) {
 	test.Parallel()
 	found, usageError := UsageOf(treeOf(test, usedTree))
@@ -217,6 +219,8 @@ func TestWhatWasReadBeforeABuildIsSettledOnlyByItsRowsReason(test *testing.T) {
 			[]string{"its test read 1 file", "Its row says of others: Read before the build: go.mod: it only finds"}},
 		{"a name that only begins alike", "Read before the build: go/app/hand, go.mod: a flag holds them.", false,
 			[]string{"its test read 1 file"}},
+		{"the tree's top", "Read before the build: go, go.mod: a flag holds them.", false,
+			[]string{"its test read 1 file"}},
 		{"no reason", "Read before the build: go/app/handed, go.mod: ", false, []string{"its test read 2 files"}},
 		{"a reason not given", "Read before the build: go/app/handed, go.mod: " + product_recipes.ReasonWanted, false,
 			[]string{"its test read 2 files"}},
@@ -236,6 +240,52 @@ func TestWhatWasReadBeforeABuildIsSettledOnlyByItsRowsReason(test *testing.T) {
 			if !strings.Contains(said, want) {
 				test.Errorf("%s: the answer doesn't say %q: %s", row.name, want, said)
 			}
+		}
+	}
+}
+
+// A recipe the floor can't read is settled all the same, and its answer says where it is, whose tests run at every
+// merge for it and whom to ask, once for each recipe. A site the baseline shadows is left out, and so is one in another
+// function. Mutants: the reruns left unsaid; the units held back left out.
+func TestAnAnswerSaysWhatItsRecipeHasTestedAtEveryMerge(test *testing.T) {
+	test.Parallel()
+	found, usageError := UsageOf(treeOf(test, usedTree))
+	if usageError != nil {
+		test.Fatal(usageError)
+	}
+	recipe := product_recipes.Recipe{Package: "go/app", Function: "inputs", Digest: "d1"}
+	site := func(function string) []build_floor.Site {
+		return []build_floor.Site{
+			{Package: modulePath + "go/app", File: "go/app/app_test.go", Line: 5, Function: function},
+		}
+	}
+	for _, row := range []struct {
+		name     string
+		verdicts map[string]build_floor.Verdict
+		want     string
+	}{
+		{"wide", map[string]build_floor.Verdict{modulePath + "go/app": {Wide: site("inputs")}},
+			"go/app/app_test.go:5, so the tests of go/app run at every merge. Ask " + rerunRuledBy},
+		{"held", map[string]build_floor.Verdict{modulePath + "go/app": {Held: site("inputs")}},
+			"go/app/app_test.go:5, so the tests of go/app run at every merge. Ask " + rerunRuledBy},
+		{"two", map[string]build_floor.Verdict{
+			modulePath + "go/lib": {Held: site("inputs")}, modulePath + "go/app": {Wide: site("inputs")},
+		}, "the tests of 2 packages, go/app among them, run at every merge"},
+		{"shadowed", map[string]build_floor.Verdict{modulePath + "go/app": {Shadowed: site("inputs")}}, ""},
+		{"another's", map[string]build_floor.Verdict{modulePath + "go/app": {Wide: site("product")}}, ""},
+	} {
+		answered, answerError := AnswerFor(recipe, nil, found, []string{"go/app TestProduct_App"}, Ran{
+			Builds: []*Build{builtBy("made", "go/app.product", nil)},
+			Reruns: RerunsOf(row.verdicts),
+		}, "J-1234567")
+		if answerError != nil {
+			test.Fatal(answerError)
+		}
+		said := strings.Join(answered.Lines, "\n")
+		if !answered.Settled || strings.Contains(said, "at every merge") != (row.want != "") ||
+			!strings.Contains(said, row.want) {
+			test.Errorf("%s: settled is %t, want it settled and saying %q: %s", row.name, answered.Settled, row.want,
+				said)
 		}
 	}
 }
