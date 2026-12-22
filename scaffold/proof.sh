@@ -68,7 +68,10 @@ floor)
   step build-probe go build -overlay "$TMPDIR/floor-overlay.json" -o "$TMPDIR/floor_probe" ./go/command/steward/unit_key/cmd/floor_probe
   "$TMPDIR/floor_probe" > "$TMPDIR/floor.txt" 2>&1; echo "probe exit=$?"
   grep -E "^(WIDE|REFUSED|OPEN|FLOOR)" "$TMPDIR/floor.txt" | head -40
-  grep -q "^FLOOR units [0-9]* wide 0 refused 0" "$TMPDIR/floor.txt" || failed=1
+  # main keys go/tests/oracle wide at this one call since #394 (its row lands with #r1dj746); any other is this change's.
+  known='WIDE github.com/system-inc/adamic/go/tests/oracle go/tests/oracle/library_node_watch_test.go:409 {"callHash":"f982dfc39b33346edf62ab4168749c5360384935086a757a024b23ec6b9fc776",'
+  [ "$(grep -c "^WIDE" "$TMPDIR/floor.txt")" = 1 ] && grep -qF "$known" "$TMPDIR/floor.txt" &&
+    grep -q "^FLOOR units [0-9]* wide 1 refused 0" "$TMPDIR/floor.txt" || { echo "FAIL the floor"; failed=1; }
   ;;
 cohere)
   (cd libraries/cohere && env -u GOFLAGS -u GOWORK CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$TMPDIR/cohere" ./command/cohere) || { echo "FAIL cohere build"; exit 1; }
