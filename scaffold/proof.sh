@@ -34,7 +34,7 @@ tests)
   unformatted="$(gofmt -l go/compiler/build_cache)"
   if [ -n "$unformatted" ]; then echo "FAIL gofmt: $unformatted"; gofmt -d go/compiler/build_cache | head -60; failed=1; else echo "PASS gofmt"; fi
   step vet go vet ./go/compiler/build_cache/...
-  step pathspec go test -count=1 -v -run 'TestDiffFilesIsAskedOfTheValuedFilesAlone|TestADirtyValuedFileIsValuedByItsBytes|TestAParentsReadingNeverAsksItsSubmodules|TestAFileInASubmoduleIsValuedByTheSubmodulesOwnListing|TestAHomesGitConfigurationReachesNeitherTrackedNorAKey' ./go/compiler/build_cache/
+  step pathspec go test -count=1 -v -run 'TestDiffFilesIsAskedOfTheValuedFilesAlone|TestADirtyValuedFileIsValuedByItsBytes|TestAFileStagedAfterTheListingIsValuedByItsBytes|TestAParentsReadingNeverAsksItsSubmodules|TestAFileInASubmoduleIsValuedByTheSubmodulesOwnListing|TestAHomesGitConfigurationReachesNeitherTrackedNorAKey' ./go/compiler/build_cache/
   grep -E "^--- (PASS|FAIL)" "$TMPDIR/step-pathspec.log"
   ;;
 mutants)
@@ -45,7 +45,7 @@ for line in open(sys.argv[1]):
     if len(cells) == 5 and cells[2].endswith(".patch"):
         print(cells[2], cells[3])
 PY
-  [ "$(wc -l < "$TMPDIR/mutants.rows")" -eq 4 ] || { echo "FAIL the declaration holds $(wc -l < "$TMPDIR/mutants.rows") rows, want 4"; failed=1; }
+  [ "$(wc -l < "$TMPDIR/mutants.rows")" -eq 6 ] || { echo "FAIL the declaration holds $(wc -l < "$TMPDIR/mutants.rows") rows, want 6"; failed=1; }
   while read -r patch test_name; do
     name="$(basename "$patch" .patch)"
     if ! git apply "$patch"; then echo "FAIL mutant $name: its patch doesn't apply"; failed=1; continue; fi
