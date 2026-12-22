@@ -6,6 +6,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/system-inc/adamic/go/command/steward/product_recipes"
 )
@@ -29,27 +30,32 @@ const (
 
 // buildsThrough are the builds asked for through name, a recipe as `<directory>.<function>`. A recipe that only makes
 // what another declares has returned by then, so when no build was asked through it, they are those asked through the
-// nearest functions that name it, a product test only where it asked for the build itself, since a test can ask for
-// another recipe's product too.
-func buildsThrough(name string, found Usage, builds []*Build) []*Build {
+// nearest functions that name it, which are answered with them, a product test only where it asked for the build
+// itself, since a test can ask for another recipe's product too.
+func buildsThrough(name string, found Usage, builds []*Build) ([]*Build, []string) {
 	for _, ring := range found.rings(name) {
 		var through []*Build
+		by := map[string]bool{}
 		for _, built := range builds {
 			if slices.ContainsFunc(ring, func(each string) bool {
 				askers := built.Askers
 				if isProductTest(each) {
 					askers = askers[:min(1, len(askers))]
 				}
-				return slices.ContainsFunc(askers, func(asker string) bool { return inFunction(asker, each) })
+				asked := slices.ContainsFunc(askers, func(asker string) bool { return inFunction(asker, each) })
+				if asked {
+					by[each] = true
+				}
+				return asked
 			}) {
 				through = append(through, built)
 			}
 		}
 		if len(through) > 0 {
-			return through
+			return through, slices.Sorted(maps.Keys(by))
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // Ran is what a run's product tests came to: what they built, why each that failed did, and those this machine's build
@@ -86,11 +92,16 @@ func AnswerFor(
 			notes = append(notes, "  not run: "+test+", which this platform doesn't build")
 		}
 	}
-	through := buildsThrough(recipe.Package+"."+recipe.Function, found, ran.Builds)
+	name := recipe.Package + "." + recipe.Function
+	through, by := buildsThrough(name, found, ran.Builds)
 	if len(through) == 0 {
 		lines := titled("not built: %d product tests lead to it, %s among them, and none asked for a build through it",
 			len(tests), tests[0])
 		return Answer{Lines: slices.Concat(lines, notes, []string{unrunAdvice})}, nil
+	}
+	if !slices.Contains(by, name) {
+		notes = append(notes, "  by way of "+strings.Join(by, ", ")+", since no build was asked for while it ran. If "+
+			"it only finds what another test builds, its row says so in `unrun`")
 	}
 	missing := map[string][]string{}
 	products := map[string]bool{}

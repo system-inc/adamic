@@ -31,16 +31,18 @@ func treeOf(test *testing.T, files map[string]string) string {
 // whose inputs is a recipe product declares by, asked for by one product test, and by a test that is none.
 var usedTree = map[string]string{
 	"go/lib/lib.go": "package lib\n\ntype Kept struct{}\n\nfunc (Kept) Archive() string { return recipe() }\n\n" +
-		"func recipe() string { return \"\" }\n\nfunc alone() string { return \"\" }\n",
+		"func recipe() string { return \"\" }\n\nfunc alone() string { return \"\" }\n\n" +
+		"func Supply() string { return \"\" }\n",
 	"go/app/app_test.go": "package app\n\nimport held \"github.com/system-inc/adamic/go/lib\"\n\n" +
 		"func inputs() string { return \"\" }\n\nfunc product() string { return inputs() }\n\n" +
 		"func TestProduct_App() { product() }\n\nfunc TestKeyed() { inputs() }\n\n" +
-		"func TestProduct_Lib() { var kept held.Kept; kept.Archive() }\n",
+		"func TestProduct_Lib() { var kept held.Kept; kept.Archive() }\n\n" +
+		"func TestMain() { held.Supply() }\n",
 	"go/app/testdata/a.go": "package broken {",
 }
 
 // The product tests that lead to a recipe are found through its helpers, a method and another package. Mutant: a
-// package's names followed inside it alone, and lib's recipe has no product test.
+// package's names followed inside it alone, and lib's recipe has no product test; TestMain's names not followed.
 func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
 	test.Parallel()
 	found, usageError := UsageOf(treeOf(test, usedTree))
@@ -51,6 +53,7 @@ func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
 		"go/app.inputs": {"go/app TestProduct_App"},
 		"go/lib.recipe": {"go/app TestProduct_Lib"},
 		"go/lib.alone":  nil,
+		"go/lib.Supply": {"go/app TestProduct_App", "go/app TestProduct_Lib"},
 	} {
 		if tests := found.ProductTests(name); !slices.Equal(tests, want) {
 			test.Errorf("%s's product tests are %q, want %q", name, tests, want)
@@ -104,7 +107,7 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 		says    []string
 	}{
 		{"declared", app, Ran{Builds: built("go/app.product", nil)}, true, []string{
-			"go/app inputs: covered: 1 products built",
+			"go/app inputs: covered: 1 products built", "by way of go/app.product, since",
 			"    {\n        \"package\": \"go/app\",\n        \"function\": \"inputs\",\n" +
 				"        \"digest\": \"d1\",\n        \"run\": \"J-1234567\"\n    }",
 			"1 files read for a cache", "go/app/handed.a, read at go/app/app_test.go:3",

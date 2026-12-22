@@ -10,8 +10,8 @@ type Control struct {
 	Tests   []string
 }
 
-// ControlProgram is a program outside the corpus's list, so flow has one to lower. It is written for the controls' run
-// and taken away after it.
+// ControlProgram is a program outside the corpus's list, so flow has one to lower. It is written for a run and taken
+// away after it.
 const ControlProgram = "go/tests/oracle/testdata/generators_several/cover_control.a"
 
 // ControlSource is ControlProgram's text.

@@ -22,6 +22,8 @@ const (
 // method is taken for used wherever its package or one that imports it names a method so.
 type Usage struct {
 	users map[string]map[string]bool
+	// tests are each directory's product tests, as `<directory> <test>`.
+	tests map[string][]string
 }
 
 // parsedPackage is one package's files, its external tests' among them, and the names they declare.
@@ -77,8 +79,13 @@ func UsageOf(root string) (Usage, error) {
 			}
 		}
 	}
-	found := Usage{users: map[string]map[string]bool{}}
+	found := Usage{users: map[string]map[string]bool{}, tests: map[string][]string{}}
 	for directory, each := range packages {
+		for name := range each.declared {
+			if isProductTest(directory + "." + name) {
+				found.tests[directory] = append(found.tests[directory], directory+" "+name)
+			}
+		}
 		for _, file := range each.files {
 			found.addFile(packages, directory, file)
 		}
@@ -135,7 +142,7 @@ func (found Usage) addFile(packages map[string]*parsedPackage, directory string,
 	}
 }
 
-// declaredNames are the names declaration declares, a method's as `Type.Method`. An init is none: nothing names it.
+// declaredNames are the names declaration declares, a method's as `Type.Method`.
 func declaredNames(declaration ast.Decl) []string {
 	switch declaration := declaration.(type) {
 	case *ast.FuncDecl:
@@ -197,17 +204,28 @@ func isProductTest(name string) bool {
 	return strings.HasPrefix(name[strings.LastIndex(name, ".")+1:], productTestPrefix)
 }
 
-// ProductTests are the product tests that lead to name, as `<directory> <test>`, the settle's own spelling, sorted.
+// runsWithEveryTest names the functions go runs for every test of their package, though no test names them.
+var runsWithEveryTest = []string{"TestMain", "init"}
+
+// ProductTests are the product tests that lead to name, as `<directory> <test>`, the settle's own spelling, sorted. A
+// name that only a function go runs for every test leads to, a runtime's supplier TestMain hands over for one, is led
+// to by each of that package's.
 func (found Usage) ProductTests(name string) []string {
 	var tests []string
+	var withEvery []string
 	for _, ring := range found.rings(name) {
 		for _, each := range ring {
+			dot := strings.LastIndex(each, ".")
 			if isProductTest(each) {
-				dot := strings.LastIndex(each, ".")
 				tests = append(tests, each[:dot]+" "+each[dot+1:])
+			} else if slices.Contains(runsWithEveryTest, each[dot+1:]) {
+				withEvery = append(withEvery, found.tests[each[:dot]]...)
 			}
 		}
 	}
+	if len(tests) == 0 {
+		tests = withEvery
+	}
 	slices.Sort(tests)
-	return tests
+	return slices.Compact(tests)
 }
