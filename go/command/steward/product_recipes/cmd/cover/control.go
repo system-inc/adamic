@@ -81,16 +81,19 @@ func (each control) outcome(builds []*build) string {
 func runControls(
 	runs *run,
 	waits map[string][]string,
-	say func(format string, given ...any),
+	say func(line string),
 ) (failed error) {
 	program := filepath.Join(runs.root, filepath.FromSlash(controlProgram))
-	if _, statError := os.Lstat(program); !errors.Is(statError, os.ErrNotExist) {
-		return fmt.Errorf("%s is there already, and the controls write it: %v", controlProgram, statError)
-	}
-	if writeError := os.WriteFile(program, []byte(controlSource), 0o644); writeError != nil {
-		return writeError
+	// Made new, so a file of that name in the tree is never written over.
+	file, createError := os.OpenFile(program, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if createError != nil {
+		return createError
 	}
 	defer func() { failed = errors.Join(failed, os.Remove(program)) }()
+	_, writeError := file.WriteString(controlSource)
+	if joined := errors.Join(writeError, file.Close()); joined != nil {
+		return joined
+	}
 	runs.tracked[controlProgram] = true
 	defer delete(runs.tracked, controlProgram)
 	var tests []string
@@ -104,7 +107,7 @@ func runControls(
 	}
 	for _, each := range controls() {
 		said := each.outcome(builds)
-		say("control: %s without %s in its recipe: %s", each.product, each.file, said)
+		say(fmt.Sprintf("control: %s without %s in its recipe: %s", each.product, each.file, said))
 		if said != "Undeclared" {
 			failed = errors.Join(failed, fmt.Errorf("the control %s came out %s, want Undeclared, so this run can't "+
 				"be believed of any recipe", each.product, said))

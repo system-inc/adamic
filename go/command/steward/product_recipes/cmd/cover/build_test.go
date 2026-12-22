@@ -10,9 +10,12 @@ import (
 // logOf is a test log of go/lib's TestProduct_A. It builds outer, which reads its own file, one it doesn't declare, by
 // a line of its recipe through the loader, and one identity reads; and builds inner inside it, which declares nothing
 // and reads one file, after which outer reads another it doesn't declare. Before it asks, the test reads handed.a, and
-// another test reads other.a. A file hashed for a key is no read of a build's.
+// another test reads other.a, and build_cache finds the tree's root by its go.mod. A file hashed for a key is no read
+// of a build's.
 const logOf = `# test log
-in 	TestProduct_A	
+in 	TestProduct_A	go/compiler/build_cache.root /tree/go/compiler/build_cache/root.go:2;
+open ../../go.mod
+in 	TestProduct_A	go/lib.product /tree/go/lib/lib.go:3;
 open testdata/handed.a
 in 	TestOther	
 open testdata/other.a
@@ -41,6 +44,7 @@ open three.a
 `
 
 var logTracked = map[string]bool{
+	"go.mod":           true,
 	"go/lib/own/a.txt": true, "go/libs.txt": true, "go/lib/testdata/handed.a": true, "go/lib/testdata/other.a": true,
 	"go/lib/testdata/keyed.a": true, "go/lib/testdata/one.a": true, "go/lib/testdata/two.a": true,
 	"go/lib/testdata/three.a": true, "go/lib/testdata/cache.a": true,
@@ -74,8 +78,8 @@ func TestEachReadIsHeldToTheBuildThatMadeIt(test *testing.T) {
 	if apart := slices.Collect(maps.Keys(outer.apart)); !slices.Equal(apart, []string{"go/lib/testdata/cache.a"}) {
 		test.Errorf("outer's reads apart are %v, want identity's alone", apart)
 	}
-	if before := slices.Collect(maps.Keys(outer.before)); !slices.Equal(before, []string{"go/lib/testdata/handed.a"}) {
-		test.Errorf("the reads before outer are %v, want the ones of the test that asked for it", before)
+	if want := map[string]string{"go/lib/testdata/handed.a": "go/lib/lib.go:3"}; !maps.Equal(outer.before, want) {
+		test.Errorf("the reads before outer are %v, want its own test's: %v", outer.before, want)
 	}
 	if !outer.heard["go/lib/own/a.txt"] || outer.heard["go/lib/testdata/keyed.a"] {
 		test.Errorf("outer was heard to read %v, want its own file and not the one hashed for its key", outer.heard)

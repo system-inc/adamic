@@ -13,7 +13,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,9 +25,14 @@ import (
 )
 
 func main() {
-	covered, coverError := cover(os.Args[1:], func(format string, given ...any) { fmt.Printf(format+"\n", given...) })
+	log.SetFlags(0)
+	covered, coverError := cover(os.Args[1:], func(line string) {
+		if _, printError := fmt.Println(line); printError != nil {
+			log.Fatal("cover: ", printError)
+		}
+	})
 	if coverError != nil {
-		fmt.Fprintln(os.Stderr, "cover: no answer:", coverError)
+		log.Print("cover: no answer: ", coverError)
 		os.Exit(2)
 	}
 	if !covered {
@@ -36,7 +41,7 @@ func main() {
 }
 
 // cover answers for the recipes named names, or for each without its row, and says whether every one is covered.
-func cover(names []string, say func(format string, given ...any)) (bool, error) {
+func cover(names []string, say func(line string)) (bool, error) {
 	root, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
 		return false, workingDirectoryError
@@ -46,7 +51,7 @@ func cover(names []string, say func(format string, given ...any)) (bool, error) 
 		return false, wantedError
 	}
 	if len(wanted) == 0 {
-		say("every recipe has its row in %s", product_recipes.RecipesPath)
+		say("every recipe has its row in " + product_recipes.RecipesPath)
 		return true, nil
 	}
 	found, usageError := usageOf(root)
@@ -89,14 +94,14 @@ func cover(names []string, say func(format string, given ...any)) (bool, error) 
 	covered := true
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
-		answered, answerError := answerFor(recipe, found, leading, builds, jobName())
+		answered, answerError := answerFor(recipe, found, leading, builds, jobName(os.Environ()))
 		if answerError != nil {
 			return false, answerError
 		}
 		covered = covered && answered.covered
-		say("%s", strings.Join(answered.lines, "\n"))
+		say(strings.Join(answered.lines, "\n"))
 	}
-	say("%s", unheard)
+	say(unheard)
 	return covered, nil
 }
 
@@ -105,7 +110,7 @@ func cover(names []string, say func(format string, given ...any)) (bool, error) 
 func wantedRecipes(
 	root string,
 	names []string,
-	say func(format string, given ...any),
+	say func(line string),
 ) ([]product_recipes.Recipe, error) {
 	recipes, recipesError := product_recipes.Recipes(root)
 	if recipesError != nil {
@@ -147,8 +152,8 @@ func wantedRecipes(
 	}
 	for _, row := range rows {
 		if held[row.Recipe] {
-			say("%s %s: its row's digest %.12s is no recipe's now, so that row goes", row.Package, row.Function,
-				row.Digest)
+			say(fmt.Sprintf("%s %s: its row's digest %.12s is no recipe's now, so that row goes", row.Package,
+				row.Function, row.Digest))
 		}
 	}
 	return wanted, nil
@@ -156,9 +161,9 @@ func wantedRecipes(
 
 // newRun lays patches' overlay in folder, for tests over the tree at root.
 func newRun(root string, folder string, patches []patch) (*run, error) {
-	goroot, gorootError := exec.Command("go", "env", "GOROOT").Output()
+	goroot, gorootError := goRoot()
 	if gorootError != nil {
-		return nil, fmt.Errorf("go env GOROOT: %w", gorootError)
+		return nil, gorootError
 	}
 	listing, listingError := exec.Command("git", "-C", root, "ls-files", "-z").Output()
 	if listingError != nil {
@@ -169,27 +174,28 @@ func newRun(root string, folder string, patches []patch) (*run, error) {
 		tracked[file] = true
 	}
 	laid := filepath.Join(folder, "overlay")
-	overlay, overlayError := layOverlay(strings.TrimSpace(string(goroot)), root, laid, patches)
+	overlay, overlayError := layOverlay(goroot, root, laid, patches)
 	if overlayError != nil {
 		return nil, overlayError
 	}
 	return &run{root: root, overlay: overlay, folder: folder, tracked: tracked, programs: map[string]string{}}, nil
 }
 
-var jobPattern = regexp.MustCompile(`J-[0-9a-z]{7}`)
+var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
 
-// jobName is the Loom job this runs in, which its environment names, or words to put it in place of.
-func jobName() string {
-	environment := map[string]string{}
-	for _, each := range os.Environ() {
-		if name, value, _ := strings.Cut(each, "="); strings.HasPrefix(name, "LOOM_JOB_") {
-			environment[name] = value
+// jobName is the Loom job environment is a process of, by the one job its values name, such as the user Loom makes for
+// it, or words to put it in place of.
+func jobName(environment []string) string {
+	named := map[string]bool{}
+	for _, each := range environment {
+		for _, found := range jobPattern.FindAllStringSubmatch(each, -1) {
+			named["J-"+found[1]] = true
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(environment)) {
-		if job := jobPattern.FindString(environment[name]); job != "" {
+	for job := range named {
+		if len(named) == 1 {
 			return job
 		}
 	}
-	return "the id of this run's job"
+	return "<this run's job>"
 }

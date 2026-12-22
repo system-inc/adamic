@@ -1,5 +1,5 @@
---- a/go/command/steward/product_recipes/cmd/cover/controls.go
-+++ b/go/command/steward/product_recipes/cmd/cover/controls.go
+--- a/go/command/steward/product_recipes/cmd/cover/control.go
++++ b/go/command/steward/product_recipes/cmd/cover/control.go
 @@ -70,7 +70,7 @@
  		case built.heard[each.file]:
  			said = "Declared"

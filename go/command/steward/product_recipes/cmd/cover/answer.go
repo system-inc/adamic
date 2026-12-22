@@ -20,8 +20,12 @@ type answer struct {
 const unrunAdvice = "If it builds nothing, or only a lane no gate runs builds it, its row says so in `unrun`, a " +
 	"sentence that names what does build it, in place of `run`."
 
-// shownBefore is how many of the files read before a build an answer names.
-const shownBefore = 5
+// shownMissing is how many of a recipe's undeclared files an answer names, and shownBefore how many of those read
+// before a build. Each says how many there are.
+const (
+	shownMissing = 40
+	shownBefore  = 5
+)
 
 // buildsThrough are the builds asked for through name, a recipe as `<directory>.<function>`. A recipe that only makes
 // what another declares has returned by then, so when no build was asked through it, they are those asked through the
@@ -69,13 +73,16 @@ func answerFor(
 			len(tests), tests[0])
 		return answer{lines: append(lines, unrunAdvice)}, nil
 	}
-	var missing, notes []string
-	products, apart, before := map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}
+	missing := map[string][]string{}
+	var notes []string
+	products := map[string]bool{}
+	apart := map[string]map[string]bool{}
+	before := map[string]string{}
 	for _, built := range through {
 		products[built.Name] = true
-		for _, file := range slices.Sorted(maps.Keys(built.undeclared)) {
-			missing = append(missing, fmt.Sprintf("  %s, read at %s, by the product %q", file, built.undeclared[file],
-				built.Name))
+		for file, at := range built.undeclared {
+			read := fmt.Sprintf("  %s, read at %s", file, at)
+			missing[read] = append(missing[read], built.Name)
 		}
 		for file, why := range built.apart {
 			if apart[why] == nil {
@@ -90,16 +97,25 @@ func answerFor(
 	}
 	if len(before) > 0 {
 		files := slices.Sorted(maps.Keys(before))
-		shown := strings.Join(files[:min(shownBefore, len(files))], ", ")
-		notes = append(notes, fmt.Sprintf("  look at: %d files its test read before it asked for a build, which matter "+
-			"if the build is made from them: %s", len(files), shown))
+		shown := ""
+		for _, file := range files[:min(shownBefore, len(files))] {
+			shown += fmt.Sprintf("\n    %s, read at %s", file, before[file])
+		}
+		notes = append(notes, fmt.Sprintf("  look at: %d files its test read before it asked for a build, which "+
+			"matter if the build is made from them:%s", len(files), shown))
 	}
 	if len(missing) > 0 {
-		slices.Sort(missing)
-		missing = slices.Compact(missing)
-		lines := titled("not covered: %d reads of files it doesn't declare. Add each to its Files, or a folder "+
-			"that holds it, and run this again:", len(missing))
-		return answer{lines: slices.Concat(lines, missing, notes)}, nil
+		lines := titled("not covered: it reads %d files it doesn't declare. Add each file to its Files, or a folder that "+
+			"holds it, and run this again:", len(missing))
+		reads := slices.Sorted(maps.Keys(missing))
+		for _, read := range reads[:min(shownMissing, len(reads))] {
+			lines = append(lines, fmt.Sprintf("%s, by %d products, %q among them", read, len(missing[read]),
+				slices.Min(missing[read])))
+		}
+		if left := len(reads) - shownMissing; left > 0 {
+			lines = append(lines, fmt.Sprintf("  and %d more, not listed", left))
+		}
+		return answer{lines: slices.Concat(lines, notes)}, nil
 	}
 	row, encodeError := json.MarshalIndent(product_recipes.CoveredRecipe{Recipe: recipe, Run: job}, "    ", "    ")
 	if encodeError != nil {
