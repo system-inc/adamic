@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/build_floor/floor.go
++++ b/go/command/steward/unit_key/build_floor/floor.go
+@@ -341,7 +341,7 @@
+ 			}
+ 			for _, importPath := range imports {
+ 				other, known := byImportPath[importPath]
+-				if !known && inModules(treeModules, importPath) {
++				if !known && importPath == "" {
+ 					return nil, fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
+ 						directory, name, importPath)
+ 				}
