@@ -454,7 +454,7 @@
     {
         "package": "go/internal/lowered",
         "function": "inputsOf",
-        "digest": "e674f781478c54b99e13a04d58d32eeb41605f6ef3bc563deeed88347c41ec59",
+        "digest": "e6d85be1a42bdd4746aae975950ed48a2dbf86a9e54cc193a3b86a6883a41b32",
         "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
     },
     {
