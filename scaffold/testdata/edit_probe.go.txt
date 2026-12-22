@@ -1,0 +1,345 @@
+// A scaffold probe, never landed: for each row of a list of reads (package, kind, path, tab-separated), makes the edit
+// the read could see, commits it, keys the package again and says whether its key moved. It runs in a job's own copy of
+// the tree and undoes each edit with a commit of its own. A File row's file gains a newline. A Listing row's directory
+// gains a file its package compiles, then a text file, then a package of its own. A Lookup row's path is added when
+// it's missing, and taken away with everything beneath it when it's there.
+//
+// The controls: an edit to a file of each package's own must move its key, and an edit to a file host_configuration's
+// key doesn't hold must leave its key alone, so neither answer is one the probe always gives.
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+type row struct{ unit, kind, path string }
+
+// An edit is a tree change: files to write by path, nil to delete.
+type edit struct {
+	name  string
+	files map[string][]byte
+	modes map[string]os.FileMode
+}
+
+var packageClause = regexp.MustCompile(`(?m)^package (\w+)`)
+
+func must(failure error) {
+	if failure != nil {
+		fmt.Println("FAIL", failure)
+		os.Exit(1)
+	}
+}
+
+func git(arguments ...string) string {
+	output, runError := exec.Command("git", arguments...).CombinedOutput()
+	if runError != nil {
+		must(fmt.Errorf("git %v: %w\n%s", arguments, runError, output))
+	}
+	return string(output)
+}
+
+// apply makes a change and commits it, and is the change that undoes it.
+func apply(change edit) edit {
+	undo := edit{name: "undo", files: map[string][]byte{}, modes: map[string]os.FileMode{}}
+	names := []string{}
+	for file, content := range change.files {
+		names = append(names, file)
+		held, readError := os.ReadFile(file)
+		if information, statError := os.Lstat(file); readError == nil && statError == nil {
+			if !information.Mode().IsRegular() {
+				must(fmt.Errorf("%s is no regular file, so its edit can't be undone", file))
+			}
+			undo.files[file], undo.modes[file] = held, information.Mode().Perm()
+		} else {
+			undo.files[file] = nil
+		}
+		if content == nil {
+			must(os.Remove(file))
+			continue
+		}
+		must(os.MkdirAll(filepath.Dir(file), 0o755))
+		mode := os.FileMode(0o644)
+		if information, statError := os.Stat(file); statError == nil {
+			mode = information.Mode().Perm()
+		}
+		if kept, isKept := change.modes[file]; isKept {
+			mode = kept
+		}
+		must(os.WriteFile(file, content, mode))
+		must(os.Chmod(file, mode))
+	}
+	// The edit's own files alone: the job's tree holds files it doesn't track, and one added here would stay.
+	for some := range slices.Chunk(names, 200) {
+		git(append([]string{"--literal-pathspecs", "add", "-A", "-f", "--"}, some...)...)
+	}
+	git("-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", change.name)
+	return undo
+}
+
+// keysOf keys every package of the tree as it stands, in order, as a merge keys them, with its own policy as the
+// base's and the candidate's, and answers for units. A package keyed alone can go wide for a cycle the floor meets only
+// then (J-9rx9wz6), so none is asked by itself.
+func keysOf(root string, units []string) (map[string]unit_key.Result, map[string]error) {
+	policy := unit_key.Policy{}
+	for _, file := range []struct {
+		path      string
+		base      *[]byte
+		candidate *[]byte
+	}{
+		{reads_lines.ExecutorsPath, &policy.BaseExecutors, &policy.CandidateExecutors},
+		{compiler_census.MapPath, &policy.BaseCompilerMap, &policy.CandidateCompilerMap},
+		{unit_key.ProductOrderPath, &policy.BaseProductOrder, &policy.CandidateProductOrder},
+	} {
+		content, readError := os.ReadFile(file.path)
+		must(readError)
+		*file.base, *file.candidate = content, content
+	}
+	results, refusals := map[string]unit_key.Result{}, map[string]error{}
+	keyer, openError := unit_key.Open(root, closure.RunCommand, policy)
+	if openError != nil {
+		for _, unit := range units {
+			refusals[unit] = openError
+		}
+		return results, refusals
+	}
+	shared := unit_key.Shared{
+		Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure",
+	}
+	for _, importPath := range keyer.Packages() {
+		result, keyError := keyer.Key(shared, unit_key.Unit{Package: importPath})
+		unit := strings.TrimPrefix(importPath, keyer.Module()+"/")
+		if !slices.Contains(units, unit) {
+			continue
+		}
+		if keyError != nil {
+			refusals[unit] = keyError
+			continue
+		}
+		results[unit] = result
+	}
+	return results, refusals
+}
+
+// editsOf are the edits a read of kind of at could see.
+func editsOf(kind, at string) []edit {
+	switch kind {
+	case "File":
+		content, readError := os.ReadFile(at)
+		must(readError)
+		return []edit{{name: "edited", files: map[string][]byte{at: append(slices.Clone(content), '\n')}}}
+	case "Lookup":
+		information, statError := os.Stat(at)
+		if statError != nil {
+			content := []byte("probe\n")
+			if strings.HasSuffix(at, ".go") {
+				content = []byte("package " + clauseIn(path.Dir(at)) + "\n")
+			}
+			return []edit{{name: "added, it was missing", files: map[string][]byte{at: content}}}
+		}
+		if !information.IsDir() {
+			return []edit{{name: "deleted", files: map[string][]byte{at: nil}}}
+		}
+		gone := map[string][]byte{}
+		for _, file := range strings.Split(git("ls-files", "-z", "--", at), "\x00") {
+			if file != "" {
+				gone[file] = nil
+			}
+		}
+		return []edit{{name: fmt.Sprintf("folder of %d files deleted", len(gone)), files: gone}}
+	}
+	edits := []edit{}
+	if clause := clauseIn(at); clause != "" {
+		edits = append(edits, edit{name: "Go file added", files: map[string][]byte{path.Join(at, "zz_probe.go"): []byte("package " +
+			clause + "\n")}})
+	}
+	return append(edits,
+		edit{name: "text file added", files: map[string][]byte{path.Join(at, "zz_probe.txt"): []byte("probe\n")}},
+		edit{name: "package folder added", files: map[string][]byte{
+			path.Join(at, "zz_probe", "zz_probe.go"): []byte("package zz_probe\n"),
+		}},
+	)
+}
+
+// clauseIn is the package name of a directory's Go files that aren't tests, "" when it holds none.
+func clauseIn(directory string) string {
+	names, globError := filepath.Glob(filepath.Join(directory, "*.go"))
+	must(globError)
+	for _, name := range names {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		content, readError := os.ReadFile(name)
+		must(readError)
+		if match := packageClause.FindSubmatch(content); match != nil {
+			return string(match[1])
+		}
+	}
+	return ""
+}
+
+// moved names the parts of a key that differ, and, of the files the change touches, the ones the later key holds or
+// the earlier did: by content with the part that holds each, or by name.
+func moved(before, after unit_key.Result, change edit) string {
+	parts := []string{}
+	for _, part := range []struct {
+		name          string
+		before, after string
+	}{
+		{"closure", before.Parts.Closure, after.Parts.Closure},
+		{"reads", before.Parts.Reads, after.Parts.Reads},
+		{"whole tree", before.Parts.WholeTree, after.Parts.WholeTree},
+	} {
+		if part.before != part.after {
+			parts = append(parts, part.name)
+		}
+	}
+	files := []string{}
+	for file := range change.files {
+		for _, side := range []struct {
+			name   string
+			result unit_key.Result
+		}{{"before", before}, {"after", after}} {
+			if part, held := side.result.Declared.Files[file]; held {
+				files = append(files, side.name+" "+part+" "+file)
+			} else if slices.Contains(side.result.ReadNames, file) {
+				files = append(files, side.name+" name "+file)
+			}
+		}
+	}
+	slices.Sort(files)
+	if len(files) > 4 {
+		files = append(files[:4], fmt.Sprintf("and %d more", len(files)-4))
+	}
+	return fmt.Sprintf("in its %s, by [%s] of %d files changed", strings.Join(parts, " and "),
+		strings.Join(files, "; "), len(change.files))
+}
+
+func main() {
+	root, rootError := os.Getwd()
+	must(rootError)
+	var rows []row
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		fields := strings.Split(scanner.Text(), "\t")
+		if len(fields) == 3 {
+			rows = append(rows, row{fields[0], fields[1], fields[2]})
+		}
+	}
+	must(scanner.Err())
+	units := []string{}
+	at := map[[2]string][]string{}
+	order := [][2]string{}
+	for _, each := range rows {
+		if !slices.Contains(units, each.unit) {
+			units = append(units, each.unit)
+		}
+		key := [2]string{each.kind, each.path}
+		if at[key] == nil {
+			order = append(order, key)
+		}
+		at[key] = append(at[key], each.unit)
+	}
+	fmt.Printf("ROWS %d units %d edits at %d paths\n", len(rows), len(units), len(order))
+	if len(rows) == 0 {
+		must(fmt.Errorf("no rows were given"))
+	}
+	failed := false
+	const quietUnit = "go/internal/host_configuration"
+	if !slices.Contains(units, quietUnit) {
+		units = append(units, quietUnit)
+	}
+	before, refusals := keysOf(root, units)
+	for _, unit := range units {
+		if refusals[unit] != nil {
+			failed = true
+			fmt.Println("FAIL REFUSED", unit, refusals[unit])
+			continue
+		}
+		fmt.Printf("UNIT %s wide=%d held=%d %s\n", unit, len(before[unit].Wide), len(before[unit].Held),
+			strings.Join(before[unit].Wide, "; "))
+	}
+	for _, each := range rows {
+		result := before[each.unit]
+		content, contentRule := result.Declared.Reads(each.path)
+		set, setRule := result.Sets.Holds(each.path)
+		fmt.Printf("HELD %s %s %s content=%t name=%t set=%t %s%s\n", each.unit, each.kind, each.path, content,
+			slices.Contains(result.ReadNames, each.path), set, contentRule, setRule)
+	}
+	try := func(change edit, asked []string) map[string]string {
+		began := time.Now()
+		undo := apply(change)
+		after, refused := keysOf(root, asked)
+		apply(undo)
+		answers := map[string]string{}
+		for _, unit := range asked {
+			switch {
+			case refused[unit] != nil:
+				answers[unit] = "REFUSED " + strings.Join(strings.Fields(refused[unit].Error()), " ")
+			case after[unit].Key != before[unit].Key:
+				answers[unit] = "MOVES " + moved(before[unit], after[unit], change)
+			default:
+				answers[unit] = "STAYS"
+			}
+		}
+		_ = began
+		return answers
+	}
+	own := edit{name: "each package's own file", files: map[string][]byte{}}
+	for _, unit := range units {
+		names := strings.Fields(git("ls-files", "--", ":(glob)"+unit+"/*_test.go"))
+		if len(names) == 0 {
+			failed = true
+			fmt.Println("FAIL CONTROL", unit, "has no test file of its own")
+			continue
+		}
+		content, readError := os.ReadFile(names[0])
+		must(readError)
+		own.files[names[0]] = append(content, '\n')
+	}
+	for unit, answer := range try(own, units) {
+		if !strings.HasPrefix(answer, "MOVES") {
+			failed = true
+			fmt.Println("FAIL CONTROL", unit, "own file edited:", answer)
+		}
+	}
+	const quiet = "LICENSE-MIT"
+	content, readError := os.ReadFile(quiet)
+	must(readError)
+	still := try(edit{name: "unread", files: map[string][]byte{quiet: append(content, '\n')}}, []string{quietUnit})
+	for unit, answer := range still {
+		fmt.Println("CONTROL", unit, "a file it doesn't hold edited:", answer)
+		failed = failed || answer != "STAYS"
+	}
+	for _, key := range order {
+		for _, change := range editsOf(key[0], key[1]) {
+			answers := try(change, at[key])
+			for _, unit := range at[key] {
+				fmt.Printf("EDIT %s | %s | %s | %s | %s\n", unit, key[0], key[1], change.name, answers[unit])
+			}
+		}
+	}
+	again, _ := keysOf(root, units)
+	for _, unit := range units {
+		if again[unit].Key != before[unit].Key {
+			failed = true
+			fmt.Println("FAIL", unit, "keys apart once every edit is undone")
+		}
+	}
+	if failed {
+		os.Exit(1)
+	}
+}
