@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/overlay.go
++++ b/go/command/steward/product_recipes/recipe_reads/overlay.go
+@@ -149,7 +149,7 @@
+ 		}
+ 		text := string(source)
+ 		for _, pair := range each.replaced {
+-			if held := strings.Count(text, pair[0]); held != 1 {
++			if held := strings.Count(text, pair[0]); held > 1 {
+ 				return "", fmt.Errorf("%s of %s holds this text %d times, and the kit that hears a recipe's reads "+
+ 					"replaces it where it's there once, so go/command/steward/product_recipes/recipe_reads must be "+
+ 					"brought to it: %q", each.path, whose, held, pair[0])
