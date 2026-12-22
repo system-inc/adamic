@@ -63,6 +63,8 @@ func TestAdaptOptionalPropertiesPreservesRuntimeAndDisk(test *testing.T) {
 	if optionalAdaptationsError != nil || changed != 0 || next[absolute] != adapted {
 		test.Fatalf("not idempotent: changed=%d, err=%v", changed, optionalAdaptationsError)
 	}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_meter/testdata/optional/*
 	measured, measureError := measure("testdata/optional", true)
 	if measureError != nil {
 		test.Fatal(measureError)

@@ -225,6 +225,8 @@ func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/conformance/testdata/*
 	var paths []string
 	for _, pattern := range []string{"*.a", "*.ts"} {
 		matches, globError := filepath.Glob(filepath.Join("testdata", "*", pattern))

@@ -185,6 +185,8 @@ func firstLinkRowNames(declaration *ast.FuncDecl) map[string]bool {
 func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body, whole, unread []string) {
 	test.Helper()
 	// Reads: go/compiler/lower/*.go
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/compiler/lower/*
 	paths, globError := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
 	if globError != nil {
 		test.Fatal(globError)

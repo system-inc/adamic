@@ -211,6 +211,7 @@ func TestMainTemplatesCheckModuleFormatFirst(test *testing.T) {
 	templates := 0
 	// Every .go.txt template under go/progress, where stage3's census moved (#kg1rhd6, #bbx919d), in any directory.
 	// Reads: go/progress/*.go.txt
+	// Reads paths: go/progress/*
 	for _, top := range []string{"../../.."} {
 		walkError := filepath.WalkDir(top, func(path string, entry os.DirEntry, pathError error) error {
 			if pathError != nil || entry.IsDir() || !strings.HasSuffix(path, ".go.txt") {

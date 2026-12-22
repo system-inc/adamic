@@ -54,6 +54,8 @@ func TestCohereMirrors(test *testing.T) {
 // goFiles includes scratch files, generated files and tests, regardless of build tags. visit gets each file's
 // declared values with it, so an identifier in the file can be followed to the string it names.
 func goFiles(root string, visit func(string, *ast.File, fileValues) error) error {
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -305,6 +307,8 @@ func hasProvenance(file *ast.File) bool {
 // documents and string literals are not source provenance headers.
 func sourceHeaders(root string) (map[string]bool, error) {
 	headers := map[string]bool{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

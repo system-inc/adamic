@@ -23,6 +23,9 @@ func fixtureConfiguration(test *testing.T) Configuration {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// The generator lists each framework's headers, so a header added or removed moves the key.
+	// Reads paths: go/internal/apple/generate/testdata/SDK/AppKit.framework/Headers/*
+	// Reads paths: go/internal/apple/generate/testdata/SDK/Foundation.framework/Headers/*
 	return Configuration{Frameworks: []Framework{
 		{Name: "AppKit", Headers: filepath.Join(root, "AppKit.framework/Headers")},
 		{Name: "Foundation", Headers: filepath.Join(root, "Foundation.framework/Headers")},
@@ -61,6 +64,8 @@ func TestClangGolden(test *testing.T) {
 	test.Parallel()
 	output := fixtureOutput(test)
 	golden := map[string][]byte{}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/apple/generate/testdata/golden/*
 	walkError := filepath.WalkDir("testdata/golden", func(path string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

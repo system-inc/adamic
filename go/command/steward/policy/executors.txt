@@ -169,6 +169,7 @@ inert       .claude/*
 # go run ./go/internal/reads_lines/cmd/reads_lines -write, and go/internal/reads_lines's TestTheReadsLinesAreGenerated
 # reds any other bytes.
 reads go/command/adamic README.md paths
+reads go/command/adamic go/command/adamic/* paths
 reads go/command/adamic go/command/steward/policy/product-order.json
 reads go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
 reads go/command/adamic go/compiler/lower/testdata/predicates/*.a
@@ -176,6 +177,7 @@ reads go/command/adamic go/compiler/native/wasm/exports.mjs
 reads go/command/adamic go/compiler/native/wasm/exports/oracle.mjs
 reads go/command/adamic go/compiler/native/wasm/exports/types.a
 reads go/command/adamic go/tests/oracle/testdata/non_null_*.ts
+reads go/command/adamic/tree_walk * paths
 reads go/command/adamic/tree_walk *.go
 reads go/command/adamic/tree_walk .gitignore
 reads go/command/adamic/tree_walk .gitmodules
@@ -193,14 +195,20 @@ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.a
 reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.ts
 reads go/command/adamic_admission_delta go/tests/typescript/fixtures/*.a
 reads go/command/adamic_admission_delta go/tests/typescript/interface_downcasts/*.ts
+reads go/command/adamic_gate/parallel_census * paths
 reads go/command/adamic_gate/parallel_census *_test.go
 reads go/command/adamic_gate/parallel_census go/compiler/native/normalize_test.go
 reads go/command/adamic_gate/parallel_census go/compiler/native/string_index_test.go
 reads go/command/adamic_gate/parallel_census go/tests/oracle/input_test.go
 reads go/command/adamic_gate/parallel_census go/tests/oracle/oracle_test.go
+reads go/command/adamic_meter go/command/adamic_meter/testdata/adapt/* paths
+reads go/command/adamic_meter go/command/adamic_meter/testdata/compiled/* paths
+reads go/command/adamic_meter go/command/adamic_meter/testdata/corpus/* paths
+reads go/command/adamic_meter go/command/adamic_meter/testdata/optional/* paths
 reads go/command/adamic_performance go/performance/*.a paths
 reads go/command/adamic_performance go/performance/*.ts paths
 reads go/command/adamic_performance go/performance/suites.json
+reads go/command/adamic_performance/no_reader * paths
 reads go/command/adamic_performance/no_reader *.cjs
 reads go/command/adamic_performance/no_reader *.go
 reads go/command/adamic_performance/no_reader *.js
@@ -208,6 +216,9 @@ reads go/command/adamic_performance/no_reader *.mjs
 reads go/command/adamic_performance/no_reader *.py
 reads go/command/adamic_performance/no_reader *.sh
 reads go/command/adamic_performance/no_reader .gitmodules
+reads go/command/adamic_test262 go/command/adamic_test262/testdata/corpus/* paths
+reads go/command/adamic_test262 go/command/adamic_test262/testdata/mini/test/* paths
+reads go/command/adamic_test262 go/command/adamic_test262/testdata/verdicts/* paths
 reads go/command/adamic_test262 go/compiler/lower/*.go
 reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
 reads go/command/steward .github/workflows/release-retry.yml
@@ -218,6 +229,7 @@ reads go/command/steward/policy go/command/steward/policy/generated.json generat
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
+reads go/compiler/build_cache * paths
 reads go/compiler/build_cache *.[ch]
 reads go/compiler/build_cache *.[ch][chpx]*
 reads go/compiler/build_cache *.go
@@ -230,19 +242,24 @@ reads go/compiler/build_cache go/internal/host_configuration/configurations.json
 reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
 reads go/compiler/build_cache libraries/cohere
 reads go/compiler/build_cache/cmd/product_identity *_test.go
+reads go/compiler/ir go/compiler/* paths
 reads go/compiler/ir go/compiler/**/*.go
 reads go/compiler/ir go/compiler/*/*.go
 reads go/compiler/ir go/compiler/ir/*.go
 reads go/compiler/ir go/compiler/lower/*.go
 reads go/compiler/ir go/compiler/native/*.go
+reads go/compiler/ir go/internal/* paths
 reads go/compiler/ir go/internal/**/*.go
 reads go/compiler/ir go/internal/*.go
 reads go/compiler/ir go/internal/*/*.go
 reads go/compiler/ir go/internal/flow/*.go
 reads go/compiler/ir go/internal/fresh/*.go
+reads go/compiler/ir go/tests/helpers/* paths
 reads go/compiler/ir go/tests/helpers/**/*.go
+reads go/compiler/ir go/tests/oracle/* paths
 reads go/compiler/ir go/tests/oracle/**/*.go
 reads go/compiler/load .gitmodules
+reads go/compiler/load go/compiler/load/* paths
 reads go/compiler/load libraries/cohere
 reads go/compiler/load/projects dedication/*
 reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
@@ -250,6 +267,7 @@ reads go/compiler/load/projects go/compiler/load/testdata/*
 reads go/compiler/load/projects go/performance/*
 reads go/compiler/load/projects go/tests/oracle/testdata/*
 reads go/compiler/load/projects tsconfig.json
+reads go/compiler/lower * paths
 reads go/compiler/lower *.a
 reads go/compiler/lower *.go
 reads go/compiler/lower adamic/language/source.json
@@ -262,6 +280,7 @@ reads go/compiler/lower go/compiler/lower/testdata/map-shape.a
 reads go/compiler/lower go/compiler/native/*.go
 reads go/compiler/lower go/compiler/native_runtime/c/*.c
 reads go/compiler/lower go/internal/*
+reads go/compiler/lower go/progress/drivers/parser/*
 reads go/compiler/lower go/tests/oracle/node/adamic.mjs
 reads go/compiler/lower go/tests/oracle/node/json_decode.mjs
 reads go/compiler/lower go/tests/oracle/node/json_encode.mjs
@@ -287,9 +306,11 @@ reads go/compiler/lower go/tests/typescript/host/fs_directory.a
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
+reads go/compiler/lower/first_link_phases go/compiler/lower/* paths
 reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
 reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
 reads go/compiler/native go.mod
+reads go/compiler/native go/command/* paths
 reads go/compiler/native go/command/*.go
 reads go/compiler/native go/compiler/*
 reads go/compiler/native go/compiler/*.c
@@ -320,7 +341,9 @@ reads go/compiler/native go/internal/regexp/testdata/*
 reads go/compiler/native go/internal/regexp/testdata/matches.json.gz
 reads go/compiler/native go/performance/nbody.ts
 reads go/compiler/native go/performance/regex/cases.json
+reads go/compiler/native go/tests/helpers/* paths
 reads go/compiler/native go/tests/helpers/*.go
+reads go/compiler/native go/tests/oracle/* paths
 reads go/compiler/native go/tests/oracle/*.go
 reads go/compiler/native go/tests/oracle/node/adamic.mjs
 reads go/compiler/native go/tests/oracle/node/json_decode.mjs
@@ -369,19 +392,29 @@ reads go/compiler/native go/tests/oracle/testdata/weak_parent.a
 reads go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
 reads go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
 reads go/compiler/native libraries/cohere
+reads go/compiler/native/runtime_products go/command/adamic/* paths
 reads go/compiler/native/runtime_products go/command/adamic/*.go
+reads go/compiler/native/runtime_products go/compiler/compiler_job_server/* paths
 reads go/compiler/native/runtime_products go/compiler/native_runtime/* paths
+reads go/compiler/native/runtime_products go/tests/oracle/* paths
 reads go/compiler/native/runtime_products go/tests/oracle/*.go
 reads go/compiler/native_runtime go/compiler/native/*.go
 reads go/compiler/native_runtime/source_paths *.go
+reads go/internal/acheck * paths
 reads go/internal/acheck *.a
 reads go/internal/acheck *.go paths
 reads go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
 reads go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
+reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/AppKit.framework/Headers/* paths
+reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/Foundation.framework/Headers/* paths
+reads go/internal/apple/generate go/internal/apple/generate/testdata/golden/* paths
 reads go/internal/apple/naming libraries/cohere
+reads go/internal/compiler_census * paths
 reads go/internal/compiler_census *.go
 reads go/internal/compiler_census go/command/steward/policy/compiler-dependencies.json
 reads go/internal/conformance Adamic.md
+reads go/internal/conformance go/internal/conformance/testdata/* paths
+reads go/internal/dry * paths
 reads go/internal/dry *.a
 reads go/internal/dry *.c
 reads go/internal/dry *.go
@@ -393,13 +426,17 @@ reads go/internal/dry *.sh
 reads go/internal/dry *.ts
 reads go/internal/dry libraries/cohere
 reads go/internal/flow dedication/dedication.a
+reads go/internal/flow go/compiler/* paths
 reads go/internal/flow go/compiler/**/*.go
 reads go/internal/flow go/compiler/ir/*.go
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/*.ts
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/internal/flow go/internal/* paths
 reads go/internal/flow go/internal/**/*.go
+reads go/internal/flow go/tests/helpers/* paths
 reads go/internal/flow go/tests/helpers/**/*.go
+reads go/internal/flow go/tests/oracle/* paths
 reads go/internal/flow go/tests/oracle/**/*.go
 reads go/internal/flow go/tests/oracle/node/adamic.mjs
 reads go/internal/flow go/tests/oracle/node/json_decode.mjs
@@ -465,6 +502,7 @@ reads go/internal/fresh dedication/dedication.a
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/internal/fresh go/internal/flow/testdata/* paths
 reads go/internal/fresh go/internal/flow/testdata/*.a
 reads go/internal/fresh go/tests/oracle/testdata/*.a
 reads go/internal/fresh go/tests/oracle/testdata/*.ts
@@ -478,13 +516,18 @@ reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
 reads go/internal/fuzz go/tests/oracle/node/node.mjs
 reads go/internal/reads_lines *.go
 reads go/internal/reads_lines *go.mod paths
+reads go/internal/reads_lines go/* paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt
 reads go/internal/reads_lines go/compiler/bridge/typescript_go/tsgo.h
 reads go/internal/regexp .gitmodules
+reads go/internal/regexp go/internal/regexp/* paths
 reads go/internal/regexp libraries/cohere
+reads go/internal/split go/internal/split/testdata/* paths
 reads go/internal/split go/tests/oracle/node/json_types.go
 reads go/internal/split go/tests/oracle/testdata/*
 reads go/internal/split go/tests/workers/compute/handler.a
+reads go/internal/unicode_properties go/internal/unicode_properties/* paths
+reads go/internal/worker go/internal/worker/testdata/* paths
 reads go/internal/worker go/internal/worker/wasm/*.mjs
 reads go/internal/worker go/tests/oracle/node/adamic.mjs
 reads go/internal/worker go/tests/oracle/node/json_decode.mjs
@@ -497,25 +540,33 @@ reads go/internal/worker go/tests/workers/compute/*
 reads go/internal/worker go/tests/workers/environment-wasm/*
 reads go/internal/worker go/tests/workers/environment/*
 reads go/internal/worker go/tests/workers/replay.mjs
+reads go/internal/worker/wasm go/internal/worker/wasm/* paths
+reads go/performance go/performance/game/* paths
 reads go/performance go/performance/game/lay-toolchains.sh
 reads go/progress/adapted_tree .gitattributes
 reads go/progress/adapted_tree adamic/language/*
 reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
 reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
+reads go/progress/adapted_tree/census * paths
 reads go/progress/adapted_tree/census *.go
 reads go/progress/adapted_tree/census libraries/cohere
 reads go/progress/census/latent go/compiler/lower/*.go
 reads go/progress/census/latent go/compiler/lower/lower.go
+reads go/progress/census/latent go/progress/census/latent/* paths
 reads go/progress/census/latent go/progress/census/latent/import_clean/*.go
 reads go/progress/census/latent go/progress/census/latent/refusal_rewrite/*.go
 reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
 reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
 reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
 reads go/progress/census/latent go/progress/census/latent/timing/timing.go
+reads go/progress/census/latent go/progress/census/predicates/tools/* paths
 reads go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
 reads go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
+reads go/progress/census/latent/import_clean go/compiler/lower/* paths
 reads go/progress/census/latent/import_clean go/compiler/lower/*.go
+reads go/progress/census/latent/overlay_text go/compiler/lower/* paths
 reads go/progress/census/latent/overlay_text go/compiler/lower/*.go
+reads go/progress/census/latent/overlay_text go/progress/* paths
 reads go/progress/census/latent/overlay_text go/progress/*.go.txt
 reads go/progress/census/latent/overlay_text go/progress/census/latent/lower.go.txt
 reads go/progress/census/latent/overlay_text go/progress/census/latent/main.go.txt
@@ -528,12 +579,14 @@ reads go/progress/census/latent/overlay_text go/progress/census/latent/units.go.
 reads go/progress/census/latent/refusal_rewrite go.mod
 reads go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
 reads go/progress/census/latent/replay go/progress/census/latent/make_overlay.py
+reads go/progress/census/latent/state_copy go/compiler/ir/* paths
 reads go/progress/census/latent/state_copy go/compiler/ir/*.go
 reads go/progress/census/latent/state_copy go/compiler/lower/*.go
 reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
 reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
 reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
 reads go/progress/census/scan-all go/progress/census/latent/declared.py
+reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* paths
 reads go/progress/lane .gitattributes
 reads go/progress/lane adamic/language/*
 reads go/progress/lane go/progress/*
@@ -596,6 +649,7 @@ reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-premature-value/
 reads go/tests/oracle go/progress/drivers/scanner/probes/nested-*.a
 reads go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
 reads go/tests/oracle go/tests/admission/negative-witnesses.json
+reads go/tests/oracle go/tests/oracle/* paths
 reads go/tests/oracle go/tests/oracle/node/adamic.mjs
 reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
 reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
@@ -628,6 +682,7 @@ reads go/tests/oracle go/tests/typescript/parser/node-array/*.a
 reads go/tests/oracle go/tests/typescript/parser/rulings/*.a
 reads go/tests/oracle go/tests/typescript/parser/speculation/*.a
 reads go/tests/oracle go/tests/typescript/parser/stack/*.a
+reads go/tests/oracle/count_products * paths
 reads go/tests/rulings *.a
 reads go/tests/rulings *.cjs
 reads go/tests/rulings *.go

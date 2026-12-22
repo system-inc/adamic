@@ -81,6 +81,7 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
 	}
 	// Findings walks every .go file under the root for a //go:linkname naming a reached package
 	// (go/tests/helpers/lean_census's linknames), skipping cohere and any testdata, node_modules or hidden directory.
+	// Reads paths: *
 	// Reads: *.go
 	findings, findingsError := census.Findings()
 	if findingsError != nil {

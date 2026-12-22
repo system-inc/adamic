@@ -151,6 +151,8 @@ func overlayAnchorGaps(read func() (map[string]string, error)) []string {
 // readMainLowerFiles reads every non-test file of main's own go/compiler/lower, by name.
 func readMainLowerFiles() (map[string]string, error) {
 	// Reads: go/compiler/lower/*.go
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/compiler/lower/*
 	paths, globError := filepath.Glob(filepath.Join(mainLower, "*.go"))
 	if globError != nil {
 		return nil, globError

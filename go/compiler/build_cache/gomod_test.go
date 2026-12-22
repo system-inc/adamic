@@ -164,6 +164,8 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 	root := repositoryRootForTest(test)
 	var found []string
 	// Reads: */go.mod
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(name string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

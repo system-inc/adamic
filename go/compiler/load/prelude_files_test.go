@@ -22,6 +22,8 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 	}
 
 	// On disk: every prelude file beside load's source is one of the three.
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/compiler/load/*
 	onDisk, globError := filepath.Glob("prelude*.d.ts")
 	if globError != nil {
 		test.Fatal(globError)

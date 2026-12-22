@@ -102,6 +102,8 @@ func censusOf(test *testing.T, entries []string) []string {
 		Slice:    recipeSlice(test),
 		Exports:  exports, Tree: tree, TestsBuildLean: false,
 	}
+	// Findings walks every folder of the tree for a //go:linkname, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	findings, findingsError := census.Findings()
 	if findingsError != nil {
 		test.Fatal(findingsError)
