@@ -2,7 +2,6 @@ package oracle
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -20,27 +19,6 @@ func programRegionRuntimeShard(test *testing.T, variant, group int) {
 			runtime_products.ProgramArchive(test, runtime_products.ProgramVariants[variant].Options, set.Features)
 		}
 	}
-}
-
-// programRegionArchive keys the runtime archive a program region recipe's binary links: under options, for C that turns
-// on features. A recipe holds that key (build_cache.HoldingProducts), and with it the C compiler, the archiver, the
-// system headers and the flags its own C is compiled with.
-func programRegionArchive(test *testing.T, options native_runtime.Options, features []string) build_cache.Inputs {
-	test.Helper()
-	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
-	if runtimeRequestForError != nil {
-		test.Fatal(runtimeRequestForError)
-	}
-	return runtime_products.Inputs(request)
-}
-
-// programRegionFeatures fails a build whose C turns on other features than its recipe named, since it would link an
-// archive whose key the recipe doesn't hold.
-func programRegionFeatures(code string, named []string) error {
-	if features := native_runtime.Features(code); !slices.Equal(features, named) {
-		return fmt.Errorf("the C turns on %q and its recipe names %q: name what it turns on", features, named)
-	}
-	return nil
 }
 
 // A changed clang moves the key of the archive a program region binary links, and so the binary's. Mutant: any one
