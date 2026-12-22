@@ -693,3 +693,30 @@ func TestAnAuditDoubtsATrackedFileWrittenThroughAHardLink(test *testing.T) {
 		}
 	}
 }
+
+// A tracked file opened to read and to write is both: a read held to the key and a doubt, whether the open would make
+// the file or not, and a write alone when it cuts the file short. The recording hears the open and never the write, so
+// a test that opens a file so and never writes it is doubted as well. Mutant: such an open taken for a read alone, so
+// a file it changes is said unchanged.
+func TestAnAuditDoubtsATrackedFileOpenedToReadAndWrite(test *testing.T) {
+	test.Parallel()
+	const gap = fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it"
+	for _, row := range []struct {
+		flags string
+		want  []string
+	}{
+		{"O_RDWR|O_CLOEXEC", []string{gap}},
+		{"O_RDWR|O_CREAT, 0644", []string{gap}},
+		{"O_RDWR|O_TRUNC", []string{}},
+	} {
+		report := audited(test, readLines(test, cleanRun(
+			`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", `+row.flags+`) = 3</work/adamic/shared/gap.txt>`,
+			`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 4</work/adamic/shared/gap.txt>`,
+		)), fillKeys())
+		if got := findingLines(report.Findings); !slices.Equal(got, row.want) || len(report.Doubts) != 1 ||
+			!strings.Contains(report.Doubts[0], "wrote shared/gap.txt, a tracked file") {
+			test.Errorf("%s: the findings are %q and the doubts %q, want %q and the file doubted as written", row.flags,
+				got, report.Doubts, row.want)
+		}
+	}
+}
