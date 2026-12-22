@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -54,7 +54,7 @@
+ 	if len(parts) != 4 {
+ 		return "", gitObject{}, false
+ 	}
+-	return name, gitObject{mode: parts[1], id: parts[2]}, parts[0] == "H" && parts[3] == "0"
++	return name, gitObject{mode: parts[1], id: parts[2]}, parts[3] == "0"
+ }
+ 
+ // askGit runs one of git's commands over batch, paths of files' checkout, each a literal pathspec, so a name holding a

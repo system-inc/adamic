@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -98,7 +98,7 @@
+ 	}
+ 	for start := 0; start < len(pending); start += diffFilesBatch {
+ 		batch := pending[start:min(start+diffFilesBatch, len(pending))]
+-		dirty, diffError := files.askGit([]string{"diff-files", "--ignore-submodules", "--name-only", "-z"}, batch)
++		dirty, diffError := files.askGit([]string{"diff-files", "--name-only", "-z"}, batch)
+ 		listed, listError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
+ 		if diffError != nil || listError != nil {
+ 			for _, relative := range batch {

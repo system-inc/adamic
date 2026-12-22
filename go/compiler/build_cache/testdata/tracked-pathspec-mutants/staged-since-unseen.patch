@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -118,7 +118,7 @@
+ 			}
+ 		}
+ 		for _, relative := range batch {
+-			if object, found := held[relative]; !found || object != files.objects[relative] {
++			if _, found := held[relative]; !found {
+ 				files.dirty[relative] = true
+ 			}
+ 		}

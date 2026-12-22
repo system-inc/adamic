@@ -1021,8 +1021,16 @@ func hashPath(hash io.Writer, root, name string, field func(kind, value string))
 		return declaredFileError
 	}
 	start := filepath.Join(root, name)
+	// A declared path's entries are gathered first and valued after, so its files are asked of git at once (askDirty),
+	// then fielded in the walk's order.
+	type walked struct {
+		kind, relative, path, target string
+		info                         fs.FileInfo
+	}
+	entries := []walked{}
+	files := []string{}
 	// WalkDir visits in lexical order, so the same tree always hashes the same.
-	return filepath.WalkDir(start, func(path string, entry fs.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir(start, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
 		}
@@ -1058,26 +1066,42 @@ func hashPath(hash io.Writer, root, name string, field func(kind, value string))
 		}
 		switch {
 		case entry.IsDir():
-			field("directory", relative)
+			entries = append(entries, walked{kind: "directory", relative: relative})
 		case info.Mode()&fs.ModeSymlink != 0:
 			target, readLinkError := os.Readlink(path)
 			if readLinkError != nil {
 				return readLinkError
 			}
-			field("symlink", relative+" -> "+target)
+			entries = append(entries, walked{kind: "symlink", relative: relative, target: target})
 		case info.Mode().IsRegular():
-			// As a read set values it: a clean tracked file by the id git's index holds, unread, anything else hashed
-			// as git hashes a blob, so a checkout and an unpacked source key the same.
-			value, gitValueError := gitValue(root, path, info)
-			if gitValueError != nil {
-				return gitValueError
-			}
-			field("file", relative+" "+value)
+			entries = append(entries, walked{kind: "file", relative: relative, path: path, info: info})
+			files = append(files, path)
 		default:
 			return fmt.Errorf("input %s is neither a file, a directory nor a symlink", relative)
 		}
 		return nil
 	})
+	if walkError != nil {
+		return walkError
+	}
+	askDirty(root, files)
+	for _, each := range entries {
+		switch each.kind {
+		case "directory":
+			field("directory", each.relative)
+		case "symlink":
+			field("symlink", each.relative+" -> "+each.target)
+		default:
+			// As a read set values it: a clean tracked file by the id git's index holds, unread, anything else hashed
+			// as git hashes a blob, so a checkout and an unpacked source key the same.
+			value, gitValueError := gitValue(root, each.path, each.info)
+			if gitValueError != nil {
+				return gitValueError
+			}
+			field("file", each.relative+" "+value)
+		}
+	}
+	return nil
 }
 
 // unkeyed is a file no key reads even when named: go.work.sum, go's record of the checksums of modules the workspace
@@ -1085,20 +1109,6 @@ func hashPath(hash io.Writer, root, name string, field func(kind, value string))
 // naming it moved) and which changes no build's output, since go.mod and go.work pin what it verifies.
 func unkeyed(name string) bool {
 	return path.Base(name) == "go.work.sum"
-}
-
-// trackedFiles is what git tracks in one repository: each tracked path (a file, a symbolic link, or a submodule's
-// gitlink), relative to it, and every directory holding one. all is set when git couldn't say, and then everything
-// counts, as in a tree with no git at all.
-type trackedFiles struct {
-	paths, directories map[string]bool
-	all                bool
-	// objects are git's ids of the files the index (or an unpacked source's manifest) holds, by path, with their modes;
-	// dirty are those whose working copy differs from the index when taken, so a read set values a clean file by its id
-	// without reading it. taken is when git was asked, or when the manifest's listing was written.
-	objects map[string]gitObject
-	dirty   map[string]bool
-	taken   time.Time
 }
 
 type gitObject struct{ mode, id string }
@@ -1161,51 +1171,29 @@ func repositoryAt(directory string) *trackedFiles {
 			objects:     map[string]gitObject{},
 			dirty:       map[string]bool{},
 			taken:       time.Now(),
+			checkout:    directory,
+			asked:       map[string]bool{},
 		}
 		var listed []byte
-		var dirty []byte
 		var gitError error
 		// git reads .git, which no product's read set may hold: listing what the tree carries is keying. It runs with
 		// toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or autocrlf) shapes
-		// what it says the tree holds.
-		//
-		// diff-files asks no submodule whether it is dirty (--ignore-submodules). Without it git runs status in every
-		// submodule, and that recurses, so a checkout's root, cohere and cohere's TypeScript submodule each swept
-		// that submodule's index, three sweeps a product test where one is needed (#npd568j). No answer moves: dirty
-		// is read only by cleanObject, which also requires a file's mode (100644, 100755), so a gitlink's dirty mark
-		// (160000) was never consulted, and a file inside a submodule is valued by the nearest repository above it, the
-		// submodule's own, whose own diff-files names it.
+		// what it says the tree holds. Which files differ from the index is asked as a key values them (askLocked),
+		// never here, since listing the index stats no file.
 		keying(func() {
 			listed, gitError = toolchain.GitCommand("-C", directory, "ls-files", "-s", "-v", "-z").Output()
-			if gitError == nil {
-				dirty, gitError = toolchain.GitCommand(
-					"-C",
-					directory,
-					"diff-files",
-					"--ignore-submodules",
-					"--name-only",
-					"-z",
-				).Output()
-			}
 		})
 		if gitError != nil {
 			files.all = true
 		}
-		for _, name := range strings.Split(string(dirty), "\x00") {
-			files.dirty[name] = true
-		}
 		for _, line := range strings.Split(string(listed), "\x00") {
-			// <tag> <mode> <id> <stage>\t<path>: a tag other than H (assume-unchanged in lower case, S for
-			// skip-worktree) is a file git stops comparing with its index, so its id may be stale and it is hashed.
-			fields, name, ok := strings.Cut(line, "\t")
-			if !ok || name == "" {
+			name, object, compared := indexEntry(line)
+			if name == "" {
 				continue
 			}
-			if parts := strings.Fields(fields); len(parts) == 4 {
-				files.objects[name] = gitObject{mode: parts[1], id: parts[2]}
-				if parts[0] != "H" {
-					files.dirty[name] = true
-				}
+			files.objects[name] = object
+			if !compared {
+				files.dirty[name] = true
 			}
 			files.paths[name] = true
 			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
@@ -1227,6 +1215,7 @@ func repositoryAt(directory string) *trackedFiles {
 			objects:     map[string]gitObject{},
 			dirty:       map[string]bool{},
 			taken:       taken,
+			asked:       map[string]bool{},
 		}
 		for _, line := range strings.Split(string(listing), "\x00") {
 			// <mode> <type> <id>\t<path>, as git ls-tree -r -z --full-tree `HEAD` writes it. A submodule's entry (a

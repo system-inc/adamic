@@ -435,6 +435,14 @@ func evaluate(root, cache, nameKey string, set readSet, depth int, known product
 	field("buildcache", readsVersion)
 	field("name key", nameKey)
 	result := evaluation{values: make([]string, len(set.Entries)), products: map[string]string{}}
+	// The files the set reads by content are asked of git at once, before each is valued (askDirty).
+	contents := []string{}
+	for _, entry := range set.Entries {
+		if entry.Kind == "content" && local(entry.Path) {
+			contents = append(contents, filepath.Join(root, filepath.FromSlash(entry.Path)))
+		}
+	}
+	askDirty(root, contents)
 	for index, entry := range set.Entries {
 		value, product, entryValueError := entryValue(root, cache, entry, depth, memo)
 		if entryValueError != nil {
@@ -1020,12 +1028,14 @@ func cleanObject(root, name string, info fs.FileInfo) (gitObject, int, bool) {
 		object, ok := files.objects[relative]
 		margin := files.taken.Add(-time.Second)
 		changed, known := changeTime(info)
+		// git is asked whether the file differs from the index last, so a file hashed for another reason is never
+		// asked.
 		if !ok ||
-			files.dirty[relative] ||
 			!strings.HasPrefix(object.mode, "100") ||
 			!info.ModTime().Before(margin) ||
 			!known ||
-			!changed.Before(margin) {
+			!changed.Before(margin) ||
+			files.dirtyOf(relative) {
 			return gitObject{}, length, false
 		}
 		return object, length, true

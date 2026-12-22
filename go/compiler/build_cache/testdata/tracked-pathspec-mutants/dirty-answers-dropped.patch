@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -107,7 +107,7 @@
+ 			continue
+ 		}
+ 		for _, name := range dirty {
+-			if name != "" {
++			if name == "\x00" {
+ 				files.dirty[name] = true
+ 			}
+ 		}

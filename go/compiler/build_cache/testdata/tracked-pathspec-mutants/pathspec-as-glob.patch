@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -62,7 +62,7 @@
+ // keying, and it runs with toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or
+ // autocrlf) shapes the answer.
+ func (files *trackedFiles) askGit(command, batch []string) (lines []string, gitError error) {
+-	arguments := append([]string{"--literal-pathspecs", "-C", files.checkout}, command...)
++	arguments := append([]string{"-C", files.checkout}, command...)
+ 	arguments = append(arguments, "--")
+ 	arguments = append(arguments, batch...)
+ 	var answer []byte
