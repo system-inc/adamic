@@ -154,6 +154,7 @@ func TestRecordUnionDeclaredReadMutant(test *testing.T) {
 // Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionWitnessIsRuled(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/admission/negative-witnesses.json
 	listed, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
 	if readError != nil {
 		test.Fatal(readError)

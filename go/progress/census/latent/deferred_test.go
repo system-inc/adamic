@@ -21,6 +21,7 @@ func TestLatentDeferredDriverHooksZb0q0zd(test *testing.T) {
 			"if l.latentDeferredUnit(node)",
 		},
 		"speculative.go.txt": {"l.latentScan(file, &namespaceFacts)", "copy.latentDeferredUnit(node)"},
+		// Reads: go/progress/census/predicates/tools/lower.go.txt
 		"../predicates/tools/lower.go.txt": {
 			"fresh().latentScan(file)",
 			"if l.latentDeferredUnit(node)",

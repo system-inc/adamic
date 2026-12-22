@@ -30,6 +30,7 @@ func init() {
 	if globError != nil {
 		panic(globError)
 	}
+	// Reads: go/performance/parallel_files.a
 	paths = append(paths, filepath.Join(repository, "go/performance/parallel_files.a"))
 	for _, path := range paths {
 		relative, relativePathError := filepath.Rel(repository, path)

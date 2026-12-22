@@ -51,6 +51,9 @@ func debugProductInputs(name string, options native_runtime.Options) build_cache
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(compiler_inputs.Lowering(), "go/command/adamic"),

@@ -86,6 +86,9 @@ var columnsMutants = []columnsMutant{
 // plain destinations use the emitted fixture, not this runtime host-loop probe.
 func stdoutColumnsProducts(test *testing.T) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name: "stdout-columns-probes",
 		Files: append(

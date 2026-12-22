@@ -381,6 +381,9 @@ func TestFormatExclusionsHoldTheirReasons(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// Reads: Cohere.ts
+	// Reads: go/compiler/load/projects/node/Cohere.ts
+	// Reads: go/progress/census/pair/tests/qeanycw/provenance.json
 	settingsFiles := map[string][]byte{}
 	for _, settings := range []string{rootSettingsFile, nodeProjectSettings} {
 		contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(settings)))

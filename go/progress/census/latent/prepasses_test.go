@@ -173,6 +173,7 @@ func TestLatentCensusPrepassesTrackProductionSygfnmc(test *testing.T) {
 	root := "../../../.."
 	templates := map[string]string{}
 	for _, path := range latentPrepassTemplates {
+		// Reads: go/progress/census/predicates/tools/lower.go.txt
 		templates[path] = latentPrepassRead(test, filepath.Join(root, path))
 	}
 	for _, gap := range latentPrepassGaps(
@@ -265,6 +266,7 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 
 func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
 	test.Parallel()
+	// Reads: go/progress/census/predicates/tools/*.go.txt
 	// Reads: go/compiler/lower/*.go
 	root := "../../../.."
 	methods, latentErrorPrepassesError := latentErrorPrepasses(
