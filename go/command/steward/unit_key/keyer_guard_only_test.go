@@ -134,6 +134,47 @@ func TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare(test *testing.
 	}
 }
 
+// A package of ConsumersKeepingEveryLine keeps a line its compiler's guard tests alone declare, in its reads and as a
+// set of its key, while every other consumer leaves it out. Mutant: the list unread, and the package on it loses the
+// line.
+func TestAConsumerThatKeepsEveryLineHoldsItsCompilersGuardOnlyReads(test *testing.T) {
+	test.Parallel()
+	const marked = "reads mid shared/* paths\nguard-only mid shared/* paths\n"
+	for _, row := range []struct {
+		name  string
+		keeps string
+		want  bool
+	}{
+		{"solo is on the list", "solo", true},
+		{"another package is on the list", "top", false},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			repository := wholeKeyRepository(test)
+			resultsNow := func() map[string]Result {
+				keyer := wholeKeyOpen(test, repository, Policy{
+					BaseCompilerMap:    []byte(midIsSolosCompiler),
+					BaseExecutors:      []byte(marked),
+					CandidateExecutors: []byte(marked),
+				})
+				keyer.inventoried = map[string]bool{"mid": true}
+				keyer.keepsEveryLine = map[string]bool{row.keeps: true}
+				return wholeKeyResults(test, keyer, wholeKeyShared())
+			}
+			before := resultsNow()
+			if holds, rule := before["solo"].Sets.Holds("shared"); holds != row.want {
+				test.Errorf("solo's key holds shared as a set %t (%s), want %t", holds, rule, row.want)
+			}
+			repository.Commit(map[string]string{"shared/more.txt": "more\n"})
+			want := []string{"mid"}
+			if row.want {
+				want = []string{"mid", "solo"}
+			}
+			readsExpectList(test, "the packages whose key moved", wholeKeyMoved(before, resultsNow()), want)
+		})
+	}
+}
+
 // A line a consumer leaves out holds no folder as a set of its key either, so an audit names the consumer's listing of
 // one, while the compiler's own unit holds it. Mutant: the sets taken from every line, those left out with them.
 func TestAFolderALineTheConsumerDropsNamesIsNoSetOfItsKey(test *testing.T) {
