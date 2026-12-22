@@ -102,9 +102,9 @@ func TestWholeSuiteNamesAReadOutsideAPackagesKey(test *testing.T) {
 // nothing outside it is said to have none: reader names a file and a lookup, and its go.mod, which its modules part
 // alone holds, is counted apart; walker, which listed directories and nothing else, names their topmost; clean and
 // module, whose one read outside its declared parts is go.mod, have none; silent left no log, cut's was cut and failed
-// failed, each a doubt; and idle, a unit that didn't run, is said nowhere. Mutants: the key comparison dropped (the
-// file goes unnamed); a unit with no run left unsaid (silent has no doubt); a package with listings said to have none;
-// a file the modules part holds named as a gap.
+// failed, each a doubt; and idle, a unit that didn't run, is said nowhere. The counts come first. Mutants: the key
+// comparison dropped (the file goes unnamed); a unit with no run left unsaid (silent has no doubt); a package with
+// listings said to have none; a file the modules part holds named as a gap; the counts said last.
 func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 	test.Parallel()
 	keys := audit_reads.GivenKeys{
@@ -157,6 +157,9 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 		test.Fatal(readsError)
 	}
 	want := []string{
+		"6 of the 7 packages that ran are judged, 2 with none: 1 files and 1 lookups outside their keys, 4 " +
+			"directories listed that their keys hold as no set, 2 module files a modules part alone holds, 3 reads " +
+			"held, 3 doubts",
 		"reader read shared/gap.txt: no part of the key holds it",
 		"reader read shared/look.txt: looked up, and no part of the key holds it by content or by name",
 		"walker listed 4 directories its key holds as no set, so an entry added to one may not move the key, at or " +
@@ -165,9 +168,6 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 		"doubt: cut's test log was cut short, so it may hold less than its tests read",
 		"doubt: failed failed, so its tests may have read less than a pass reads",
 		"none outside the key of clean, module",
-		"6 of the 7 packages that ran are judged, 2 with none: 1 files and 1 lookups outside their keys, 4 " +
-			"directories listed that their keys hold as no set, 2 module files a modules part alone holds, 3 reads " +
-			"held, 3 doubts",
 	}
 	if !slices.Equal(said, want) {
 		test.Errorf("the packages' reads are said as\n%s\nwant\n%s", strings.Join(said, "\n"), strings.Join(want, "\n"))
