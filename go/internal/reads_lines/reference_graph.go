@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -132,7 +133,7 @@ func newReferenceGraph(root string, names []string) (*referenceGraph, error) {
 }
 
 // add is file's declarations in the graph: each a group, each function, method and spec a node named by its names, and
-// each var spec's initializer a product root, since it runs when any test binary of the package starts.
+// each var spec's initializer a product root, since it runs when any test binary of the package starts (addSpec).
 func (graph *referenceGraph) add(name string, file *ast.File) {
 	testFile := strings.HasSuffix(name, "_test.go")
 	for _, declaration := range file.Decls {
@@ -157,7 +158,7 @@ func (graph *referenceGraph) add(name string, file *ast.File) {
 		case *ast.GenDecl:
 			group.start = spanStart(declaration.Doc, declaration.Pos())
 			for _, spec := range declaration.Specs {
-				group.nodes = append(group.nodes, graph.addSpec(declaration, spec)...)
+				group.nodes = append(group.nodes, graph.addSpec(declaration, spec, importsSync(file))...)
 			}
 		}
 		graph.nodes = append(graph.nodes, group.nodes...)
@@ -166,8 +167,10 @@ func (graph *referenceGraph) add(name string, file *ast.File) {
 }
 
 // addSpec is the nodes of one spec of declaration: a type's, reaching its methods; a var's or const's, named by each of
-// its names; and a var's initializer, a product root.
-func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec) []*declarationNode {
+// its names; and a var's initializer, a product root, but for one that only wraps a function for its first caller
+// (isOnce), in a file that imports sync by its own name: that function runs when a test asks for the var, so what
+// reaches the var says who reads.
+func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec, hasSync bool) []*declarationNode {
 	start, end := spec.Pos(), spec.End()
 	// A spec alone in an unparenthesized declaration owns the declaration's doc comment.
 	if declaration.Lparen == token.NoPos {
@@ -196,7 +199,8 @@ func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec) []
 		for _, named := range spec.Names {
 			graph.byName[named.Name] = append(graph.byName[named.Name], node)
 		}
-		if declaration.Tok == token.VAR && len(spec.Values) > 0 {
+		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) })
+		if declaration.Tok == token.VAR && runsAtStart {
 			initializer := &declarationNode{
 				start:       spec.Values[0].Pos(),
 				end:         spec.Values[len(spec.Values)-1].End(),
@@ -212,6 +216,34 @@ func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec) []
 	}
 	node.start, node.end = start, end
 	return []*declarationNode{node}
+}
+
+// importsSync says file imports the standard library's sync under its own name, so sync in it is that package.
+func importsSync(file *ast.File) bool {
+	return slices.ContainsFunc(file.Imports, func(imported *ast.ImportSpec) bool {
+		return imported.Path.Value == `"sync"` && imported.Name == nil
+	})
+}
+
+// isOnce says value is a call of sync.OnceFunc, sync.OnceValue or sync.OnceValues over a function written there or
+// named, which none of them calls: each answers a function that calls it the first time it's called itself.
+func isOnce(value ast.Expr) bool {
+	call, isCall := value.(*ast.CallExpr)
+	if !isCall || len(call.Args) != 1 {
+		return false
+	}
+	switch call.Args[0].(type) {
+	case *ast.FuncLit, *ast.Ident:
+	default:
+		return false
+	}
+	selector, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector {
+		return false
+	}
+	from, isName := selector.X.(*ast.Ident)
+	return isName && from.Name == "sync" &&
+		slices.Contains([]string{"OnceFunc", "OnceValue", "OnceValues"}, selector.Sel.Name)
 }
 
 // rootOf is the run a top-level function named name starts: TestMain and init run in every test binary, a product
