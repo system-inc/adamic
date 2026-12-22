@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -207,7 +207,7 @@
+ 		if directory != "." {
+ 			name = strings.TrimPrefix(file, directory+"/")
+ 		}
+-		if packages[directory][name] || directory == "." && moduleFiles[name] {
++		if packages[directory][name] || directory == "." && moduleFiles[name] || strings.HasPrefix(name, "testdata/") {
+ 			continue
+ 		}
+ 		owned[directory] = append(owned[directory], file)

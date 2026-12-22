@@ -328,6 +328,36 @@ func TestAUnitKeyMovesForExactlyThePackagesWhoseClosureHoldsAnEditedFile(test *t
 	}
 }
 
+// A package's own testdata is held by the names in it as well as what they hold, with no reads line naming it: a file
+// added there, in a directory it has or a new one, one taken out, and one renamed with its bytes the same each move the
+// key of the package and of those that import it, and of no other. So a test that lists a folder of its own testdata
+// reuses no pass from before the listing changed. Mutants: a package's testdata left out of its own files; a read held
+// by its value without its name.
+func TestAUnitKeyMovesWithTheNamesInAPackagesOwnTestdata(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		name    string
+		change  map[string]string
+		removed []string
+	}{
+		{"a file added", map[string]string{"mid/testdata/added.txt": "added\n"}, nil},
+		{"an empty file added", map[string]string{"mid/testdata/empty.txt": ""}, nil},
+		{"a file added in a directory of its own", map[string]string{"mid/testdata/new/added.txt": "added\n"}, nil},
+		{"a file taken out", nil, []string{"mid/testdata/data.txt"}},
+		{
+			"a file renamed, its bytes the same",
+			map[string]string{"mid/testdata/date.txt": wholeKeyFiles()["mid/testdata/data.txt"]},
+			[]string{"mid/testdata/data.txt"},
+		},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			moved := wholeKeyMovedBy(test, Policy{}, wholeKeyShared(), row.change, row.removed...)
+			readsExpectList(test, "the packages whose key moved", moved, []string{"mid", "top"})
+		})
+	}
+}
+
 func TestAUnitKeyMovesForThePackageAReadsLineNamesWhenItsFileChanges(test *testing.T) {
 	test.Parallel()
 	change := map[string]string{"shared/data.txt": "shared data, edited\n"}

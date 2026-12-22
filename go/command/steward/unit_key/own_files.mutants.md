@@ -1,0 +1,10 @@
+# A package's own files: mutants
+
+A unit's key holds every tracked file nearest its package, its testdata among them, by name and by value, with no reads
+line naming one (ownedFiles). So a test that lists a folder of its own testdata reuses no pass from before a file was
+added there, taken out or renamed (#fq27pz9). Each mutant below turns its test red.
+
+| Mutant                     | Edit                                                                                        | Patch                                                                           | Red                                                   | Run                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| own-testdata-unowned       | A package's testdata is left out of its own files, so nothing done there moves its key.     | `go/command/steward/unit_key/testdata/mutants/own-testdata-unowned.patch`       | `TestAUnitKeyMovesWithTheNamesInAPackagesOwnTestdata` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyMovesWithTheNamesInAPackagesOwnTestdata$' ./go/command/steward/unit_key/` |
+| read-held-without-its-name | A read is held by its value alone, so a file renamed with its bytes the same moves nothing. | `go/command/steward/unit_key/testdata/mutants/read-held-without-its-name.patch` | `TestAUnitKeyMovesWithTheNamesInAPackagesOwnTestdata` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyMovesWithTheNamesInAPackagesOwnTestdata$' ./go/command/steward/unit_key/` |

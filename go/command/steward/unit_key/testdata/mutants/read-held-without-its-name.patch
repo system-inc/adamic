@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -571,7 +571,7 @@
+ 		if valueError != nil {
+ 			return "", fmt.Errorf("read %s: %w", file, valueError)
+ 		}
+-		pairs = append(pairs, [2]string{file, value})
++		pairs = append(pairs, [2]string{"", value})
+ 	}
+ 	for _, name := range names {
+ 		value, valueError := keyer.nameValue(name)
