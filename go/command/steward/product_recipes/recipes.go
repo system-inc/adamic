@@ -99,7 +99,7 @@ func Recipes(root string) ([]Recipe, error) {
 // A declaration is one name a package declares: its words, the names it uses, whether it uses one of recipeNames, and
 // whether it is a list a recipe can declare files by, a variable, a constant or a function that returns strings.
 type declaration struct {
-	words  strings.Builder
+	words  string
 	uses   map[string]bool
 	recipe bool
 	list   bool
@@ -118,76 +118,94 @@ func packageRecipes(files map[string][]byte) (map[string]string, error) {
 		return nil, nil
 	}
 	// A directory holds a package and its external test package, each with names of its own.
-	packages := map[string]map[string]*declaration{}
+	packages := map[string][]sourceFile{}
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		file, parseError := parser.ParseFile(token.NewFileSet(), name, files[name], parser.SkipObjectResolution)
 		if parseError != nil {
 			return nil, parseError
 		}
-		if packages[file.Name.Name] == nil {
-			packages[file.Name.Name] = map[string]*declaration{}
-		}
-		readDeclarations(packages[file.Name.Name], file, files[name])
+		packages[file.Name.Name] = append(packages[file.Name.Name], sourceFile{file, files[name]})
 	}
 	digests := map[string]string{}
-	for _, declared := range packages {
+	for _, sources := range packages {
+		declared := declarations(sources)
 		for name, held := range declared {
-			if held.recipe {
-				digests[name] = digest(declared, name)
+			if !held.recipe {
+				continue
 			}
+			if digests[name] != "" {
+				return nil, fmt.Errorf("%s is a recipe of the package and one of its external tests: rename one", name)
+			}
+			digests[name] = digest(declared, name)
 		}
 	}
 	return digests, nil
 }
 
-// readDeclarations adds the functions, variables and constants file declares to declared. A name declared again, in a
-// file under another build constraint, adds to the first.
-func readDeclarations(declared map[string]*declaration, file *ast.File, source []byte) {
-	buildCache := ""
-	for _, imported := range file.Imports {
-		if path, unquoteError := strconv.Unquote(imported.Path.Value); unquoteError == nil && path == buildCacheImport {
-			buildCache = "build_cache"
-			if imported.Name != nil {
-				buildCache = imported.Name.Name
+// A sourceFile is one Go file, parsed, and its bytes.
+type sourceFile struct {
+	parsed *ast.File
+	source []byte
+}
+
+// declarations are the functions, variables and constants one package's files declare, by name. A name declared again,
+// in a file under another build constraint, adds to the first.
+func declarations(files []sourceFile) map[string]*declaration {
+	declared := map[string]*declaration{}
+	for _, file := range files {
+		buildCache := buildCacheName(file.parsed)
+		add := func(name string, node ast.Node, list bool) {
+			held := declared[name]
+			if held == nil {
+				held = &declaration{uses: map[string]bool{}}
+				declared[name] = held
 			}
-		}
-	}
-	add := func(name string, node ast.Node, list bool) {
-		held := declared[name]
-		if held == nil {
-			held = &declaration{uses: map[string]bool{}}
-			declared[name] = held
-		}
-		held.list = held.list || list
-		start := int(node.Pos() - file.FileStart)
-		writeWords(&held.words, source[start:start+int(node.End()-node.Pos())])
-		ast.Inspect(node, func(node ast.Node) bool {
-			switch node := node.(type) {
-			case *ast.SelectorExpr:
-				from, named := node.X.(*ast.Ident)
-				if named && from.Name == buildCache && slices.Contains(recipeNames, node.Sel.Name) {
-					held.recipe = true
+			held.list = held.list || list
+			start := int(node.Pos() - file.parsed.FileStart)
+			held.words += words(file.source[start : start+int(node.End()-node.Pos())])
+			ast.Inspect(node, func(node ast.Node) bool {
+				switch node := node.(type) {
+				case *ast.SelectorExpr:
+					from, named := node.X.(*ast.Ident)
+					if named && from.Name == buildCache && slices.Contains(recipeNames, node.Sel.Name) {
+						held.recipe = true
+					}
+				case *ast.Ident:
+					held.uses[node.Name] = true
 				}
-			case *ast.Ident:
-				held.uses[node.Name] = true
-			}
-			return true
-		})
-	}
-	for _, each := range file.Decls {
-		switch each := each.(type) {
-		case *ast.FuncDecl:
-			add(functionName(each), each, returnsStrings(each))
-		case *ast.GenDecl:
-			for _, spec := range each.Specs {
-				if values, isValues := spec.(*ast.ValueSpec); isValues {
-					for _, name := range values.Names {
-						add(name.Name, values, true)
+				return true
+			})
+		}
+		for _, each := range file.parsed.Decls {
+			switch each := each.(type) {
+			case *ast.FuncDecl:
+				add(functionName(each), each, returnsStrings(each))
+			case *ast.GenDecl:
+				for _, spec := range each.Specs {
+					if values, isValues := spec.(*ast.ValueSpec); isValues {
+						for _, name := range values.Names {
+							add(name.Name, values, true)
+						}
 					}
 				}
 			}
 		}
 	}
+	return declared
+}
+
+// buildCacheName is the name file's code calls build_cache by, or "" when it doesn't import it.
+func buildCacheName(file *ast.File) string {
+	for _, imported := range file.Imports {
+		if path, unquoteError := strconv.Unquote(imported.Path.Value); unquoteError != nil || path != buildCacheImport {
+			continue
+		}
+		if imported.Name != nil {
+			return imported.Name.Name
+		}
+		return "build_cache"
+	}
+	return ""
 }
 
 // functionName is a function's name, "Type.Method" for a method.
@@ -219,21 +237,22 @@ func returnsStrings(function *ast.FuncDecl) bool {
 	})
 }
 
-// writeWords writes a declaration's source as its words, one a line, leaving out its comments and its layout.
-func writeWords(words *strings.Builder, source []byte) {
+// words are a declaration's source as its words, one a line, leaving out its comments and its layout.
+func words(source []byte) string {
+	var written strings.Builder
 	var reader scanner.Scanner
 	fileSet := token.NewFileSet()
 	reader.Init(fileSet.AddFile("", fileSet.Base(), len(source)), source, nil, 0)
 	for {
 		_, kind, literal := reader.Scan()
 		if kind == token.EOF {
-			return
+			return written.String()
 		}
 		if kind == token.SEMICOLON {
 			// A line's end and a written semicolon are one word.
 			literal = ""
 		}
-		fmt.Fprintf(words, "%s %q\n", kind, literal)
+		fmt.Fprintf(&written, "%s %q\n", kind, literal)
 	}
 }
 
@@ -251,7 +270,7 @@ func digest(declared map[string]*declaration, name string) string {
 	}
 	sum := sha256.New()
 	for _, each := range slices.Sorted(maps.Keys(held)) {
-		fmt.Fprintf(sum, "%s\n%s\n", each, declared[each].words.String())
+		fmt.Fprintf(sum, "%s\n%s\n", each, declared[each].words)
 	}
 	return hex.EncodeToString(sum.Sum(nil))
 }
