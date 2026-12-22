@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/waves.go
++++ b/go/command/steward/product_recipes/recipe_reads/waves.go
+@@ -77,7 +77,7 @@
+ 	// go says a skip's reason on the line before its end, after the place that skipped.
+ 	lines := strings.Split(strings.TrimSpace(before), "\n")
+ 	if _, why, isSaid := strings.Cut(lines[len(lines)-1], ".go:"); isSaid {
+-		if _, why, _ = strings.Cut(why, ": "); strings.TrimSpace(why) != "" {
++		if _, why, _ = strings.Cut(why, ": "); true {
+ 			return strings.TrimSpace(why)
+ 		}
+ 	}

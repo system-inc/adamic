@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -265,7 +265,7 @@
+ 	case settled:
+ 		return product_recipes.SettledVerdict + ", with nothing left to do but paste what is above."
+ 	}
+-	return "Verdict: not settled. What is still needed is above."
++	return product_recipes.SettledVerdict
+ }
+ 
+ // summary is the first line of a run that answers for more than one recipe, "" for one, whose own answer begins it.

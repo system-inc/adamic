@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -157,7 +157,7 @@
+ 			}
+ 			for reader, files := range waiting {
+ 				for relative, at := range files {
+-					if related(test, reader) && !asked.declares(relative) {
++					if false && related(test, reader) && !asked.declares(relative) {
+ 						asked.before[relative] = at
+ 					}
+ 				}
