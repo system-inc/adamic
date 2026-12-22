@@ -6566,13 +6566,6 @@
             "listedPackages": []
         },
         {
-            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
-            "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
-            "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
-            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: reusedStage, in whole_suite.go in the unit's closure, between a literal set of the arguments with a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins: any external program, go among them, fails to start and fails the test, so nothing outside the shell runs. Before it runs the stage, the test reads its text (stageReach) and fails on a path from the root, which would start a program whatever PATH names, on a <, and on source, ., read, mapfile, readarray, eval, enable or history, the builtins that read a file or run text; it reads the text as written, so a name a variable holds at run time it can't see, and the stage's words are its own constants. Its directory is unset, so bash runs in the package directory and reads no file there. The floor's script reader reads this script whole and finds no run of go in it, so it clears the site itself and the ruling changes nothing; it would matter only if the script's text came to name go, which the empty PATH keeps from starting.",
-            "listedPackages": []
-        },
-        {
             "package": "github.com/system-inc/adamic/go/command/adamic",
             "function": "runGuardCommandIn",
             "callHash": "ffa91347a357a171118d143bd4cfd1b4dd3ae9d9dbceae523aaf713a8199f16a",

@@ -122,12 +122,14 @@ type reusedPackage struct {
 // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
 // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
 // judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
-// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
-// compares nothing.
+// fails is compared with. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
+// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
+// nothing.
 type verdictPlan struct {
 	keys     map[string]keyedPackage
 	keyer    *unit_key.Keyer
 	reused   []reusedPackage
+	mayReuse bool
 	layer    string
 	commit   string
 	compared string
@@ -243,7 +245,27 @@ func planVerdicts(
 	planSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
 		len(reused), len(keys))
 	plan.reused = reused
+	plan.mayReuse = true
 	return plan
+}
+
+// The names Tests counts a run's reuse under (countReuse), which Loom's comment on a pull request reads.
+const (
+	packagesReusedCount = "PackagesReused"
+	packagesKeyedCount  = "PackagesKeyed"
+)
+
+// countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
+// packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+// didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+	if !plan.mayReuse {
+		return nil
+	}
+	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+		return countError
+	}
+	return stepContext.Count(packagesKeyedCount, uint64(len(plan.keys)))
 }
 
 // openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is

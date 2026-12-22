@@ -1,0 +1,277 @@
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index 9a761df466..39e8a8fe4f 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -6565,13 +6565,6 @@
+             "why": "closure.RunCommand in goInImage.run runs git alone: it is the branch for every name but go, which goes on to the image's go through bash, and git is the one other program unit_key asks its Runner for; that git is OpenTree's three literal read-only commands in unit_key's tree.go, status --porcelain=v1 -z --untracked-files=no, ls-files -s -z and rev-parse --verify HEAD^{tree}, run in the tree it keys, so it reads that tree's index and HEAD, which the key already holds, and no argument names a tree path; go/command/steward's tests never reach it, since they only list the Products and Tests steps and hand verify steps of their own, and whole_suite's reach it only on a fixture tree in a temporary directory. closure.RunCommand runs whatever name it is given, so this holds only while unit_key's names other than go stay git: if unit_key ever asks its Runner for another program, this call's text does not move and the row would shadow a program nobody read. TestAUnitKeyAsksItsRunnerForGoAndGitAlone, in unit_key's runner_names_test.go, holds it: it fails when a full Open and Key of its fixture asks the Runner for any name but go and git.",
+             "listedPackages": []
+         },
+-        {
+-            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
+-            "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
+-            "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
+-            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: reusedStage, in whole_suite.go in the unit's closure, between a literal set of the arguments with a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins: any external program, go among them, fails to start and fails the test, so nothing outside the shell runs. Before it runs the stage, the test reads its text (stageReach) and fails on a path from the root, which would start a program whatever PATH names, on a <, and on source, ., read, mapfile, readarray, eval, enable or history, the builtins that read a file or run text; it reads the text as written, so a name a variable holds at run time it can't see, and the stage's words are its own constants. Its directory is unset, so bash runs in the package directory and reads no file there. The floor's script reader reads this script whole and finds no run of go in it, so it clears the site itself and the ruling changes nothing; it would matter only if the script's text came to name go, which the empty PATH keeps from starting.",
+-            "listedPackages": []
+-        },
+         {
+             "package": "github.com/system-inc/adamic/go/command/adamic",
+             "function": "runGuardCommandIn",
+diff --git a/go/command/steward/unit_key/build_floor/baseline_count_test.go b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+index 63786ba30b..7580b81978 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_count_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+@@ -20,7 +20,7 @@ const (
+ 	baselineSiteCount             = 1170
+ 	baselineCompilerSiteCount     = 76
+ 	baselineProductInputSiteCount = 40
+-	baselineRuledCount            = 20
++	baselineRuledCount            = 19
+ )
+ 
+ func TestTheBaselineCountIsPinned(test *testing.T) {
+diff --git a/go/command/steward/whole_suite/reuse_counts.mutants.md b/go/command/steward/whole_suite/reuse_counts.mutants.md
+new file mode 100644
+index 0000000000..a593e3d262
+--- /dev/null
++++ b/go/command/steward/whole_suite/reuse_counts.mutants.md
+@@ -0,0 +1,11 @@
++# Reuse count mutants
++
++A run that may reuse a pass main recorded counts how many packages it left out, and how many were keyed, once each in
++its Tests step (#bk2n4gh). Loom's comment on a pull request reads both. Zero is counted too, so a run that could reuse
++none reads apart from one that didn't look, which counts neither. Each mutant below turns its test red.
++
++| Mutant                       | Edit                                                                                                   | Patch                                                                                | Red                                                               | Run                                                                                                                                                               |
++| ---------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| reuse-counted-when-told-none | A run told to reuse nothing counts its reuse all the same, so it reads as a run that could reuse none. | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch` | `TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass`                | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass$' ./go/command/steward/whole_suite/`                |
++| no-reuse-uncounted           | A run that found no pass to reuse counts nothing, so it reads as one where nobody counted.             | `go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch`           | `TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged$' ./go/command/steward/whole_suite/` |
++| reuse-counted-under-products | The reuse is counted under Products, where Loom's comment doesn't look for it.                         | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch` | `TestWholeSuiteMergeReusesThePassMainsFillWrote`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeReusesThePassMainsFillWrote$' ./go/command/steward/whole_suite/`                  |
+diff --git a/go/command/steward/whole_suite/suite.go b/go/command/steward/whole_suite/suite.go
+index bc58b48797..a21ed088dc 100644
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -147,6 +147,10 @@ func (suite *Suite) Tests(stepContext *steward.Context) error {
+ 	}
+ 	suite.settled = nil
+ 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
++	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
++	if countError := countReuse(stepContext, settled.plan); countError != nil {
++		return countError
++	}
+ 	keys := func() (audit_reads.Keys, error) {
+ 		return suite.keysOf(func() (*unit_key.Keyer, error) {
+ 			if settled.plan.keyer != nil {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+new file mode 100644
+index 0000000000..83035fc33f
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -259,7 +259,7 @@
++ // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++ // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++-	if !plan.mayReuse {
+++	if !plan.mayReuse || len(plan.reused) == 0 {
++ 		return nil
++ 	}
++ 	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch
+new file mode 100644
+index 0000000000..f8dad82f9e
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch
+@@ -0,0 +1,22 @@
++--- a/go/command/steward/whole_suite/suite.go
+++++ b/go/command/steward/whole_suite/suite.go
++@@ -122,6 +122,9 @@
++ 	// Ignored: as above.
++ 	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
++ 		int(time.Since(began).Seconds()))
+++	if countError := countReuse(stepContext, settled.plan); countError != nil {
+++		return countError
+++	}
++ 	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
++ 		return settleError
++ 	}
++@@ -148,9 +151,6 @@
++ 	suite.settled = nil
++ 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
++ 	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
++-	if countError := countReuse(stepContext, settled.plan); countError != nil {
++-		return countError
++-	}
++ 	keys := func() (audit_reads.Keys, error) {
++ 		return suite.keysOf(func() (*unit_key.Keyer, error) {
++ 			if settled.plan.keyer != nil {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+new file mode 100644
+index 0000000000..f70c8d30fa
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -259,7 +259,7 @@
++ // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++ // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++-	if !plan.mayReuse {
+++	if plan.keys == nil {
++ 		return nil
++ 	}
++ 	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index bd4cb5af6a..51ff160583 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -122,12 +122,14 @@ type reusedPackage struct {
+ // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
+ // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
+ // judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
+-// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
+-// compares nothing.
++// fails is compared with. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
++// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
++// nothing.
+ type verdictPlan struct {
+ 	keys     map[string]keyedPackage
+ 	keyer    *unit_key.Keyer
+ 	reused   []reusedPackage
++	mayReuse bool
+ 	layer    string
+ 	commit   string
+ 	compared string
+@@ -243,9 +245,29 @@ func planVerdicts(
+ 	planSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
+ 		len(reused), len(keys))
+ 	plan.reused = reused
++	plan.mayReuse = true
+ 	return plan
+ }
+ 
++// The names Tests counts a run's reuse under (countReuse), which Loom's comment on a pull request reads.
++const (
++	packagesReusedCount = "PackagesReused"
++	packagesKeyedCount  = "PackagesKeyed"
++)
++
++// countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
++// packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++// didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++	if !plan.mayReuse {
++		return nil
++	}
++	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
++		return countError
++	}
++	return stepContext.Count(packagesKeyedCount, uint64(len(plan.keys)))
++}
++
+ // openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is
+ // a repository of its own whose index is its commit, and go's listing of it read in the image the suite runs in
+ // (goInImage). The policy is the base's executors.txt and compiler map with the tree's own, the union of both sides'
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index 36c2e04489..d38afe0943 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -107,7 +107,8 @@ var otherPackage = map[string]string{
+ // merge whose package's key is the same reuses that pass from the shared view: the package leaves the run, its
+ // products aren't settled, the step says it with the commit it came from, and a package with no pass runs; and the
+ // merge, which passed whole, writes into its layer the pass of the package it ran, naming the merge, and none of the
+-// package it reused. Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
++// package it reused. Its Tests step counts the one package reused of the two keyed, and the fill's counts neither.
++// Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
+ // that writes no pass; the reused package left in the run (library's products settle, two tests pass, and its pass is
+ // written).
+ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+@@ -137,6 +138,13 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+ 			test.Fatalf("the merge exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
+ 				run.Said())
+ 		}
++		if counted := reuseCounted(test, fill); len(counted) != 0 {
++			test.Errorf("the fill, which reuses nothing, counted %q, want nothing", counted)
++		}
++		want := []string{"Tests PackagesReused 1", "Tests PackagesKeyed 2"}
++		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
++			test.Errorf("the merge counted %q, want %q\n%s", counted, want, run.Said())
++		}
+ 		reuses := "Products: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base +
+ 			", and leaves the run: ok  \t" + libraryPackage + "\t"
+ 		if !strings.Contains(run.StandardOutput, reuses) {
+@@ -158,9 +166,9 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+ // A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
+ // for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
+ // its writes are still an Integrate's, so having passed whole it writes the pass of every package it ran, each naming
+-// the merge. The same merge with the replay a runner gives by default reuses the pass. Mutants: the replay check
+-// dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes nothing (its
+-// layer is empty).
++// the merge, and counts no reuse. The same merge with the replay a runner gives by default reuses the pass. Mutants:
++// the replay check dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes
++// nothing (its layer is empty).
+ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
+ 	test.Parallel()
+ 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+@@ -188,6 +196,9 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
+ 			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
+ 				none.ExitCode, bothRan, saysNone, none.Said())
+ 		}
++		if counted := reuseCounted(test, none); len(counted) != 0 {
++			test.Errorf("the merge told to reuse nothing counted %q, want nothing", counted)
++		}
+ 		written := passesIn(test, laid.layer)
+ 		namingTheMerge := []string{}
+ 		for _, pass := range written {
+@@ -226,6 +237,28 @@ var failingOtherPackage = map[string]string{
+ 		"\ttest.Error(\"the other package fails\")\n}\n",
+ }
+ 
++// reuseCounted are the counts of a run's reuse its report holds, in order, each as `<step> <name> <value>`.
++func reuseCounted(test *testing.T, run gate_fixture.Verified) []string {
++	test.Helper()
++	counted := []string{}
++	for line := range strings.Lines(string(run.Report)) {
++		var count struct {
++			Type, Step, Name string
++			Value            uint64
++		}
++		if !strings.HasPrefix(line, "{") {
++			continue
++		}
++		if decodeError := json.Unmarshal([]byte(line), &count); decodeError != nil {
++			test.Fatalf("the report holds a line that isn't JSON: %v\n%s", decodeError, line)
++		}
++		if count.Type == "Count" && strings.HasPrefix(count.Name, "Packages") {
++			counted = append(counted, fmt.Sprintf("%s %s %d", count.Step, count.Name, count.Value))
++		}
++	}
++	return counted
++}
++
+ // findingsOf are run's findings under rule.
+ func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported {
+ 	found := []gate_fixture.Reported{}
+@@ -819,7 +852,8 @@ const runsTheTool = "package shape\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\
+ 
+ // A package whose test runs a program its key doesn't hold runs when only that program changed, since the unit key's
+ // build floor reads the test's `go run` of it and keys the unit on the whole tree, so the merge fails on the test's
+-// own message rather than reusing a pass from before the program changed, and writes no pass. Mutant: the floor left
++// own message rather than reusing a pass from before the program changed, and writes no pass. It could reuse none, and
++// counts that as zero of the one keyed. Mutant: the floor left
+ // out of the key (the package reuses its pass and the merge passes).
+ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testing.T) {
+ 	test.Parallel()
+@@ -844,6 +878,10 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
+ 			test.Errorf("the merge exited %d, want it to fail with the library's test run and its pass not "+
+ 				"reused\n%s", run.ExitCode, run.Said())
+ 		}
++		want := []string{"Tests PackagesReused 0", "Tests PackagesKeyed 1"}
++		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
++			test.Errorf("the merge that could reuse none counted %q, want %q\n%s", counted, want, run.Said())
++		}
+ 		if written := passesIn(test, merged.layer); len(written) != 0 {
+ 			test.Errorf("the merge that failed wrote %+v into its layer, want none", written)
+ 		}

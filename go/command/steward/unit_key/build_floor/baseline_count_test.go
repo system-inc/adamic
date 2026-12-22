@@ -20,7 +20,7 @@ const (
 	baselineSiteCount             = 1170
 	baselineCompilerSiteCount     = 76
 	baselineProductInputSiteCount = 40
-	baselineRuledCount            = 20
+	baselineRuledCount            = 19
 )
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
