@@ -1,0 +1,21 @@
+diff --git a/go/compiler/lower/readiness.go b/go/compiler/lower/readiness.go
+--- a/go/compiler/lower/readiness.go
++++ b/go/compiler/lower/readiness.go
+@@ -352,7 +352,7 @@
+ 	var transform func(reflect.Value) reflect.Value
+ 	transform = func(value reflect.Value) reflect.Value {
+ 		if value.Kind() == reflect.Interface {
+-			if value.IsNil() || ready != nil && !inExpression && value.Type() == statementType {
++			if value.IsNil() || ready != nil && value.Type() == statementType {
+ 				return value
+ 			}
+ 			outer := inExpression
+@@ -439,7 +439,7 @@
+ 			}
+ 			return result
+ 		case reflect.Slice:
+-			if value.IsNil() || ready != nil && !inExpression && value.Type() == reflect.TypeOf([]ir.Statement{}) {
++			if value.IsNil() || ready != nil && value.Type() == reflect.TypeOf([]ir.Statement{}) {
+ 				return value
+ 			}
+ 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
