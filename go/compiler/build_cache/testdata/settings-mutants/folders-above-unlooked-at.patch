@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/directory_files.go
++++ b/go/compiler/build_cache/directory_files.go
+@@ -32,7 +32,7 @@
+ 	if resolveSymlinksError != nil {
+ 		return nil, resolveSymlinksError
+ 	}
+-	if slices.Contains(above, resolvedDirectory) {
++	if false && slices.Contains(above, resolvedDirectory) {
+ 		return nil, fmt.Errorf("%s leads back to %s, which it's in", directory, resolvedDirectory)
+ 	}
+ 	entries, readDirectoryError := os.ReadDir(resolvedDirectory)

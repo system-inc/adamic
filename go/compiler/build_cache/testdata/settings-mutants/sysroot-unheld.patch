@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/wasi_sysroot.go
++++ b/go/compiler/build_cache/wasi_sysroot.go
+@@ -50,7 +50,7 @@
+ // sysrootField hands field what the WASI sysroot's files hold when inputs' product is built for WebAssembly. Every
+ // other product is built without it, so its key says nothing of it, and a run that names no sysroot finds it.
+ func sysrootField(inputs Inputs, field func(kind, value string)) {
+-	if directory := os.Getenv(wasiSysroot); directory != "" && buildsForWasi(inputs) {
++	if directory := os.Getenv(wasiSysroot); false && directory != "" && buildsForWasi(inputs) {
+ 		field("sysroot's files", sysrootValue(directory))
+ 	}
+ }
