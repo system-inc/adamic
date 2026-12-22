@@ -1,0 +1,63 @@
+// A scaffold probe, never landed: keys every package in order and in reverse over a floor that notes each import a unit's
+// closure doesn't hold, and says which of them another unit with the same files does hold (BOTH), so a reading made
+// without the import could be remembered for the unit that has it.
+package main
+
+import (
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func main() {
+	root, _ := os.Getwd()
+	executors, _ := os.ReadFile(reads_lines.ExecutorsPath)
+	compilerMap, _ := os.ReadFile(compiler_census.MapPath)
+	order, _ := os.ReadFile(unit_key.ProductOrderPath)
+	keys := map[string]string{}
+	for _, reverse := range []bool{false, true} {
+		keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+			BaseExecutors: executors, CandidateExecutors: executors, BaseCompilerMap: compilerMap,
+			CandidateCompilerMap: compilerMap, BaseProductOrder: order, CandidateProductOrder: order,
+		})
+		if openError != nil {
+			fmt.Println("FAIL", openError)
+			os.Exit(1)
+		}
+		packages := keyer.Packages()
+		if reverse {
+			slices.Reverse(packages)
+		}
+		wide := 0
+		for _, importPath := range packages {
+			result, keyError := keyer.Key(unit_key.Shared{
+				Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure",
+			}, unit_key.Unit{Package: importPath})
+			if keyError != nil {
+				fmt.Println("FAIL", importPath, keyError)
+				os.Exit(1)
+			}
+			if len(result.Wide) > 0 {
+				wide++
+			}
+			if !reverse {
+				keys[importPath] = result.Key
+			} else if keys[importPath] != result.Key {
+				fmt.Println("REVERSE APART", importPath, strings.Join(result.Wide, "; "))
+			}
+		}
+		fmt.Printf("KEYED %d packages, reverse %t, %d wide\n", len(packages), reverse, wide)
+	}
+	lines := build_floor.ProbeImports()
+	fmt.Printf("IMPORTS %d not held by some unit's closure\n", len(lines))
+	for _, line := range lines {
+		fmt.Println(line)
+	}
+}
