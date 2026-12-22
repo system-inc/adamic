@@ -7,7 +7,7 @@
 //
 // With no arguments it takes every recipe recipes.json has no row for under its digest, one that is new or edited. A
 // recipe is named by its package's directory and its function: `cover.sh go/tests/oracle recordUnionSlotsProduct`.
-// First it runs its controls (controls.go), and unless each comes out undeclared it answers for no recipe.
+// First it runs its controls (recipe_reads' Controls), and unless each comes out undeclared it answers for no recipe.
 package main
 
 import (
@@ -17,11 +17,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/system-inc/adamic/go/command/steward/product_recipes"
+	"github.com/system-inc/adamic/go/command/steward/product_recipes/recipe_reads"
 )
 
 func main() {
@@ -54,11 +54,11 @@ func cover(names []string, say func(line string)) (bool, error) {
 		say("every recipe has its row in " + product_recipes.RecipesPath)
 		return true, nil
 	}
-	found, usageError := usageOf(root)
+	found, usageError := recipe_reads.UsageOf(root)
 	if usageError != nil {
 		return false, usageError
 	}
-	waits, waitsError := readWaits(root)
+	waits, waitsError := recipe_reads.ReadWaits(root)
 	if waitsError != nil {
 		return false, waitsError
 	}
@@ -67,7 +67,7 @@ func cover(names []string, say func(line string)) (bool, error) {
 	if temporaryDirectoryError != nil {
 		return false, temporaryDirectoryError
 	}
-	controlPatched := slices.Concat(kitPatches, controlPatches)
+	controlPatched := slices.Concat(recipe_reads.KitPatches, recipe_reads.ControlPatches)
 	controlRun, controlRunError := newRun(root, filepath.Join(folder, "controls"), controlPatched)
 	if controlRunError != nil {
 		return false, controlRunError
@@ -79,11 +79,11 @@ func cover(names []string, say func(line string)) (bool, error) {
 	var tests []string
 	for _, recipe := range wanted {
 		name := recipe.Package + "." + recipe.Function
-		testsOf[name] = found.productTests(name)
+		testsOf[name] = found.ProductTests(name)
 		tests = append(tests, testsOf[name]...)
 	}
 	slices.Sort(tests)
-	runs, runError := newRun(root, filepath.Join(folder, "recipes"), kitPatches)
+	runs, runError := newRun(root, filepath.Join(folder, "recipes"), recipe_reads.KitPatches)
 	if runError != nil {
 		return false, runError
 	}
@@ -94,14 +94,15 @@ func cover(names []string, say func(line string)) (bool, error) {
 	covered := true
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
-		answered, answerError := answerFor(recipe, found, leading, builds, jobName(os.Environ()))
+		answered, answerError := recipe_reads.AnswerFor(recipe, found, leading, builds,
+			recipe_reads.JobName(os.Environ()))
 		if answerError != nil {
 			return false, answerError
 		}
-		covered = covered && answered.covered
-		say(strings.Join(answered.lines, "\n"))
+		covered = covered && answered.Covered
+		say(strings.Join(answered.Lines, "\n"))
 	}
-	say(unheard)
+	say(recipe_reads.Unheard)
 	return covered, nil
 }
 
@@ -160,12 +161,12 @@ func wantedRecipes(
 }
 
 // newRun lays patches' overlay in folder, for tests over the tree at root.
-func newRun(root string, folder string, patches []patch) (*run, error) {
-	goroot, gorootError := goRoot()
+func newRun(root string, folder string, patches []recipe_reads.Patch) (*run, error) {
+	goroot, gorootError := recipe_reads.GoRoot()
 	if gorootError != nil {
 		return nil, gorootError
 	}
-	listing, listingError := exec.Command("git", "-C", root, "ls-files", "-z").Output()
+	listing, listingError := exec.Command("git", "-C", root, "ls-files", "-z", "--recurse-submodules").Output()
 	if listingError != nil {
 		return nil, fmt.Errorf("git ls-files: %w", listingError)
 	}
@@ -174,28 +175,9 @@ func newRun(root string, folder string, patches []patch) (*run, error) {
 		tracked[file] = true
 	}
 	laid := filepath.Join(folder, "overlay")
-	overlay, overlayError := layOverlay(goroot, root, laid, patches)
+	overlay, overlayError := recipe_reads.LayOverlay(goroot, root, laid, patches)
 	if overlayError != nil {
 		return nil, overlayError
 	}
 	return &run{root: root, overlay: overlay, folder: folder, tracked: tracked, programs: map[string]string{}}, nil
-}
-
-var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
-
-// jobName is the Loom job environment is a process of, by the one job its values name, such as the user Loom makes for
-// it, or words to put it in place of.
-func jobName(environment []string) string {
-	named := map[string]bool{}
-	for _, each := range environment {
-		for _, found := range jobPattern.FindAllStringSubmatch(each, -1) {
-			named["J-"+found[1]] = true
-		}
-	}
-	for job := range named {
-		if len(named) == 1 {
-			return job
-		}
-	}
-	return "<this run's job>"
 }

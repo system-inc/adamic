@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -11,65 +10,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/system-inc/adamic/go/command/steward/product_recipes/recipe_reads"
 )
-
-// productOrderPath is the settle's order: which product tests each one waits on.
-const productOrderPath = "go/command/steward/policy/product-order.json"
-
-// A wave is the product tests that can run at once, each as `<directory> <test>`.
-type wave []string
-
-// wavesOf are tests and every test they wait on, in waves: each test's waits are all in waves before its own.
-func wavesOf(tests []string, waits map[string][]string) ([]wave, error) {
-	level := map[string]int{}
-	var levelOf func(test string, above []string) (int, error)
-	levelOf = func(test string, above []string) (int, error) {
-		if known, isKnown := level[test]; isKnown {
-			return known, nil
-		}
-		if slices.Contains(above, test) {
-			return 0, fmt.Errorf("%s waits on itself in %s", test, productOrderPath)
-		}
-		most := 0
-		for _, waited := range waits[test] {
-			below, levelError := levelOf(waited, append(slices.Clone(above), test))
-			if levelError != nil {
-				return 0, levelError
-			}
-			most = max(most, below+1)
-		}
-		level[test] = most
-		return most, nil
-	}
-	for _, test := range tests {
-		if _, levelError := levelOf(test, nil); levelError != nil {
-			return nil, levelError
-		}
-	}
-	var waves []wave
-	for test, at := range level {
-		for len(waves) <= at {
-			waves = append(waves, nil)
-		}
-		waves[at] = append(waves[at], test)
-	}
-	for _, each := range waves {
-		slices.Sort(each)
-	}
-	return waves, nil
-}
-
-// readWaits are product-order.json's waits under root.
-func readWaits(root string) (map[string][]string, error) {
-	contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(productOrderPath)))
-	if readError != nil {
-		return nil, readError
-	}
-	var order struct {
-		Waits map[string][]string `json:"waits"`
-	}
-	return order.Waits, json.Unmarshal(contents, &order)
-}
 
 // A run is the kit's tests, built once with overlay, and where they keep what they make: a build cache of its own, so
 // every product is built and none is found, whatever the machine holds.
@@ -83,12 +26,12 @@ type run struct {
 
 // builds runs tests, and each test they wait on, every one in a process of its own, and answers what each built. With a
 // process a test, a file read once a process is charged to each test that reads it and not to the first alone.
-func (runs *run) builds(tests []string, waits map[string][]string) ([]*build, error) {
-	waves, wavesError := wavesOf(tests, waits)
+func (runs *run) builds(tests []string, waits map[string][]string) ([]*recipe_reads.Build, error) {
+	waves, wavesError := recipe_reads.WavesOf(tests, waits)
 	if wavesError != nil {
 		return nil, wavesError
 	}
-	var found []*build
+	var found []*recipe_reads.Build
 	for _, each := range waves {
 		for _, test := range each {
 			directory, _, _ := strings.Cut(test, " ")
@@ -96,7 +39,7 @@ func (runs *run) builds(tests []string, waits map[string][]string) ([]*build, er
 				return nil, compileError
 			}
 		}
-		built := make([][]*build, len(each))
+		built := make([][]*recipe_reads.Build, len(each))
 		failed := make([]error, len(each))
 		room := make(chan struct{}, max(1, runtime.NumCPU()/8))
 		var group sync.WaitGroup
@@ -132,7 +75,7 @@ func (runs *run) compile(directory string) error {
 }
 
 // test runs one product test alone and answers what it built.
-func (runs *run) test(named string) ([]*build, error) {
+func (runs *run) test(named string) ([]*recipe_reads.Build, error) {
 	directory, name, _ := strings.Cut(named, " ")
 	log := filepath.Join(runs.folder, strings.ReplaceAll(directory, "/", "+")+"+"+name+".log")
 	command := exec.Command(
@@ -143,7 +86,7 @@ func (runs *run) test(named string) ([]*build, error) {
 		"-test.v",
 	)
 	command.Dir = filepath.Join(runs.root, filepath.FromSlash(directory))
-	command.Env = buildEnvironment(os.Environ(), filepath.Join(runs.folder, "products"))
+	command.Env = recipe_reads.BuildEnvironment(os.Environ(), filepath.Join(runs.folder, "products"))
 	output, runError := command.CombinedOutput()
 	if runError != nil {
 		return nil, fmt.Errorf("%s failed, so what it reads isn't known: %w\n%s", named, runError, output)
@@ -155,14 +98,46 @@ func (runs *run) test(named string) ([]*build, error) {
 	if openError != nil {
 		return nil, openError
 	}
-	builds, readError := buildsOf(file, runs.root, directory, runs.tracked)
+	builds, readError := recipe_reads.BuildsOf(file, runs.root, directory, runs.tracked)
 	return builds, errors.Join(readError, file.Close())
 }
 
-// buildEnvironment is environment with products as the one build cache its process knows.
-func buildEnvironment(environment []string, products string) []string {
-	kept := slices.DeleteFunc(slices.Clone(environment), func(each string) bool {
-		return strings.HasPrefix(each, "ADAMIC_BUILD_") || strings.HasPrefix(each, "PWD=")
-	})
-	return append(kept, "ADAMIC_BUILD_CACHE_DIR="+products)
+// runControls runs the controls with overlay, which holds ControlPatches, and says each one's outcome. An error is a
+// control that came out any other way than undeclared, or a run that failed.
+func runControls(
+	runs *run,
+	waits map[string][]string,
+	say func(line string),
+) (failed error) {
+	program := filepath.Join(runs.root, filepath.FromSlash(recipe_reads.ControlProgram))
+	// Made new, so a file of that name in the tree is never written over.
+	file, createError := os.OpenFile(program, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if createError != nil {
+		return createError
+	}
+	defer func() { failed = errors.Join(failed, os.Remove(program)) }()
+	_, writeError := file.WriteString(recipe_reads.ControlSource)
+	if joined := errors.Join(writeError, file.Close()); joined != nil {
+		return joined
+	}
+	runs.tracked[recipe_reads.ControlProgram] = true
+	defer delete(runs.tracked, recipe_reads.ControlProgram)
+	var tests []string
+	for _, each := range recipe_reads.Controls() {
+		tests = append(tests, each.Tests...)
+	}
+	slices.Sort(tests)
+	builds, buildsError := runs.builds(slices.Compact(tests), waits)
+	if buildsError != nil {
+		return buildsError
+	}
+	for _, each := range recipe_reads.Controls() {
+		said := each.Outcome(builds)
+		say(fmt.Sprintf("control: %s without %s in its recipe: %s", each.Product, each.File, said))
+		if said != "Undeclared" {
+			failed = errors.Join(failed, fmt.Errorf("the control %s came out %s, want Undeclared, so this run can't "+
+				"be believed of any recipe", each.Product, said))
+		}
+	}
+	return failed
 }

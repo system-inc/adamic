@@ -1,19 +1,19 @@
-package main
+package recipe_reads
 
 import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/system-inc/adamic/go/command/steward/product_recipes"
 )
 
-// An answer is what a run says of one recipe: covered, or why it isn't, and what to do then.
-type answer struct {
-	covered bool
-	lines   []string
+// An Answer is what a run says of one recipe: covered, or why it isn't, and what to do then.
+type Answer struct {
+	Covered bool
+	Lines   []string
 }
 
 // unrunAdvice says when a row names no run.
@@ -31,9 +31,9 @@ const (
 // what another declares has returned by then, so when no build was asked through it, they are those asked through the
 // nearest functions that name it, a product test only where it asked for the build itself, since a test can ask for
 // another recipe's product too.
-func buildsThrough(name string, found usage, builds []*build) []*build {
+func buildsThrough(name string, found Usage, builds []*Build) []*Build {
 	for _, ring := range found.rings(name) {
-		var through []*build
+		var through []*Build
 		for _, built := range builds {
 			if slices.ContainsFunc(ring, func(each string) bool {
 				askers := built.Askers
@@ -52,26 +52,26 @@ func buildsThrough(name string, found usage, builds []*build) []*build {
 	return nil
 }
 
-// answerFor is recipe's answer from builds, those of tests, each product test that leads to it. job is the run's.
-func answerFor(
+// AnswerFor is recipe's answer from builds, those of tests, each product test that leads to it. job is the run's.
+func AnswerFor(
 	recipe product_recipes.Recipe,
-	found usage,
+	found Usage,
 	tests []string,
-	builds []*build,
+	builds []*Build,
 	job string,
-) (answer, error) {
+) (Answer, error) {
 	titled := func(format string, given ...any) []string {
 		return []string{recipe.Package + " " + recipe.Function + ": " + fmt.Sprintf(format, given...)}
 	}
 	if len(tests) == 0 {
 		lines := titled("no product test leads to it, so this run built nothing of it")
-		return answer{lines: append(lines, unrunAdvice)}, nil
+		return Answer{Lines: append(lines, unrunAdvice)}, nil
 	}
 	through := buildsThrough(recipe.Package+"."+recipe.Function, found, builds)
 	if len(through) == 0 {
 		lines := titled("not built: %d product tests lead to it, %s among them, and none asked for a build through it",
 			len(tests), tests[0])
-		return answer{lines: append(lines, unrunAdvice)}, nil
+		return Answer{Lines: append(lines, unrunAdvice)}, nil
 	}
 	missing := map[string][]string{}
 	var notes []string
@@ -105,8 +105,8 @@ func answerFor(
 			"matter if the build is made from them:%s", len(files), shown))
 	}
 	if len(missing) > 0 {
-		lines := titled("not covered: it reads %d files it doesn't declare. Add each file to its Files, or a folder that "+
-			"holds it, and run this again:", len(missing))
+		lines := titled("not covered: it reads %d files it doesn't declare. Add each file to its Files, or a folder "+
+			"that holds it, and run this again:", len(missing))
 		reads := slices.Sorted(maps.Keys(missing))
 		for _, read := range reads[:min(shownMissing, len(reads))] {
 			lines = append(lines, fmt.Sprintf("%s, by %d products, %q among them", read, len(missing[read]),
@@ -115,17 +115,36 @@ func answerFor(
 		if left := len(reads) - shownMissing; left > 0 {
 			lines = append(lines, fmt.Sprintf("  and %d more, not listed", left))
 		}
-		return answer{lines: slices.Concat(lines, notes)}, nil
+		return Answer{Lines: slices.Concat(lines, notes)}, nil
 	}
 	row, encodeError := json.MarshalIndent(product_recipes.CoveredRecipe{Recipe: recipe, Run: job}, "    ", "    ")
 	if encodeError != nil {
-		return answer{}, encodeError
+		return Answer{}, encodeError
 	}
 	lines := titled("covered: %d products built, and every file they were heard to read is declared. Its row in %s:",
 		len(products), product_recipes.RecipesPath)
-	return answer{covered: true, lines: slices.Concat(lines, []string{"    " + string(row)}, notes)}, nil
+	return Answer{Covered: true, Lines: slices.Concat(lines, []string{"    " + string(row)}, notes)}, nil
 }
 
-// unheard is what no run of this kit hears, said with every answer.
-const unheard = "Not heard by this run: what clang, Node or go read as processes of their own, and a recipe's own " +
+// Unheard is what no run of this kit hears, said with every answer.
+const Unheard = "Not heard by this run: what clang, Node or go read as processes of their own, and a recipe's own " +
 	"Go code, which is compiled in."
+
+var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
+
+// JobName is the Loom job environment is a process of, by the one job its values name, such as the user Loom makes for
+// it, or words to put it in place of.
+func JobName(environment []string) string {
+	named := map[string]bool{}
+	for _, each := range environment {
+		for _, found := range jobPattern.FindAllStringSubmatch(each, -1) {
+			named["J-"+found[1]] = true
+		}
+	}
+	for job := range named {
+		if len(named) == 1 {
+			return job
+		}
+	}
+	return "<this run's job>"
+}

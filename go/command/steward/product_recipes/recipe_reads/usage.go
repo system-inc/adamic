@@ -1,4 +1,4 @@
-package main
+package recipe_reads
 
 import (
 	"go/ast"
@@ -17,10 +17,10 @@ const (
 	productTestPrefix = "TestProduct_"
 )
 
-// A usage is who names whom in the tree's Go: for each name a package declares, as `<directory>.<name>` (functionOf),
+// A Usage is who names whom in the tree's Go: for each name a package declares, as `<directory>.<name>` (inFunction),
 // the declarations that name it. It is by names alone, so it holds each function that runs another and more besides: a
 // method is taken for used wherever its package or one that imports it names a method so.
-type usage struct {
+type Usage struct {
 	users map[string]map[string]bool
 }
 
@@ -31,8 +31,8 @@ type parsedPackage struct {
 	methods  map[string][]string
 }
 
-// usageOf reads the Go under root's go folder. testdata's isn't the tree's.
-func usageOf(root string) (usage, error) {
+// UsageOf reads the Go under root's go folder. testdata's isn't the tree's.
+func UsageOf(root string) (Usage, error) {
 	packages := map[string]*parsedPackage{}
 	walkError := filepath.WalkDir(filepath.Join(root, "go"), func(at string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
@@ -63,7 +63,7 @@ func usageOf(root string) (usage, error) {
 		return nil
 	})
 	if walkError != nil {
-		return usage{}, walkError
+		return Usage{}, walkError
 	}
 	for _, each := range packages {
 		for _, file := range each.files {
@@ -77,7 +77,7 @@ func usageOf(root string) (usage, error) {
 			}
 		}
 	}
-	found := usage{users: map[string]map[string]bool{}}
+	found := Usage{users: map[string]map[string]bool{}}
 	for directory, each := range packages {
 		for _, file := range each.files {
 			found.addFile(packages, directory, file)
@@ -87,7 +87,7 @@ func usageOf(root string) (usage, error) {
 }
 
 // addFile adds what each declaration of file, in directory, names.
-func (found usage) addFile(packages map[string]*parsedPackage, directory string, file *ast.File) {
+func (found Usage) addFile(packages map[string]*parsedPackage, directory string, file *ast.File) {
 	imported := map[string]string{}
 	for _, each := range file.Imports {
 		at, unquoteError := strconv.Unquote(each.Path.Value)
@@ -171,7 +171,7 @@ func declaredNames(declaration ast.Decl) []string {
 
 // rings are the declarations that lead to name, by how far: name itself, then those that name it, then those that name
 // those, each in one ring alone.
-func (found usage) rings(name string) [][]string {
+func (found Usage) rings(name string) [][]string {
 	seen := map[string]bool{name: true}
 	rings := [][]string{{name}}
 	for {
@@ -197,8 +197,8 @@ func isProductTest(name string) bool {
 	return strings.HasPrefix(name[strings.LastIndex(name, ".")+1:], productTestPrefix)
 }
 
-// productTests are the product tests that lead to name, as `<directory> <test>`, the settle's own spelling, sorted.
-func (found usage) productTests(name string) []string {
+// ProductTests are the product tests that lead to name, as `<directory> <test>`, the settle's own spelling, sorted.
+func (found Usage) ProductTests(name string) []string {
 	var tests []string
 	for _, ring := range found.rings(name) {
 		for _, each := range ring {

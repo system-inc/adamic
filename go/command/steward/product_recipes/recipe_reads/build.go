@@ -1,4 +1,8 @@
-package main
+// Package recipe_reads hears what each product's build reads and holds it to what the product's recipe declares. It is
+// the reading and the judging: the overlay a test is built with to be heard (overlay.go), the builds its log says
+// (build.go), the product tests that lead to a recipe (usage.go), the controls a run is believed by (control.go) and a
+// recipe's answer (answer.go). cmd/cover runs it.
+package recipe_reads
 
 import (
 	"bufio"
@@ -11,8 +15,8 @@ import (
 	"strings"
 )
 
-// A build is one product's build as its test log says it: what it declares and the functions that asked for it.
-type build struct {
+// A Build is one product's build as its test log says it: what it declares and the functions that asked for it.
+type Build struct {
 	Window string   `json:"window"`
 	Name   string   `json:"name"`
 	Files  []string `json:"files"`
@@ -33,7 +37,7 @@ type build struct {
 var apartReaders = map[string]string{"go/tests/oracle.identity": "the oracle's result cache, for its own key"}
 
 // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
-func (built *build) declares(relative string) bool {
+func (built *Build) declares(relative string) bool {
 	return slices.ContainsFunc(built.Files, func(declared string) bool {
 		return relative == declared || strings.HasPrefix(relative, strings.TrimSuffix(declared, "/")+"/")
 	})
@@ -46,12 +50,12 @@ const (
 	keyLabel = "key"
 )
 
-// buildsOf are the builds log says, the test log of one test's process in directory, a package's from root, each with
+// BuildsOf are the builds log says, the test log of one test's process in directory, a package's from root, each with
 // what it read of tracked. A read in a build the log never opened is an error: the labels and the log disagree, and a
 // read would go by unheard.
-func buildsOf(log io.Reader, root string, directory string, tracked map[string]bool) ([]*build, error) {
-	var builds []*build
-	opened := map[string]*build{}
+func BuildsOf(log io.Reader, root string, directory string, tracked map[string]bool) ([]*Build, error) {
+	var builds []*Build
+	opened := map[string]*Build{}
 	waiting := map[string]map[string]string{}
 	working := path.Join(root, directory)
 	label, test, site := "", "", ""
@@ -78,7 +82,7 @@ func buildsOf(log io.Reader, root string, directory string, tracked map[string]b
 			}
 			label, test, site = parts[0], parts[1], parts[2]
 		case strings.HasPrefix(line, opensLine):
-			built := &build{
+			built := &Build{
 				undeclared: map[string]string{},
 				apart:      map[string]string{},
 				before:     map[string]string{},
@@ -93,7 +97,7 @@ func buildsOf(log io.Reader, root string, directory string, tracked map[string]b
 			opened[built.Window] = built
 			builds = append(builds, built)
 		case strings.HasPrefix(line, askedLine):
-			asked := &build{before: map[string]string{}}
+			asked := &Build{before: map[string]string{}}
 			if decodeError := json.Unmarshal([]byte(line[len(askedLine):]), asked); decodeError != nil {
 				return nil, decodeError
 			}
