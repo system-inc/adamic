@@ -18,8 +18,9 @@ import (
 
 // Policy is the gate's policy files, each as the base holds it and as the candidate holds it. A unit's reads, its
 // compilers and the waits its settle follows are the union of the two: a candidate's lines only add, so a change can
-// declare a read of its own and never hide one the base declared. A file that is empty or nil declares nothing, but
-// a tree with a product test needs the candidate's compiler map and product order (refuseMissingPolicy).
+// declare a read of its own and never hide one the base declared. A file that is empty or nil declares nothing, and so
+// does a compiler map with no packages object or a product order with no waits object, but a tree with a product test
+// needs the candidate's compiler map and product order to declare theirs (refuseMissingPolicy).
 type Policy struct {
 	BaseExecutors         []byte
 	CandidateExecutors    []byte
@@ -120,14 +121,11 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 		{"the base's " + compiler_census.MapPath, policy.BaseCompilerMap},
 		{"the candidate's " + compiler_census.MapPath, policy.CandidateCompilerMap},
 	} {
-		if len(source.content) == 0 {
-			continue
+		compilers, compilersError := mappedCompilers(source.name, source.content)
+		if compilersError != nil {
+			return nil, compilersError
 		}
-		var compilerMap compiler_census.CompilerMap
-		if decodeError := json.Unmarshal(source.content, &compilerMap); decodeError != nil {
-			return nil, fmt.Errorf("%s isn't the compiler map's JSON: %w", source.name, decodeError)
-		}
-		for directory, dependencies := range compilerMap.Packages {
+		for directory, dependencies := range compilers {
 			keyer.compilers[directory] = append(keyer.compilers[directory], dependencies...)
 		}
 	}
@@ -160,6 +158,20 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 		keyer.directories[directory] = true
 	}
 	return keyer, nil
+}
+
+// mappedCompilers are a compiler map's packages, each directory with the directories its tests depend on, nil when it
+// declares none: a file that is empty or nil, or whose JSON holds no packages object. One that isn't the map's JSON
+// refuses.
+func mappedCompilers(name string, content []byte) (map[string][]string, error) {
+	if len(content) == 0 {
+		return nil, nil
+	}
+	var compilerMap compiler_census.CompilerMap
+	if decodeError := json.Unmarshal(content, &compilerMap); decodeError != nil {
+		return nil, fmt.Errorf("%s isn't the compiler map's JSON: %w", name, decodeError)
+	}
+	return compilerMap.Packages, nil
 }
 
 // Tree is the tree the keyer keys.

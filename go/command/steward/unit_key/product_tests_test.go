@@ -8,15 +8,17 @@ import (
 	"github.com/system-inc/adamic/go/internal/compiler_census"
 )
 
-// Open refuses a tree that holds a product test and has no compiler map or no product order of its own, missing or
-// empty, and names each. The base's files are never asked for and never stand in for the tree's. A tree with no
+// Open refuses a tree that holds a product test and has no compiler map or no product order of its own, missing, empty
+// or holding no packages or waits object, and names each; one whose object is there and empty is a file that says none.
+// The base's files are never asked for, whatever they hold, and never stand in for the tree's. A tree with no
 // product test may have neither, and only a function go could run as one is a product test: one behind a build
 // constraint counts, and a method, a name in a string, and a file under testdata don't. Mutants: the refusal never
 // made, and every row that wants one opens; the compiler map never asked for, and the row without it opens; the base's
 // product order asked for too, and the row whose base is from before the files refuses; the base's product order
 // standing in for the tree's, and the row whose change deleted it opens; a file that names the prefix taken for a
 // product test, and the string and the method refuse; testdata read, and its row refuses; a file that doesn't parse
-// read as holding none, and its refusal is go's own, which names no policy file.
+// read as holding none, and its refusal is go's own, which names no policy file; an order with no waits object read as
+// one whose waits are empty, and its three rows open; a map with no packages object read so, and its two rows open.
 func TestATreeWithAProductTestNeedsItsOwnCompilerMapAndProductOrder(test *testing.T) {
 	test.Parallel()
 	const compilerMap = `{"version":1,"packages":{}}`
@@ -40,13 +42,13 @@ func TestATreeWithAProductTestNeedsItsOwnCompilerMapAndProductOrder(test *testin
 			name:    "no product order",
 			files:   soloProduct,
 			policy:  Policy{CandidateCompilerMap: []byte(compilerMap)},
-			refused: []string{"missing or empty in the tree: " + ProductOrderPath + ";"},
+			refused: []string{"the tree's " + ProductOrderPath + " is missing or holds no waits object:"},
 		},
 		{
 			name:    "no compiler map",
 			files:   soloProduct,
 			policy:  Policy{CandidateProductOrder: []byte(productOrder)},
-			refused: []string{"missing or empty in the tree: " + compiler_census.MapPath + ";"},
+			refused: []string{"the tree's " + compiler_census.MapPath + " is missing or holds no packages object:"},
 		},
 		{
 			name:  "a product order of no bytes",
@@ -56,6 +58,66 @@ func TestATreeWithAProductTestNeedsItsOwnCompilerMapAndProductOrder(test *testin
 				CandidateProductOrder: []byte{},
 			},
 			refused: []string{ProductOrderPath},
+		},
+		{
+			name:  "a product order that is an empty object",
+			files: soloProduct,
+			policy: Policy{
+				CandidateCompilerMap:  []byte(compilerMap),
+				CandidateProductOrder: []byte(`{}`),
+			},
+			refused: []string{"the tree's " + ProductOrderPath + " is missing or holds no waits object:"},
+		},
+		{
+			name:  "a product order that is null",
+			files: soloProduct,
+			policy: Policy{
+				CandidateCompilerMap:  []byte(compilerMap),
+				CandidateProductOrder: []byte(`null`),
+			},
+			refused: []string{ProductOrderPath},
+		},
+		{
+			name:  "a product order whose waits are null",
+			files: soloProduct,
+			policy: Policy{
+				CandidateCompilerMap:  []byte(compilerMap),
+				CandidateProductOrder: []byte(`{"version":1,"waits":null}`),
+			},
+			refused: []string{ProductOrderPath},
+		},
+		{
+			name:  "a compiler map that is an empty object",
+			files: soloProduct,
+			policy: Policy{
+				CandidateCompilerMap:  []byte(`{}`),
+				CandidateProductOrder: []byte(productOrder),
+			},
+			refused: []string{"the tree's " + compiler_census.MapPath + " is missing or holds no packages object:"},
+		},
+		{
+			name:  "a compiler map whose packages are null",
+			files: soloProduct,
+			policy: Policy{
+				CandidateCompilerMap:  []byte(`{"version":1,"packages":null}`),
+				CandidateProductOrder: []byte(productOrder),
+			},
+			refused: []string{compiler_census.MapPath},
+		},
+		{
+			name:  "a base whose files are empty objects, and a change that repairs them",
+			files: soloProduct,
+			policy: Policy{
+				BaseCompilerMap:       []byte(`{}`),
+				CandidateCompilerMap:  []byte(compilerMap),
+				BaseProductOrder:      []byte(`{}`),
+				CandidateProductOrder: []byte(productOrder),
+			},
+		},
+		{
+			name:   "no product test, and files that are empty objects",
+			files:  map[string]string{},
+			policy: Policy{CandidateCompilerMap: []byte(`{}`), CandidateProductOrder: []byte(`{}`)},
 		},
 		{
 			name:  "a base from before the files, and a change that adds them",

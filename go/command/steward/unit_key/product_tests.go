@@ -16,20 +16,32 @@ import (
 const productTestPrefix = "TestProduct_"
 
 // refuseMissingPolicy refuses a tree that holds a product test and has no compiler map or no product order of its own,
-// naming each file that is missing or empty: read as declaring nothing, either would leave out of every key the
-// packages whose products its units read, and a pass would be reused past a change to them. A tree with no product test
-// has nothing to settle, and may have neither.
+// naming each file that is missing, or empty, or holds no packages or waits object: read as declaring nothing, either
+// would leave out of every key the packages whose products its units read, and a pass would be reused past a change to
+// them. A tree with no product test has nothing to settle, and may have neither.
 //
-// Only the candidate's files are asked. A base with no such file, one from before it, declares nothing the candidate
-// could hide, and the candidate's own file says what its units wait on. A base that has the file doesn't stand in for a
-// candidate that lost it, since a wait the candidate's product tests gained would be in neither.
+// Only the candidate's files are asked. A base whose file is missing or declares nothing holds nothing the candidate
+// could hide, and refusing it would block the very change that repairs it: the candidate's own file says what its units
+// wait on. A base that has the file doesn't stand in for a candidate that lost it, since a wait the candidate's product
+// tests gained would be in neither.
 func refuseMissingPolicy(tree *Tree, policy Policy) error {
-	missing := []string{}
-	if len(policy.CandidateCompilerMap) == 0 {
-		missing = append(missing, compiler_census.MapPath)
+	compilers, compilersError := mappedCompilers(
+		"the candidate's "+compiler_census.MapPath,
+		policy.CandidateCompilerMap,
+	)
+	if compilersError != nil {
+		return compilersError
 	}
-	if len(policy.CandidateProductOrder) == 0 {
-		missing = append(missing, ProductOrderPath)
+	waits, waitsError := settleWaits("the candidate's "+ProductOrderPath, policy.CandidateProductOrder)
+	if waitsError != nil {
+		return waitsError
+	}
+	missing := []string{}
+	if compilers == nil {
+		missing = append(missing, compiler_census.MapPath+" is missing or holds no packages object")
+	}
+	if waits == nil {
+		missing = append(missing, ProductOrderPath+" is missing or holds no waits object")
 	}
 	if len(missing) == 0 {
 		return nil
@@ -37,8 +49,8 @@ func refuseMissingPolicy(tree *Tree, policy Policy) error {
 	productTest, censusError := firstProductTest(tree)
 	if censusError != nil {
 		return fmt.Errorf(
-			"missing or empty in the tree: %s; whether it holds a product test can't be told: %w",
-			strings.Join(missing, ", "),
+			"the tree's %s, and whether it holds a product test can't be told: %w",
+			strings.Join(missing, ", and its "),
 			censusError,
 		)
 	}
@@ -46,8 +58,8 @@ func refuseMissingPolicy(tree *Tree, policy Policy) error {
 		return nil
 	}
 	return fmt.Errorf(
-		"missing or empty in the tree: %s; it holds the product test %s, so what its units' settles build can't be told",
-		strings.Join(missing, ", "),
+		"the tree's %s: it holds the product test %s, so what its units' settles build can't be told",
+		strings.Join(missing, ", and its "),
 		productTest,
 	)
 }
