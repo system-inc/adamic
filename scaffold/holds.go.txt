@@ -1,0 +1,53 @@
+// Command holds is a scaffold probe, never landed: it writes, a JSON line a unit, the unit's key under the floor none and
+// every path the key holds by content (declared, or beyond its declared parts) and by name.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func main() {
+	root, _ := os.Getwd()
+	read := func(name string) []byte {
+		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if readError != nil {
+			fmt.Println("READ", readError)
+			os.Exit(1)
+		}
+		return content
+	}
+	executors, compilerMap, order := read(reads_lines.ExecutorsPath), read(compiler_census.MapPath), read(unit_key.ProductOrderPath)
+	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+		BaseExecutors: executors, CandidateExecutors: executors,
+		BaseCompilerMap: compilerMap, CandidateCompilerMap: compilerMap,
+		BaseProductOrder: order, CandidateProductOrder: order,
+	})
+	if openError != nil {
+		fmt.Println("OPEN", openError)
+		os.Exit(1)
+	}
+	shared := unit_key.Shared{Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure"}
+	encoder := json.NewEncoder(os.Stdout)
+	for _, importPath := range keyer.Packages() {
+		result, keyError := keyer.Key(shared, unit_key.Unit{Package: importPath})
+		line := map[string]any{"package": importPath}
+		if keyError != nil {
+			line["refusal"] = keyError.Error()
+		} else {
+			line["key"], line["wide"], line["globs"], line["why"] = result.Key, len(result.Wide), result.Sets.Globs, result.Wide
+			line["declared"], line["beyond"], line["names"] = result.Declared.Files, result.Beyond.Files, result.ReadNames
+			line["anything"] = result.Declared.Anything + result.Beyond.Anything
+		}
+		if encodeError := encoder.Encode(line); encodeError != nil {
+			os.Exit(1)
+		}
+	}
+}
