@@ -1,6 +1,7 @@
 package runtime_products
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -71,6 +72,65 @@ func TestAProgramRegionOnlyRefusesARequest(test *testing.T) {
 		test.Error(
 			"the variable set refused no variant; want the wasm variants refused, as a program region can't take them",
 		)
+	}
+}
+
+// Each setting an archive says can't reach it (unreachedSettings) leaves every archive's request as it is unset, its
+// parts, compiler, archiver and options, and both its keys, set to another value and to nothing alike, or refuses the
+// request, as a program region does alone. Without its word the setting would move both keys, so each is one every
+// other product holds. Mutants: Inputs saying nothing; native_runtime's flags taking a line from a split.
+// Not parallel: it sets the settings and WASI_SYSROOT, which are process-wide.
+func TestNoSettingAnArchiveSaysMissesReaches(test *testing.T) {
+	test.Setenv("WASI_SYSROOT", filepath.Join(fakeWasiSdk(test), "share", "wasi-sysroot"))
+	root := repositoryRoot(test)
+	for _, name := range slices.Sorted(maps.Keys(unreachedSettings)) {
+		test.Setenv(name, "")
+		if unsetError := os.Unsetenv(name); unsetError != nil {
+			test.Fatal(unsetError)
+		}
+	}
+	keysOf := func(inputs build_cache.Inputs) [2]string {
+		key, keyError := build_cache.Key(root, inputs)
+		if keyError != nil {
+			test.Fatal(keyError)
+		}
+		return [2]string{key, build_cache.NameKey(root, inputs)}
+	}
+	for _, variant := range slices.Concat(Variants, ProgramVariants, CommandVariants) {
+		unset, unsetError := native_runtime.RuntimeRequestFor(variant.Options)
+		if unsetError != nil {
+			test.Fatalf("%s, with no setting: %v", variant.Name, unsetError)
+		}
+		want := keysOf(Inputs(unset))
+		for _, name := range slices.Sorted(maps.Keys(unreachedSettings)) {
+			for _, value := range []string{"", "0", "1"} {
+				test.Setenv(name, value)
+				set, setError := native_runtime.RuntimeRequestFor(variant.Options)
+				if setError != nil {
+					if name != "ADAMIC_PROGRAM_REGION" || value != "1" {
+						test.Errorf("%s, %s set to %q: %v", variant.Name, name, value, setError)
+					}
+					continue
+				}
+				if !slices.Equal(set.Parts, unset.Parts) || set.Compiler != unset.Compiler ||
+					set.Archiver != unset.Archiver || set.Options != unset.Options {
+					test.Errorf("%s: %s set to %q changes the archive's request", variant.Name, name, value)
+				}
+				if keys := keysOf(Inputs(set)); keys != want {
+					test.Errorf("%s: %s set to %q moves the archive's keys to %q, from %q", variant.Name, name, value,
+						keys, want)
+				}
+				held := Inputs(set)
+				held.Unreached = nil
+				if keys := keysOf(held); keys[0] == want[0] || keys[1] == want[1] {
+					test.Errorf("%s: %s is no setting a product's keys hold, so an archive needn't say it",
+						variant.Name, name)
+				}
+			}
+			if unsetError := os.Unsetenv(name); unsetError != nil {
+				test.Fatal(unsetError)
+			}
+		}
 	}
 }
 

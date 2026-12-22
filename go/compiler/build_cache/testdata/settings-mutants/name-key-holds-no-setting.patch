@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/reads.go
++++ b/go/compiler/build_cache/reads.go
+@@ -117,7 +117,6 @@
+ 	for _, tool := range inputs.Toolchain {
+ 		field("tool", portable(root, tool))
+ 	}
+-	settings(root, inputs.Unreached, field)
+ 	return hex.EncodeToString(hash.Sum(nil))
+ }
+ 
