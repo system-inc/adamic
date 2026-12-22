@@ -26,6 +26,11 @@ sandboxed_typescript_source || exit 1
 sandboxed_npm adamic/language/api adamic/language/typescript > /dev/null || exit 1
 export ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1
 go build ./go/compiler/build_cache/ || exit 1
+go test -overlay "$SETTLE_OVERLAY" -c -o "$TMPDIR/labels.test" ./go/compiler/build_cache/ || exit 1
+(cd go/compiler/build_cache && "$TMPDIR/labels.test" -test.run '^TestSettleProbeNestedLabels$' "-test.testlogfile=$TMPDIR/labels.txt") || exit 1
+said="$(awk '$1 == "in" { label = $2 } /probe-/ { printf "%s=%s ", $2, label }' "$TMPDIR/labels.txt")"
+echo "nested labels: $said"
+[ "$said" = "probe-a=1 probe-b=2 probe-c=1 probe-d=1 probe-e= " ] || { echo "the labels don't hold"; exit 1; }
 packages=
 for directory in $(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...); do packages="$packages ./${directory#"$PWD"/}"; done
 began=$(date +%s)
@@ -39,3 +44,4 @@ git ls-files > "$TMPDIR/tracked.txt"
 read_began=$(date +%s)
 python3 -I scaffold/labelled_reads.py "$SETTLE_LOGS" "$root" "$TMPDIR/tracked.txt" undeclared.tsv
 echo "read and held in $(( $(date +%s) - read_began )) s"
+tar -C "$TMPDIR" -czf settle-logs.tgz settle-logs tracked.txt && ls -l settle-logs.tgz undeclared.tsv && cp undeclared.tsv "$TMPDIR/" && tar -czf settle-kept.tgz settle-logs.tgz undeclared.tsv
