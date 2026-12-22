@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/directory_files.go
++++ b/go/compiler/build_cache/directory_files.go
+@@ -48,7 +48,7 @@
+ 		case errors.Is(statError, fs.ErrNotExist) && entry.Type()&fs.ModeSymlink != 0:
+ 		case statError != nil:
+ 			return nil, statError
+-		case information.IsDir():
++		case entry.IsDir():
+ 			inside, insideError := directoryFiles(at, name, above)
+ 			if insideError != nil {
+ 				return nil, insideError

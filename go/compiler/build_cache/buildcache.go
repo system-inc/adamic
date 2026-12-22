@@ -761,7 +761,7 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
-	settings(root, inputs.Unreached, field)
+	settings(root, inputs.unreached(), field)
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,13 +87,18 @@ func TestASettingThatChangesABuildMovesBothItsKeys(test *testing.T) {
 
 // A setting a product says can't reach it moves neither of its keys, whatever it's set to, so a run that sets it finds
 // the product a run without it built, and every other setting moves both as it does any product's. The pointer a local
-// product is found by keeps what it says. Mutants: what a product says unread; one said setting taken for all of them;
-// the pointer leaving it out.
+// product is found by keeps what it says. A product of another name that says the same, as one whose inputs begin as an
+// archive's does, holds the setting. Mutants: what a product says unread; one said setting taken for all of them; the
+// pointer leaving it out; any product's word taken.
 //
 // Not parallel: test.Setenv changes the whole process's environment.
 func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 	withNoSetting(test)
+	inherited := plainInputs
+	inherited.Unreached = map[string]string{"ADAMIC_NATIVE_SPLIT": "an archive said it"}
 	said := plainInputs
+	said.Name = archiveName
+	want := bothKeys(test, said)
 	said.Unreached = map[string]string{"ADAMIC_NATIVE_SPLIT": "splits a program's own units, and this holds none"}
 	encoded, encodeError := json.Marshal(said)
 	if encodeError != nil {
@@ -102,9 +108,11 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 	if decodeError := json.Unmarshal(encoded, &pointed); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	want := [2]string{plainKey, plainNameKey}
 	for _, value := range []string{"", "0", "1"} {
 		test.Setenv("ADAMIC_NATIVE_SPLIT", value)
+		if keys := bothKeys(test, inherited); keys[0] == plainKey || keys[1] == plainNameKey {
+			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q leaves the keys of a product that is no archive", value)
+		}
 		if keys := bothKeys(test, said); keys != want {
 			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q moves the keys to %q, though it can't reach the product", value,
 				keys)
@@ -125,8 +133,7 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 var saysUnreached = map[string]string{
 	"go/compiler/native/runtime_products Inputs": "says it, of the runtime's archives, which hold no program",
 
-	"go/compiler/build_cache NameKey": "leaves what it names out of the name key",
-	"go/compiler/build_cache keyAt":   "leaves what it names out of the key",
+	"go/compiler/build_cache unreached": "hands both keys what an archive says, and nothing of any other product",
 
 	"go/compiler/build_cache TestASettingAProductSaysCantReachItMovesNoKey":       "proves the keys leave it out",
 	"go/compiler/native/runtime_products TestNoSettingAnArchiveSaysMissesReaches": "proves the archives' word",
@@ -197,24 +204,71 @@ func TestOnlyTheRuntimeArchivesSayASettingCantReachThem(test *testing.T) {
 	}
 }
 
-// The Apple bindings are held by what their files say and not by their path alone, so an edit to one moves the keys.
-// Mutant: the directory held by its path.
+// The Apple bindings are held by what their files say and not by their path alone, so an edit to one moves the keys. A
+// link is read through, the directory itself, a folder in it and a file in it alike, as the compiler reads one.
+// Mutants: the directory held by its path; a linked file passed over; a linked folder passed over.
 //
 // Not parallel: test.Setenv changes the whole process's environment.
 func TestTheAppleBindingsAreHeldByTheirFiles(test *testing.T) {
 	withNoSetting(test)
-	directory := test.TempDir()
-	binding := filepath.Join(directory, "app.d.ts")
-	test.Setenv(appleBindings, directory)
-	seen := [][2]string{}
-	for _, text := range []string{"one", "two"} {
-		if writeError := os.WriteFile(binding, []byte(text), 0o600); writeError != nil {
-			test.Fatal(writeError)
+	for _, row := range []struct{ name, linked, to string }{
+		{"a file", "", ""},
+		{"the directory linked", "bindings", "real"},
+		{"a file linked", "bindings/app.d.ts", "../real/app.d.ts"},
+		{"a folder linked", "bindings/more", "../real"},
+	} {
+		root := test.TempDir()
+		edited, directory := filepath.Join(root, "real", "app.d.ts"), filepath.Join(root, "bindings")
+		if row.linked == "" {
+			directory = filepath.Dir(edited)
 		}
-		seen = append(seen, bothKeys(test, plainInputs))
+		link := filepath.Join(root, filepath.FromSlash(row.linked))
+		for _, folder := range []string{filepath.Dir(edited), filepath.Dir(link)} {
+			if createDirectoryError := os.MkdirAll(folder, 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+		}
+		if row.linked != "" {
+			if linkError := os.Symlink(filepath.FromSlash(row.to), link); linkError != nil {
+				test.Fatal(linkError)
+			}
+		}
+		test.Setenv(appleBindings, directory)
+		seen := [][2]string{}
+		for _, text := range []string{"one", "two"} {
+			if writeError := os.WriteFile(edited, []byte(text), 0o600); writeError != nil {
+				test.Fatal(writeError)
+			}
+			seen = append(seen, bothKeys(test, plainInputs))
+		}
+		if seen[0][0] == seen[1][0] || seen[0][1] == seen[1][1] {
+			test.Errorf("%s: a binding edited leaves the keys %q as %q", row.name, seen[1], seen[0])
+		}
 	}
-	if seen[0][0] == seen[1][0] || seen[0][1] == seen[1][1] {
-		test.Errorf("a binding edited leaves the keys %q as %q", seen[1], seen[0])
+}
+
+// A link that leads nowhere is left out, and one that leads back to a folder it's in is an error and never a walk with
+// no end. Mutant: the folders above left unlooked at.
+func TestALinkThatLeadsNowhereOrBackIsNoFile(test *testing.T) {
+	test.Parallel()
+	directory := test.TempDir()
+	if writeError := os.WriteFile(filepath.Join(directory, "a.txt"), []byte("one"), 0o600); writeError != nil {
+		test.Fatal(writeError)
+	}
+	if linkError := os.Symlink("gone", filepath.Join(directory, "b")); linkError != nil {
+		test.Fatal(linkError)
+	}
+	files, filesError := DirectoryFiles(directory)
+	if filesError != nil || len(files) != 1 || files[0].Path != "a.txt" {
+		test.Errorf("the files are %v (%v), want a.txt alone", files, filesError)
+	}
+	if linkError := os.Symlink(".", filepath.Join(directory, "c")); linkError != nil {
+		test.Fatal(linkError)
+	}
+	files, filesError = DirectoryFiles(directory)
+	if filesError == nil || !strings.Contains(filesError.Error(), "back to") {
+		test.Errorf("a folder that holds itself gives %d files and %v, want an error that says so", len(files),
+			filesError)
 	}
 }
 
@@ -242,6 +296,51 @@ var computedReads = map[string]string{
 
 	"go/compiler/build_cache/cmd/product_identity runWith": "all of it, for a go test that keys its own products",
 	"go/compiler/native/agreement_products platform":       "the build's platform, which the product's tools hold",
+
+	"go/compiler/native_runtime/c/host_runtime.c": "what a program asks process.env for, by the name it gives",
+}
+
+// getenvCall is a read of the environment in C, and the name it gives when that is written there.
+var getenvCall = regexp.MustCompile(`\bgetenv\(\s*(?:"(\w+)"\s*\))?`)
+
+// cReads are the places the C and its headers under each of tops from root read the environment, their testdata left
+// out, each by its file.
+func cReads(test *testing.T, root string, tops ...string) []environmentRead {
+	test.Helper()
+	var reads []environmentRead
+	for _, top := range tops {
+		walkError := filepath.WalkDir(filepath.Join(root, top), func(
+			at string,
+			entry fs.DirEntry,
+			pathError error,
+		) error {
+			if pathError != nil {
+				return pathError
+			}
+			if entry.IsDir() && (entry.Name() == "testdata" || entry.Name() == "node_modules") {
+				return filepath.SkipDir
+			}
+			if entry.IsDir() || filepath.Ext(at) != ".c" && filepath.Ext(at) != ".h" {
+				return nil
+			}
+			contents, readError := os.ReadFile(at)
+			if readError != nil {
+				return readError
+			}
+			relative, relativePathError := filepath.Rel(root, at)
+			if relativePathError != nil {
+				return relativePathError
+			}
+			for _, call := range getenvCall.FindAllStringSubmatch(string(contents), -1) {
+				reads = append(reads, environmentRead{call[1], filepath.ToSlash(relative)})
+			}
+			return nil
+		})
+		if walkError != nil {
+			test.Fatal(walkError)
+		}
+	}
+	return reads
 }
 
 // An environmentRead is one place the source reads the environment: the variable, "" when it isn't spelled, and the
@@ -401,11 +500,12 @@ func variableNamed(
 // both share.
 var settingFolders = []string{"go/compiler", "go/command/adamic", "go/internal"}
 
-// Every ADAMIC_ variable settingFolders read outside their tests is held by every key or listed with why it changes no
-// product, and a read by a name the source doesn't spell is listed by its function with what it reads, so a new setting
-// can't leave the keys short unseen. A listed name nothing reads is red too, so neither list outlives what it says.
-// Mutants: a setting taken out of unkeyedSettings; a computed read taken out of computedReads; the command left out of
-// settingFolders.
+// Every ADAMIC_ variable settingFolders read outside their tests, in Go or in C, is held by every key or listed with
+// why it changes no product, and a read by a name the source doesn't spell is listed by its function, or its C file,
+// with what it reads, so a new setting can't leave the keys short unseen. A product that runs a built program and keeps
+// what it prints hands the C's settings on, and no product's kept output changes with one. A listed name nothing reads
+// is red too, so neither list outlives what it says. Mutants: a setting taken out of unkeyedSettings; a computed read
+// taken out of computedReads; the command left out of settingFolders; the C left unread.
 //
 // Tests are left out, and recipes are in them. Of the names a recipe of go/command/steward/product_recipes reaches in a
 // test file, followed from its function through every name its package and the packages it imports declare, two that
@@ -414,7 +514,10 @@ var settingFolders = []string{"go/compiler", "go/command/adamic", "go/internal"}
 func TestEverySettingReadIsKeyedOrExplained(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
-	reads := environmentReads(sourcePackages(test, repositoryRootForTest(test), settingFolders...))
+	// Reads: *.[ch]
+	root := repositoryRootForTest(test)
+	reads := environmentReads(sourcePackages(test, root, settingFolders...))
+	reads = append(reads, cReads(test, root, settingFolders...)...)
 	read, computed := map[string]bool{}, map[string]bool{}
 	for _, each := range reads {
 		switch {
