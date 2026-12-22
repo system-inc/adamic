@@ -1,0 +1,551 @@
+diff --git a/go/command/steward/product_recipes/recipes.go b/go/command/steward/product_recipes/recipes.go
+index 79f0403475..d125c78a52 100644
+--- a/go/command/steward/product_recipes/recipes.go
++++ b/go/command/steward/product_recipes/recipes.go
+@@ -36,10 +36,11 @@ const (
+ )
+ 
+ // recipeNames are build_cache's names that make a function a recipe: the functions that ask for a product of inputs
+-// their caller declares, and the two types those inputs are. Its Go builds (GoBuild, GoTest and the like) aren't here:
++// their caller declares, the one that has those inputs hold other products, and the two types they are. Its Go builds (GoBuild, GoTest and the like) aren't here:
+ // their callers declare nothing by hand, since go list says what they read.
+ var recipeNames = []string{
+-	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "Handed", "Inputs",
++	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "HoldingProducts",
++	"Handed", "Inputs",
+ }
+ 
+ // A Recipe is one function's part in a product, by its package's directory from the root and its name, "Type.Method"
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index b73d21315d..08c639356c 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -6402,12 +6402,12 @@
+         },
+         {
+             "package": "github.com/system-inc/adamic/go/tests/oracle",
+-            "function": "programHostMeasuredBuild",
++            "function": "programHostInputs",
+             "callHash": "b0775aaae2647219a921941d6121c259998544a2198d712327a9fd02f8efb71f"
+         },
+         {
+             "package": "github.com/system-inc/adamic/go/tests/oracle",
+-            "function": "programMillionMeasured",
++            "function": "programMillionInputs",
+             "callHash": "510871456c0f3a34253f53cbbd34b5f41d90e3fa4d3d5f1de8d3ae6780d9d0cb"
+         },
+         {
+diff --git a/go/compiler/build_cache/holding_products.go b/go/compiler/build_cache/holding_products.go
+new file mode 100644
+index 0000000000..22d546a46b
+--- /dev/null
++++ b/go/compiler/build_cache/holding_products.go
+@@ -0,0 +1,24 @@
++package build_cache
++
++import (
++	"fmt"
++	"slices"
++)
++
++// HoldingProducts is inputs for a product whose build reads others, given by the inputs each is keyed by: a flag holds
++// each one's key in the tree at root, so whatever moves another product's key moves this one's. A key says nothing of a
++// product its build reads, and files named by hand in the other's place fall behind it: a go build's files are what go
++// lists, and a new import adds one with no edit to the recipe that reads the binary.
++func HoldingProducts(root string, inputs Inputs, read ...Inputs) (Inputs, error) {
++	inputs.Flags = slices.Clone(inputs.Flags)
++	for _, other := range read {
++		var key string
++		var keyError error
++		keying(func() { key, keyError = Key(root, other) })
++		if keyError != nil {
++			return Inputs{}, fmt.Errorf("the key of %s, which %s reads: %w", other.Name, inputs.Name, keyError)
++		}
++		inputs.Flags = append(inputs.Flags, "product "+other.Name+" "+key)
++	}
++	return inputs, nil
++}
+diff --git a/go/compiler/build_cache/holding_products_test.go b/go/compiler/build_cache/holding_products_test.go
+new file mode 100644
+index 0000000000..b27427acbf
+--- /dev/null
++++ b/go/compiler/build_cache/holding_products_test.go
+@@ -0,0 +1,59 @@
++package build_cache
++
++import (
++	"os"
++	"path/filepath"
++	"slices"
++	"testing"
++)
++
++// A product that holds another is keyed anew by an edit to a file the other declares, by another version of a tool it
++// names and by another of its flags, and keeps its key when nothing of the other moves. The inputs it was given are as
++// they were. Mutant: the other's key left out of the flag, and every change keeps the key.
++func TestAProductHoldingAnotherMovesWithIt(test *testing.T) {
++	test.Parallel()
++	root := test.TempDir()
++	write := func(content string) {
++		test.Helper()
++		if writeError := os.WriteFile(filepath.Join(root, "other.txt"), []byte(content), 0o644); writeError != nil {
++			test.Fatal(writeError)
++		}
++	}
++	given := Inputs{Name: "reader", Flags: slices.Grow([]string{"-O2"}, 4)}
++	key := func(other Inputs) string {
++		test.Helper()
++		inputs, holdingError := HoldingProducts(root, given, other)
++		if holdingError != nil {
++			test.Fatal(holdingError)
++		}
++		held, keyError := Key(root, inputs)
++		if keyError != nil {
++			test.Fatal(keyError)
++		}
++		return held
++	}
++	other := Inputs{Name: "other", Files: []string{"other.txt"}, Flags: []string{"-g"}, Toolchain: []string{"clang 20"}}
++	write("one")
++	before := key(other)
++	if again := key(other); again != before {
++		test.Error("the key moved with nothing of the other product changed")
++	}
++	flagged, retooled := other, other
++	flagged.Flags = []string{"-g", "-O1"}
++	retooled.Toolchain = []string{"clang 21"}
++	for name, changed := range map[string]Inputs{"flags": flagged, "tools": retooled} {
++		if key(changed) == before {
++			test.Errorf("a change to the other product's %s kept the key", name)
++		}
++	}
++	write("two")
++	if key(other) == before {
++		test.Error("an edit to a file the other product declares kept the key")
++	}
++	if !slices.Equal(given.Flags, []string{"-O2"}) {
++		test.Errorf("the given inputs' flags are now %q", given.Flags)
++	}
++	if _, holdingError := HoldingProducts(root, given, Inputs{Name: "gone", Files: []string{"gone.txt"}}); holdingError == nil {
++		test.Error("a product whose file isn't there was held without an error")
++	}
++}
+diff --git a/go/compiler/native/source_lines_products_test.go b/go/compiler/native/source_lines_products_test.go
+index ba4c6c35ea..ca57d78302 100644
+--- a/go/compiler/native/source_lines_products_test.go
++++ b/go/compiler/native/source_lines_products_test.go
+@@ -241,12 +241,55 @@ func TestProduct_DebugRuntimeDebugSanitized(test *testing.T) {
+ 	debugArchiveProduct(test, native_runtime.Options{Debug: true, Sanitize: true}, true)
+ }
+ 
++// debugCommandInputs are the debug build's and the command's two test binaries, by their products' keys in the tree at
++// root: the build copies one and runs the other, and both link test helpers no compiler input names.
++func debugCommandInputs(root string) (build_cache.Inputs, error) {
++	const command = "./go/command/adamic"
++	driver, driverError := build_cache.GoTestInputs("", "command.test", command, nil, nil)
++	if driverError != nil {
++		return build_cache.Inputs{}, driverError
++	}
++	witness, witnessError := build_cache.GoTestInputs("", "command-witness.test", command, nil, debugWitnessMutations)
++	if witnessError != nil {
++		return build_cache.Inputs{}, witnessError
++	}
++	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
++	return build_cache.HoldingProducts(root, inputs, driver, witness)
++}
++
++// Mutant: neither test binary held, and an edit to a helper they link keeps the key.
++func TestTheDebugCommandDriverIsKeyedByTheTestBinariesItCopies(test *testing.T) {
++	test.Parallel()
++	driver, driverError := build_cache.GoTestInputs("", "command.test", "./go/command/adamic", nil, nil)
++	if driverError != nil {
++		test.Fatal(driverError)
++	}
++	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
++	const helper = "go/tests/helpers/child_guard/childguard.go"
++	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, append(inputs.Files, driver.Files...), func(
++		root string,
++	) (string, error) {
++		held, inputsError := debugCommandInputs(root)
++		if inputsError != nil {
++			return "", inputsError
++		}
++		return build_cache.Key(root, held)
++	}); checkKeyError != nil {
++		test.Fatal(checkKeyError)
++	}
++}
++
+ func debugCommandProduct(test *testing.T, build bool) string {
+ 	test.Helper()
+-	return debugProduct(test, debugProductInputs(
+-		"debug-command-driver",
+-		native_runtime.Options{Debug: true},
+-	), build, func(directory string) error {
++	root, absolutePathError := filepath.Abs("../../..")
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	inputs, inputsError := debugCommandInputs(root)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return debugProduct(test, inputs, build, func(directory string) error {
+ 		driver := build_cache.GoTest(test, "", "command.test", "./go/command/adamic", nil)
+ 		contents, readError := os.ReadFile(driver)
+ 		if readError != nil {
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index 4449450187..4d432d17ec 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -388,10 +388,45 @@ func moveNativeVariant(test *testing.T, build string) {
+ 	}
+ }
+ 
+-func moveDeterminism(test *testing.T) string {
+-	test.Helper()
++// moveDeterminismInputs are the program's inputs and the stage 0 compiler that emits it, by that product's key in the
++// tree at root: the build runs the compiler as built, whose package none of the program's inputs name.
++func moveDeterminismInputs(root string) (build_cache.Inputs, error) {
++	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
++	if goBuildInInputsError != nil {
++		return build_cache.Inputs{}, goBuildInInputsError
++	}
+ 	inputs := moveSourceInputs()
+ 	inputs.Name = "moves-determinism"
++	return build_cache.HoldingProducts(root, inputs, adamic)
++}
++
++// Mutant: the compiler not held, and an edit to its command keeps the key.
++func TestMoveDeterminismIsKeyedByTheCompilerItRuns(test *testing.T) {
++	test.Parallel()
++	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
++	if goBuildInInputsError != nil {
++		test.Fatal(goBuildInInputsError)
++	}
++	files := slices.Concat(moveSourceInputs().Files, adamic.Files)
++	if checkKeyError := compiler_inputs.CheckKeyMovesWith("go/command/adamic/main.go", files, func(
++		root string,
++	) (string, error) {
++		inputs, inputsError := moveDeterminismInputs(root)
++		if inputsError != nil {
++			return "", inputsError
++		}
++		return build_cache.Key(root, inputs)
++	}); checkKeyError != nil {
++		test.Fatal(checkKeyError)
++	}
++}
++
++func moveDeterminism(test *testing.T) string {
++	test.Helper()
++	inputs, inputsError := moveDeterminismInputs(repositoryRoot(test))
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+ 		binary := build_cache.AdamicBuiltElsewhere(test)
+ 		// Independent processes need no ordering. Run both on this product's CPU
+diff --git a/go/tests/oracle/product_code_test.go b/go/tests/oracle/product_code_test.go
+index 1906ad34b2..b328b85a26 100644
+--- a/go/tests/oracle/product_code_test.go
++++ b/go/tests/oracle/product_code_test.go
+@@ -1,5 +1,20 @@
+ package oracle
+ 
++import (
++	"path/filepath"
++	"testing"
++)
++
++// repositoryRoot is the repository's root as an absolute path, where a product that holds another is keyed.
++func repositoryRoot(test *testing.T) string {
++	test.Helper()
++	root, absolutePathError := filepath.Abs(repository)
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	return root
++}
++
+ // loweringCode is the test code lowered runs in. A product that lowers a program through it declares it, since no
+ // compiler input holds the code of this package's tests and a landing finds a product by what it declares.
+ var loweringCode = []string{
+diff --git a/go/tests/oracle/program_region_measure_test.go b/go/tests/oracle/program_region_measure_test.go
+index 649173b171..8dba4c142f 100644
+--- a/go/tests/oracle/program_region_measure_test.go
++++ b/go/tests/oracle/program_region_measure_test.go
+@@ -15,15 +15,16 @@ import (
+ 	"github.com/system-inc/adamic/go/internal/leak_check"
+ )
+ 
+-func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+-	test.Helper()
++// programHostInputs are what the host binary is built from in the tree at root: the compiler, the program, the test
++// code that builds it and archive, the runtime it links.
++func programHostInputs(root string, enabled bool, archive build_cache.Inputs) (build_cache.Inputs, error) {
+ 	// Reads: go/compiler/lower/*
+ 	// Reads: go/compiler/native/*
+ 	// Reads: go/compiler/native_runtime/*
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
+-	return build_cache.Product(test, build_cache.Inputs{
++	return build_cache.HoldingProducts(root, build_cache.Inputs{
+ 		Name: fmt.Sprint("program-host-counted-", enabled),
+ 		Files: append(
+ 			compiler_inputs.Lowering(),
+@@ -33,7 +34,22 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+ 			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a",
+ 		),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+-	}, func(directory string) error {
++	}, archive)
++}
++
++func programHostMeasuredBuild(test *testing.T, enabled bool) string {
++	test.Helper()
++	options := native_runtime.Options{ProgramRegion: enabled, Count: true}
++	features := []string{"ADAMIC_NODE_HOST"}
++	inputs, inputsError := programHostInputs(
++		repositoryRoot(test),
++		enabled,
++		programRegionArchive(test, options, features),
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return build_cache.Product(test, inputs, func(directory string) error {
+ 		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+ 		if absolutePathError != nil {
+ 			return absolutePathError
+@@ -48,15 +64,10 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		if enabled {
+-			return programRegionBuild(
+-				test,
+-				code,
+-				filepath.Join(directory, "host"),
+-				native_runtime.Options{ProgramRegion: true, Count: true},
+-			)
++		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++			return featuresError
+ 		}
+-		return native.Build(code, filepath.Join(directory, "host"), native_runtime.Options{Count: true})
++		return programRegionBuild(test, code, filepath.Join(directory, "host"), options)
+ 	})
+ }
+ func TestProduct_ProgramHostOn(test *testing.T) {
+diff --git a/go/tests/oracle/program_region_million_measure_test.go b/go/tests/oracle/program_region_million_measure_test.go
+index 8f7dd58d6d..d4633b2a37 100644
+--- a/go/tests/oracle/program_region_million_measure_test.go
++++ b/go/tests/oracle/program_region_million_measure_test.go
+@@ -14,15 +14,20 @@ import (
+ 	"testing"
+ )
+ 
+-func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+-	test.Helper()
++// programMillionInputs are what a million binary is built from in the tree at root: the compiler, the program, the test
++// code that builds it and archive, the runtime it links.
++func programMillionInputs(
++	root string,
++	enabled, sanitized bool,
++	archive build_cache.Inputs,
++) (build_cache.Inputs, error) {
+ 	// Reads: go/compiler/lower/*
+ 	// Reads: go/compiler/native/*
+ 	// Reads: go/compiler/native_runtime/*
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
+-	return build_cache.Product(test, build_cache.Inputs{
++	return build_cache.HoldingProducts(root, build_cache.Inputs{
+ 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
+ 		Files: append(
+ 			compiler_inputs.Lowering(),
+@@ -32,7 +37,23 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+ 			"go/tests/oracle/testdata/program_region/million.a",
+ 		),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+-	}, func(directory string) error {
++	}, archive)
++}
++
++func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
++	test.Helper()
++	options := native_runtime.Options{Count: !sanitized, Sanitize: sanitized, ProgramRegion: enabled}
++	var features []string
++	inputs, inputsError := programMillionInputs(
++		repositoryRoot(test),
++		enabled,
++		sanitized,
++		programRegionArchive(test, options, features),
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return build_cache.Product(test, inputs, func(directory string) error {
+ 		path, absolutePathError := filepath.Abs("testdata/program_region/million.a")
+ 		if absolutePathError != nil {
+ 			return absolutePathError
+@@ -47,7 +68,9 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		options := native_runtime.Options{Count: !sanitized, Sanitize: sanitized, ProgramRegion: enabled}
++		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++			return featuresError
++		}
+ 		return programRegionBuild(test, code, filepath.Join(directory, "million"), options)
+ 	})
+ }
+diff --git a/go/tests/oracle/program_region_parse_test.go b/go/tests/oracle/program_region_parse_test.go
+index 8b1ca70711..61283a9782 100644
+--- a/go/tests/oracle/program_region_parse_test.go
++++ b/go/tests/oracle/program_region_parse_test.go
+@@ -26,12 +26,17 @@ func programParseBuild(test *testing.T, enabled bool) string {
+ }
+ 
+ // programParseBuildInputs are what a parse binary is built from: all its C is made from (programParseSourceInputs),
+-// since the binary's key says nothing of the product it reads that C out of, and the test code that builds it.
+-func programParseBuildInputs(enabled, sanitized bool) build_cache.Inputs {
++// since the binary's key says nothing of the product it reads that C out of, the test code that builds it, and archive,
++// the runtime it links, by its key in the tree at root.
++func programParseBuildInputs(
++	root string,
++	enabled, sanitized bool,
++	archive build_cache.Inputs,
++) (build_cache.Inputs, error) {
+ 	inputs := programParseSourceInputs(enabled)
+ 	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
+ 	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
+-	return inputs
++	return build_cache.HoldingProducts(root, inputs, archive)
+ }
+ 
+ // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
+@@ -44,7 +49,11 @@ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
+ 		"go/tests/oracle/testdata/program_region",
+ 	}
+ 	if checkKeyError := compiler_inputs.CheckKey(own, func(root string) (string, error) {
+-		return build_cache.Key(root, programParseBuildInputs(true, false))
++		inputs, inputsError := programParseBuildInputs(root, true, false, build_cache.Inputs{Name: "native-runtime"})
++		if inputsError != nil {
++			return "", inputsError
++		}
++		return build_cache.Key(root, inputs)
+ 	}); checkKeyError != nil {
+ 		test.Fatal(checkKeyError)
+ 	}
+@@ -52,7 +61,18 @@ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
+ 
+ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
+ 	test.Helper()
+-	return build_cache.Product(test, programParseBuildInputs(enabled, sanitized), func(directory string) error {
++	options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
++	features := []string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CLOSURE_DISCARDS"}
++	inputs, inputsError := programParseBuildInputs(
++		repositoryRoot(test),
++		enabled,
++		sanitized,
++		programRegionArchive(test, options, features),
++	)
++	if inputsError != nil {
++		test.Fatal(inputsError)
++	}
++	return build_cache.Product(test, inputs, func(directory string) error {
+ 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
+ 		if readError != nil {
+ 			return readError
+@@ -67,11 +87,10 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
+ 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+ 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
+ 			code[at:]
+-		options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
+-		if enabled {
+-			return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
++		if featuresError := programRegionFeatures(code, features); featuresError != nil {
++			return featuresError
+ 		}
+-		return native.Build(code, filepath.Join(directory, "parse"), options)
++		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
+ 	})
+ }
+ func TestProduct_ProgramParseOn(test *testing.T) {
+diff --git a/go/tests/oracle/program_region_products_test.go b/go/tests/oracle/program_region_products_test.go
+index 76650641ac..b8421896e6 100644
+--- a/go/tests/oracle/program_region_products_test.go
++++ b/go/tests/oracle/program_region_products_test.go
+@@ -1,9 +1,13 @@
+ package oracle
+ 
+ import (
++	"errors"
++	"fmt"
+ 	"path/filepath"
++	"slices"
+ 	"testing"
+ 
++	"github.com/system-inc/adamic/go/compiler/build_cache"
+ 	"github.com/system-inc/adamic/go/compiler/native"
+ 	"github.com/system-inc/adamic/go/compiler/native/runtime_products"
+ 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+@@ -17,6 +21,55 @@ func programRegionRuntimeShard(test *testing.T, variant, group int) {
+ 		}
+ 	}
+ }
++
++// programRegionArchive keys the runtime archive a program region recipe's binary links: under options, for C that turns
++// on features. A recipe holds that key (build_cache.HoldingProducts), and with it the C compiler, the archiver, the
++// system headers and the flags its own C is compiled with.
++func programRegionArchive(test *testing.T, options native_runtime.Options, features []string) build_cache.Inputs {
++	test.Helper()
++	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
++	if runtimeRequestForError != nil {
++		test.Fatal(runtimeRequestForError)
++	}
++	return runtime_products.Inputs(request)
++}
++
++// programRegionFeatures fails a build whose C turns on other features than its recipe named, since it would link an
++// archive whose key the recipe doesn't hold.
++func programRegionFeatures(code string, named []string) error {
++	if features := native_runtime.Features(code); !slices.Equal(features, named) {
++		return fmt.Errorf("the C turns on %q and its recipe names %q: name what it turns on", features, named)
++	}
++	return nil
++}
++
++// A changed clang moves the key of the archive a program region binary links, and so the binary's. Mutant: any one
++// recipe's archive not held, and a changed clang keeps every flag of its key.
++func TestAProgramRegionBinaryIsKeyedByTheCompilerOfItsArchive(test *testing.T) {
++	test.Parallel()
++	root := repositoryRoot(test)
++	for name, inputsWith := range map[string]func(build_cache.Inputs) (build_cache.Inputs, error){
++		"host": func(archive build_cache.Inputs) (build_cache.Inputs, error) {
++			return programHostInputs(root, true, archive)
++		},
++		"million": func(archive build_cache.Inputs) (build_cache.Inputs, error) {
++			return programMillionInputs(root, true, false, archive)
++		},
++		"parse": func(archive build_cache.Inputs) (build_cache.Inputs, error) {
++			return programParseBuildInputs(root, true, false, archive)
++		},
++	} {
++		before, beforeError := inputsWith(build_cache.Inputs{Name: "native-runtime", Toolchain: []string{"clang 20"}})
++		after, afterError := inputsWith(build_cache.Inputs{Name: "native-runtime", Toolchain: []string{"clang 21"}})
++		if inputsError := errors.Join(beforeError, afterError); inputsError != nil {
++			test.Fatal(inputsError)
++		}
++		if slices.Equal(before.Flags, after.Flags) {
++			test.Errorf("a changed clang keeps every flag of %s's key", name)
++		}
++	}
++}
++
+ func programRegionBuild(test *testing.T, code, output string, options native_runtime.Options) error {
+ 	test.Helper()
+ 	if !options.ProgramRegion {

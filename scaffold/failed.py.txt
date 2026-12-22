@@ -1,0 +1,12 @@
+import json, sys
+said, bad = {}, 0
+for line in open(sys.argv[1], errors="replace"):
+    try: event = json.loads(line)
+    except ValueError: continue
+    key = (event.get("Package"), event.get("Test"))
+    if event.get("Action") == "output": said.setdefault(key, []).append(event["Output"])
+    if event.get("Action") in ("pass", "fail", "skip"):
+        if not event.get("Test"): print("PACKAGE", event["Action"], key[0], event.get("Elapsed"))
+        if event["Action"] == "fail": bad += 1; print("FAILED", key, "".join(said.get(key, []))[-1200:])
+        said.pop(key, None)
+sys.exit(1 if bad else 0)
