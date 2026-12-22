@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -77,7 +77,6 @@
+ 	says := "it failed again when it ran alone, so the key holds too little of what its tests read"
+ 	switch second.outcome {
+ 	case secondPassed:
+-		rule = FlakyPackageRule
+ 		says = "it passed when it ran again alone, so one of its tests is a flake, and nothing here says the key is " +
+ 			"wrong"
+ 	case secondNotRun:

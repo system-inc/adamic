@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -27,9 +27,7 @@
+ // copy of the TypeScript source is still in `TMPDIR`, where sandboxed-job.sh lays it with no runner's scratch named,
+ // and sandboxed_typescript_source refuses a copy it finds there unless the variable names it, so the script names it
+ // first.
+-var runAgainScript = suiteScriptWith(`[ ! -e "$TMPDIR/typescript-source" ] ||
+-	export ADAMIC_TYPESCRIPT_SOURCE="$TMPDIR/typescript-source"
+-`, "packages=\" $9\"\n")
++var runAgainScript = suiteScriptWith("", "packages=\" $9\"\n")
+ 
+ // secondOutcome is what a second run said of its package.
+ type secondOutcome string
