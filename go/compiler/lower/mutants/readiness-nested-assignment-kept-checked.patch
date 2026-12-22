@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/readiness.go b/go/compiler/lower/readiness.go
+--- a/go/compiler/lower/readiness.go
++++ b/go/compiler/lower/readiness.go
+@@ -361,8 +361,6 @@
+ 			mapped := transform(value.Elem())
+ 			node := mapped.Interface()
+ 			switch expression := node.(type) {
+-			case ir.Assign:
+-				node = readinessAssignment(expression, program)
+ 			case ir.PlaceholderUse:
+ 				node = placeholderUseValue(expression, program, ready, fieldSlots)
+ 			case ir.Read:

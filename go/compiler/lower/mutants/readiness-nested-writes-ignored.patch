@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/readiness.go b/go/compiler/lower/readiness.go
+--- a/go/compiler/lower/readiness.go
++++ b/go/compiler/lower/readiness.go
+@@ -278,7 +278,7 @@
+ //
+ // Mutates: state is the analysis's readiness at this point in the block, whose slots these writes clear.
+ func readinessNestedWrites(instruction *flow.Instruction, state []bool, fields map[fieldReadiness]int) {
+-	for _, write := range nestedStatementWrites(*instruction.At) {
++	for _, write := range nestedStatementWrites(*instruction.At)[:0] {
+ 		switch write := write.(type) {
+ 		case ir.Assign:
+ 			state[write.Local] = false
