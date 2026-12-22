@@ -42,6 +42,15 @@ measure)
   python3 -I scaffold/replay.py.txt before "$TMPDIR/old.jsonl" "$TMPDIR/old.txt" narrowed "$TMPDIR/new.jsonl" "$TMPDIR/new.txt" > "$TMPDIR/replay.txt" || failed=1
   cat "$TMPDIR/replay.txt"
   [ "$(grep -c "121 units, 0 wide or refused" "$TMPDIR/replay.txt")" = 2 ] || { echo "FAIL a unit is wide or refused"; failed=1; } ;;
+table)
+  mkdir -p $K/cmd/holds && cp scaffold/holds.go.txt $K/cmd/holds/main.go && go build -o "$TMPDIR/holds" ./$K/cmd/holds || { echo "FAIL build"; exit 1; }
+  rm $K/cmd/holds/main.go
+  cp $P "$TMPDIR/new.txt"; grep -v '^guard-only' $P > "$TMPDIR/old.txt"
+  for side in old new; do
+    cp "$TMPDIR/$side.txt" $P; git add -A go; git diff --cached --quiet || commit "$side"
+    "$TMPDIR/holds" > "$TMPDIR/$side.jsonl" || { echo "FAIL holds $side"; failed=1; }
+  done
+  python3 -I scaffold/table.py.txt "$TMPDIR/old.jsonl" "$TMPDIR/new.jsonl" "$TMPDIR/new.txt" || failed=1 ;;
 *) echo "no mode $mode"; exit 2 ;;
 esac
 ending
