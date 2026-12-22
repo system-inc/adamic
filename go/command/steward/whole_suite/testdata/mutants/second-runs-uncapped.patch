@@ -1,11 +1,11 @@
 --- a/go/command/steward/whole_suite/second_run.go
 +++ b/go/command/steward/whole_suite/second_run.go
-@@ -69,7 +69,7 @@
- 	findings := []report.Finding{}
+@@ -113,7 +113,7 @@
+ 	var cutOff error
  	for index, pass := range contradicted {
  		second := secondRun{outcome: secondUnanswered, why: fmt.Sprintf("a run runs at most %d again", most)}
--		if index < most {
-+		if index < len(contradicted) {
- 			ran, againError := again(pass)
- 			if againError != nil {
- 				return nil, againError
+-		if index < most && cutOff == nil {
++		if index < len(contradicted) && cutOff == nil {
+ 			second, cutOff = again(pass)
+ 		}
+ 		if cutOff != nil {
