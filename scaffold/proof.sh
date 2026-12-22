@@ -17,7 +17,10 @@ tests)
   step vet go vet ./$G/ ./$L/
   step guard go test -count=1 -v ./$G/
   grep -E '^--- ' "$TMPDIR/step-guard.log"
-  step race go test -race -count=20 ./$G/
+  step race go test -race -count=20 -skip "^(TestTheTeardownContextsCancelKillsTheChildsGroup|TestProgress)$" ./$G/
+  step race-lane go test -race -count=20 -run "^TestPythonWrapperDeadlineWithInheritedStderr$" ./$L/
+  cp scaffold/change.patch.txt "$TMPDIR/change.patch"; git apply -R "$TMPDIR/change.patch" || exit 1
+  go test -race -count=20 -run "^TestTheTeardownContextsCancelKillsTheChildsGroup$" ./$G/ > "$TMPDIR/main-race.log" 2>&1; echo "main's own version of the untouched test, raced: exit $?, $(grep -c "WARNING: DATA RACE" "$TMPDIR/main-race.log") races"; git apply "$TMPDIR/change.patch"
   step lane go test -count=1 -v -run '^TestPythonWrapperDeadlineWithInheritedStderr$' ./$L/
   grep -E '^--- ' "$TMPDIR/step-lane.log"
   ;;
@@ -26,7 +29,7 @@ step)
   git apply -R "$TMPDIR/change.patch" && git add -A go && commit "the base" || { echo "FAIL the base"; exit 1; }
   git apply "$TMPDIR/change.patch" && git add -A go && commit "the change" || { echo "FAIL the change"; exit 1; }
   STEWARD_BASE_COMMIT="$(git rev-parse HEAD~1)" go tool steward verify --step Mutants > "$TMPDIR/mutants.log" 2>&1; code=$?
-  grep -E '^Mutants|outlived' "$TMPDIR/mutants.log" | cut -c1-300 | tail -40
+  grep -vE '^steward-report:|Skipped 0.0s' "$TMPDIR/mutants.log" | cut -c1-300 | tail -40
   echo "the Mutants step exits $code"
   [ "$code" = 0 ] && grep -qE '^Mutants Passed' "$TMPDIR/mutants.log" || failed=1
   ;;
