@@ -19,22 +19,22 @@ import (
 // left out by name rather than skipped, and their imports are still asserted, so the list cannot drift:
 // TestWASIAgreesWithNode runs these fixtures under node:wasi.
 var shimFileFixtures = map[string]bool{
-	"go/tests/oracle/testdata/review/agree/cwd.a":                true,
-	"go/tests/typescript/namespaces/init_sys/cwd.a":              true,
+	"go/tests/oracle/testdata/review/agree/cwd.a":                 true,
+	"go/tests/typescript/namespaces/init_sys/cwd.a":               true,
 	"go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts": true,
-	"go/tests/oracle/testdata/program_region/parse.a":            true,
+	"go/tests/oracle/testdata/program_region/parse.a":             true,
 	"go/tests/oracle/testdata/closure_convention_host24.ts":       true,
-	"go/tests/oracle/testdata/unknown_narrowing_host.a":          true,
-	"go/tests/oracle/testdata/write_stdout_order.a":              true,
-	"go/tests/oracle/testdata/write_stderr_order.a":              true,
-	"go/tests/oracle/testdata/prompt_then_read.a":                true,
-	"go/tests/oracle/testdata/stdout_edges/read_after_print.a":   true,
-	"go/tests/oracle/testdata/node_fs_rm_options.a":              true,
-	"go/tests/oracle/testdata/node_options_const_capture.a":      true,
-	"go/tests/oracle/testdata/node_options_widening.a":           true,
-	"go/tests/oracle/testdata/stats_fields/wasi_held.a":          true,
-	"go/tests/oracle/testdata/json_errors/path_code.a":           true,
-	"go/tests/oracle/testdata/json_errors/realpath.a":            true,
+	"go/tests/oracle/testdata/unknown_narrowing_host.a":           true,
+	"go/tests/oracle/testdata/write_stdout_order.a":               true,
+	"go/tests/oracle/testdata/write_stderr_order.a":               true,
+	"go/tests/oracle/testdata/prompt_then_read.a":                 true,
+	"go/tests/oracle/testdata/stdout_edges/read_after_print.a":    true,
+	"go/tests/oracle/testdata/node_fs_rm_options.a":               true,
+	"go/tests/oracle/testdata/node_options_const_capture.a":       true,
+	"go/tests/oracle/testdata/node_options_widening.a":            true,
+	"go/tests/oracle/testdata/stats_fields/wasi_held.a":           true,
+	"go/tests/oracle/testdata/json_errors/path_code.a":            true,
+	"go/tests/oracle/testdata/json_errors/realpath.a":             true,
 }
 
 // The cwd adapter reads the supplied initial directory even without opening a file.

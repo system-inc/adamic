@@ -111,7 +111,9 @@ func (lowering *lowering) noteUnprovenLetReads(
 ) {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if ast.IsPartOfTypeNode(node) || node.Kind == ast.KindExportDeclaration || node.Kind == ast.KindImportDeclaration {
+		if ast.IsPartOfTypeNode(node) ||
+			node.Kind == ast.KindExportDeclaration ||
+			node.Kind == ast.KindImportDeclaration {
 			return false
 		}
 		if ast.IsIdentifier(node) && (names == nil || names[node.Text()]) && lowering.variableReadPosition(node) {
@@ -333,8 +335,16 @@ func (lowering *lowering) unsetLetRefusal(node *ast.Node) error {
 		"undefined where it's read"
 	if instantiableMember(declared) {
 		held := lowering.checker.TypeToString(declared)
-		fix = "hold it in an object, `let " + name + ": { value: " + held + " } | undefined`, and handle undefined where " +
-			"it's read: `" + held + "` may itself admit undefined, so " + held + " | undefined can't tell unset from set"
+		fix = "hold it in an object, `let " +
+			name +
+			": { value: " +
+			held +
+			" } | undefined`, and handle undefined where " +
+			"it's read: `" +
+			held +
+			"` may itself admit undefined, so " +
+			held +
+			" | undefined can't tell unset from set"
 	}
 	return &Refused{
 		Where: lowering.program.Where(read),

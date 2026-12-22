@@ -1,5 +1,7 @@
 // a-check: refused a read of held, a let with no value, where nothing proves it was assigned first
-class Held { value = 3; }
+class Held {
+    value = 3;
+}
 let held: Held;
 const read = (): number => held.value;
 held = new Held();

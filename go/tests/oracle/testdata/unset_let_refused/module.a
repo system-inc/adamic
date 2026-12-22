@@ -1,5 +1,7 @@
 // a-check: refused a read of count, a let with no value, where nothing proves it was assigned first
 let count: number;
-function read(): number { return count; }
+function read(): number {
+    return count;
+}
 count = 7;
 console.log(String(read()));

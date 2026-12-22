@@ -129,7 +129,11 @@ func TestUnsetLetUseStops(test *testing.T) {
 			if !strings.HasPrefix(string(node.stdout), "before\n") {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			want := "adamic: panic: read before assignment: variable '" + probe.variable + "' in " + probe.variable + "\n"
+			want := "adamic: panic: read before assignment: variable '" +
+				probe.variable +
+				"' in " +
+				probe.variable +
+				"\n"
 			for build, got := range builds {
 				if got.exitCode != 70 || string(got.stdout) != "before\n" || string(got.stderr) != want {
 					test.Errorf(
@@ -150,12 +154,12 @@ func TestUnsetLetUseStops(test *testing.T) {
 func TestUnsetLetIsRefusedInAdamic(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, variable, where, fix string }{
-		{"arrow.a", "count", "arrow.a:4:29", "`count: T | undefined`"},
-		{"module.a", "count", "module.a:3:34", "`count: T | undefined`"},
-		{"object.a", "held", "object.a:4:28", "`held: T | undefined`"},
+		{"arrow.a", "count", "arrow.a:4:32", "`count: T | undefined`"},
+		{"module.a", "count", "module.a:4:12", "`count: T | undefined`"},
+		{"object.a", "held", "object.a:6:28", "`held: T | undefined`"},
 		// A T that admits undefined can't tell unset from set to undefined, so the fix holds it in an object.
-		{"generic.a", "value", "generic.a:10:10", "`let value: { value: T } | undefined`"},
-		{"generic_nullable.a", "value", "generic_nullable.a:10:10", "`let value: { value: T | null } | undefined`"},
+		{"generic.a", "value", "generic.a:10:16", "`let value: { value: T } | undefined`"},
+		{"generic_nullable.a", "value", "generic_nullable.a:10:16", "`let value: { value: T | null } | undefined`"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

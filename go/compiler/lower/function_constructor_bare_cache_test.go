@@ -86,7 +86,12 @@ func TestFunctionConstructorBareCacheRawNewUnsetStops(test *testing.T) {
 	node := runAgreementNode(test, path)
 	if node.code == 0 || len(node.stdout) != 0 ||
 		!strings.Contains(string(node.stderr), "TypeError: NodeConstructor is not a constructor") {
-		test.Fatalf("source Node: exit %d stdout %q stderr %q, want only the TypeError", node.code, node.stdout, node.stderr)
+		test.Fatalf(
+			"source Node: exit %d stdout %q stderr %q, want only the TypeError",
+			node.code,
+			node.stdout,
+			node.stderr,
+		)
 	}
 	const words = "read before assignment: variable 'NodeConstructor' in NodeConstructor"
 	program := lowerAgreementEntry(test, path)
