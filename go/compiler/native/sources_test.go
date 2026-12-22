@@ -377,6 +377,9 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
 // reds this test.
 func TestSourceProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
+	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+	// Reads: go/command/steward/policy/sources-product-order.py
+	// Reads: go/command/steward/policy/product-order.json
 	script, absolutePathError := filepath.Abs("../../command/steward/policy/sources-product-order.py")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
