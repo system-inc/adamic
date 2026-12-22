@@ -18,10 +18,13 @@
 //     caller names and the key holds as given;
 //   - the floor: see Floor.
 //
-// A recorded pass under a key says the same inputs passed before, never that the tests are deterministic: a key whose
-// verdict has flipped is a flaky unit, and the store that holds the records marks it and never reuses it. Unknown is
-// never a value: a file the key can't read, a tree that isn't its index, a switch it doesn't know, a package go can't
-// load, all refuse the key and the unit runs.
+// A recorded pass under a key says the same inputs passed before, never that the tests are deterministic. A run that
+// takes no pass, a fill of main or a cold Integrate, is what finds a key whose verdict has flipped: the package that
+// failed under it runs once more, alone, and is said as a key too narrow when it fails again and as a flake when it
+// passes (whole_suite's second_run.go). A key isn't marked for a flake, so its pass is still one a merge reuses.
+//
+// Unknown is never a value: a file the key can't read, a tree that isn't its index, a switch it doesn't know, a package
+// go can't load, all refuse the key and the unit runs.
 package unit_key
 
 import (
