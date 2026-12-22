@@ -557,18 +557,10 @@ func sayContradicted(
 // build or its process; one the skip census alone failed ran every test green. It answers the passes, the lines said
 // and how many keyed packages failed.
 func contradictedPasses(plan verdictPlan, events *suiteEvents) ([]verdictPass, []string, int) {
-	failedPackages := map[string]bool{}
-	for _, failure := range events.failures {
-		failedPackages[failure.packagePath] = true
-	}
 	contradicted := []verdictPass{}
 	said := []string{}
-	failed := 0
-	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
-		if !failedPackages[importPath] {
-			continue
-		}
-		failed++
+	failed := failedKeyed(plan, events)
+	for _, importPath := range failed {
 		keyed := plan.keys[importPath]
 		pass, found, readError := readPass(plan.compared, keyed.key)
 		switch {
@@ -585,7 +577,29 @@ func contradictedPasses(plan verdictPlan, events *suiteEvents) ([]verdictPass, [
 		}
 		contradicted = append(contradicted, pass)
 	}
-	return contradicted, said, failed
+	return contradicted, said, len(failed)
+}
+
+// failedKeyed are the keyed packages that failed fresh, sorted by import path: one of a package's tests failed, or it
+// failed outside any test.
+func failedKeyed(plan verdictPlan, events *suiteEvents) []string {
+	failed := map[string]bool{}
+	for _, failure := range events.failures {
+		if _, isKeyed := plan.keys[failure.packagePath]; isKeyed {
+			failed[failure.packagePath] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(failed))
+}
+
+// sayFailedKeys says the key each keyed package that failed fresh failed under, whether or not a pass is kept there. A
+// pass is recorded by its key alone, and this step makes a key no other command does, since it holds the image and the
+// step's recipe, so without it no one can find the pass a failure bears on, or plant one to see the comparison catch
+// it.
+func sayFailedKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	for _, importPath := range failedKeyed(plan, events) {
+		verdictsSaid(stepContext, "%s failed under the key %s", importPath, plan.keys[importPath].key)
+	}
 }
 
 // writePasses writes each pass of a fill's or an Integrate's run (passesOf) into plan's layer. An Integrate writes all
