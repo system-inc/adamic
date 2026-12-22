@@ -38,6 +38,7 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	compiler := inputs
 	// This lists the whole folder, so a file added or removed there moves the key.
 	// Reads paths: go/internal/worker/wasm/*
 	inputs.Name = name
@@ -60,7 +61,11 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 		build_cache.Tool(request.Archiver, "--version"),
 		build_cache.Tool("node", "--version"),
 	)
-	return inputs
+	held, holdingError := build_cache.HoldingProducts(build_cache.Absolute("<repository>"), inputs, compiler)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
+	return held
 }
 
 func commandRunner(test *testing.T, root string) func(string, ...string) []byte {

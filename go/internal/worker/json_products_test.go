@@ -47,6 +47,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	compilerInputs := inputs
 	inputs.Name = "worker-json-" + key
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -75,6 +76,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 		build_cache.Tool(request.Archiver, "--version"),
 		build_cache.Tool("node", "--version"),
 	)
+	inputs = holdingRead(test, inputs, compilerInputs)
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}
