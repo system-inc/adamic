@@ -351,7 +351,7 @@
         "package": "go/compiler/native/agreement_products",
         "function": "FindC",
         "digest": "df21e6fcfd8e36414bbca2e892d631c710f93afc3f6790ae54d2b573122c596f",
-        "run": "J-z8284t5"
+        "unrun": "It builds nothing: it finds the product go/compiler/lower's TestProduct_LowerAgreementC builds, over the same inputs."
     },
     {
         "package": "go/compiler/native/agreement_products",
@@ -423,13 +423,15 @@
         "package": "go/internal/flow",
         "function": "flowCorpusRemainderInputs",
         "digest": "cb22dd764243617970bb9c0aa8888d5d14ebbf63d80072b266303cd8a23d48db",
-        "run": "J-z8284t5"
+        "run": "J-vqwr9s2",
+        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's."
     },
     {
         "package": "go/internal/flow",
         "function": "flowCorpusRemainderProduct",
         "digest": "3a0bed5311a0a04e8a9431022000cba4186363da5e40975ef2a33c10c6bbea92",
-        "run": "J-z8284t5"
+        "run": "J-vqwr9s2",
+        "note": "Built over a program the run plants, since the corpus's list holds every one of the tree's."
     },
     {
         "package": "go/internal/lowered",
