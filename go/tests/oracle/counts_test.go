@@ -579,9 +579,26 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
+	// The files are what a row is measured with beside the C its digest holds: the code that builds, runs and reads
+	// each kind of kept row, and the pin and the manifest that say which TypeScript files the parse rows parse.
 	inputs := build_cache.Inputs{
-		Name:      "count-measurements kept",
-		Files:     []string{"go/tests/oracle/counts_test.go"},
+		Name: "count-measurements kept",
+		Files: []string{
+			"adamic/language/source.json",
+			"go/compiler/native",
+			"go/compiler/native_runtime",
+			"go/internal/leak_check",
+			"go/internal/program_source",
+			"go/tests/oracle/counts_test.go",
+			"go/tests/oracle/function_rulings_main_test.go",
+			"go/tests/oracle/oracle_test.go",
+			"go/tests/oracle/program_region_counts_test.go",
+			"go/tests/oracle/program_region_parse_counts_test.go",
+			"go/tests/oracle/program_region_parse_test.go",
+			"go/tests/oracle/program_region_products_test.go",
+			"go/tests/oracle/program_region_source_test.go",
+			"go/tests/oracle/testdata/program_region/parse_manifest.json",
+		},
 		Flags:     []string{fmt.Sprintf("shard %d of %d", shard, countProductShards)},
 		Toolchain: []string{build_cache.CompilerReport(compiler)},
 	}

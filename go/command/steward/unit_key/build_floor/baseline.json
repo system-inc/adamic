@@ -6252,13 +6252,13 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
-            "function": "TestCycleEqualityProgramInputsTrackSiblingChanges",
-            "callHash": "f0c5265b1f8027d79ffd16e02962525e8399af58770a39cdb393e6b550b33e36"
+            "function": "TestCycleEqualityProgramInputsTrackImportedModules",
+            "callHash": "77ea492fc89d6cae42dc226fc124e91e9a842eb571050fcd3ab340bbe4025813"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
             "function": "cycleEqualityProduct",
-            "callHash": "91f179e0c2501baf2aaf282e02c207afbfb34f6e41c48dce05642a4941996164"
+            "callHash": "a1a70e3a3458cdbd7193384c299bdcfe992c70412ae878dc91e7923048b4890c"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/lower",
