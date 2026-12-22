@@ -110,8 +110,8 @@
     {
         "package": "go/compiler/lower",
         "function": "cycleScanningCensusProduct",
-        "digest": "f5b96cfb6c15e05ae46c2389101333925ae6293ef3cefc6f0c1a0518eaee1543",
-        "run": "J-z8284t5"
+        "digest": "a993c8a68fe0540c4008a36d72cf9e0ab67a665b15c4b0e1e4bef428657d7e88",
+        "run": "J-c1xx06t"
     },
     {
         "package": "go/compiler/lower",
