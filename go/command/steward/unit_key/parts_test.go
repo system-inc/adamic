@@ -104,12 +104,21 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
 		test.Run(each.name, func(test *testing.T) {
 			test.Parallel()
 			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
-			sum := sha256.Sum256([]byte("adamic-unit-v7\n" + each.canonical))
+			sum := sha256.Sum256([]byte("adamic-unit-v7-guard-reads-apart\n" + each.canonical))
 			want := hex.EncodeToString(sum[:])
 			if got := keyOrFail(test, each.parts); got != want {
 				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
 			}
 		})
+	}
+}
+
+// The scheme ends in words for its change, since two branches that each raise a bare number write the same line, which
+// git merges in silence along with the test that spells it out. Mutant: the scheme with its number alone.
+func TestASchemeNamesItsChange(test *testing.T) {
+	test.Parallel()
+	if !regexp.MustCompile(`^adamic-unit-v[0-9]+(-[a-z]+){2,}$`).MatchString(Scheme) {
+		test.Errorf("the scheme %q doesn't end in words for its change", Scheme)
 	}
 }
 

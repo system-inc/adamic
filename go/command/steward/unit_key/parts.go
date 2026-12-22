@@ -40,8 +40,9 @@ import (
 )
 
 // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
-// of the old shape matches a key of the new.
-const Scheme = "adamic-unit-v7"
+// of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
+// different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
+const Scheme = "adamic-unit-v7-guard-reads-apart"
 
 // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
 type Select struct {
