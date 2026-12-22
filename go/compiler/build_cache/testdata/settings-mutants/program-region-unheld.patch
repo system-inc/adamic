@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -19,7 +19,6 @@
+ // too, and so is what a child given the whole environment reads. With none set, a key holds no line of them. A product
+ // no setting can reach says so, setting by setting (Inputs.Unreached), and holds the rest.
+ var keyedSettings = []string{
+-	"ADAMIC_PROGRAM_REGION",
+ 	"ADAMIC_OWNERSHIP_QUERY",
+ 	"ADAMIC_NATIVE_SPLIT",
+ 	appleBindings,

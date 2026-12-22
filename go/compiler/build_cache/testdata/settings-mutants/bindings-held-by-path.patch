@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -77,7 +77,7 @@
+ 			continue
+ 		}
+ 		field("setting", name+"="+portable(root, value))
+-		if name == appleBindings && value != "" {
++		if false && name == appleBindings && value != "" {
+ 			field("setting's files", directoryValue(value))
+ 		}
+ 	}
