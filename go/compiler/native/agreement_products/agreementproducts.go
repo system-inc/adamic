@@ -17,7 +17,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -33,15 +32,17 @@ import (
 // TestTheLeanBuildReachesOnlyItsDeclaredFiles holds BuildLean to them, its reach into go/compiler/native_runtime with
 // it, and the rest of go/compiler/native, the compiler, is no input of the binary. The runtime is keyed as the archive
 // it's handed.
-var NativeFiles = []string{
-	"go/compiler/native/lean_build.go",
-	"go/compiler/native/native.go",
-	"go/compiler/native/regexp_compiler_library.go",
-	"go/compiler/native_runtime/jobserver.go",
-	"go/compiler/native_runtime/library.go",
-	"go/compiler/native_runtime/runtime_request.go",
-	"go/compiler/native_runtime/options.go",
-	"go/compiler/native_runtime/target.go",
+func NativeFiles() []string {
+	return []string{
+		"go/compiler/native/lean_build.go",
+		"go/compiler/native/native.go",
+		"go/compiler/native/regexp_compiler_library.go",
+		"go/compiler/native_runtime/jobserver.go",
+		"go/compiler/native_runtime/library.go",
+		"go/compiler/native_runtime/runtime_request.go",
+		"go/compiler/native_runtime/options.go",
+		"go/compiler/native_runtime/target.go",
+	}
 }
 
 // Product is the directory holding the native agreement binary, native, that the C at source, a file of the lower
@@ -89,7 +90,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	inputs := build_cache.Inputs{
 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
 		Name:  "lower agreement native v3",
-		Files: append(slices.Clone(NativeFiles), "go/compiler/native/agreement_products"),
+		Files: append(NativeFiles(), "go/compiler/native/agreement_products"),
 		Flags: append(
 			native_runtime.Flags(options()),
 			fmt.Sprintf("C=%x", sha256.Sum256(code)),

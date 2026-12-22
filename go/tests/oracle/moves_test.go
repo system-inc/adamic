@@ -268,7 +268,7 @@ func TestProduct_MovesSource(test *testing.T) {
 
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
-	if checkKeyError := compiler_inputs.CheckKey(moveSourceFiles, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKey(slices.Clone(moveSourceFiles), func(root string) (string, error) {
 		return build_cache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
