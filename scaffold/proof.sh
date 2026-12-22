@@ -28,7 +28,7 @@ mutants)
   mutant positional-passed-over-floor "$sites/walk_scope.go" ./$floor/ "$wide" "$positional" '} else if false && index == 0 {'
   mutant own-type-alone "$sites/walk_scope.go" ./$sites/ "$walks" 'scope.inputsType(literalType(stack))' 'scope.inputsType(typed.Type)'
   mutant pointer-kept "$sites/walk_scope.go" ./$sites/ "$walks" 'return pointer.X' 'return pointer'
-  mutant key-read-as-value "$sites/walk_scope.go" ./$sites/ "$walks" 'if keyed.Key == ast.Expr(literal) {' 'if false {'
+  mutant key-read-as-value "$sites/walk_scope.go" ./$sites/ "$walks" 'if keyed.Key == ast.Expr(literal) {' 'if keyed.Key == nil {'
   ;;
 keys) keys_equal ;;
 cohere) cohere_zero ;;
