@@ -15,7 +15,8 @@ import (
 // made, and every row that wants one opens; the compiler map never asked for, and the row without it opens; the base's
 // product order asked for too, and the row whose base is from before the files refuses; the base's product order
 // standing in for the tree's, and the row whose change deleted it opens; a file that names the prefix taken for a
-// product test, and the string and the method refuse; testdata read, and its row refuses.
+// product test, and the string and the method refuse; testdata read, and its row refuses; a file that doesn't parse
+// read as holding none, and its refusal is go's own, which names no policy file.
 func TestATreeWithAProductTestNeedsItsOwnCompilerMapAndProductOrder(test *testing.T) {
 	test.Parallel()
 	const compilerMap = `{"version":1,"packages":{}}`
@@ -89,8 +90,8 @@ func TestATreeWithAProductTestNeedsItsOwnCompilerMapAndProductOrder(test *testin
 		{
 			name: "a product test's name in a string and on a method",
 			files: map[string]string{
-				"solo/product_test.go": "package solo\n\ntype held struct{}\n\nfunc (held) TestProduct_Own() string {\n" +
-					"\treturn \"func TestProduct_Own(\"\n}\n",
+				"solo/product_test.go": "package solo\n\ntype held struct{}\n\n" +
+					"func (held) TestProduct_Own() string {\n\treturn \"func TestProduct_Own(\"\n}\n",
 			},
 		},
 		{
