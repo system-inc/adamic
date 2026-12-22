@@ -289,6 +289,15 @@ var InventoriedCompilers = []string{
 	"go/internal/flow",
 }
 
+// ConsumersKeepingEveryLine are the packages that keep every reads line of each compiler they use, the guard-only ones
+// with them, since they can't declare for themselves what they read through those lines alone.
+// go/internal/apple/generate is one: its lines come from comments in its own test files, a change under
+// go/internal/apple lands only with a Mac's record, and a pull request can't bring one yet (#4vs808e). A package on the
+// list reruns more than it has to and never less, and it comes off once its own lines are in.
+var ConsumersKeepingEveryLine = []string{
+	"go/internal/apple/generate",
+}
+
 // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
 // name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
 // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
@@ -544,12 +553,13 @@ func (keyer *Keyer) readSet(
 
 // readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
 // its closure: the compiler's own declared reads, each reads line but those its guard tests alone declare (unjoined),
-// which no run of the compiler makes, and the files beside each package of its closure (closureDirectoryFiles). The
-// compiler's own files stay among its reads, its guard tests' fixtures with them. A unit that builds or runs a
-// compiler reads what the compiler reads, so a change to a compiler's joined reads line, its testdata or a fixture
-// beside a package it links moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once
-// for the unit's closure and each compiler's. A name a compiler holds by name alone that the unit reads by content
-// stays content. Its sets are the unit's declared reads' and those of each compiler's joined lines.
+// which no run of the compiler makes, and which a package of ConsumersKeepingEveryLine keeps all the same, and the
+// files beside each package of its closure (closureDirectoryFiles). The compiler's own files stay among its reads, its
+// guard tests' fixtures with them. A unit that builds or runs a compiler reads what the compiler reads, so a change to
+// a compiler's joined reads line, its testdata or a fixture beside a package it links moves the units that declare it.
+// withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and each compiler's. A name a compiler
+// holds by name alone that the unit reads by content stays content. Its sets are the unit's declared reads' and those
+// of each compiler's joined lines.
 func (keyer *Keyer) readSetWithCompilers(
 	directory string,
 	compilerFiles []string,
@@ -565,7 +575,8 @@ func (keyer *Keyer) readSetWithCompilers(
 		if directoryError != nil {
 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
 		}
-		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory, true)
+		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory,
+			!keyer.keepsEveryLine[directory])
 		if declaredError != nil {
 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
 		}
