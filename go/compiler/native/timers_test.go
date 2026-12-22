@@ -591,6 +591,9 @@ func timerProduct(test *testing.T, variant string, options native_runtime.Option
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{Name: "native-timers-" + variant, Files: compiler_inputs.Lowering(),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()), Flags: flags,
 		Toolchain: []string{

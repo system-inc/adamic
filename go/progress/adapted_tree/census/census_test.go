@@ -31,6 +31,8 @@ var buildcacheSlice = []string{
 // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
 func censusExports(test testing.TB) string {
 	test.Helper()
+	// Its key reads the go.mod of each cohere module go.work uses, which the submodule's commit holds.
+	// Reads: libraries/cohere
 	return build_cache.GoExports(test, "./go/progress/adapted_tree")
 }
 

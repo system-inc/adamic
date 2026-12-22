@@ -63,6 +63,7 @@ func checkMemoryExample(test *testing.T, name, output string) {
 		string(match[6]),
 	}
 	row := "| " + strings.Join(cells, " | ") + " |"
+	// Reads: Adamic.md
 	document, readError := os.ReadFile(filepath.Join(repository, "Adamic.md"))
 	if readError != nil {
 		test.Fatal(readError)

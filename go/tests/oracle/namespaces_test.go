@@ -62,6 +62,7 @@ func init() {
 		}{path, true, false})
 	}
 
+	// Reads: go/tests/typescript/namespaces/shapes/*.a
 	for _, name := range []string{
 		"BuilderState",
 		"JsxNames",

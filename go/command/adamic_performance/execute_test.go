@@ -305,6 +305,7 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
 func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..", "..")
+	// Reads: go/performance/suites.json
 	contents, readError := os.ReadFile(filepath.Join(root, "go", "performance", "suites.json"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -346,6 +347,9 @@ func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
 		want = append(want, executeSource{name: member.Name, judge: judge})
 	}
 	want = append(want, executeSource{name: "primes_parallel", judge: "wall"})
+	// Which programs are there is all this asks: each is found by its name under either extension and never opened.
+	// Reads paths: go/performance/*.ts
+	// Reads paths: go/performance/*.a
 	got := []executeSource{}
 	for _, source := range executeSources {
 		found := 0

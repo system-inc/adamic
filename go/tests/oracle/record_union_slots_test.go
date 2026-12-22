@@ -32,6 +32,9 @@ func init() {
 // Runtime archives retain their existing oracle owners in product-order.json.
 func recordUnionSlotsProduct(test *testing.T) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name:    "record-union-slots",
 		Files:   compiler_inputs.Lowering(),
