@@ -32,15 +32,15 @@ func buffer(value string) C.tsgo_buffer {
 		// Invariant: cgo's C.malloc never returns nil, since it ends the program itself when memory runs out.
 		panic("out of memory allocating bridge output")
 	}
-	// Unsafe: value isn't empty, so its bytes are there, and memcpy reads that many of them and keeps no pointer to them.
+	// Unsafe: value isn't empty, so its bytes are there, and memcpy reads that many of them and keeps no pointer.
 	C.memcpy(data, unsafe.Pointer(unsafe.StringData(value)), C.size_t(len(value)))
-	// Unsafe: data is C's own allocation of that length, with no Go memory in it, and it's the bridge's caller's to free.
+	// Unsafe: data is C's own allocation of that length, with no Go memory in it, for the bridge's caller to free.
 	return C.tsgo_buffer{data: (*C.char)(data), length: C.size_t(len(value))}
 }
 
 // failed says value as the call's error and answers status, for the caller to return.
 //
-// Mutates: error is the C caller's out parameter, where every failed call leaves its message.
+// Mutates: error is the C caller's out parameter, where every call that fails in Go leaves its message.
 func failed(error *C.tsgo_buffer, status int, value any) C.int {
 	*error = buffer(fmt.Sprint(value))
 	return C.int(status)
