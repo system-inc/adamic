@@ -3,15 +3,14 @@ package whole_suite
 import (
 	"os"
 	"path/filepath"
-
-	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 )
 
 // testLogWrapper is the program go test's -exec runs each package's test binary through, `bash <wrapper> <folder>
 // <tree> <test binary> [arguments]`, in the package's directory, so the binary writes its test log to
-// <folder>/<the package's directory>/testlog.txt. go writes a test log itself only for a result it may cache, and the
-// suite runs with -count=1; a log's flag handed to every package alike would have them all write one file. The wrapper
-// becomes the binary (exec), so its pid, its signals and its exit are the test's own.
+// <folder>/<the package's directory>/testlog.txt, the name audit_reads.TestLogName takes it by. go writes a test log
+// itself only for a result it may cache, and the suite runs with -count=1; a log's flag handed to every package alike
+// would have them all write one file. The wrapper becomes the binary (exec), so its pid, its signals and its exit are
+// the test's own.
 //
 // A binary still held open for writing, as one go has just linked can be while another process starts, can't be run
 // yet. go asks again when it runs a binary itself and can't when a wrapper does, so the wrapper asks again, for two
@@ -26,7 +25,7 @@ esac
 mkdir -p "$directory" || exit 125
 shopt -s execfail
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
-	exec "$binary" "-test.testlogfile=$directory/` + audit_reads.TestLogName + `" "$@"
+	exec "$binary" "-test.testlogfile=$directory/testlog.txt" "$@"
 	sleep 0.2
 done
 echo "test-log: $binary couldn't be started in $attempt attempts, so its package didn't run" >&2

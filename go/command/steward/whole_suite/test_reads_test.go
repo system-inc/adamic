@@ -24,15 +24,11 @@ func noKeys(func() (*unit_key.Keyer, error)) (audit_reads.Keys, error) {
 	return nil, errors.New("this test keys no tree")
 }
 
-// layLogs writes logs, each a package's test log by its directory from the tree's root, in folder, but for one already
-// there.
+// layLogs writes logs, each a package's test log by its directory from the tree's root, in folder.
 func layLogs(test *testing.T, folder string, logs map[string]string) {
 	test.Helper()
 	for directory, log := range logs {
 		name := filepath.Join(folder, filepath.FromSlash(directory), audit_reads.TestLogName)
-		if _, statError := os.Stat(name); statError == nil {
-			continue
-		}
 		if makeError := os.MkdirAll(filepath.Dir(name), 0o755); makeError != nil {
 			test.Fatal(makeError)
 		}
@@ -42,21 +38,20 @@ func layLogs(test *testing.T, folder string, logs map[string]string) {
 	}
 }
 
-// loggingTools is tools with logs laid in the folder the suite's script is handed once bash has run it, since a
-// replayed run writes no log; a real one's logs are its test binaries' own, and stay.
+// loggingTools is tools, and for a replayed run, whose test binaries write no log, tools with logs laid in the folder
+// the suite's script is handed before it is replayed. A real run's logs are its test binaries' own alone.
 func loggingTools(test *testing.T, tools *steward.ToolRunner, logs map[string]string) *steward.ToolRunner {
+	if !strings.HasSuffix(test.Name(), "/RecordedTools") {
+		return tools
+	}
 	logging := *tools
 	logging.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
-		exit, runError := tools.Run(cancel, command)
-		if exit.OutputEnded != nil {
-			<-exit.OutputEnded
-		}
 		for _, argument := range command.Arguments {
 			if filepath.Base(argument) == testLogFolderName {
 				layLogs(test, argument, logs)
 			}
 		}
-		return exit, runError
+		return tools.Run(cancel, command)
 	}
 	return &logging
 }
@@ -146,7 +141,16 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 		"reader": "# test log\nopen ../shared/gap.txt\nstat ../shared/look.txt\nopen ../go.mod\n",
 		"walker": "# test log\nopen ../corpus\nopen ../corpus/a\nopen ../corpus/a/b\nopen ../ledger\n",
 	})
-	said, readsError := testReadsOf(test.TempDir(), folder, ended, func() (audit_reads.Keys, error) {
+	logs, logsError := audit_reads.NewTestLogs(folder, test.TempDir())
+	if logsError != nil {
+		test.Fatal(logsError)
+	}
+	for unit := range ended {
+		if takeError := logs.Take(strings.TrimPrefix(unit, "example.test/m/"), unit); takeError != nil {
+			test.Fatal(takeError)
+		}
+	}
+	said, readsError := testReadsOf(logs, ended, func() (audit_reads.Keys, error) {
 		return keys, nil
 	})
 	if readsError != nil {

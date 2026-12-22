@@ -18,10 +18,16 @@ import (
 // with 7.
 const binaryStandIn = "#!/bin/sh\necho \"$$ $PWD $*\"\nexit 7\n"
 
-// wrapping runs binary through logs' wrapper in directory, for a package of the tree at tree, as go test's -exec does.
+// wrapping runs binary through the wrapper in directory, for a package of the tree at tree, as go test's -exec does:
+// the wrapper is handed to bash as its text, which the build floor reads, and logs' file must hold that text.
 func wrapping(test *testing.T, logs testLogs, tree string, directory string, binary string) *exec.Cmd {
 	test.Helper()
-	command := toolchain.Command("bash", logs.wrapper, logs.folder, tree, binary, "-test.paniconexit0", "-test.v")
+	laid, readError := os.ReadFile(logs.wrapper)
+	if readError != nil || string(laid) != testLogWrapper {
+		test.Fatalf("the wrapper laid is %q (%v), want testLogWrapper", laid, readError)
+	}
+	command := toolchain.Command("bash", "-c", testLogWrapper, logs.wrapper, logs.folder, tree, binary,
+		"-test.paniconexit0", "-test.v")
 	if command.Err != nil {
 		test.Fatal(command.Err)
 	}

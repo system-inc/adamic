@@ -1,19 +1,10 @@
 --- a/go/command/steward/whole_suite/test_logs.go
 +++ b/go/command/steward/whole_suite/test_logs.go
-@@ -3,8 +3,6 @@
- import (
- 	"os"
- 	"path/filepath"
--
--	"github.com/system-inc/adamic/go/command/steward/audit_reads"
- )
- 
- // testLogWrapper is the program go test's -exec runs each package's test binary through, `bash <wrapper> <folder>
-@@ -26,7 +24,7 @@
+@@ -25,7 +25,7 @@
  mkdir -p "$directory" || exit 125
  shopt -s execfail
  for attempt in 1 2 3 4 5 6 7 8 9 10; do
--	exec "$binary" "-test.testlogfile=$directory/` + audit_reads.TestLogName + `" "$@"
+-	exec "$binary" "-test.testlogfile=$directory/testlog.txt" "$@"
 +	exec "$binary" "$@"
  	sleep 0.2
  done

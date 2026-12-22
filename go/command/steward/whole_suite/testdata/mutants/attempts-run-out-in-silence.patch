@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/test_logs.go
 +++ b/go/command/steward/whole_suite/test_logs.go
-@@ -30,7 +30,7 @@
+@@ -29,7 +29,7 @@
  	sleep 0.2
  done
  echo "test-log: $binary couldn't be started in $attempt attempts, so its package didn't run" >&2

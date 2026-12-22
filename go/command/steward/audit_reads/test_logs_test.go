@@ -1,6 +1,9 @@
 package audit_reads
 
 import (
+	"errors"
+	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +22,21 @@ func layTestLog(test *testing.T, folder string, directory string, lines ...strin
 	if writeError := os.WriteFile(name, []byte(strings.Join(lines, "\n")+"\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
+}
+
+// takenLogs are the test logs of folder, those of each unit of keys taken.
+func takenLogs(test *testing.T, folder string, root string, keys Keys) *TestLogs {
+	test.Helper()
+	logs, logsError := NewTestLogs(folder, root)
+	if logsError != nil {
+		test.Fatal(logsError)
+	}
+	for _, directory := range slices.Sorted(maps.Keys(keys.Units())) {
+		if takeError := logs.Take(directory, keys.Units()[directory]); takeError != nil {
+			test.Fatal(takeError)
+		}
+	}
+	return logs
 }
 
 // A test log's reads are held to its package's key as a traced run's are: by path from the package's directory, or
@@ -55,14 +73,11 @@ func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
 		"open "+root+"/shared",
 	)
 	keys := fillKeys()
-	trace, cut, logsError := ReadTestLogs(folder, root, keys.Units())
-	if logsError != nil {
-		test.Fatal(logsError)
-	}
-	if len(cut) != 0 {
+	logs := takenLogs(test, folder, root, keys)
+	if cut := logs.Cut(); len(cut) != 0 {
 		test.Errorf("the logs of %q read as cut short, want none", cut)
 	}
-	report := audited(test, trace, keys)
+	report := audited(test, logs.Trace(), keys)
 	lib := fillModule + "/lib\t"
 	none := "no part of the key holds it"
 	want := []string{
@@ -183,10 +198,27 @@ func TestATestLogCutShortIsSaid(test *testing.T) {
 	}
 	folder := test.TempDir()
 	layTestLog(test, folder, "lib", "open testdata/held.txt")
-	trace, cut, logsError := ReadTestLogs(folder, test.TempDir(), fillKeys().Units())
-	if logsError != nil || !slices.Equal(cut, []string{fillModule + "/lib"}) || len(trace.Runs) != 1 ||
-		len(trace.Runs[0].Accesses) != 1 {
-		test.Errorf("a log with no header gives %+v, cut %q (%v), want lib's one read and lib cut", trace.Runs, cut,
-			logsError)
+	logs := takenLogs(test, folder, test.TempDir(), fillKeys())
+	if runs := logs.Trace().Runs; !slices.Equal(logs.Cut(), []string{fillModule + "/lib"}) || len(runs) != 1 ||
+		len(runs[0].Accesses) != 1 {
+		test.Errorf("a log with no header gives %+v, cut %q, want lib's one read and lib cut", runs, logs.Cut())
+	}
+}
+
+// A log taken is deleted, its size counted and its reads kept, so a suite's logs are never all on disk at once.
+// Mutant: the log left where it was.
+func TestATestLogTakenIsDeleted(test *testing.T) {
+	test.Parallel()
+	folder := test.TempDir()
+	layTestLog(test, folder, "lib", "# test log", "open testdata/held.txt")
+	logs := takenLogs(test, folder, test.TempDir(), fillKeys())
+	name := filepath.Join(folder, "lib", TestLogName)
+	if _, statError := os.Stat(name); !errors.Is(statError, fs.ErrNotExist) {
+		test.Errorf("the log taken is still at %s (%v)", name, statError)
+	}
+	if want := int64(len("# test log\nopen testdata/held.txt\n")); logs.Bytes() != want ||
+		len(logs.Trace().Runs) != 1 {
+		test.Errorf("the logs taken hold %d bytes and %d runs, want %d and lib's", logs.Bytes(),
+			len(logs.Trace().Runs), want)
 	}
 }

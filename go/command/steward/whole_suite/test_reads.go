@@ -39,26 +39,30 @@ func keysOfTree(open func() (*unit_key.Keyer, error)) (audit_reads.Keys, error) 
 	return audit_reads.KeysOf(keyer)
 }
 
-// sayTestReads says what each package that ran read outside its key, by its log in folder and by the keys keysOf
-// answers for tree, which is asked only once a package has run.
+// sayTestReads says what each package that ran read outside its key, by the logs taken and by the keys keysOf answers,
+// which is asked only once a package has run.
 func sayTestReads(
 	stepContext *steward.Context,
-	tree string,
-	folder string,
+	taken *takenLogs,
 	events *suiteEvents,
 	keysOf func() (audit_reads.Keys, error),
 ) {
-	began := time.Now()
 	ended := events.endedPackages()
 	if len(ended) == 0 {
 		return
 	}
-	said, auditError := testReadsOf(tree, folder, ended, keysOf)
+	began := time.Now()
+	var said []string
+	auditError := taken.failed
+	if auditError == nil {
+		said, auditError = testReadsOf(taken.logs, ended, keysOf)
+	}
 	if auditError != nil {
 		said = []string{fmt.Sprintf("not audited, so nothing is said of any package's reads: %v", auditError)}
 	} else {
-		said = append(said, fmt.Sprintf("read and held to their keys in %s", time.Since(began).Round(time.Millisecond)),
-			testLogHears)
+		said = append(said, fmt.Sprintf("%d bytes of test logs, each read as its package ended, in %s, and held to "+
+			"their keys in %s", taken.logs.Bytes(), taken.took.Round(time.Millisecond),
+			time.Since(began).Round(time.Millisecond)), testLogHears)
 	}
 	for _, line := range said {
 		// Ignored: a log that can't be written loses only what a person reads.
@@ -66,10 +70,9 @@ func sayTestReads(
 	}
 }
 
-// testReadsOf are the lines said of the packages ended names, each by whether it passed.
+// testReadsOf are the lines said of the packages ended names, each by whether it passed, whose logs are logs.
 func testReadsOf(
-	tree string,
-	folder string,
+	logs *audit_reads.TestLogs,
 	ended map[string]bool,
 	keysOf func() (audit_reads.Keys, error),
 ) ([]string, error) {
@@ -83,15 +86,11 @@ func testReadsOf(
 			ran[directory] = importPath
 		}
 	}
-	trace, cut, logsError := audit_reads.ReadTestLogs(folder, tree, ran)
-	if logsError != nil {
-		return nil, fmt.Errorf("the test logs can't be read: %w", logsError)
-	}
-	report, auditError := audit_reads.Audit(trace, audit_reads.KeysOfRan(keys, ran))
+	report, auditError := audit_reads.Audit(logs.Trace(), audit_reads.KeysOfRan(keys, ran))
 	if auditError != nil {
 		return nil, auditError
 	}
-	return readsSaid(report, ran, ended, cut), nil
+	return readsSaid(report, ran, ended, logs.Cut()), nil
 }
 
 // readsSaid are report's lines over the packages that ran, ran by directory to import path, ended each by whether it

@@ -298,7 +298,8 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
 // with it (sayNarrowKeys). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
 // packages, the commit and the suite's exit; and once a suite no signal stopped has ended, it says what each package
-// read outside its key, by its test log in logs and the tree's keys (sayTestReads).
+// read outside its key, by its test log in logs, read as the package ended (takenLogs), and the tree's keys
+// (sayTestReads).
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -311,7 +312,8 @@ func runSuite(
 	logs testLogs,
 	keys func() (audit_reads.Keys, error),
 ) error {
-	events := &suiteEvents{}
+	taken := takeLogs(logs.folder, tree)
+	events := &suiteEvents{packageEnded: taken.packageEnded}
 	script := suiteScript
 	arguments := []string{}
 	if len(plan.reused) > 0 {
@@ -330,6 +332,7 @@ func runSuite(
 		StandardOutput: events,
 	})
 	events.flush()
+	taken.finish()
 	if runError != nil {
 		if stepContext.Err() != nil {
 			return runError
@@ -354,7 +357,7 @@ func runSuite(
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
 	if ran.ExitCode != -1 {
-		sayTestReads(stepContext, tree, logs.folder, events, keys)
+		sayTestReads(stepContext, taken, events, keys)
 	}
 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan)
 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
