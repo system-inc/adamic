@@ -40,8 +40,9 @@ type walkScope struct {
 }
 
 // A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
-// a file that imports build_cache, or the Files of a build_cache.Inputs composite literal. field is the assignment's
-// `<inputs>.Files`, nil for a literal, and place the innermost function literal it sits in.
+// a file that imports build_cache, or the Files of a build_cache.Inputs composite literal. value is what they're given,
+// nil for a literal that names no field, whose Files are never read by their place in the struct. field is the
+// assignment's `<inputs>.Files`, nil for a literal, and place the innermost function literal it sits in.
 type walkInputs struct {
 	written ast.Node
 	value   ast.Expr
@@ -189,8 +190,8 @@ func (scope *walkScope) collect(root ast.Node) {
 			}
 			scope.escaped(typed.Results...)
 		case *ast.CompositeLit:
-			inputsLiteral := scope.inputsType(typed.Type)
-			for _, element := range typed.Elts {
+			inputsLiteral := scope.inputsType(literalType(stack))
+			for index, element := range typed.Elts {
 				if keyed, ok := element.(*ast.KeyValueExpr); ok {
 					if key, isName := keyed.Key.(*ast.Ident); inputsLiteral && isName && key.Name == "Files" {
 						scope.inputs = append(
@@ -199,6 +200,8 @@ func (scope *walkScope) collect(root ast.Node) {
 						)
 					}
 					element = keyed.Value
+				} else if inputsLiteral && index == 0 {
+					scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
 				}
 				scope.escaped(element)
 			}
@@ -1123,10 +1126,46 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
 	return isName && scope.file.imports[name.Name] == BuildCacheImport
 }
 
+// literalType is the type of the composite literal stack ends in, as written: its own, or, for one that leaves it out,
+// the element type of the array, slice or map literal that holds it, less the pointer of a `*T` element. It is nil for
+// a map's key, and where the holder's type is a name, whose elements its syntax doesn't say.
+func literalType(stack []ast.Node) ast.Expr {
+	if len(stack) == 0 {
+		return nil
+	}
+	literal, isLiteral := stack[len(stack)-1].(*ast.CompositeLit)
+	if !isLiteral {
+		return nil
+	}
+	if literal.Type != nil {
+		return literal.Type
+	}
+	holders := stack[:len(stack)-1]
+	if len(holders) > 0 {
+		if keyed, isKeyed := holders[len(holders)-1].(*ast.KeyValueExpr); isKeyed {
+			if keyed.Key == ast.Expr(literal) {
+				return nil
+			}
+			holders = holders[:len(holders)-1]
+		}
+	}
+	var element ast.Expr
+	switch holder := literalType(holders).(type) {
+	case *ast.ArrayType:
+		element = holder.Elt
+	case *ast.MapType:
+		element = holder.Value
+	}
+	if pointer, isPointer := element.(*ast.StarExpr); isPointer {
+		return pointer.X
+	}
+	return element
+}
+
 // inputsSite is the site of a place code gives a product's Inputs.Files paths: each path a target, every one of which
 // must be a constant the walker reads, or the site says why it can't read it (a path built from a parameter, a function
-// result, a list it can't follow), which fails closed. An assignment that adds nothing to the list it already holds
-// (`inputs.Files = slices.Clone(inputs.Files)`) is no site.
+// result, a list it can't follow, a literal that names no field), which fails closed. An assignment that adds nothing
+// to the list it already holds (`inputs.Files = slices.Clone(inputs.Files)`) is no site.
 func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
 	list, adds := scope.inputsList(record)
 	if !adds {
@@ -1156,8 +1195,11 @@ func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
 
 // inputsList is the paths a place gives a product's Files, and whether it gives any it didn't hold before: an
 // assignment of append to the same field reads only what it appends, and one of the field itself, or of slices.Clone of
-// it, adds nothing.
+// it, adds nothing. A literal that names no field gives a list it can't read, never none.
 func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
+	if record.value == nil {
+		return walkList{parameter: -1, why: "a literal that names no field"}, true
+	}
 	if record.field != nil && sameField(record.value, record.field) {
 		return walkList{parameter: -1}, false
 	}

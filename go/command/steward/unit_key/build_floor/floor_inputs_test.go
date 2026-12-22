@@ -133,3 +133,24 @@ func TestAProductInputTheFloorReadsIsWideWhateverTheClassHolds(test *testing.T) 
 			inClass.Held, inClass.Shadowed)
 	}
 }
+
+// A product's inputs that name no field key the unit wide, even where the key reads the path they give: the floor can't
+// read them, and never takes them for a product with no files. Mutant: the walker passing over a literal that names no
+// field, and nothing is wide.
+func TestAProductsInputsThatNameNoFieldKeyTheUnitWide(test *testing.T) {
+	test.Parallel()
+	for _, inputs := range []string{
+		`build_cache.Inputs{"x", []string{"b/one.txt"}, nil, nil, nil}`,
+		`[]build_cache.Inputs{{"x", []string{"b/one.txt"}, nil, nil, nil}}[0]`,
+	} {
+		source := floorTestSource(`build_cache.Product(test, ` + inputs + `, nil) // LInputs`)
+		files := floorFiles(source, map[string]string{"b/one.txt": "one\n"})
+		verdict := floorJudge(test, files, floorUnit(nil, "b/one.txt"))
+		assertFloorWide(test, verdict, source, floorWideWant{
+			marker:   "LInputs",
+			call:     "build_cache.Inputs.Files",
+			whyParts: []string{"unread: the product's files aren't a list it reads", "baseline doesn't hold"},
+		})
+		assertFloorLists(test, verdict, 0, nil, nil)
+	}
+}
