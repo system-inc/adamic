@@ -202,10 +202,9 @@ runLoop();
 						declaration.Uninitialized,
 						declaration.Value,
 					)
-					fresh = local.Captured &&
-						!local.Preallocated &&
-						!declaration.Uninitialized &&
-						declaration.Value == nil
+					// Each iteration's cache starts at undefined, never at the value the last one held (#2fpp499).
+					_, unset := declaration.Value.(ir.Undefined)
+					fresh = local.Captured && !local.Preallocated && !declaration.Uninitialized && unset
 				}
 				return true
 			})
