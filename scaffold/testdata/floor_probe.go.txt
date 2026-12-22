@@ -18,9 +18,11 @@ func main() {
 	root, _ := os.Getwd()
 	executors, _ := os.ReadFile(filepath.Join(root, reads_lines.ExecutorsPath))
 	compilerMap, _ := os.ReadFile(filepath.Join(root, compiler_census.MapPath))
+	order, _ := os.ReadFile(filepath.Join(root, unit_key.ProductOrderPath))
 	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
 		BaseExecutors: executors, CandidateExecutors: executors,
 		BaseCompilerMap: compilerMap, CandidateCompilerMap: compilerMap,
+		BaseProductOrder: order, CandidateProductOrder: order,
 	})
 	if openError != nil {
 		fmt.Println("OPEN", openError)
