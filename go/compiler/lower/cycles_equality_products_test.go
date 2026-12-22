@@ -39,6 +39,7 @@ var cycleEqualityProducts = map[string]string{
 func cycleEqualityProgramFiles(test *testing.T, path string) []string {
 	test.Helper()
 	// Reads: go/progress/drivers/parser/*
+	// Reads: go/tests/typescript/fixtures/cycles/*
 	program, programFilesError := apple_imports.ProgramFiles("../../..", filepath.Join("../../..", path))
 	if programFilesError != nil {
 		test.Fatal(programFilesError)
