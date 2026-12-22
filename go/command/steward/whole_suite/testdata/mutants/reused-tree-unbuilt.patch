@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -204,8 +204,8 @@
+ 	echo "suite: the state the products settled in can't be read from $9"
+ 	exit %[1]d
+ fi
+-%[2]s[ -n "$packages" ] || exit 0
+-%[3]s`, environmentExit, buildStages, testStage)
++[ -n "$packages" ] || exit 0
++%[2]s%[3]s`, environmentExit, buildStages, testStage)
+ 
+ // suiteLinesSaid is how many of the last lines a step's stages said, all but go test's events, the step says on its own
+ // output as it ends, so a person reading a run that passed sees how its tree was set up and built.
