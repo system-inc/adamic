@@ -1,0 +1,222 @@
+// Command readlogs is a scaffold probe, never landed: it reads the logs under its first argument as runs of the tree at
+// its second, holds them to the tree's own keys by audit_reads.Audit, and says each finding with where it was read.
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+)
+
+const module = "github.com/system-inc/adamic/"
+
+func main() {
+	logs, root := os.Args[1], os.Args[2]
+	trace := audit_reads.Trace{}
+	sites := map[string]map[string]int{}
+	totalBytes, chdirOpens := int64(0), 0
+	began := time.Now()
+	walkError := filepath.WalkDir(logs, func(name string, entry fs.DirEntry, entryError error) error {
+		if entryError != nil || entry.IsDir() {
+			return entryError
+		}
+		relative, relativeError := filepath.Rel(logs, filepath.Dir(name))
+		if relativeError != nil {
+			return relativeError
+		}
+		file, openError := os.Open(name)
+		if openError != nil {
+			return openError
+		}
+		defer file.Close()
+		information, statError := file.Stat()
+		if statError != nil {
+			return statError
+		}
+		totalBytes += information.Size()
+		directory := filepath.Join(root, relative)
+		run := audit_reads.TestRun{Pid: len(trace.Runs) + 1, Program: path.Base(relative) + ".test",
+			Directory: directory, Accesses: map[string]audit_reads.Access{}}
+		reader := audit_reads.Reader{Pid: run.Pid, Program: run.Program}
+		reached := func(at string, kind string) {
+			access := run.Accesses[at]
+			if kind == "open" {
+				access.Content = reader
+			} else {
+				access.Lookup = reader
+			}
+			run.Accesses[at] = access
+		}
+		working, last, held, heldSite := directory, "", false, ""
+		noteSite := func(at string, site string) {
+			key := relative + " " + at
+			if sites[key] == nil {
+				sites[key] = map[string]int{}
+			}
+			sites[key][site]++
+		}
+		letGo := func() {
+			if held {
+				reached(working, "open")
+				noteSite(working, heldSite)
+				held = false
+			}
+		}
+		lines, opens := 0, 0
+		scanner := bufio.NewScanner(file)
+		scanner.Buffer(nil, 1<<24)
+		for scanner.Scan() {
+			line := scanner.Text()
+			lines++
+			kind, name, found := strings.Cut(line, " ")
+			if !found {
+				continue
+			}
+			if kind == "at" {
+				if held {
+					heldSite = name
+				} else if last != "" {
+					noteSite(last, name)
+				}
+				continue
+			}
+			if kind != "open" && kind != "stat" && kind != "chdir" {
+				continue
+			}
+			if kind == "chdir" && held {
+				held = false
+				chdirOpens++
+			}
+			letGo()
+			if kind == "open" && name == "." {
+				held, heldSite = true, ""
+				continue
+			}
+			if !filepath.IsAbs(name) {
+				name = filepath.Join(working, name)
+			}
+			name = filepath.Clean(name)
+			if kind == "chdir" {
+				working = name
+				continue
+			}
+			last = name
+			opens++
+			reached(name, kind)
+		}
+		letGo()
+		if scanError := scanner.Err(); scanError != nil {
+			return scanError
+		}
+		trace.Runs = append(trace.Runs, run)
+		fmt.Printf("LOG %s %d bytes, %d lines, %d opens and stats, %d paths\n", relative, information.Size(), lines, opens,
+			len(run.Accesses))
+		return nil
+	})
+	if walkError != nil {
+		fmt.Println("WALK", walkError)
+		os.Exit(1)
+	}
+	fmt.Printf("READ %d logs, %d bytes, in %s, %d opens of . a chdir made\n", len(trace.Runs), totalBytes,
+		time.Since(began).Round(time.Millisecond), chdirOpens)
+	began = time.Now()
+	keys, keysError := audit_reads.OpenKeys(root, "")
+	if keysError != nil {
+		fmt.Println("KEYS", keysError)
+		os.Exit(1)
+	}
+	fmt.Printf("OPENED keys in %s\n", time.Since(began).Round(time.Millisecond))
+	began = time.Now()
+	report, auditError := audit_reads.Audit(trace, keys)
+	if auditError != nil {
+		fmt.Println("AUDIT", auditError)
+		os.Exit(1)
+	}
+	fmt.Printf("AUDITED in %s: %d runs, %d reads held, %d findings, apart %v\n", time.Since(began).Round(time.Millisecond),
+		report.Runs, report.Held, len(report.Findings), report.Apart)
+	placesOf := func(unit string, file string) []string {
+		found := sites[strings.TrimPrefix(unit, module)+" "+filepath.Join(root, file)]
+		return slices.Sorted(maps.Keys(found))
+	}
+	kinds := map[string]int{}
+	listings := map[string][]string{}
+	beyond := map[string]int{}
+	for _, finding := range report.Findings {
+		unit := strings.TrimPrefix(finding.Unit, module)
+		kind := "FILE"
+		switch {
+		case strings.HasPrefix(finding.Why, "listed"):
+			kind = "LISTING"
+			listings[finding.Unit] = append(listings[finding.Unit], finding.File)
+		case strings.HasPrefix(finding.Why, "looked up"):
+			kind = "LOOKUP"
+		case strings.Contains(finding.Why, "its modules part reads"):
+			kind = "MODULES"
+		case strings.HasPrefix(finding.Why, "held only beyond"):
+			kind = "WHOLETREE"
+			beyond[unit]++
+		case strings.HasPrefix(finding.Why, "held by name"):
+			kind = "NAMEONLY"
+		}
+		kinds[kind]++
+		if kind == "LISTING" {
+			continue
+		}
+		places := placesOf(finding.Unit, finding.File)
+		fmt.Printf("%s %s %s (%d places) %s\n", kind, unit, finding.File, len(places),
+			strings.ReplaceAll(strings.Join(places, " ; "), "\t", " < "))
+	}
+	for _, unit := range slices.Sorted(maps.Keys(listings)) {
+		listed := map[string]bool{}
+		bySite := map[string]int{}
+		for _, directory := range listings[unit] {
+			listed[directory] = true
+			for _, place := range placesOf(unit, directory) {
+				bySite[place]++
+			}
+		}
+		topmost := []string{}
+		for _, directory := range listings[unit] {
+			top := true
+			for above := directory; above != "."; {
+				above = path.Dir(above)
+				if listed[above] {
+					top = false
+				}
+			}
+			if top {
+				topmost = append(topmost, directory)
+			}
+		}
+		fmt.Printf("LISTINGS %s %d directories, %d topmost: %s\n", strings.TrimPrefix(unit, module), len(listings[unit]),
+			len(topmost), strings.Join(topmost[:min(12, len(topmost))], " "))
+		order := slices.SortedFunc(maps.Keys(bySite), func(first, second string) int {
+			return bySite[second] - bySite[first]
+		})
+		for _, place := range order[:min(5, len(order))] {
+			fmt.Printf("  LISTSITE %d %s\n", bySite[place], strings.ReplaceAll(place, "\t", " < "))
+		}
+	}
+	for _, kind := range slices.Sorted(maps.Keys(kinds)) {
+		fmt.Printf("KIND %s %d\n", kind, kinds[kind])
+	}
+	for _, unit := range slices.Sorted(maps.Keys(beyond)) {
+		fmt.Printf("KEYED ON THE WHOLE TREE %s %d files\n", unit, beyond[unit])
+	}
+	for _, doubt := range report.Doubts {
+		fmt.Println("DOUBT", doubt[:min(300, len(doubt))])
+	}	fmt.Printf("FINDINGS %d of every kind\n", len(report.Findings))
+	if len(report.Findings) > 0 {
+		os.Exit(3)
+	}
+
+}
