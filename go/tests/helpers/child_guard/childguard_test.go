@@ -124,15 +124,18 @@ func TestProgress(test *testing.T) {
 	}
 }
 
-// Not parallel: child-process scheduling on this machine determines the 200ms stall and 1200ms elapsed-time bound.
+// The child writes once and never again, so the guard ends it at the stall window, by the guard's own reading never
+// short of it. A guard that didn't take up the stall window at the first output would end it at the ceiling, a minute
+// away, and say so; how long the child took to start, and how late past the window the guard fires, are the machine's
+// load, not the guard's.
 func TestStalled(test *testing.T) {
+	test.Parallel()
 	var out bytes.Buffer
 	command := child("stall")
 	command.Stderr = &out
-	start := time.Now()
 	runError := Run(
 		command,
-		Options{FirstOutput: 5 * time.Second, Stall: 200 * time.Millisecond, Ceiling: 5 * time.Second},
+		Options{FirstOutput: time.Minute, Stall: 200 * time.Millisecond, Ceiling: time.Minute},
 	)
 	var guard *Error
 	if !errors.As(runError, &guard) ||
@@ -142,10 +145,8 @@ func TestStalled(test *testing.T) {
 		!strings.Contains(runError.Error(), "stalled: no output for 200ms after") {
 		test.Fatalf("want stalled, got %v", runError)
 	}
-	// Timing assertion: the guard firing near its 200ms window is what this test is for. It runs alone in this
-	// package, and the second of slack past the window is for the machine's load, so a guard later still waited.
-	if elapsed := time.Since(start); elapsed < 200*time.Millisecond || elapsed > 1200*time.Millisecond {
-		test.Fatalf("stall took %s", elapsed)
+	if guard.Elapsed < 200*time.Millisecond {
+		test.Fatalf("the stall fired at %s, before its 200ms", guard.Elapsed)
 	}
 	if out.String() != "once\n" {
 		test.Fatalf("stderr lost: %q", out.String())
@@ -155,10 +156,10 @@ func TestStalled(test *testing.T) {
 // The child writes every 20 ms and never ends, so only the ceiling can end it: Run returning with the ceiling's error
 // is the guard firing, and its Elapsed, the guard's own reading, is never short of the ceiling. A ceiling that never
 // fires runs until the unit's budget, which is red; how late past 400ms it fires is the box's load, not the guard's.
-// Not parallel: the child's progress must reach the guard inside its 200ms stall window, so the stall can't end it
-// first.
+// The stall window is a minute, so a child the load keeps from writing for a while isn't ended by it first.
 func TestCeiling(test *testing.T) {
-	runError := Run(child("ceiling"), Options{Stall: 200 * time.Millisecond, Ceiling: 400 * time.Millisecond})
+	test.Parallel()
+	runError := Run(child("ceiling"), Options{Stall: time.Minute, Ceiling: 400 * time.Millisecond})
 	var guard *Error
 	if !errors.As(runError, &guard) || guard.Reason != "ceiling" || !strings.HasPrefix(runError.Error(), "ceiling: ") {
 		test.Fatalf("want ceiling, got %v", runError)
@@ -177,31 +178,33 @@ func TestExitIsNotGuardError(test *testing.T) {
 	}
 }
 
-// A surviving descendant would keep the output pipes open and Run would not return, so Run is waited on until it
-// returns or test_deadline's teardown comes before go test's alarm.
-// Not parallel: child-process scheduling on this machine determines the 200ms stall.
+// The stall kills the whole group: Run returns once the last of it has let go of the output pipe, and a descendant the
+// kill left alive holds it for a minute and then says it outlived it, which is red. The stall's window opens at the
+// shell's first line, and the ceiling is a minute away, so a shell slow to start is no ceiling. Mutant: the stall kills
+// the shell alone.
 func TestKillsProcessGroup(test *testing.T) {
-	command := exec.Command("sh", "-c", "sleep 60 & echo started; wait")
-	done := make(chan error, 1)
-	go func() { done <- Run(command, Options{Stall: 200 * time.Millisecond, Ceiling: time.Second}) }()
-	select {
-	case runError := <-done:
-		var guard *Error
-		if !errors.As(runError, &guard) || guard.Reason != "stalled" {
-			test.Fatalf("want stalled group, got %v", runError)
-		}
-	case <-test_deadline.Context(test).Done():
-		test.Fatal("descendant kept output pipes open after group kill, until the test's deadline")
+	test.Parallel()
+	command := exec.Command("sh", "-c", "(sleep 60; echo outlived) & echo started; wait")
+	var output bytes.Buffer
+	command.Stdout = &output
+	runError := Run(command, Options{Stall: 200 * time.Millisecond, Ceiling: time.Minute})
+	var guard *Error
+	if !errors.As(runError, &guard) || guard.Reason != "stalled" {
+		test.Fatalf("want stalled group, got %v, output %q", runError, output.String())
+	}
+	if output.String() != "started\n" {
+		test.Fatalf("the stalled group wrote %q, want its first line alone", output.String())
 	}
 }
 
-// Not parallel: child-process scheduling on this machine determines the 300ms first-output and 1300ms elapsed-time
-// bound.
+// The child never writes, so the guard ends it at the first-output window, by the guard's own reading never short of
+// it. A guard that waited past that window would end it at the ceiling, a minute away, and say so; how late past the
+// window it fires is the machine's load, not the guard's.
 func TestNoFirstOutput(test *testing.T) {
-	start := time.Now()
+	test.Parallel()
 	runError := Run(
 		child("silent"),
-		Options{FirstOutput: 300 * time.Millisecond, Stall: 100 * time.Millisecond, Ceiling: 5 * time.Second},
+		Options{FirstOutput: 300 * time.Millisecond, Stall: 100 * time.Millisecond, Ceiling: time.Minute},
 	)
 	var guard *Error
 	if !errors.As(runError, &guard) ||
@@ -211,11 +214,8 @@ func TestNoFirstOutput(test *testing.T) {
 		!strings.Contains(runError.Error(), "no first output for 300ms") {
 		test.Fatalf("want first-output stall, got %v", runError)
 	}
-	// Timing assertion: the guard firing near its 300ms first-output window is what this test is for. It runs alone
-	// in this package, and the second of slack past the window is for the machine's load, so a guard later still
-	// waited.
-	if elapsed := time.Since(start); elapsed < 300*time.Millisecond || elapsed > 1300*time.Millisecond {
-		test.Fatalf("first-output stall took %s", elapsed)
+	if guard.Elapsed < 300*time.Millisecond {
+		test.Fatalf("the first-output stall fired at %s, before its 300ms", guard.Elapsed)
 	}
 }
 
@@ -499,27 +499,29 @@ func TestCaptureRefusesConfiguredOutput(test *testing.T) {
 	}
 }
 
-// A group the cancellation left alive would keep the output pipe open and Run would not return, so Run is waited on
-// until it returns or test_deadline's teardown comes before go test's alarm.
-// Not parallel: scheduling determines when the 200ms cancellation lands.
+// The context is cancelled at the child's first line, so the shell and the descendant it started are running then,
+// however long the machine took to start them. Run returns once the last of them has let go of the output pipe: a
+// descendant the cancellation left alive holds it for a minute and then says it outlived it, which is red. Mutant: the
+// cancellation kills the shell alone.
 func TestContextCancellationKillsProcessGroup(test *testing.T) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	test.Parallel()
+	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
 	defer cancel()
-	command := toolchain.CommandContextIn(timeoutContext, "", "sh", "-c", "sleep 60 & echo started; wait")
-	var output bytes.Buffer
-	command.Stdout = &output
-	done := make(chan error, 1)
-	go func() { done <- Run(command, Options{Unbounded: true}) }()
-	select {
-	case runError := <-done:
-		if runError == nil || timeoutContext.Err() != context.DeadlineExceeded {
-			test.Fatalf("want cancelled child, got %v, context %v", runError, timeoutContext.Err())
-		}
-		if output.String() != "started\n" {
-			test.Fatalf("child did not start: %q", output.String())
-		}
-	case <-test_deadline.Context(test).Done():
-		test.Fatal("cancelled process group kept its output pipe open until the test's deadline")
+	command := toolchain.CommandContextIn(
+		cancelContext,
+		"",
+		"sh",
+		"-c",
+		"(sleep 60; echo outlived) & echo started; wait",
+	)
+	output := &firstLineWriter{first: cancel}
+	command.Stdout = output
+	runError := Run(command, Options{Unbounded: true})
+	if runError == nil || !errors.Is(cancelContext.Err(), context.Canceled) {
+		test.Fatalf("want cancelled child, got %v, context %v, output %q", runError, cancelContext.Err(), output)
+	}
+	if output.String() != "started\n" {
+		test.Fatalf("the cancelled group wrote %q, want its first line alone", output)
 	}
 }
 

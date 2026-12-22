@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/child_guard/childguard.go
++++ b/go/tests/helpers/child_guard/childguard.go
+@@ -68,7 +68,7 @@
+ 			if command.Process == nil {
+ 				return os.ErrProcessDone
+ 			}
+-			killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
++			killError := syscall.Kill(command.Process.Pid, syscall.SIGKILL)
+ 			if errors.Is(killError, syscall.ESRCH) {
+ 				return os.ErrProcessDone
+ 			}
