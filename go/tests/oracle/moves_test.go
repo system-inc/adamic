@@ -221,6 +221,12 @@ func moveSourceInputs() build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names cohere's packages too, which the submodule's commit holds, and go.work, and its modules are the root's.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name:      "moves-source",
 		Files:     slices.Concat(compiler_inputs.Lowering(), moveSourceFiles),
