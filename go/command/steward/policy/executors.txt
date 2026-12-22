@@ -563,6 +563,7 @@ reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
 reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
 reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
 reads go/progress/census/latent go/progress/census/latent/timing/timing.go
+reads go/progress/census/latent go/progress/census/module_format/*.go
 reads go/progress/census/latent go/progress/census/predicates/tools/* paths
 reads go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
 reads go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
