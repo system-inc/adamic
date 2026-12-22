@@ -31,10 +31,11 @@ func (links hardLinks) writtenThrough(call build_cache.TraceCall, at string) str
 func (links hardLinks) follow(call build_cache.TraceCall, name, written string) {
 	switch call.Name {
 	case "link", "linkat":
-		if first, linked := links[name]; linked {
-			name = first
+		first, linked := links[name]
+		if !linked {
+			first = name
 		}
-		links[written] = name
+		links[written] = first
 	case "unlink", "unlinkat":
 		delete(links, name)
 	case "rename", "renameat", "renameat2":
