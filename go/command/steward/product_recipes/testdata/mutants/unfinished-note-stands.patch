@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/covered_recipe.go
++++ b/go/command/steward/product_recipes/covered_recipe.go
+@@ -36,7 +36,7 @@
+ 			row.Run)
+ 	case named == reasoned:
+ 		return "want the job that covered it in run, or in unrun why none did, and not both"
+-	case strings.Contains(row.Note, ReasonWanted):
++	case false && strings.Contains(row.Note, ReasonWanted):
+ 		return "its note still wants the reason in place of " + ReasonWanted
+ 	}
+ 	if _, said, isSaid := strings.Cut(row.Note, ReadBefore); isSaid {

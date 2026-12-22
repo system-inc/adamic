@@ -67,6 +67,23 @@ func ReadWaits(root string) (map[string][]string, error) {
 	return order.Waits, json.Unmarshal(contents, &order)
 }
 
+// SkipSaid is why the test named name skipped, as output, go test -v's, says it: "" when it didn't, and that it gave no
+// reason when it gave none. A test that skips passes, so nothing else tells it from one that built nothing.
+func SkipSaid(output string, name string) string {
+	before, _, isSkipped := strings.Cut(output, "--- SKIP: "+name+" (")
+	if !isSkipped {
+		return ""
+	}
+	// go says a skip's reason on the line before its end, after the place that skipped.
+	lines := strings.Split(strings.TrimSpace(before), "\n")
+	if _, why, isSaid := strings.Cut(lines[len(lines)-1], ".go:"); isSaid {
+		if _, why, _ = strings.Cut(why, ": "); strings.TrimSpace(why) != "" {
+			return strings.TrimSpace(why)
+		}
+	}
+	return "it gave no reason"
+}
+
 // BuildEnvironment is environment with products as the one build cache its process knows.
 func BuildEnvironment(environment []string, products string) []string {
 	kept := slices.DeleteFunc(slices.Clone(environment), func(each string) bool {
