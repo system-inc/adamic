@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
+	"os"
 	"slices"
 	"strings"
 )
@@ -89,6 +90,9 @@ func settledPackages(
 				reaching = append(reaching, wait)
 			}
 		}
+	}
+	if os.Getenv("MEASURE_NO_SETTLED") != "" {
+		return nil
 	}
 	slices.Sort(added)
 	return added
