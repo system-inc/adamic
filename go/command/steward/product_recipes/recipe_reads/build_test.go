@@ -157,15 +157,16 @@ open /kept/native-units/x
 	}
 }
 
-// A build holds another product by its key in a flag, or by declaring all that one does, a file by a folder above it,
-// and what it lacks is named otherwise. Another key's flag holds nothing. Mutants: any product's flag taken for this
-// one's; the tools left uncompared.
+// A build holds another product by its key in a flag, or by declaring all that one does, a file by a folder above it
+// and its name by a flag that says it, and what it lacks is named otherwise. Another key's flag holds nothing, and
+// neither does a module chosen in another graph. Mutants: any product's flag taken for this one's; the name left
+// uncompared; the tools left uncompared.
 func TestABuildHoldsAnotherProductByItsKeyOrByAllItDeclares(test *testing.T) {
 	test.Parallel()
 	other := &Build{Name: "other", Key: "k1", Files: []string{"go/lib/a.go"}, Flags: []string{"-O2"},
-		Toolchain: []string{"clang 20"}, Modules: []string{"example.test/m"}}
-	all := Build{Files: []string{"go/lib"}, Flags: []string{"-g", "-O2"}, Toolchain: []string{"clang 20", "node 24"},
-		Modules: []string{"example.test/m"}}
+		Toolchain: []string{"clang 20"}, Modules: []string{"module graph work", "module graph work example.test/m"}}
+	all := Build{Name: "reader", Files: []string{"go/lib"}, Flags: []string{"-g", "-O2", "other"},
+		Toolchain: []string{"clang 20", "node 24"}, Modules: slices.Clone(other.Modules)}
 	without := func(change func(built *Build)) *Build {
 		changed := all
 		change(&changed)
@@ -179,11 +180,15 @@ func TestABuildHoldsAnotherProductByItsKeyOrByAllItDeclares(test *testing.T) {
 		{"its key", &Build{Flags: []string{"product other k1"}}, ""},
 		{"all it declares", &all, ""},
 		{"another key", without(func(built *Build) {
-			built.Files, built.Flags = nil, []string{"-O2", "product other k0"}
+			built.Files, built.Flags = nil, []string{"-O2", "other", "product other k0"}
 		}), "1 file"},
-		{"no flag of it", without(func(built *Build) { built.Flags = nil }), "1 flag"},
+		{"all but its name", without(func(built *Build) { built.Flags = []string{"-O2", "other v1"} }), "1 name"},
+		{"no flag of it", without(func(built *Build) { built.Flags = []string{"other"} }), "1 flag"},
 		{"no tool of it", without(func(built *Build) { built.Toolchain = nil }), "1 tool"},
-		{"no module of it", without(func(built *Build) { built.Modules = nil }), "1 module"},
+		{"no module of it", without(func(built *Build) { built.Modules = nil }), "2 modules"},
+		{"its module in another graph", without(func(built *Build) {
+			built.Modules = []string{"module graph work", "module graph go/lib", "module graph go/lib example.test/m"}
+		}), "1 module"},
 	} {
 		if lacks := row.built.lacks(other); (lacks == "") != (row.lacks == "") || !strings.HasPrefix(lacks, row.lacks) {
 			test.Errorf("%s: it lacks %q, want %q", row.name, lacks, row.lacks)

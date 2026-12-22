@@ -182,13 +182,15 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 	}
 }
 
-// A test's skip is told from its pass by what go says of it, with the reason it gave. Mutant: a skip taken for a pass.
+// A test's skip is told from its pass by what go says of it, with the reason it gave. Mutants: a skip taken for a
+// pass; a skip whose reason is empty taken for one.
 func TestASkipIsToldFromAPass(test *testing.T) {
 	test.Parallel()
 	for output, want := range map[string]string{
 		"--- PASS: TestProduct_A (0.00s)\n":                             "",
 		"    a_test.go:12: set A: 1\n--- SKIP: TestProduct_A (0.00s)\n": "set A: 1",
 		"--- SKIP: TestProduct_A (0.00s)\n":                             "it gave no reason",
+		"    a_test.go:12: \n--- SKIP: TestProduct_A (0.00s)\n":         "it gave no reason",
 		"    a_test.go:12: b\n--- SKIP: TestProduct_AB (0.00s)\n":       "",
 	} {
 		if said := SkipSaid(output, "TestProduct_A"); said != want {

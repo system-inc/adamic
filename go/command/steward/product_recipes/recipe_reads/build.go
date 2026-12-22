@@ -17,7 +17,7 @@ import (
 )
 
 // A Build is one product's build as its test log says it: its key, what it declares and the functions that asked for
-// it.
+// it. A module is named by the graph it's chosen in, and the graph is one of Modules by itself, as the key holds both.
 type Build struct {
 	Window    string   `json:"window"`
 	Key       string   `json:"key"`
@@ -56,9 +56,10 @@ func (built *Build) declares(relative string) bool {
 	})
 }
 
-// lacks is what other declares that built doesn't, "" when built holds it: by its key, as build_cache.HoldingProducts
-// writes it in a flag, or by declaring itself everything other does. A key says nothing of a product its build reads,
-// so what built lacks can change other and leave built standing.
+// lacks is what other's key holds that built's doesn't, "" when built holds it: by its key, as
+// build_cache.HoldingProducts writes it in a flag, or by declaring itself everything other does and its name, which a
+// product moves to be built anew from the same files. A key says nothing of a product its build reads, so what built
+// lacks can change other and leave built standing.
 func (built *Build) lacks(other *Build) string {
 	if slices.Contains(built.Flags, "product "+other.Name+" "+other.Key) {
 		return ""
@@ -69,6 +70,9 @@ func (built *Build) lacks(other *Build) string {
 		theirs  []string
 		isTheir func(one string) bool
 	}{
+		{"name", []string{other.Name}, func(one string) bool {
+			return one == built.Name || slices.Contains(built.Flags, one)
+		}},
 		{"file", other.Files, built.declares},
 		{"flag", other.Flags, func(one string) bool { return slices.Contains(built.Flags, one) }},
 		{"tool", other.Toolchain, func(one string) bool { return slices.Contains(built.Toolchain, one) }},
