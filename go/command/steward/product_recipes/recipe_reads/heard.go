@@ -13,15 +13,38 @@ const shownBefore = 5
 // that made it, and the reads apart and before a build.
 type heard struct {
 	products []string
+	unheld   map[string][]string
 	missing  map[string][]string
 	apart    map[string]map[string]bool
 	before   map[string]string
 }
 
-// heardIn gathers what builds read.
-func heardIn(builds []*Build) heard {
-	said := heard{missing: map[string][]string{}, apart: map[string]map[string]bool{}, before: map[string]string{}}
+// heardIn gathers what builds read, the products they read found among every, all the run built.
+func heardIn(builds []*Build, every []*Build) heard {
+	said := heard{
+		unheld:  map[string][]string{},
+		missing: map[string][]string{},
+		apart:   map[string]map[string]bool{},
+		before:  map[string]string{},
+	}
+	byKey := map[string]*Build{}
+	for _, built := range every {
+		byKey[built.Key] = built
+	}
 	for _, built := range builds {
+		for key, at := range built.products {
+			read := fmt.Sprintf("the product kept under %.12s, which this run didn't build\n        asked for at %s",
+				key, at)
+			if other := byKey[key]; other != nil {
+				lacks := built.lacks(other)
+				if lacks == "" {
+					continue
+				}
+				read = fmt.Sprintf("%q\n        asked for at %s\n        which declares %s, that this one doesn't",
+					other.Name, at, lacks)
+			}
+			said.unheld[read] = append(said.unheld[read], built.Name)
+		}
 		said.products = append(said.products, built.Name)
 		for file, at := range built.undeclared {
 			read := file + "\n        read at " + at
