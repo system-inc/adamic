@@ -1,5 +1,5 @@
---- a/go/command/steward/product_recipes/cmd/cover/reach.go
-+++ b/go/command/steward/product_recipes/cmd/cover/reach.go
+--- a/go/command/steward/product_recipes/cmd/cover/usage.go
++++ b/go/command/steward/product_recipes/cmd/cover/usage.go
 @@ -118,6 +118,7 @@
  					add(imported[from.Name] + "." + node.Sel.Name)
  				}

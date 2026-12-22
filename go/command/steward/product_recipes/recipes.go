@@ -33,6 +33,8 @@ import (
 // RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
 const RecipesPath = "go/command/steward/product_recipes/recipes.json"
 
+const coverScript = "go/command/steward/product_recipes/cover.sh"
+
 // CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
 // job at the pushed commit, over the recipes with no row under their digest and no others' products.
 const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
@@ -40,7 +42,6 @@ const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && 
 	"what it reads' --at adamic@<the pushed commit, 40 digits>"
 
 const (
-	coverScript         = "go/command/steward/product_recipes/cover.sh"
 	buildCacheDirectory = "go/compiler/build_cache"
 	buildCacheImport    = "github.com/system-inc/adamic/" + buildCacheDirectory
 )

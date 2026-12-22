@@ -16,9 +16,9 @@ import (
 // words that say what to do. Mutant: the build's label put on a line build_cache doesn't have.
 func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	test.Parallel()
-	goroot := os.Getenv("GOROOT")
-	if goroot == "" {
-		test.Fatal("go test names no GOROOT")
+	goroot, gorootError := goRoot()
+	if gorootError != nil {
+		test.Fatal(gorootError)
 	}
 	// Reads: go/compiler/build_cache/buildcache.go
 	// Reads: go/compiler/build_cache/trace.go

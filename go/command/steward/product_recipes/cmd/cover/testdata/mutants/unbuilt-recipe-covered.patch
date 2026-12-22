@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/cmd/cover/answer.go
 +++ b/go/command/steward/product_recipes/cmd/cover/answer.go
-@@ -64,7 +64,7 @@
+@@ -68,7 +68,7 @@
  		return answer{lines: append(lines, unrunAdvice)}, nil
  	}
  	through := buildsThrough(recipe.Package+"."+recipe.Function, found, builds)

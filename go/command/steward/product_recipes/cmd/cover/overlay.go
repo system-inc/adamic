@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -58,7 +59,7 @@ func GoroutineLabel(key string) string {
 			"\tl.w.WriteString(op)\n\tl.w.WriteByte(' ')\n",
 			`	build := pprof.GoroutineLabel("adamic-build")
 	in := build + "\t" + pprof.GoroutineLabel("adamic-test") + "\t"
-	if build != "" && op != "getenv" {
+	if build != "key" && op != "getenv" {
 		in += adamicFrames()
 	}
 	if in != l.in {
@@ -112,6 +113,15 @@ func adamicFrames() string {
 		"\tif traceDirectory() == \"\" {\n\t\tcompute()\n\t\treturn\n\t}\n",
 		"\tif traceDirectory() == \"\" {\n\t\tcoverLabelled(\"key\", compute)\n\t\treturn\n\t}\n",
 	}}},
+}
+
+// goRoot is where the go on PATH keeps its source, which a test binary built with -trimpath can't say of itself.
+func goRoot() (string, error) {
+	said, runError := exec.Command("go", "env", "GOROOT").Output()
+	if runError != nil {
+		return "", fmt.Errorf("go env GOROOT: %w", runError)
+	}
+	return strings.TrimSpace(string(said)), nil
 }
 
 // layOverlay writes each patched file into folder, with the file that says what it replaces, and answers that file's
