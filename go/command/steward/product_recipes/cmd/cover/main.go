@@ -7,7 +7,8 @@
 //
 // With no arguments it takes every recipe recipes.json has no row for under its digest, one that is new or edited. A
 // recipe is named by its package's directory and its function: `cover.sh go/tests/oracle recordUnionSlotsProduct`.
-// First it runs its controls (recipe_reads' Controls), and unless each comes out undeclared it answers for no recipe.
+// `cover.sh --every` takes the whole list, and a recipe nothing builds is settled there by a row that says why. First
+// it runs its controls (recipe_reads' Controls), and unless each comes out undeclared it answers for no recipe.
 package main
 
 import (
@@ -25,61 +26,50 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/product_recipes/recipe_reads"
 )
 
+// everyRecipe is the argument that takes the whole list, not only what is new or edited.
+const everyRecipe = "--every"
+
 func main() {
 	log.SetFlags(0)
-	covered, coverError := cover(os.Args[1:], func(line string) {
-		if _, printError := fmt.Println(line); printError != nil {
-			log.Fatal("cover: ", printError)
-		}
-	})
+	lines, settled, coverError := cover(os.Args[1:])
 	if coverError != nil {
-		log.Print("cover: no answer: ", coverError)
+		log.Print("No answer: ", coverError)
 		os.Exit(2)
 	}
-	if !covered {
+	if _, printError := fmt.Println(strings.Join(lines, "\n")); printError != nil {
+		log.Fatal("cover: ", printError)
+	}
+	if !settled {
 		os.Exit(1)
 	}
 }
 
-// cover answers for the recipes named names, or for each without its row, and says whether every one is covered.
-func cover(names []string, say func(line string)) (covered bool, failed error) {
+// cover answers for the recipes named names, for the whole list, or for each without its row, and says whether nothing
+// is left to do for any. Whatever can leave it with no answer comes before the first test runs.
+func cover(names []string) (lines []string, settled bool, failed error) {
 	root, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
-		return false, workingDirectoryError
+		return nil, false, workingDirectoryError
 	}
-	wanted, wantedError := wantedRecipes(root, names, say)
+	rows, rowsError := readRows(root)
+	if rowsError != nil {
+		return nil, false, rowsError
+	}
+	wanted, stale, wantedError := wantedRecipes(root, names, rows)
 	if wantedError != nil {
-		return false, wantedError
+		return nil, false, wantedError
 	}
 	if len(wanted) == 0 {
-		say("every recipe has its row in " + product_recipes.RecipesPath)
-		return true, nil
+		done := "Nothing to cover: every recipe has its row in " + product_recipes.RecipesPath + "."
+		return append([]string{done}, stale...), len(stale) == 0, nil
 	}
 	found, usageError := recipe_reads.UsageOf(root)
 	if usageError != nil {
-		return false, usageError
+		return nil, false, usageError
 	}
 	waits, waitsError := recipe_reads.ReadWaits(root)
 	if waitsError != nil {
-		return false, waitsError
-	}
-	// Left for the job's end, which clears it: a product can hold a folder with no write bit.
-	folder, temporaryDirectoryError := os.MkdirTemp("", "cover-")
-	if temporaryDirectoryError != nil {
-		return false, temporaryDirectoryError
-	}
-	takeAway, plantError := plant(root)
-	if plantError != nil {
-		return false, plantError
-	}
-	defer func() { failed = errors.Join(failed, takeAway()) }()
-	controlPatched := slices.Concat(recipe_reads.KitPatches, recipe_reads.ControlPatches)
-	controlRun, controlRunError := newRun(root, filepath.Join(folder, "controls"), controlPatched)
-	if controlRunError != nil {
-		return false, controlRunError
-	}
-	if controlsError := runControls(controlRun, waits, say); controlsError != nil {
-		return false, controlsError
+		return nil, false, waitsError
 	}
 	testsOf := map[string][]string{}
 	var tests []string
@@ -89,42 +79,73 @@ func cover(names []string, say func(line string)) (covered bool, failed error) {
 		tests = append(tests, testsOf[name]...)
 	}
 	slices.Sort(tests)
-	runs, runError := newRun(root, filepath.Join(folder, "recipes"), recipe_reads.KitPatches)
+	// Left for the job's end, which clears it: a product can hold a folder with no write bit.
+	folder, temporaryDirectoryError := os.MkdirTemp("", "cover-")
+	if temporaryDirectoryError != nil {
+		return nil, false, temporaryDirectoryError
+	}
+	controlPatched := slices.Concat(recipe_reads.KitPatches, recipe_reads.ControlPatches)
+	controlRun, controlRunError := newRun(root, filepath.Join(folder, "controls"), controlPatched, found)
+	if controlRunError != nil {
+		return nil, false, controlRunError
+	}
+	runs, runError := newRun(root, filepath.Join(folder, "recipes"), recipe_reads.KitPatches, found)
 	if runError != nil {
-		return false, runError
+		return nil, false, runError
+	}
+	takeAway, plantError := plant(root)
+	if plantError != nil {
+		return nil, false, plantError
+	}
+	defer func() { failed = errors.Join(failed, takeAway()) }()
+	if controlsError := runControls(controlRun, waits); controlsError != nil {
+		return nil, false, controlsError
 	}
 	ran, ranError := runs.tests(slices.Compact(tests), waits)
 	if ranError != nil {
-		return false, ranError
+		return nil, false, ranError
 	}
-	covered = true
+	var answers []recipe_reads.Answer
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
-		answered, answerError := recipe_reads.AnswerFor(recipe, found, leading, ran,
+		answered, answerError := recipe_reads.AnswerFor(recipe, rows, found, leading, ran,
 			recipe_reads.JobName(os.Environ()))
 		if answerError != nil {
-			return false, answerError
+			return nil, false, answerError
 		}
-		covered = covered && answered.Covered
-		say(strings.Join(answered.Lines, "\n"))
+		answers = append(answers, answered)
 	}
-	say(recipe_reads.Unheard)
-	return covered, nil
+	lines, settled = recipe_reads.Report(answers)
+	return slices.Concat(lines, stale), settled && len(stale) == 0, nil
 }
 
-// wantedRecipes are the tree's recipes that names names, a directory and a function at a time, or each whose digest has
-// no row. A row with no recipe is said, for its row to go.
+// readRows are recipes.json's rows under root.
+func readRows(root string) ([]product_recipes.CoveredRecipe, error) {
+	contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(product_recipes.RecipesPath)))
+	if readError != nil {
+		return nil, readError
+	}
+	var rows []product_recipes.CoveredRecipe
+	return rows, json.Unmarshal(contents, &rows)
+}
+
+// wantedRecipes are the tree's recipes that names names, a directory and a function at a time, every one, or, for no
+// names, each whose digest has no row, with a line for each row whose recipe is gone.
 func wantedRecipes(
 	root string,
 	names []string,
-	say func(line string),
-) ([]product_recipes.Recipe, error) {
+	rows []product_recipes.CoveredRecipe,
+) ([]product_recipes.Recipe, []string, error) {
 	recipes, recipesError := product_recipes.Recipes(root)
 	if recipesError != nil {
-		return nil, recipesError
+		return nil, nil, recipesError
+	}
+	if slices.Equal(names, []string{everyRecipe}) {
+		return recipes, nil, nil
 	}
 	if len(names)%2 != 0 {
-		return nil, fmt.Errorf("want each recipe as its package's directory and its function, not %q", names)
+		return nil, nil, fmt.Errorf("want %s, or each recipe as its package's directory and its function, not %q",
+			everyRecipe, names)
 	}
 	var wanted []product_recipes.Recipe
 	for pair := range slices.Chunk(names, 2) {
@@ -132,42 +153,35 @@ func wantedRecipes(
 			return recipe.Package == strings.Trim(strings.TrimPrefix(pair[0], "./"), "/") && recipe.Function == pair[1]
 		})
 		if at < 0 {
-			return nil, fmt.Errorf("the tree has no recipe %s in %s", pair[1], pair[0])
+			return nil, nil, fmt.Errorf("the tree has no recipe %s in %s", pair[1], pair[0])
 		}
 		wanted = append(wanted, recipes[at])
 	}
 	if len(names) > 0 {
-		return wanted, nil
-	}
-	contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(product_recipes.RecipesPath)))
-	if readError != nil {
-		return nil, readError
-	}
-	var rows []product_recipes.CoveredRecipe
-	if decodeError := json.Unmarshal(contents, &rows); decodeError != nil {
-		return nil, decodeError
+		return wanted, nil, nil
 	}
 	held := map[product_recipes.Recipe]bool{}
 	for _, row := range rows {
 		held[row.Recipe] = true
 	}
+	there := map[string]bool{}
 	for _, recipe := range recipes {
+		there[recipe.Package+" "+recipe.Function] = true
 		if !held[recipe] {
 			wanted = append(wanted, recipe)
 		}
-		delete(held, recipe)
 	}
+	var stale []string
 	for _, row := range rows {
-		if held[row.Recipe] {
-			say(fmt.Sprintf("%s %s: its row's digest %.12s is no recipe's now, so that row goes", row.Package,
-				row.Function, row.Digest))
+		if called := row.Package + " " + row.Function; !there[called] {
+			stale = append(stale, "Take out the row of "+called+": the tree has no such recipe now.")
 		}
 	}
-	return wanted, nil
+	return wanted, stale, nil
 }
 
 // newRun lays patches' overlay in folder, for tests over the tree at root.
-func newRun(root string, folder string, patches []recipe_reads.Patch) (*run, error) {
+func newRun(root string, folder string, patches []recipe_reads.Patch, found recipe_reads.Usage) (*run, error) {
 	goroot, gorootError := recipe_reads.GoRoot()
 	if gorootError != nil {
 		return nil, gorootError
@@ -185,5 +199,12 @@ func newRun(root string, folder string, patches []recipe_reads.Patch) (*run, err
 	if overlayError != nil {
 		return nil, overlayError
 	}
-	return &run{root: root, overlay: overlay, folder: folder, tracked: tracked, programs: map[string]program{}}, nil
+	return &run{
+		root:     root,
+		overlay:  overlay,
+		folder:   folder,
+		tracked:  tracked,
+		found:    found,
+		programs: map[string]program{},
+	}, nil
 }

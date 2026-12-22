@@ -32,9 +32,14 @@ type Build struct {
 	heard map[string]bool
 }
 
-// apartReaders are functions whose reads no product is made from, though a build's goroutine makes them, with what each
-// reads for. identity runs once a process, inside whichever build first asks the oracle's result cache for its key.
-var apartReaders = map[string]string{"go/tests/oracle.identity": "the oracle's result cache, for its own key"}
+// apartReaders are functions whose reads no product is made from, though a build's goroutine makes them, each with why
+// they do no harm, which every answer says: a name is added here only with a reason that holds. identity runs once a
+// process, inside whichever build first asks, and hashes the oracle's sources into its result cache's key. The kit runs
+// under ADAMIC_GATE_UNCACHED=1, as the suite does, so nothing is taken from that cache.
+var apartReaders = map[string]string{
+	"go/tests/oracle.identity": "to key the oracle's cache of results, which this run leaves off, so nothing built " +
+		"holds them",
+}
 
 // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
 func (built *Build) declares(relative string) bool {

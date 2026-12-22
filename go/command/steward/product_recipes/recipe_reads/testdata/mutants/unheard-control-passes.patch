@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/control.go
 +++ b/go/command/steward/product_recipes/recipe_reads/control.go
-@@ -65,7 +65,7 @@
+@@ -68,7 +68,7 @@
  		case built.heard[each.File]:
  			said = "Declared"
  		case said == "NotBuilt":

@@ -14,6 +14,9 @@ type Control struct {
 // away after it.
 const ControlProgram = "go/tests/oracle/testdata/generators_several/cover_control.a"
 
+// controlProduct is what flow names its lowering of ControlProgram.
+const controlProduct = "flow corpus lowering ../../tests/oracle/testdata/generators_several/cover_control.a"
+
 // ControlSource is ControlProgram's text.
 const ControlSource = `const words: string[] = ["cover", "control"];
 for(const word of words) {
@@ -46,7 +49,7 @@ func Controls() []Control {
 	}
 	union := []string{"go/tests/oracle TestProduct_RecordUnionSlots"}
 	return []Control{
-		{"flow corpus lowering ../../tests/oracle/testdata/generators_several/cover_control.a", ControlProgram, flow},
+		{controlProduct, ControlProgram, flow},
 		{"record-union-slots", "go/tests/oracle/testdata/records_union_null.a", union},
 		{"record-union-slots", "go/tests/oracle/testdata/records_union_presence.a", union},
 	}

@@ -8,7 +8,6 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -16,8 +15,6 @@ import (
 
 //go:embed recipes.json
 var recipesFile []byte
-
-var jobPattern = regexp.MustCompile(`^J-[0-9a-z]{7}$`)
 
 // recipes.json holds exactly the tree's recipes, each under the digest a run covered it at, so a recipe can't be added
 // or edited with nobody holding its reads to what it declares.
@@ -36,12 +33,8 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 	var held []Recipe
 	for _, row := range covered {
 		held = append(held, row.Recipe)
-		if jobPattern.MatchString(row.Run) == (strings.TrimSpace(row.Unrun) != "") {
-			test.Errorf(
-				"%s %s: want the job that covered it in run, or in unrun why none did",
-				row.Package,
-				row.Function,
-			)
+		if refusal := row.Refusal(); refusal != "" {
+			test.Errorf("%s %s: %s", row.Package, row.Function, refusal)
 		}
 	}
 	if slices.Equal(recipes, held) {
@@ -65,6 +58,29 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 			"where no run can build the recipe's product: it builds none, or only a lane no gate runs does",
 		CoverCommand,
 	)
+}
+
+// A row stands on a job's id or a reason, and never on a word left to be filled in, so a pasted row nobody finished
+// stays red. Mutant: a run that isn't a job's id passed over.
+func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		row    CoveredRecipe
+		stands bool
+	}{
+		{CoveredRecipe{Run: "J-1234567"}, true},
+		{CoveredRecipe{Run: "J-1234567", Note: "Built over a planted program."}, true},
+		{CoveredRecipe{Unrun: "It builds nothing."}, true},
+		{CoveredRecipe{Run: "<the id Loom printed for this job, J- and seven more>"}, false},
+		{CoveredRecipe{Run: "J-1234567", Unrun: "It builds nothing."}, false},
+		{CoveredRecipe{Run: "the job", Unrun: "It builds nothing."}, false},
+		{CoveredRecipe{Unrun: " "}, false},
+		{CoveredRecipe{}, false},
+	} {
+		if refusal := row.row.Refusal(); (refusal == "") != row.stands {
+			test.Errorf("%+v: refused with %q, want it to stand %t", row.row, refusal, row.stands)
+		}
+	}
 }
 
 // The red message's command runs a script that is there, beside this test. Mutant: the command names a script that
