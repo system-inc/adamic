@@ -36,7 +36,7 @@ func programParseBuildInputs(enabled, sanitized bool) build_cache.Inputs {
 
 // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
 // key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and that edit keeps the key.
-func TestAParseBinaryIsKeyedByWhatItsCIsMadeFrom(test *testing.T) {
+func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
 	test.Parallel()
 	own := []string{
 		"go/tests/oracle/program_region_parse_test.go",
