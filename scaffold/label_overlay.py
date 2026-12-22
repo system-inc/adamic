@@ -1,7 +1,18 @@
 """Go's test log with the build that made each read, by the goroutine's profiler label (#hscj3j8). A probe, never landed.
 
-Writes copies of two standard library files and the overlay that names them: runtime/pprof says a goroutine's own label,
-and the test log's writer puts `in <label>` before a read made under another label than the one before it.
+`label_overlay.py <GOROOT> <folder>` writes the folder copies of three standard library files, and label-overlay.json, the
+`go test -overlay` that names them. The installed go is never changed. Each copy differs by the text replaced below, and
+text that isn't there exactly once stops the script, so a go that moved it fails here, not by a quiet log.
+
+runtime/pprof/runtime.go: GoroutineLabel, the calling goroutine's label of a name. pprof sets labels and has no way to
+    read them back outside its profiles.
+testing/internal/testdeps/deps.go: the test log's writer puts `in <build>\\t<test>` before a read made under other labels
+    than the one before it. A read in a build has the build's number, one hashed for a key `key`, and neither a test.
+testing/testing.go: each test's goroutine is labelled with its test's name, unless a build started it.
+
+A goroutine has the labels of the one that started it, so a build's own goroutines are heard as the build's. What isn't:
+a file read once in a process, charged to the first that asks (probe.sh's Apart gives each test a process), a recipe's
+own Go code, and what clang, node or go read as processes of their own.
 """
 import json
 import os

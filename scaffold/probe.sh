@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The product settle's reads, each held to the build that made it (#hscj3j8). `bash scaffold/probe.sh <Together|Apart>
 # <Undeclared|Declared> [package ...]`: each package's product tests in one process, or each test in its own; how the
-# controls must come out; every package with tests by default. Any script here that fails, fails it. Never landed.
+# controls must come out; every package with tests by default. Any script here that fails, fails it, and Loom keeps
+# settle-kept.tgz (the logs and found/) only from a run that passes. CONTROLS_FOR=<the start of a product's name> asks that
+# product's controls alone, for a run over some packages. Files: label_overlay.py says what is changed in go, reads.py how
+# a read is judged, go/compiler/build_cache/build_window.go marks each build in the log. Never landed.
 set -uo pipefail
 mode=$1 expected=$2; shift 2
 root="$(pwd -P)"

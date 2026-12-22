@@ -1,6 +1,7 @@
 """Every read of a tracked file in the settle's test logs, by the build or the test that made it, held to what the build
 declares (#hscj3j8). A probe, never landed. `reads.py <logs> <root> <tracked files> <out folder> <Undeclared|Declared>`:
-the last says how the controls must come out."""
+the last says how the controls must come out, and any argument after it is the start of a product's name, whose controls
+alone are asked. A control is NotBuilt, NeverHeard (built, and not heard to read its file), Undeclared or Declared."""
 import collections
 import json
 import os
@@ -9,7 +10,7 @@ import re
 import sys
 
 folder, root, tracked, out, expected = sys.argv[1:6]
-only = sys.argv[6:]  # the packages the settle ran, or none for all
+only = sys.argv[6:]  # the products whose controls are asked, by the start of their names, or none for all
 tracked = set(line.rstrip("\n") for line in open(tracked))
 OPENS, ASKED = "getenv ADAMIC_BUILD_OPENS ", "getenv ADAMIC_BUILD_ASKED "
 # A product and a file its recipe reads: each must be built here, and its read come out as expected says.
@@ -115,9 +116,8 @@ for product, path in CONTROLS:
         continue
     ran = [key for key in built if key[1] == product]
     said = "NotBuilt" if not ran else "Undeclared" if any(path in inside[key] for key in ran) else "Declared"
-    print("control %s, %s: %s, want %s" % (product, path, said, expected))
-    if said == "Declared" and not any(path in reads for key in ran for reads in [heard[key]]):
+    if said == "Declared" and not any(path in heard[key] for key in ran):
         said = "NeverHeard"
-        print("  and the build was never heard to read it")
+    print("control %s, %s: %s, want %s" % (product, path, said, expected))
     wrong += said != expected
 sys.exit(1 if wrong else 0)
