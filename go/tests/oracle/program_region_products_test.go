@@ -59,8 +59,8 @@ func TestAProgramRegionBinaryIsKeyedByTheCompilerOfItsArchive(test *testing.T) {
 			return programParseBuildInputs(root, true, false, archive)
 		},
 	} {
-		before, beforeError := inputsWith(build_cache.Inputs{Name: "native-runtime", Toolchain: []string{"clang 20"}})
-		after, afterError := inputsWith(build_cache.Inputs{Name: "native-runtime", Toolchain: []string{"clang 21"}})
+		before, beforeError := inputsWith(build_cache.Inputs{Name: "archive", Toolchain: []string{"clang 20"}})
+		after, afterError := inputsWith(build_cache.Inputs{Name: "archive", Toolchain: []string{"clang 21"}})
 		if inputsError := errors.Join(beforeError, afterError); inputsError != nil {
 			test.Fatal(inputsError)
 		}
