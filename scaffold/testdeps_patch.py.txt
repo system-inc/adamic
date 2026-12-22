@@ -1,0 +1,45 @@
+# Writes a copy of go's own testing/internal/testdeps/deps.go whose test log says, after each open and stat, where it
+# was made: `at <innermost line of the module's>\t<innermost test file's line>`, once for each path and place.
+import sys
+source, target = sys.argv[1:]
+text = open(source).read()
+def replaced(old, new):
+    global text
+    if text.count(old) != 1:
+        sys.exit("%r is in %s %d times, want once" % (old, source, text.count(old)))
+    text = text.replace(old, new)
+replaced('\t"runtime/pprof"\n', '\t"runtime"\n\t"runtime/pprof"\n\t"strconv"\n')
+replaced("\tl.w.WriteString(name)\n\tl.w.WriteByte('\\n')\n}\n", "\tl.w.WriteString(name)\n\tl.w.WriteByte('\\n')\n\tl.site(op, name)\n}\n" + '''
+var sites = map[string]bool{}
+
+func (l *testLog) site(op, name string) {
+	if op != "open" && op != "stat" {
+		return
+	}
+	var counters [256]uintptr
+	frames := runtime.CallersFrames(counters[:runtime.Callers(2, counters[:])])
+	inner, test := "", ""
+	for {
+		frame, more := frames.Next()
+		if strings.HasPrefix(frame.File, "github.com/system-inc/adamic/") {
+			place := strings.TrimPrefix(frame.File, "github.com/system-inc/adamic/") + ":" + strconv.Itoa(frame.Line)
+			if inner == "" {
+				inner = place
+			}
+			if test == "" && strings.HasSuffix(frame.File, "_test.go") {
+				test = place
+			}
+		}
+		if !more || test != "" {
+			break
+		}
+	}
+	line := "at " + inner + "\\t" + test
+	if key := op + " " + name + " " + line; !sites[key] {
+		sites[key] = true
+		l.w.WriteString(line)
+		l.w.WriteByte('\\n')
+	}
+}
+''')
+open(target, "w").write(text)
