@@ -24,6 +24,9 @@ func programHostInputs(root string, enabled bool, archive build_cache.Inputs) (b
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		Name: fmt.Sprint("program-host-counted-", enabled),
 		Files: append(
@@ -44,7 +47,7 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 	inputs, inputsError := programHostInputs(
 		repositoryRoot(test),
 		enabled,
-		programRegionArchive(test, options, features),
+		linkedArchive(test, options, features),
 	)
 	if inputsError != nil {
 		test.Fatal(inputsError)
@@ -64,7 +67,7 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
 			return featuresError
 		}
 		return programRegionBuild(test, code, filepath.Join(directory, "host"), options)

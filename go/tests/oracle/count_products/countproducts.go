@@ -230,12 +230,22 @@ func textStrings(held [][]byte) []string {
 // runtime archives of the file's feature sets, in the file's order (Rows), each as native_runtime.RuntimeRequest.Build
 // fills one.
 //
+// read are the inputs of the products handed, the rows file and each archive, whose keys the shard's holds: a handed
+// path never keys, and the runtime's sources say nothing of the system headers or the archiver an archive was made
+// with.
+//
 // clang is found here, outside the build's window, as a counted native.Build finds it, keyed by its report under the
 // counted build's triple (build_cache.Tool, which names what it is and never where) and handed by its absolute path, as
 // agreement_products hands it: a handed path never keys, so the key is the same on every machine running the same
 // clang. The rows file, the checkout and the archives are handed alike: the window values what it reads there by
 // content, a product by its bytes.
-func Product(test testing.TB, rows string, repository string, archives []string) string {
+func Product(
+	test testing.TB,
+	rows string,
+	repository string,
+	archives []string,
+	read ...build_cache.Inputs,
+) string {
 	test.Helper()
 	// A rows file a test wrote outside every product is a read under the temporary directory, which a traced window can
 	// only refuse as temp not made by this run (agreement_products' C, #egjbcre): refused here first, on every machine.
@@ -270,10 +280,14 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 	if keyingOfError != nil {
 		test.Fatal(keyingOfError)
 	}
+	inputs, holdingError := build_cache.HoldingProducts(repository, keyed.inputs(), read...)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
 	paths := append([]string{rows, compiler, repository}, archives...)
 	return build_cache.LeanProductOf(
 		test,
-		build_cache.Handed{Inputs: keyed.inputs(), Paths: paths},
+		build_cache.Handed{Inputs: inputs, Paths: paths},
 		BuildCountMeasurements,
 	)
 }

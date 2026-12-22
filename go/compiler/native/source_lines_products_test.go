@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -56,6 +57,9 @@ func debugProductInputs(name string, options native_runtime.Options, program ...
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(append(compiler_inputs.Lowering(), "go/command/adamic"), program...),
@@ -153,16 +157,72 @@ func runDebugReviewProducts(test *testing.T, shard, mode int) {
 	}
 }
 
+// debugWitnessInputs are the inputs of a product named name whose build runs the witness compiler, compiler, holding
+// that compiler's key in the tree at root: it's built from the command, which no compiler input names whole.
+func debugWitnessInputs(root, name, compiler string) (build_cache.Inputs, error) {
+	witness, witnessError := build_cache.GoBuildInInputs(
+		"",
+		compiler,
+		"./go/command/adamic",
+		nil,
+		debugWitnessMutations,
+	)
+	if witnessError != nil {
+		return build_cache.Inputs{}, witnessError
+	}
+	inputs := debugProductInputs(name, native_runtime.Options{Debug: true, Release: true})
+	return build_cache.HoldingProducts(root, inputs, witness)
+}
+
+const (
+	debugLinesCompiler   = "adamic-debug-lines"
+	debugSharingCompiler = "adamic-debug-sharing"
+)
+
+// Mutant: the witness compiler not held, and no flag of either product names its key.
+func TestAProductTheWitnessCompilerMakesHoldsItsKey(test *testing.T) {
+	test.Parallel()
+	root := build_cache.Absolute("<repository>")
+	for _, compiler := range []string{debugLinesCompiler, debugSharingCompiler} {
+		witness, witnessError := build_cache.GoBuildInInputs(
+			"",
+			compiler,
+			"./go/command/adamic",
+			nil,
+			debugWitnessMutations,
+		)
+		if witnessError != nil {
+			test.Fatal(witnessError)
+		}
+		key, keyError := build_cache.Key(root, witness)
+		if keyError != nil {
+			test.Fatal(keyError)
+		}
+		inputs, inputsError := debugWitnessInputs(root, "standin", compiler)
+		if inputsError != nil {
+			test.Fatal(inputsError)
+		}
+		if !slices.Contains(inputs.Flags, "product "+witness.Name+" "+key) {
+			test.Errorf("a product %s makes doesn't hold its key", compiler)
+		}
+	}
+}
+
 func debugLineProduct(test *testing.T, build bool) string {
 	test.Helper()
-	return debugProduct(test, debugProductInputs(
+	inputs, inputsError := debugWitnessInputs(
+		build_cache.Absolute("<repository>"),
 		"debug-line-table",
-		native_runtime.Options{Debug: true, Release: true},
-	), build, func(directory string) error {
+		debugLinesCompiler,
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return debugProduct(test, inputs, build, func(directory string) error {
 		compiler := build_cache.GoBuildInMutated(
 			test,
 			"",
-			"adamic-debug-lines",
+			debugLinesCompiler,
 			"./go/command/adamic",
 			nil,
 			debugWitnessMutations,
@@ -347,14 +407,19 @@ func TestProduct_DebugCommandDriver(test *testing.T) {
 // miss belongs to a built-ahead product; the unit rechecks the recorded log.
 func debugSharingProduct(test *testing.T, build bool) string {
 	test.Helper()
-	return debugProduct(test, debugProductInputs(
+	inputs, inputsError := debugWitnessInputs(
+		build_cache.Absolute("<repository>"),
 		"debug-runtime-sharing",
-		native_runtime.Options{Debug: true, Release: true},
-	), build, func(directory string) (sharingError error) {
+		debugSharingCompiler,
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return debugProduct(test, inputs, build, func(directory string) (sharingError error) {
 		compiler := build_cache.GoBuildInMutated(
 			test,
 			"",
-			"adamic-debug-sharing",
+			debugSharingCompiler,
 			"./go/command/adamic",
 			nil,
 			debugWitnessMutations,
