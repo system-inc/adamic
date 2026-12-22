@@ -190,6 +190,19 @@ func TestARunsFirstLineIsItsVerdict(test *testing.T) {
 	}
 }
 
+// A run's last line opens as settled only when every answer is, since that line alone passes it. Mutant: an unsettled
+// run said as settled.
+func TestARunsLastLineSaysSettledOnlyWhenItIs(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct{ settled, unanswered bool }{{true, false}, {false, false}, {false, true}} {
+		said := Verdict(row.settled, row.unanswered)
+		if strings.HasPrefix(said, product_recipes.SettledVerdict) != row.settled ||
+			!strings.HasPrefix(said, "Verdict: ") {
+			test.Errorf("settled %t and unanswered %t ends %q", row.settled, row.unanswered, said)
+		}
+	}
+}
+
 // A control passes only when its build was heard to read the file its recipe leaves out, and says which other way it
 // went. Mutant: a control whose build never read its file passes.
 func TestAControlPassesOnlyWhenItsReadIsNamed(test *testing.T) {

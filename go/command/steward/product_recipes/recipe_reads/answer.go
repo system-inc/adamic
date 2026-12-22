@@ -230,7 +230,7 @@ func Verdict(settled bool, unanswered bool) string {
 	case unanswered:
 		return "Verdict: no answer, for the reason above, so nothing is covered."
 	case settled:
-		return "Verdict: settled, with nothing left to do but paste what is above."
+		return product_recipes.SettledVerdict + ", with nothing left to do but paste what is above."
 	}
 	return "Verdict: not settled. What is still needed is above."
 }
