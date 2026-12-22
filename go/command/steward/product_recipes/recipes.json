@@ -80,8 +80,8 @@
     {
         "package": "go/compiler/bridge/typescript_go",
         "function": "fetchBridgeProduct",
-        "digest": "c202ba181712ac80b1a6c6ab0819cb39e3fa27596c502a5239e4b63219ecdb6a",
-        "run": "J-z8284t5"
+        "digest": "cf8a1f22a34fe0e183951330d4722d83f68df5943f21f3ef83c251c9e13f79fd",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/compiler/compiler_inputs",
@@ -399,7 +399,7 @@
         "package": "go/compiler/native/agreement_products",
         "function": "FindC",
         "digest": "df21e6fcfd8e36414bbca2e892d631c710f93afc3f6790ae54d2b573122c596f",
-        "run": "J-z8284t5"
+        "unrun": "It builds nothing: it finds the product go/compiler/lower's TestProduct_LowerAgreementC builds, over the same inputs."
     },
     {
         "package": "go/compiler/native/agreement_products",
@@ -524,14 +524,20 @@
     {
         "package": "go/internal/worker",
         "function": "computeCorpusProduct",
-        "digest": "24b5b0eaf85310c2b7e2b31f14d1505c35a9ea6bbd9263e783cbac98fc0b8737",
-        "run": "J-z8284t5"
+        "digest": "5f64b40690e7bf579889c06128277c4e291fcb86925decfb68e9f8c2752a9e1d",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/internal/worker",
         "function": "findWorkerProduct",
         "digest": "5b01fcb4892b8f27f5455b63b7556eab4a4ff595c0fb3c32e707c84e3071cadb",
         "run": "J-z8284t5"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "holdingRead",
+        "digest": "bc25949b96349bf0463f6051605a49cee147f385c874ebcdcd39e76700763aac",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/internal/worker",
@@ -542,14 +548,14 @@
     {
         "package": "go/internal/worker",
         "function": "workerJsonProduct",
-        "digest": "558b1939ff5155e4543c5bbd5aa1aa148f32672335f23416ea3f31c889c456d9",
-        "run": "J-z8284t5"
+        "digest": "960a39dbe8818b1cd570a848bc67d31ee7de4f28c4576c9489daa5ea47e50689",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/internal/worker",
         "function": "workerWasmInputs",
-        "digest": "832b52bb61661e53407a353c8b16423872b0bff6edfcbf850fb85bd176f9b26e",
-        "run": "J-z8284t5"
+        "digest": "1efcde69b1a7e00f5d2b94ca4da4e24af1b3fdd2d2b5dd228abad5a6ae589fd8",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/internal/worker",
@@ -590,8 +596,8 @@
     {
         "package": "go/internal/worker/wasm",
         "function": "integrationInputs",
-        "digest": "9e82f0f7e8fa7205a6e1dfe256561fc556407452d7a24d5f581d3d531d9fbb04",
-        "run": "J-z8284t5"
+        "digest": "240a180644f1f3f7a75cf25e96d1d6d2a82a7c25113d7a604550b614ad739b60",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/internal/worker/wasm",
@@ -674,14 +680,32 @@
     {
         "package": "go/tests/oracle",
         "function": "countKeptMeasurements",
-        "digest": "f412ca53d646984db526ccd9b28d5b5ae2519bda3938e5efb73ed07d2bd53eb1",
-        "run": "J-z8284t5"
+        "digest": "239318650734b9937e32a814e0d4af14e872dc614a01b0b2e024a629519b6e27",
+        "run": "J-30mvdg8"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countKeptReads",
+        "digest": "60cde614a74e1e7413b8c6a1763bc0700b61729f8b8c1f0506d282df7829fb0c",
+        "run": "J-30mvdg8"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countMeasurements",
+        "digest": "dd66b995dd064ed5b5e272fdfc3db4e111fc51906064aed8691801f0c5100395",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/tests/oracle",
         "function": "countRowsFile",
-        "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
-        "run": "J-z8284t5"
+        "digest": "c312040859e7674c487f13824c595a16b423ae9333a956ad58255f09b2788975",
+        "run": "J-30mvdg8"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countRowsInputs",
+        "digest": "342b3917072ccb68934e7746218ff7dd9de9fdb6d5786f742a505121a02eca2d",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/tests/oracle",
@@ -842,8 +866,8 @@
     {
         "package": "go/tests/oracle/count_products",
         "function": "Product",
-        "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
-        "run": "J-z8284t5"
+        "digest": "3a17f660b05ca6f44e5ba2c107151190c4a29e5f70c4acdeddd0655d482683b4",
+        "run": "J-30mvdg8"
     },
     {
         "package": "go/tests/oracle/count_products",
