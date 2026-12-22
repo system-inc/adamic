@@ -189,12 +189,22 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 			build_cache.CompilerReport("clang"),
 			build_cache.Tool("ar", "--version"),
 		}}
+	features := []string{"ADAMIC_NODE_HOST", "ADAMIC_CLOSURE_DISCARDS"}
+	inputs = holding(
+		test,
+		inputs,
+		linkedArchive(test, native_runtime.Options{Sanitize: true}, features),
+		linkedArchive(test, native_runtime.Options{Release: true}, features),
+	)
 	return build_cache.Product(test, inputs, func(directory string) error {
 		program, loweredError := lowered(test, fileSystemWatchPath(test, fixture))
 		if loweredError != nil {
 			return loweredError
 		}
 		source := native.C(program)
+		if featuresError := turnsOnNamed(source, features); featuresError != nil {
+			return featuresError
+		}
 		if writeError := os.WriteFile(
 			filepath.Join(directory, "program.mjs"),
 			[]byte(javascript.JavaScript(program)),

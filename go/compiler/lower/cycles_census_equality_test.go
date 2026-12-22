@@ -327,7 +327,8 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 	return output.Bytes()
 }
 
-func cycleScanningCensusProduct(test *testing.T) string {
+// cycleScanningCensusInputs key the census the scanning finder makes of the corpus.
+func cycleScanningCensusInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
 	// Reads: adamic/language/source.json
 	// Reads: go/tests/oracle/testdata/program_region/parse_manifest.json
@@ -337,13 +338,18 @@ func cycleScanningCensusProduct(test *testing.T) string {
 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
 	// Reads: go.work
 	// Reads: libraries/cohere
-	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: append(
+	return programRegionHolding(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: append(
 		compiler_inputs.Lowering(),
 		"go/tests/oracle/testdata/program_region/census.csv",
 		"adamic/language/source.json",
 		"go/tests/oracle/testdata/program_region/parse_manifest.json",
 	),
-		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())}, func(directory string) error {
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())})
+}
+
+func cycleScanningCensusProduct(test *testing.T) string {
+	test.Helper()
+	return build_cache.Product(test, cycleScanningCensusInputs(test), func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)
 	})
 }
