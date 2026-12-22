@@ -509,7 +509,7 @@ index 0000000000..90fb5ca850
 +	readsExpectList(test, "the folders the tree can name", folders, []string{"lib"})
 +}
 diff --git a/go/command/steward/unit_key/parts.go b/go/command/steward/unit_key/parts.go
-index df8f53ce7d..a901dc8045 100644
+index 03af015edb..7340184bb1 100644
 --- a/go/command/steward/unit_key/parts.go
 +++ b/go/command/steward/unit_key/parts.go
 @@ -14,6 +14,9 @@
@@ -522,7 +522,7 @@ index df8f53ce7d..a901dc8045 100644
  //   - the tools, the closed set of switches the gate sets, the gate's own inputs and what a launcher may run, which the
  //     caller names and the key holds as given;
  //   - the floor: see Floor.
-@@ -34,7 +37,7 @@ import (
+@@ -38,7 +41,7 @@ import (
  
  // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
  // of the old shape matches a key of the new.
@@ -531,7 +531,7 @@ index df8f53ce7d..a901dc8045 100644
  
  // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
  type Select struct {
-@@ -55,6 +58,8 @@ type Parts struct {
+@@ -59,6 +62,8 @@ type Parts struct {
  	Closure string `json:"closure"`
  	// Reads is the hash of the package's reads, each by path and value (readsOf).
  	Reads string `json:"reads"`
