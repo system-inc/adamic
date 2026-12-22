@@ -88,8 +88,8 @@ func TestASettingThatChangesABuildMovesBothItsKeys(test *testing.T) {
 // A setting a product says can't reach it moves neither of its keys, whatever it's set to, so a run that sets it finds
 // the product a run without it built, and every other setting moves both as it does any product's. The pointer a local
 // product is found by keeps what it says. A product of another name that says the same, as one whose inputs begin as an
-// archive's does, holds the setting. Mutants: what a product says unread; one said setting taken for all of them; the
-// pointer leaving it out; any product's word taken.
+// archive's does, holds the setting, and is refused when it's asked for. Mutants: what a product says unread; one said
+// setting taken for all of them; the pointer leaving it out; any product's word taken; any product's word asked for.
 //
 // Not parallel: test.Setenv changes the whole process's environment.
 func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
@@ -122,6 +122,10 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 				keys, want)
 		}
 	}
+	_, refusal := Get(inherited, func(string) error { return nil })
+	if refusal == nil || !strings.Contains(refusal.Error(), "take Unreached out of its Inputs") {
+		test.Errorf("a product that is no archive says a setting can't reach it, and is refused with %v", refusal)
+	}
 	test.Setenv("ADAMIC_PROGRAM_REGION", "1")
 	if keys := bothKeys(test, said); keys[0] == want[0] || keys[1] == want[1] {
 		test.Errorf("ADAMIC_PROGRAM_REGION leaves the keys %q, though the product says nothing of it", keys)
@@ -133,7 +137,8 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 var saysUnreached = map[string]string{
 	"go/compiler/native/runtime_products Inputs": "says it, of the runtime's archives, which hold no program",
 
-	"go/compiler/build_cache unreachedOf": "hands both keys what an archive says, and nothing of any other product",
+	"go/compiler/build_cache refusedUnreached": "refuses it of any product but an archive",
+	"go/compiler/build_cache unreachedOf":      "hands both keys what an archive says, and no other product's",
 
 	"go/compiler/build_cache TestASettingAProductSaysCantReachItMovesNoKey":       "proves the keys leave it out",
 	"go/compiler/native/runtime_products TestNoSettingAnArchiveSaysMissesReaches": "proves the archives' word",

@@ -100,10 +100,10 @@ type drift struct {
 	UnreadPaths     []string `json:"unreadPaths,omitempty"`
 }
 
-// NameKey is the part of a product's address that isn't a file: its name, flags and tool reports as portable
-// spells them, and each setting of the environment that changes what a build makes (keyedSettings), but those the
-// inputs say can't reach it, since a traced product is found by its name key before any other is made. Its read sets
-// are filed under it.
+// NameKey is the part of a product's address that isn't a file: its name, flags and tool reports as portable spells
+// them, and each setting of the environment that changes what a build makes (keyedSettings), but those the inputs say
+// can't reach it, and the WASI sysroot's files for one built for WebAssembly (sysrootField), since a traced product is
+// found by its name key before any other is made. Its read sets are filed under it.
 func NameKey(root string, inputs Inputs) string {
 	hash := sha256.New()
 	field := func(kind, value string) {
@@ -118,6 +118,7 @@ func NameKey(root string, inputs Inputs) string {
 		field("tool", portable(root, tool))
 	}
 	settings(root, unreachedOf(inputs), field)
+	sysrootField(inputs, field)
 	return hex.EncodeToString(hash.Sum(nil))
 }
 

@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings_test.go
 +++ b/go/compiler/build_cache/settings_test.go
-@@ -517,7 +517,6 @@
+@@ -522,7 +522,6 @@
  	// Reads: *.[ch]
  	root := repositoryRootForTest(test)
  	reads := environmentReads(sourcePackages(test, root, settingFolders...))

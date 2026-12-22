@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -53,7 +53,6 @@
+@@ -64,7 +64,6 @@
  	"ADAMIC_BUILD_STORE":          "is the store products are fetched from, each by its key",
  	"ADAMIC_BUILD_STORE_RESOLVED": "is that store's address, looked up already",
  	"ADAMIC_BUILD_STORE_TRUST":    "says which of the store's products may be taken, never what one holds",

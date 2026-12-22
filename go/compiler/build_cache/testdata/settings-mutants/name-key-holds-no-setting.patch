@@ -5,6 +5,6 @@
  		field("tool", portable(root, tool))
  	}
 -	settings(root, unreachedOf(inputs), field)
+ 	sysrootField(inputs, field)
  	return hex.EncodeToString(hash.Sum(nil))
  }
- 

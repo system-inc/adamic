@@ -35,6 +35,17 @@ func unreachedOf(inputs Inputs) map[string]string {
 	return inputs.Unreached
 }
 
+// refusedUnreached refuses inputs that say a setting can't reach their product when it's no archive, as one whose
+// inputs begin as an archive's says without having proven it. Its keys hold every setting whatever it says
+// (unreachedOf), and this says so where it's written.
+func refusedUnreached(inputs Inputs) error {
+	if len(inputs.Unreached) == 0 || inputs.Name == archiveName {
+		return nil
+	}
+	return fmt.Errorf("product %s says a setting can't reach it, which only the native runtime's archives (%s) have "+
+		"proven: take Unreached out of its Inputs", inputs.Name, archiveName)
+}
+
 // unkeyedSettings are the other ADAMIC_ variables the compiler, its command, go/internal and the C runtime read outside
 // their tests, each with why it changes no product. TestEverySettingReadIsKeyedOrExplained holds the two lists to what
 // the source reads.
