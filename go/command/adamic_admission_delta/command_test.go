@@ -143,13 +143,29 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 	)
 	return dir, sha, filepath.Join(dir, "base"), filepath.Join(dir, "head")
 }
+
+// hangLimit ends a command that never ends on its own. Nothing measures a command against it: a machine running every
+// package at once can take many seconds to start a shell or Node, so a command that should finish is given this long.
+const hangLimit = 5 * time.Minute
+
 func invokeCommand(test *testing.T, dir string, arguments ...string) observation {
 	test.Helper()
 	return invokeCommandWith(test, dir, nil, arguments...)
 }
 
-// invokeCommandWith runs the command with environment appended to the test's, returning its own exit code.
+// invokeCommandWith runs the command with environment appended to the test's, returning its own exit code. Its programs
+// and compiles run under hangLimit, in place of the command's own 10 s and 45 s, unless arguments name a limit, since
+// the last value of a flag wins.
 func invokeCommandWith(test *testing.T, dir string, environment []string, arguments ...string) observation {
+	test.Helper()
+	return invokeWithOwnLimits(test, dir, environment, append(
+		[]string{"--timeout", hangLimit.String(), "--compile-timeout", hangLimit.String()},
+		arguments...,
+	)...)
+}
+
+// invokeWithOwnLimits is invokeCommandWith with no limit given but what arguments name, so the command's own hold.
+func invokeWithOwnLimits(test *testing.T, dir string, environment []string, arguments ...string) observation {
 	test.Helper()
 	exe, executableError := os.Executable()
 	if executableError != nil {
@@ -203,8 +219,6 @@ func TestNewAdmissionMismatch(test *testing.T) {
 		"--manifest",
 		filepath.Join(dir, "manifest.json"),
 		"--json",
-		"--timeout",
-		"2s",
 		"--budget",
 		"1",
 	)
@@ -243,9 +257,11 @@ func TestHeadInputIsolation(test *testing.T) {
 	if writeError := os.WriteFile(filepath.Join(dir, "corpus/input.a"), []byte("changed"), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	observation := invokeCommand(
+	// The command's own limits are read below, and with equal revisions it only compiles, under the longer of them.
+	observation := invokeWithOwnLimits(
 		test,
 		dir,
+		nil,
 		"--base",
 		sha,
 		"--head",
