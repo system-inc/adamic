@@ -145,6 +145,9 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("async-count-%t-%s", original, name),
 		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
