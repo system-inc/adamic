@@ -399,15 +399,12 @@ func strictWasiRuntime(test *testing.T) string {
 	}
 	flags := wasiFlags(sysroot)
 	variants := slices.Sorted(maps.Keys(strictWasiRuntimeVariants))
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "strict-wasi-runtime",
 		Files: []string{
-			"go/compiler/native_runtime/c",
-			"go/compiler/native/wasm_test.go",
-			"go/compiler/native/split_units_test.go",
-			"go/compiler/native/test_shard_test.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
+			"go/compiler",
+			"go/internal",
 		},
 		Flags:     slices.Clone(flags),
 		Toolchain: []string{build_cache.Tool(wasiCompiler(), "--target=wasm32-wasi", "--version")},

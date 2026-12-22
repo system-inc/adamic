@@ -372,19 +372,10 @@ var regexWitnessRuntimeSources = map[string]bool{
 // tool reports key the compiler and archiver without installation paths.
 func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest, part int) string {
 	test.Helper()
-	files := []string{
-		"go/compiler/native/regexp_test.go",
-		"go/compiler/native_runtime/library.go",
-		"go/compiler/native_runtime/runtime_request.go",
-		"go/compiler/native/native.go",
-		"go/compiler/native_runtime/options.go",
-		"go/compiler/native_runtime/target.go",
-	}
-	for _, file := range request.Files {
-		files = append(files, "go/compiler/native_runtime/c/"+file.Name)
-	}
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	return build_cache.Product(test, build_cache.Inputs{
-		Name: fmt.Sprintf("regexp-bytecode-witness-runtime-%d", part), Files: files, Flags: request.Portable,
+		Name: fmt.Sprintf("regexp-bytecode-witness-runtime-%d", part), Flags: request.Portable,
+		Files: []string{"go/compiler", "go/internal"},
 		Toolchain: []string{
 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 			build_cache.Tool(request.Archiver, "--version"),
