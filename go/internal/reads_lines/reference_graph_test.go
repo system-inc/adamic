@@ -73,10 +73,10 @@ func classFixture(test *testing.T) (string, []string) {
 // Each comment's class is what reaches the declaration it sits in, read as a reference graph: a helper a product test
 // names in a table of funcs is Product though no call of it is written there. Mutant: a graph of calls alone, where
 // only the function a call expression names is reached, leaves tabledHelper reached by TestTabled alone, a Guard.
-// Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard. Mutants of the once rule: every var's
-// initializer run at the start makes once/guard.txt Product; any argument taken for a function not yet called makes
-// once/called.txt a Guard; and a sync of another name's package taken for the standard library's makes once/eager.txt
-// one.
+// Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard. Mutants of the once rule: every
+// var's initializer run at the start makes once/guard.txt Product; any argument taken for a function not yet called
+// makes once/called.txt a Guard; and a sync of another name's package taken for the standard library's makes
+// once/eager.txt one.
 func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 	test.Parallel()
 	root, paths := classFixture(test)
