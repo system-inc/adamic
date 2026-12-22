@@ -214,6 +214,11 @@ func TestProduct_NodeLibraryRequireMutant(test *testing.T) {
 
 func nodeLibraryRequireMutant(test testing.TB) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
 	return build_cache.GoTestMutated(
 		test,
 		"",

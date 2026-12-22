@@ -16,6 +16,12 @@ import (
 // lookup work: no Go build or go run is needed to fetch a settled product.
 func scanAllProduct(test *testing.T, instrumented bool) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(
 		"scan-all-probe",
 		"./go/compiler/lower",
@@ -29,8 +35,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	// lists that folder for each module it imports, and a file there can stand in for one of the standard library.
 	// Reads paths: go/progress/census/latent/*
 	// Reads: go/progress/census/latent/*.py
-	// The product is handed the whole folder, so its files are read and one added or removed there moves the key.
-	// The product is keyed by that whole folder, so an edit to any file there moves it.
+	// The product is keyed by the whole folder, so any file edited, added or removed there moves its key.
 	// Reads: go/progress/census/latent/refusal_rewrite/*
 	inputs.Files = append(inputs.Files,
 		"go/progress/census/scan-all/products_test.go",

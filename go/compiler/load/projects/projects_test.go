@@ -14,6 +14,7 @@ import (
 // repository is the repository's root, from this package's directory. The projects' include directories are walked
 // from it, and the files the generator writes read there.
 //
+// Reads: go/tests/typescript/host/fs_directory.a
 // Reads: tsconfig.json
 // Reads: go/compiler/load/projects/node/tsconfig.json
 // Reads: dedication/*
