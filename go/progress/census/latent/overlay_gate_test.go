@@ -4,24 +4,41 @@ package latent_test
 
 import (
 	"fmt"
+	"go/parser"
+	"go/token"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// The tagged test binary is a Loom product. The test unit looks it up
-// through the build cache and executes it without generating an overlay.
-func latentCensusOverlayBinary(test *testing.T) string {
+const latentOverlayBinary = "latent-overlay.test"
+
+// latentOverlayFlags are the go flags the tagged test binary is built with, beside its overlay's.
+func latentOverlayFlags() []string {
+	return append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
+}
+
+// latentCensusOverlayInputs are what the tagged test binary is built from.
+func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
-	const binary = "latent-overlay.test"
-	flags := append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
-	// The unoverlaid compiler supplies the Go input closure. The measurements,
-	// tests and generator inputs that are outside that closure are keyed below.
-	inputs, goInputsError := build_cache.GoInputs(binary, "./go/compiler/lower", flags, nil)
+	// The unoverlaid compiler supplies the Go input closure, with the package the overlay's sources import beyond it.
+	// go can't list the overlaid build itself, since a test unit keys this product and generates no overlay, so
+	// TestTheOverlaysImportsAreInItsInputs holds the two to those sources. The measurements, tests and generator
+	// inputs that are outside that closure are keyed below.
+	// Reads: go/progress/census/module_format/*.go
+	inputs, goInputsError := build_cache.GoInputs(
+		latentOverlayBinary,
+		"./go/compiler/lower ./go/progress/census/module_format",
+		latentOverlayFlags(),
+		nil,
+	)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
@@ -50,6 +67,66 @@ func latentCensusOverlayBinary(test *testing.T) string {
 			)
 		}
 	}
+	return inputs
+}
+
+// Every package of this repository a source of the overlay imports has its files in the product's inputs, so an import
+// added to one is red here until its package is named. Mutant: module_format left out, and main.go.txt's import of it
+// is named.
+func TestTheOverlaysImportsAreInItsInputs(test *testing.T) {
+	test.Parallel()
+	const module = "github.com/system-inc/adamic/"
+	held := map[string]bool{}
+	for _, file := range latentCensusOverlayInputs(test).Files {
+		held[path.Dir(file)] = true
+	}
+	sources, globError := filepath.Glob("*.go.txt")
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	imported := 0
+	for _, source := range append(sources, filepath.Join("replay", "main.go.txt")) {
+		file, parseError := parser.ParseFile(token.NewFileSet(), source, nil, parser.ImportsOnly)
+		if parseError != nil {
+			test.Fatal(parseError)
+		}
+		for _, each := range file.Imports {
+			name, unquoteError := strconv.Unquote(each.Path.Value)
+			if unquoteError != nil {
+				test.Fatal(unquoteError)
+			}
+			directory, ours := strings.CutPrefix(name, module)
+			if !ours {
+				continue
+			}
+			imported++
+			if !held[directory] {
+				test.Errorf("%s imports %s, none of whose files the overlay's product declares", source, directory)
+			}
+		}
+	}
+	if imported == 0 {
+		test.Error("no source of the overlay imports a package of this repository, so this reads the wrong files")
+	}
+}
+
+// Mutant: module_format left out of the inputs, and an edit to it keeps the key.
+func TestTheLatentOverlayIsKeyedByThePackageItsSourcesImport(test *testing.T) {
+	test.Parallel()
+	inputs := latentCensusOverlayInputs(test)
+	const file = "go/progress/census/module_format/format.go"
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
+		return build_cache.Key(root, inputs)
+	}); checkKeyError != nil {
+		test.Fatal(checkKeyError)
+	}
+}
+
+// The tagged test binary is a Loom product. The test unit looks it up
+// through the build cache and executes it without generating an overlay.
+func latentCensusOverlayBinary(test *testing.T) string {
+	test.Helper()
+	inputs := latentCensusOverlayInputs(test)
 	scratch := test.TempDir()
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
@@ -67,12 +144,12 @@ func latentCensusOverlayBinary(test *testing.T) string {
 		if output, combinedOutputError := generate.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("generate census overlay: %w\n%s", combinedOutputError, output)
 		}
-		goArguments := append([]string{"test", "-c"}, flags...)
+		goArguments := append([]string{"test", "-c"}, latentOverlayFlags()...)
 		goArguments = append(
 			goArguments,
 			"-overlay="+filepath.Join(scratch, "overlay.json"),
 			"-o",
-			filepath.Join(directory, binary),
+			filepath.Join(directory, latentOverlayBinary),
 			"./go/progress/census/latent",
 		)
 		compile := toolchain.CommandContextIn(test.Context(), root, "go", goArguments...)
@@ -81,7 +158,7 @@ func latentCensusOverlayBinary(test *testing.T) string {
 		}
 		return nil
 	})
-	return filepath.Join(directory, binary)
+	return filepath.Join(directory, latentOverlayBinary)
 }
 
 func TestProduct_LatentCensusOverlay(test *testing.T) {

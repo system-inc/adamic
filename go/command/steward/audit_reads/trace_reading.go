@@ -31,10 +31,6 @@ type Trace struct {
 	// Losses are what the tracer lost, each said in words: its loss line in the trace (lossPid), and the reasons of its
 	// lost file (ReadLost). A trace that lost anything clears no unit (Adamic Loom's term 1).
 	Losses []string
-	// ListingsHeard says the trace holds a getdents, so each listing is said by its own and a directory only opened is
-	// looked up, never listed. In a trace that holds none, as go's test logs never do, an open may be a listing's one
-	// sign, so every directory opened is judged as listed.
-	ListingsHeard bool
 }
 
 // A TestRun is one test binary's process, the one that exec'd a <package>.test: its pid, the program as the exec named
@@ -48,21 +44,15 @@ type TestRun struct {
 	Accesses  map[string]Access
 }
 
-// Reads are the ways a run read one path, each by the first process that did it, a zero Reader for a way it never did:
-// read its content (or ran it), listed it, opened it as a directory, looked it up.
-type Reads struct {
-	Content   Reader
-	Listing   Reader
-	Directory Reader
-	Lookup    Reader
-}
-
-// An Access is how a run reached one path: its reads there, the first process that wrote it, a zero Reader when none
-// did, and its reads before that write. What the run reads there after it wrote is its own output, never the tree's.
+// An Access is how a run reached one path, each way by the first process that did it, a zero Reader for a way it never
+// did: read its content (or ran it), listed it, looked it up, wrote it. WroteFirst is a write before any content read,
+// so what the run then read there is its own output, never the tree's.
 type Access struct {
-	Reads
-	Write       Reader
-	BeforeWrite Reads
+	Content    Reader
+	Listing    Reader
+	Lookup     Reader
+	Write      Reader
+	WroteFirst bool
 }
 
 // An UnplacedRead is a path a thread the trace never placed under a parent reached, by any access, so no unit can be
@@ -236,9 +226,6 @@ func (reading *traceReading) call(numbered numberedLine) {
 		))
 		return
 	}
-	if line.Call.Access() == build_cache.TraceListing {
-		reading.trace.ListingsHeard = true
-	}
 	if !reading.started {
 		reading.started = true
 		reading.root = line.Pid
@@ -270,10 +257,9 @@ func (reading *traceReading) call(numbered numberedLine) {
 	}
 	executes := line.Call.Name == "execve" || line.Call.Name == "execveat"
 	name, pathError := line.Call.Path(reading.directory[process])
-	written, writtenError := line.Call.Written(reading.directory[process])
 	listed, isListing, listedError := line.Call.Listed()
 	resolved, resolvedError := line.Call.Resolved()
-	if pathError = errors.Join(pathError, writtenError, listedError, resolvedError); pathError != nil {
+	if pathError = errors.Join(pathError, listedError, resolvedError); pathError != nil {
 		if underRun || executes {
 			reading.unreadPath(numbered, pathError)
 		}
@@ -283,14 +269,7 @@ func (reading *traceReading) call(numbered numberedLine) {
 		name = listed
 	}
 	access := line.Call.Access()
-	if access == build_cache.TraceListing && name == "" && underRun {
-		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
-			"line %d, of thread %d, lists a directory the trace doesn't name, and may hide a listing",
-			numbered.number,
-			line.Pid,
-		))
-	}
-	if name == "" && written == "" || access == build_cache.TraceNoAccess {
+	if name == "" || access == build_cache.TraceNoAccess {
 		return
 	}
 	if executes {
@@ -304,14 +283,9 @@ func (reading *traceReading) call(numbered numberedLine) {
 	// A read is held to the path as the kernel reached it as well as the path as spelled: a read through a link reads
 	// its target, which the key must hold beside the link (Adamic Loom's M2 on #dx89306).
 	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
-	if name != "" {
-		reading.reached(process, name, access, reader)
-	}
+	reading.reached(process, name, access, reader)
 	if resolved != "" && resolved != name {
 		reading.reached(process, resolved, access, reader)
-	}
-	if written != "" {
-		reading.reached(process, written, build_cache.TraceWrite, reader)
 	}
 }
 
@@ -324,10 +298,8 @@ func (reading *traceReading) reached(process int, name string, access build_cach
 		held.Content = reader
 	case access == build_cache.TraceListing && held.Listing.Pid == 0:
 		held.Listing = reader
-	case access == build_cache.TraceDirectory && held.Directory.Pid == 0:
-		held.Directory = reader
 	case access == build_cache.TraceWrite && held.Write.Pid == 0:
-		held.Write, held.BeforeWrite = reader, held.Reads
+		held.Write, held.WroteFirst = reader, held.Content.Pid == 0
 	case access == build_cache.TraceLookup && held.Lookup.Pid == 0:
 		held.Lookup = reader
 	}

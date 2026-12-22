@@ -30,16 +30,33 @@ import (
 	"strings"
 )
 
+// RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
+const RecipesPath = "go/command/steward/product_recipes/recipes.json"
+
+const coverScript = "go/command/steward/product_recipes/cover.sh"
+
+// SettledVerdict opens the last line of a run that leaves nothing to do, the one line CoverCommand passes by.
+const SettledVerdict = "Verdict: settled"
+
+// CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
+// job at the pushed commit, over the recipes with no row under their digest and no others' products. It passes by the
+// verdict it reads and not by how the script ends, so a script that says nothing can't pass.
+const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
+	"sandboxed_repositories && bash " + coverScript + " | tee \"$TMPDIR/said\"; tail -n 1 \"$TMPDIR/said\" | " +
+	"grep -q \"^" + SettledVerdict + "\"' --kind proof --task <the task you are on> " +
+	"--title 'Its recipe declares what it reads' --at adamic@<the pushed commit, 40 digits>"
+
 const (
 	buildCacheDirectory = "go/compiler/build_cache"
 	buildCacheImport    = "github.com/system-inc/adamic/" + buildCacheDirectory
 )
 
 // recipeNames are build_cache's names that make a function a recipe: the functions that ask for a product of inputs
-// their caller declares, and the two types those inputs are. Its Go builds (GoBuild, GoTest and the like) aren't here:
-// their callers declare nothing by hand, since go list says what they read.
+// their caller declares, the one that has those inputs hold other products, and the two types they are. Its Go builds
+// (GoBuild, GoTest and the like) aren't here: their callers declare nothing by hand, since go list says what they read.
 var recipeNames = []string{
-	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "Handed", "Inputs",
+	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "HoldingProducts",
+	"Handed", "Inputs",
 }
 
 // A Recipe is one function's part in a product, by its package's directory from the root and its name, "Type.Method"

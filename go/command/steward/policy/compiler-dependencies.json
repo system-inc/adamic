@@ -152,16 +152,6 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
-        "go/command/steward/audit_reads": [
-            "go/compiler/load",
-            "go/compiler/lower",
-            "go/compiler/native",
-            "go/compiler/native_runtime",
-            "go/compiler/javascript",
-            "go/compiler/ir",
-            "go/internal/flow",
-            "go/command/adamic"
-        ],
         "go/command/steward/closure": [
             "go/compiler/load",
             "go/compiler/lower",
@@ -183,6 +173,26 @@
             "go/command/adamic"
         ],
         "go/command/steward/plan": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/product_recipes/cmd/cover": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/product_recipes/recipe_reads": [
             "go/compiler/load",
             "go/compiler/lower",
             "go/compiler/native",

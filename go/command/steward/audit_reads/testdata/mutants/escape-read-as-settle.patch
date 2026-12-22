@@ -1,9 +1,9 @@
 --- a/go/compiler/build_cache/trace_call.go
 +++ b/go/compiler/build_cache/trace_call.go
-@@ -23,7 +23,7 @@
- 	if call.Name == "symlink" || call.Name == "symlinkat" {
- 		return "", nil
- 	}
+@@ -19,7 +19,7 @@
+ // spells them (unquoteExact), never as Settle reads them, so a path holding an escape that doesn't read is its error,
+ // never a path that names no file.
+ func (call TraceCall) Path(directory string) (string, error) {
 -	name, _, _, decodeError := decodedTarget(call.Name, call.Arguments, directory, exactPaths)
 +	name, _, _, decodeError := decodedTarget(call.Name, call.Arguments, directory, settlePaths)
  	return name, decodeError

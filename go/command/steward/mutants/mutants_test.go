@@ -493,8 +493,7 @@ func TestMutantsCountsRowsAcrossTheFilesTables(test *testing.T) {
 
 // A run is red on its test when it says that test's own failure as Go or unittest says one, and on no other test's,
 // nor on a test whose name only begins the same. Mutant: the name's closing ` (` left out, and a run that failed
-// TestStandinDoubleOfZero reads red on TestStandinDouble; a run's last lines read alone (last-lines-read-alone), and a
-// test that logs more than they hold reads as no failure of its own.
+// TestStandinDoubleOfZero reads red on TestStandinDouble.
 func TestMutantsReadsATestsOwnFailureLine(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
@@ -509,16 +508,12 @@ func TestMutantsReadsATestsOwnFailureLine(test *testing.T) {
 			"    --- FAIL: TestCases/zero (0.00s)"}, test: "TestCases/zero", want: true},
 		{name: "unittest", lines: []string{"FAIL: test_b (test_b.Cases.test_b)", "FAILED (failures=1)"},
 			test: "test_b", want: true},
-		{name: "a test that logs much", lines: append([]string{"--- FAIL: TestStandinDouble (0.00s)"},
-			slices.Repeat([]string{"    double_test.go:7: a line of the run it read"}, 60)...),
-			test: "TestStandinDouble", want: true},
 		{name: "another test", lines: []string{"--- FAIL: TestStandinDoubleOfZero (0.00s)"},
 			test: "TestStandinDouble", want: false},
 		{name: "a build that broke", lines: []string{"FAIL\tstandin/double [build failed]"},
 			test: "TestStandinDouble", want: false},
 	} {
-		ran := steward.ToolResult{ExitCode: 1, Output: []byte(strings.Join(example.lines, "\n") + "\n")}
-		if got := redOn(ran, example.test); got != example.want {
+		if got := redOn(example.lines, example.test); got != example.want {
 			test.Errorf("%s: red on %s read %t, want %t", example.name, example.test, got, example.want)
 		}
 	}

@@ -78,11 +78,6 @@ func OpenKeys(root, commit string) (Keys, error) {
 	if openError != nil {
 		return nil, openError
 	}
-	return KeysOf(keyer)
-}
-
-// KeysOf are the keys of the tree keyer keys, for a caller that has opened it already, under its own policy.
-func KeysOf(keyer *unit_key.Keyer) (Keys, error) {
 	keyed := &keyedTree{keyer: keyer, units: map[string]string{}}
 	for _, importPath := range keyer.Packages() {
 		directory, directoryError := keyer.PackageDirectory(importPath)
@@ -95,7 +90,7 @@ func KeysOf(keyer *unit_key.Keyer) (Keys, error) {
 		keyed.gitlinks = append(keyed.gitlinks, gitlink)
 	}
 	slices.Sort(keyed.gitlinks)
-	submoduleFiles, submoduleError := submoduleFilesOf(keyer.Tree().Root(), keyed.gitlinks)
+	submoduleFiles, submoduleError := submoduleFilesOf(root, keyed.gitlinks)
 	if submoduleError != nil {
 		return nil, submoduleError
 	}
@@ -203,13 +198,7 @@ func (keyed *keyedTree) Held(importPath string) (Held, error) {
 	if keyError != nil {
 		return Held{}, keyError
 	}
-	held := Held{
-		Declared:     result.Declared,
-		Beyond:       result.Beyond,
-		Names:        map[string]bool{},
-		Sets:         result.Sets,
-		ModulesWhole: result.ModulesWhole != "",
-	}
+	held := Held{Declared: result.Declared, Beyond: result.Beyond, Names: map[string]bool{}, Sets: result.Sets}
 	for _, name := range result.ReadNames {
 		held.Names[name] = true
 	}

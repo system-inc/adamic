@@ -1,11 +1,11 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -308,7 +308,7 @@
- 		reading.reached(process, name, access, reader)
- 	}
+@@ -285,7 +285,7 @@
+ 	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
+ 	reading.reached(process, name, access, reader)
  	if resolved != "" && resolved != name {
 -		reading.reached(process, resolved, access, reader)
 +		_ = resolved
  	}
- 	if written != "" {
- 		reading.reached(process, written, build_cache.TraceWrite, reader)
+ }
+ 

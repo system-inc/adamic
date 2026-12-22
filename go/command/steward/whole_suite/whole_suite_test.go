@@ -307,7 +307,7 @@ func verifySuite(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch, noKeys)}
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch)}
 	return verifyOnTheRoad(fixture, step, event, candidate, tools)
 }
 
@@ -471,9 +471,7 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 
 // Each test that failed is a Finding naming its package and its test, a subtest by its whole name, with the command
 // that runs it alone, and a test that failed only because its subtest did is no Finding of its own; the step's Failure
-// lists them, and the counts hold every test's end. The step's output names each too, before anything it says of the
-// packages' reads. Mutants: every failed test a Finding (TestEachCorner is one too); the output naming none; the reads
-// said before the names.
+// lists them, and the counts hold every test's end. Mutant: every failed test a Finding (TestEachCorner is one too).
 func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -508,16 +506,6 @@ func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 		if !countsSaid(run.Said(), 2, 3, 0, 0, 1) {
 			test.Errorf("the run doesn't count two passed and three failed, a test and its subtest each one\n%s",
 				run.Said())
-		}
-		readsAt := strings.Index(run.StandardOutput, "Tests: reads: ")
-		for _, says := range []string{
-			"Tests: failed: standin/library TestEachCorner/second\n",
-			"Tests: failed: standin/library TestSidesAreFive\n",
-		} {
-			if namedAt := strings.Index(run.StandardOutput, says); namedAt < 0 || readsAt < namedAt {
-				test.Errorf("the output says %q at %d and its first read at %d, want both, the name first\n%s", says,
-					namedAt, readsAt, run.Said())
-			}
 		}
 	})
 }
@@ -587,9 +575,8 @@ func TestWholeSuiteFindingsSayWhyAPackageFailedOutsideAnyTest(test *testing.T) {
 }
 
 // A fill judges main's tip, the base the runner names, and its suite runs over the base's tree, never the commit the
-// checkout is at, which is the runner's lay of steward's build alone. Laid no verdicts cache, it says it compares
-// nothing, and passes. Mutants: the commit read as the checkout's (Context's Candidate, the checkout's own commit with
-// none named), which says later; a fill laid no cache saying nothing of it.
+// checkout is at, which is the runner's lay of steward's build alone. Mutant: the commit read as the checkout's
+// (Context's Candidate, the checkout's own commit with none named), which says later.
 func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -604,10 +591,6 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 		if seen().judged != "base\n" {
 			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
 				seen().judged)
-		}
-		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no verdicts cache is laid for it"
-		if !strings.Contains(run.StandardOutput, comparesNothing) {
-			test.Errorf("the fill doesn't say %q\n%s", comparesNothing, run.Said())
 		}
 	})
 }
@@ -624,7 +607,7 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		caches := layRunnerCaches(test)
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup, noKeys)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup)}
 		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools, caches.variables())
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
