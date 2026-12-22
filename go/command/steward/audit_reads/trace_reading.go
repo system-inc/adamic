@@ -46,6 +46,8 @@ type TestRun struct {
 	Program   string
 	Directory string
 	Accesses  map[string]Access
+	// Executed are the programs the run's processes ran, each as named and as the kernel ran it, but for its own binary.
+	Executed map[string]bool
 }
 
 // Reads are the ways a run read one path, each by the first process that did it, a zero Reader for a way it never did:
@@ -297,9 +299,17 @@ func (reading *traceReading) call(numbered numberedLine) {
 		return
 	}
 	if executes {
+		inside := underRun
 		reading.executed(process, name)
 		resolved = line.Executed
 		_, underRun = reading.run[process]
+		if inside {
+			for _, program := range []string{name, resolved} {
+				if program != "" {
+					reading.trace.Runs[reading.run[process]].Executed[program] = true
+				}
+			}
+		}
 	}
 	if !underRun {
 		return
@@ -407,5 +417,6 @@ func (reading *traceReading) executed(process int, program string) {
 		Program:   program,
 		Directory: reading.directory[process],
 		Accesses:  map[string]Access{},
+		Executed:  map[string]bool{},
 	})
 }
