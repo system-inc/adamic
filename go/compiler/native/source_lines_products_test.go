@@ -109,7 +109,7 @@ func debugReviewInputs(test *testing.T, path string, mode int) build_cache.Input
 	return debugProductInputs(
 		fmt.Sprintf("debug-review-%d:%s", mode, filepath.ToSlash(path)),
 		debugBuildOptions[mode],
-		program...,
+		program[:0]...,
 	)
 }
 
