@@ -1,0 +1,529 @@
+diff --git a/go/command/adamic/command_guards_test.go b/go/command/adamic/command_guards_test.go
+index 3aab8e13fd..16697f1cbc 100644
+--- a/go/command/adamic/command_guards_test.go
++++ b/go/command/adamic/command_guards_test.go
+@@ -637,6 +637,8 @@ func pathWithin(path string, directory string) bool {
+ func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
+ 	test.Parallel()
+ 	temporary := test.TempDir()
++	// The guard resolves the file and its folder and refuses it for its place, so nothing opens it.
++	// Reads paths: go/command/adamic_gate/*
+ 	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
+ 	if absoluteError != nil {
+ 		test.Fatal(absoluteError)
+diff --git a/go/command/adamic_gate/main_test.go b/go/command/adamic_gate/main_test.go
+index 9b521a9058..b27fc549b1 100644
+--- a/go/command/adamic_gate/main_test.go
++++ b/go/command/adamic_gate/main_test.go
+@@ -86,6 +86,12 @@ func TestAnchoredSelectors(test *testing.T) {
+ // selectorProbe is testdata/selectorprobe's test binary and go's test2json, both products built ahead.
+ func selectorProbe(test *testing.T) (string, string) {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	probe := build_cache.GoTest(
+ 		test,
+ 		"go/command/adamic_gate/testdata/selectorprobe",
+diff --git a/go/command/adamic_test262/adamic_test.go b/go/command/adamic_test262/adamic_test.go
+index 8a1d0df923..49260ef6af 100644
+--- a/go/command/adamic_test262/adamic_test.go
++++ b/go/command/adamic_test262/adamic_test.go
+@@ -18,6 +18,12 @@ func prepare(test testing.TB, test262 string, work string) (*engine, error) {
+ // runs go build.
+ func productAdamic(test testing.TB) adamicBuilder {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	adamic := build_cache.Adamic(test)
+ 	return func(output string) error { return os.Symlink(adamic, output) }
+ }
+diff --git a/go/compiler/bridge/typescript_go/products_test.go b/go/compiler/bridge/typescript_go/products_test.go
+index 38c49e6417..40994bd719 100644
+--- a/go/compiler/bridge/typescript_go/products_test.go
++++ b/go/compiler/bridge/typescript_go/products_test.go
+@@ -196,6 +196,12 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
+ 			reached = append(reached, *dependency.Module)
+ 		}
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	modules, listedModulesError := build_cache.ListedModules("bridge-test sources", repository, reached)
+ 	if listedModulesError != nil {
+ 		test.Fatalf("product dependencies' modules: %v", listedModulesError)
+diff --git a/go/compiler/build_cache/go_modules_test.go b/go/compiler/build_cache/go_modules_test.go
+index f8b69e18fd..80e9924e77 100644
+--- a/go/compiler/build_cache/go_modules_test.go
++++ b/go/compiler/build_cache/go_modules_test.go
+@@ -89,6 +89,8 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
+ 	copied := func(plant func(planted string)) string {
+ 		test.Helper()
+ 		planted := test.TempDir()
++		// Reads: go.sum
++		// Reads: go.work
+ 		for _, name := range slices.Concat(inputs.Files, graph) {
+ 			start := filepath.Join(root, filepath.FromSlash(name))
+ 			walkError := filepath.WalkDir(start, func(path string, entry fs.DirEntry, pathError error) error {
+diff --git a/go/compiler/build_cache/gomod_test.go b/go/compiler/build_cache/gomod_test.go
+index 2dd99e0806..d95e8460ac 100644
+--- a/go/compiler/build_cache/gomod_test.go
++++ b/go/compiler/build_cache/gomod_test.go
+@@ -246,6 +246,7 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
+ 		}
+ 		return output
+ 	}
++	// Reads: go.work
+ 	for _, name := range []string{"go.work", "go.work.sum"} {
+ 		content, readError := os.ReadFile(filepath.Join(root, name))
+ 		if readError != nil {
+diff --git a/go/compiler/ir/call_targets_guard_test.go b/go/compiler/ir/call_targets_guard_test.go
+index 76a9cc4e3c..cb2eb1a4ba 100644
+--- a/go/compiler/ir/call_targets_guard_test.go
++++ b/go/compiler/ir/call_targets_guard_test.go
+@@ -307,6 +307,12 @@ func checkCallTargetReaders(test *testing.T, selected string) {
+ // (#mtvmz1w).
+ func callTargetExports(test *testing.T, selected string) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoDirectExports(test, "./"+selected, "./go/internal/leak_check")
+ }
+ 
+diff --git a/go/compiler/load/node_library_test.go b/go/compiler/load/node_library_test.go
+index 1b8fd0b664..a813122f53 100644
+--- a/go/compiler/load/node_library_test.go
++++ b/go/compiler/load/node_library_test.go
+@@ -214,6 +214,11 @@ func TestProduct_NodeLibraryRequireMutant(test *testing.T) {
+ 
+ func nodeLibraryRequireMutant(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/compiler/load/projects/projects_test.go b/go/compiler/load/projects/projects_test.go
+index 3fa5c52e2b..e74520341f 100644
+--- a/go/compiler/load/projects/projects_test.go
++++ b/go/compiler/load/projects/projects_test.go
+@@ -14,6 +14,7 @@ import (
+ // repository is the repository's root, from this package's directory. The projects' include directories are walked
+ // from it, and the files the generator writes read there.
+ //
++// Reads: go/tests/typescript/host/fs_directory.a
+ // Reads: tsconfig.json
+ // Reads: go/compiler/load/projects/node/tsconfig.json
+ // Reads: dedication/*
+diff --git a/go/compiler/lower/cycles_equality_products_test.go b/go/compiler/lower/cycles_equality_products_test.go
+index 827e82809e..d850fde5fd 100644
+--- a/go/compiler/lower/cycles_equality_products_test.go
++++ b/go/compiler/lower/cycles_equality_products_test.go
+@@ -50,6 +50,11 @@ func cycleEqualityProduct(test *testing.T, path string) string {
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	name, ok := cycleEqualityProducts[path]
+ 	if !ok {
+ 		test.Fatalf("no cycle equality product for %s", path)
+diff --git a/go/compiler/native/names_split_test.go b/go/compiler/native/names_split_test.go
+index 06c4b913d9..5db0f251a3 100644
+--- a/go/compiler/native/names_split_test.go
++++ b/go/compiler/native/names_split_test.go
+@@ -25,6 +25,11 @@ func stableSplitProduct(test *testing.T, name string) string {
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	inputs := build_cache.Inputs{
+ 		Name: "stable identity split " + name,
+ 		Files: append(
+diff --git a/go/compiler/native/runtime_products/census_test.go b/go/compiler/native/runtime_products/census_test.go
+index 9a53c9fc46..abf7329116 100644
+--- a/go/compiler/native/runtime_products/census_test.go
++++ b/go/compiler/native/runtime_products/census_test.go
+@@ -114,6 +114,12 @@ var bareNamers = []string{"CompilerName", "ArchiverName"}
+ // must 1 on 4de7029d15, as go/compiler/ir's call-target guard does).
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoExports(test, "./go/compiler/native")
+ }
+ 
+diff --git a/go/internal/acheck/acheck_test.go b/go/internal/acheck/acheck_test.go
+index 8cad98c7c8..c55373dc7b 100644
+--- a/go/internal/acheck/acheck_test.go
++++ b/go/internal/acheck/acheck_test.go
+@@ -39,6 +39,11 @@ var evidenceDirectories = []string{"notes", "go/tests/admission/review"}
+ // go/compiler/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
+ func TestProduct_Adamic(test *testing.T) {
+ 	test.Parallel()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	build_cache.AdamicBuiltElsewhere(test)
+ }
+ 
+diff --git a/go/internal/flow/flow_test.go b/go/internal/flow/flow_test.go
+index 3676422813..24a0a01861 100644
+--- a/go/internal/flow/flow_test.go
++++ b/go/internal/flow/flow_test.go
+@@ -31,6 +31,7 @@ func programs(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+ 	// Reads: go/tests/oracle/testdata/*.ts
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/fresh/fresh_test.go b/go/internal/fresh/fresh_test.go
+index 7f91117dc9..dbe88796e5 100644
+--- a/go/internal/fresh/fresh_test.go
++++ b/go/internal/fresh/fresh_test.go
+@@ -27,6 +27,7 @@ func freshPrograms(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+ 	// Reads: go/tests/oracle/testdata/*.ts
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/fuzz/build_products_test.go b/go/internal/fuzz/build_products_test.go
+index 209134d20a..e43cdabe4c 100644
+--- a/go/internal/fuzz/build_products_test.go
++++ b/go/internal/fuzz/build_products_test.go
+@@ -8,5 +8,11 @@ import (
+ 
+ func TestProduct_Adamic(test *testing.T) {
+ 	test.Parallel()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	build_cache.AdamicBuiltElsewhere(test)
+ }
+diff --git a/go/internal/lowered/lowered_test.go b/go/internal/lowered/lowered_test.go
+index 2ce57a191b..d21a10eef9 100644
+--- a/go/internal/lowered/lowered_test.go
++++ b/go/internal/lowered/lowered_test.go
+@@ -125,6 +125,12 @@ func keyOf(test *testing.T, inputs build_cache.Inputs) string {
+ 	if repositoryRootError != nil {
+ 		test.Fatal(repositoryRootError)
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	key, keyError := build_cache.Key(root, inputs)
+ 	if keyError != nil {
+ 		test.Fatal(keyError)
+diff --git a/go/internal/regexp/capture_facts_test.go b/go/internal/regexp/capture_facts_test.go
+index 1faa6ba450..c3d40d9bba 100644
+--- a/go/internal/regexp/capture_facts_test.go
++++ b/go/internal/regexp/capture_facts_test.go
+@@ -278,6 +278,11 @@ func TestProduct_CaptureFactsOptionalMutant(test *testing.T) {
+ 
+ func captureFactsOptionalMutant(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/internal/split/codegen_test.go b/go/internal/split/codegen_test.go
+index a2d59e3fe2..dc195ee691 100644
+--- a/go/internal/split/codegen_test.go
++++ b/go/internal/split/codegen_test.go
+@@ -95,6 +95,7 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
+ func runAnalyzeOracleFixtures(test *testing.T, shard int) {
+ 	count := 0
+ 	// Reads: go/tests/oracle/testdata/*
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	walkError := filepath.WalkDir("../../tests/oracle/testdata", func(
+ 		path string,
+ 		entry os.DirEntry,
+diff --git a/go/internal/split/main_test.go b/go/internal/split/main_test.go
+index 245cdf4ec3..c62256ce0d 100644
+--- a/go/internal/split/main_test.go
++++ b/go/internal/split/main_test.go
+@@ -13,6 +13,12 @@ import (
+ func jsonTypes(test testing.TB) string {
+ 	test.Helper()
+ 	// Reads: go/tests/oracle/node/json_types.go
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
+ }
+ func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }
+diff --git a/go/internal/unicode_properties/shards_test.go b/go/internal/unicode_properties/shards_test.go
+index 27ba5ff9f3..3abe5ce968 100644
+--- a/go/internal/unicode_properties/shards_test.go
++++ b/go/internal/unicode_properties/shards_test.go
+@@ -426,6 +426,12 @@ var unicodeShardPlants = map[string]build_cache.Mutation{
+ // (build_cache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
+ func unicodeShardPlantBinary(test testing.TB, plant string) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/internal/worker/products_test.go b/go/internal/worker/products_test.go
+index 0d2fa04a51..25d5322a57 100644
+--- a/go/internal/worker/products_test.go
++++ b/go/internal/worker/products_test.go
+@@ -54,6 +54,12 @@ func activeMutation(test *testing.T) *workerMutation {
+ 
+ func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	if build {
+ 		if mutant == nil {
+ 			return build_cache.AdamicBuiltElsewhere(test)
+diff --git a/go/internal/worker/wasm/products_test.go b/go/internal/worker/wasm/products_test.go
+index e6547ee409..5497267315 100644
+--- a/go/internal/worker/wasm/products_test.go
++++ b/go/internal/worker/wasm/products_test.go
+@@ -34,6 +34,12 @@ func wasiClang(test *testing.T) string {
+ // built ahead. The harness and each planted mutant still run in every test.
+ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+diff --git a/go/progress/adapted_tree/adaptedtree.go b/go/progress/adapted_tree/adaptedtree.go
+index a297b25f0b..707bdf5de7 100644
+--- a/go/progress/adapted_tree/adaptedtree.go
++++ b/go/progress/adapted_tree/adaptedtree.go
+@@ -277,6 +277,7 @@ func repositoryRoot(test testing.TB) string {
+ 		test.Fatal(workingDirectoryError)
+ 	}
+ 	for {
++		// Reads: go.mod
+ 		content, readError := os.ReadFile(filepath.Join(directory, "go.mod"))
+ 		if readError == nil && strings.HasPrefix(string(content), "module "+modulePath+"\n") {
+ 			return directory
+diff --git a/go/progress/adapted_tree/census/census_test.go b/go/progress/adapted_tree/census/census_test.go
+index 606b178302..e6da17233b 100644
+--- a/go/progress/adapted_tree/census/census_test.go
++++ b/go/progress/adapted_tree/census/census_test.go
+@@ -31,6 +31,11 @@ var buildcacheSlice = []string{
+ // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	// Its key reads the go.mod of each cohere module go.work uses, which the submodule's commit holds.
+ 	// Reads: libraries/cohere
+ 	return build_cache.GoExports(test, "./go/progress/adapted_tree")
+diff --git a/go/progress/census/latent/overlay_gate_test.go b/go/progress/census/latent/overlay_gate_test.go
+index 52a5b9a778..fa2ee1bf42 100644
+--- a/go/progress/census/latent/overlay_gate_test.go
++++ b/go/progress/census/latent/overlay_gate_test.go
+@@ -21,6 +21,12 @@ func latentCensusOverlayBinary(test *testing.T) string {
+ 	flags := append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
+ 	// The unoverlaid compiler supplies the Go input closure. The measurements,
+ 	// tests and generator inputs that are outside that closure are keyed below.
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goInputsError := build_cache.GoInputs(binary, "./go/compiler/lower", flags, nil)
+ 	if goInputsError != nil {
+ 		test.Fatal(goInputsError)
+diff --git a/go/progress/census/latent/state_copy/main_test.go b/go/progress/census/latent/state_copy/main_test.go
+index d2ef4a764b..704394aa9a 100644
+--- a/go/progress/census/latent/state_copy/main_test.go
++++ b/go/progress/census/latent/state_copy/main_test.go
+@@ -87,6 +87,11 @@ func TestUnknownForeignPointerFailsLoudly(test *testing.T) {
+ // statecopy is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
+ func statecopy(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(test, "statecopy", "./go/progress/census/latent/state_copy", nil, "GOWORK=off")
+ }
+ 
+diff --git a/go/progress/census/latent/statement_rewrite/main_test.go b/go/progress/census/latent/statement_rewrite/main_test.go
+index 76e314b008..9f9ba93f7a 100644
+--- a/go/progress/census/latent/statement_rewrite/main_test.go
++++ b/go/progress/census/latent/statement_rewrite/main_test.go
+@@ -160,6 +160,11 @@ func TestStatementRewriteReadsMainStatements(test *testing.T) {
+ // statementrewrite is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
+ func statementrewrite(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(
+ 		test,
+ 		"statementrewrite",
+diff --git a/go/progress/census/scan-all/products_test.go b/go/progress/census/scan-all/products_test.go
+index 4153c8a2d8..9980592a6e 100644
+--- a/go/progress/census/scan-all/products_test.go
++++ b/go/progress/census/scan-all/products_test.go
+@@ -16,6 +16,12 @@ import (
+ // lookup work: no Go build or go run is needed to fetch a settled product.
+ func scanAllProduct(test *testing.T, instrumented bool) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goInputsError := build_cache.GoInputs(
+ 		"scan-all-probe",
+ 		"./go/compiler/lower",
+diff --git a/go/progress/lane/shards_test.go b/go/progress/lane/shards_test.go
+index c7ae6fb12c..0a3705c829 100644
+--- a/go/progress/lane/shards_test.go
++++ b/go/progress/lane/shards_test.go
+@@ -127,6 +127,8 @@ func runManifestShard(test *testing.T, name string) {
+ 	// adapted_tree.Product keys the tree through build_cache, which lists what the checkout tracks with git ls-files
+ 	// and diff-files, and git reads the root .gitattributes to compare a file whose stat changed.
+ 	// Reads: .gitattributes
++	// The product is made from the checkout adapted_tree finds by its go.mod.
++	// Reads: go.mod
+ 	tree := filepath.Join(adapted_tree.Product(test), "tree")
+ 	root := repositoryRoot(test)
+ 	selected, manifestUnitError := manifestUnit(filepath.Join(root, "go/progress/lane/shards.json"), name)
+diff --git a/go/tests/oracle/count_products/census_test.go b/go/tests/oracle/count_products/census_test.go
+index 10358f3dec..6759913cc5 100644
+--- a/go/tests/oracle/count_products/census_test.go
++++ b/go/tests/oracle/count_products/census_test.go
+@@ -23,6 +23,11 @@ const importPath = lean_census.ModulePath + "/go/tests/oracle/count_products"
+ // (TestProduct_CountProductsCensusExports), so the census type-checks with real types.
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoExports(test, "./go/tests/oracle/count_products")
+ }
+ 
+@@ -103,6 +108,7 @@ func censusOf(test *testing.T, entries []string) []string {
+ 		Exports:  exports, Tree: tree, TestsBuildLean: false,
+ 	}
+ 	// Findings walks every folder of the tree for a //go:linkname, so a file added or removed anywhere moves the key.
++	// Reads: *.go
+ 	// Reads paths: *
+ 	findings, findingsError := census.Findings()
+ 	if findingsError != nil {
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index ea763a226b..0e766fd3dd 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -217,6 +217,12 @@ func moveSourceInputs() build_cache.Inputs {
+ 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
++	// It names cohere's packages too, which the submodule's commit holds, and go.work, and its modules are the root's.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.Inputs{
+ 		Name:      "moves-source",
+ 		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
+diff --git a/go/tests/oracle/oracle_test.go b/go/tests/oracle/oracle_test.go
+index 571eadff63..f1c7c77378 100644
+--- a/go/tests/oracle/oracle_test.go
++++ b/go/tests/oracle/oracle_test.go
+@@ -48,6 +48,7 @@ const repository = "../../.."
+ // Reads: go/compiler/load/testdata/0.1/compile/08_results.ts
+ // Reads: go/compiler/load/testdata/0.1/compile/09_tree.ts
+ // Reads: go/compiler/load/testdata/0.1/compile/10_unicode.ts
++// Reads: go/tests/typescript/host/fs_directory.a
+ var fixtures = []struct {
+ 	path   string
+ 	lowers bool
+diff --git a/go/tests/typescript/fixtures/products_test.go b/go/tests/typescript/fixtures/products_test.go
+index 1b46e85baa..3a029cc106 100644
+--- a/go/tests/typescript/fixtures/products_test.go
++++ b/go/tests/typescript/fixtures/products_test.go
+@@ -100,6 +100,12 @@ func fixtureHookInputs(test fixtureTesting, repository string) build_cache.Input
+ 	if inputs, ok := fixtureHookKeys.inputs[repository]; ok {
+ 		return inputs
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs := fixtureHookInputsEnvironment(test, repository, nil)
+ 	if fixtureHookKeys.inputs == nil {
+ 		fixtureHookKeys.inputs = map[string]build_cache.Inputs{}

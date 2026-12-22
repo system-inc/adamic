@@ -1,0 +1,77 @@
+import collections, fnmatch, json, os, sys
+# compare <holds before> <holds after> <executors before> <executors after> <compiler map> <changed files> <gitlinks> <history>
+# A unit gains a file only by a new line of its own, of a compiler it declares, or of a package its settle waits on (the
+# keyer's settledPackages, which holds one as a compiler), and by content only through a contents line
+# (or a names line, for a submodule, which is held at its commit). Everything else gains nothing.
+short = "github.com/system-inc/adamic/"
+def rows(path): return {r["package"][len(short):]: r for r in map(json.loads, open(path))}
+before, after = rows(sys.argv[1]), rows(sys.argv[2])
+def lines(path): return {tuple(l.split()[1:]) for l in open(path) if l.startswith("reads ")}
+old, now = lines(sys.argv[3]), lines(sys.argv[4])
+new, gone = now - old, old - now
+compilers = json.load(open(sys.argv[5]))["packages"]
+changed, gitlinks = set(open(sys.argv[6]).read().split()), set(open(sys.argv[7]).read().split())
+waits = json.load(open("go/command/steward/policy/product-order.json"))["waits"]
+def settled(unit):
+    have = {unit, *compilers.get(unit, [])}; todo = [w for w in waits if w.split()[0] in have]; seen = set(todo); added = []
+    while todo:
+        for w in waits.get(todo.pop(), []):
+            d = w.split()[0]
+            if not os.path.isdir(d): continue
+            if d not in have: have.add(d); added.append(d)
+            if w not in seen: seen.add(w); todo.append(w)
+    return added
+waited = {u: settled(u) for u in after}
+def matches(glob, f): return glob == f or any(c in glob for c in "*?[") and fnmatch.fnmatchcase(f, glob)
+for side in (before, after):
+    for r in side.values():
+        r["content"] = set(r.get("declared") or {}); r["all"] = r["content"] | set(r.get("beyond") or {}); r["named"] = set(r.get("names") or [])
+owners = {l[0] for l in new}; groups = []; waitsOnly = []
+print("NEW LINES %d in %d packages, gone %d" % (len(new), len(owners), len(gone)))
+broken = int(set(before) != set(after)); tally = collections.Counter()
+for unit in sorted(after):
+    b, a = before[unit], after[unit]
+    if "refusal" in a or a.get("wide") or a.get("anything"): print("BROKEN %s isn't narrow" % unit); broken += 1; continue
+    sources = {unit, *compilers.get(unit, []), *waited[unit]}
+    mine = [l for l in new if l[0] in sources]
+    content, named = a["content"] - b["content"], a["named"] - b["named"] - b["content"]
+    lost = (b["all"] | b["named"]) - (a["all"] | a["named"]) | (b["all"] - a["all"])
+    stray = [f for f in content if not any(matches(l[1], f) and (len(l) == 2 or f in gitlinks) for l in mine)]
+    stray += [f for f in named if not any(matches(l[1], f) for l in mine)]
+    if stray or lost: print("BROKEN %s: %d gained by no new line of its own, its compilers' or its waits', %d lost: %s" % (unit, len(stray), len(lost), sorted(stray + list(lost))[:3])); broken += 1
+    moved = a["key"] != b["key"]
+    if (content or named) and not moved: print("BROKEN %s gained and its key didn't move" % unit); broken += 1
+    own = [l for l in new if l[0] == unit]
+    held = lambda fs, ls: {f for f in fs if any(matches(l[1], f) for l in ls)}
+    if content or named:
+        kind = "OWN" if own else "COMPILER"; tally[kind] += 1
+        text = "content %d (own lines %d), names %d (own lines %d)" % (len(content), len(held(content, [l for l in own if len(l) == 2])), len(named), len(held(named, own)))
+        by = {l[0] for l in mine} - {unit}; only = sorted(by - set(compilers.get(unit, [])))
+        if own: print("GAINED %s: %s" % (unit, text))
+        else: groups.append((len(content), len(named), unit))
+        if only: waitsOnly.append(unit)
+    elif moved:
+        tally["MOVED"] += 1
+        if not a["all"] & changed: print("BROKEN %s moved for no changed file" % unit); broken += 1
+        else: print("MOVED %s, holding %s" % (unit, " ".join(sorted(a["all"] & changed)[:3])))
+    else: tally["SAME"] += 1
+print("UNITS %d: gained by a line of their own %d, by a compiler's alone %d, moved for an edited file alone %d, the same %d" % (len(after), tally["OWN"], tally["COMPILER"], tally["MOVED"], tally["SAME"]))
+print("BY A COMPILER ALONE: content %d to %d, names %d to %d: %s" % (min(g[0] for g in groups), max(g[0] for g in groups), min(g[1] for g in groups), max(g[1] for g in groups), " ".join(g[2] for g in groups)))
+print("GAIN THROUGH A WAIT AS WELL: %d units, from %s" % (len(waitsOnly), " ".join(sorted({d for u in waitsOnly for d in waited[u] if d in owners}))))
+print("RULE %s: %d broken" % ("holds" if not broken else "BROKEN", broken))
+# The cost: main's last commits replayed, an edit moving what holds the file by content and an added or removed file what a line's glob names.
+history = json.load(open(sys.argv[8]))
+def reruns(r, unit, held):
+    globs = [l[1] for l in held if l[0] in {unit, *compilers.get(unit, []), *waited[unit]}]
+    return {c for c, fs in history.items() if any(f in r["all"] or s != "M" and any(matches(g, f) for g in globs) for s, f in fs)}
+total, growth = [0, 0], []
+withouts = [0]
+cuttable = {l for l in new if l[1:] == ("*", "paths") and l[0] == "go/compiler/lower"}
+for unit in sorted(after):
+    x, y = reruns(before[unit], unit, old), reruns(after[unit], unit, now); total[0] += len(x); total[1] += len(y)
+    z = {c for c in y if c in x} if False else reruns(after[unit], unit, now - cuttable); withouts[0] += len(z)
+    if len(y) > len(x): growth.append((len(y) - len(x), unit, len(x), len(y)))
+print("COST over %d commits: %d unit reruns before, %d after, %d after without go/compiler/lower's `* paths` line" % (len(history), total[0], total[1], withouts[0]))
+for g in sorted(growth, reverse=True)[:12]: print("  +%d %s, %d to %d" % g)
+print("  units that rerun more: %d" % len(growth))
+sys.exit(1 if broken else 0)
