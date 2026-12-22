@@ -94,11 +94,12 @@ func testReadsOf(
 }
 
 // readsSaid are report's lines over the packages that ran, ran by directory to import path, ended each by whether it
-// passed and cut those whose log was cut short, each package named by its directory: each file and lookup outside a
-// package's key; the directories it listed that its key holds as no set, by their topmost; each doubt, a package that
-// failed and one whose log was cut among them, since either log may hold less than a pass reads; the packages with
-// none; and the counts. Only a package that passed, whose run was judged by a whole log and that has no finding, is
-// said to have none, a file its key holds in its modules part alone being no gap and counted apart.
+// passed and cut those whose log was cut short, each package named by its directory: the counts first, which sum up
+// all the rest; each file and lookup outside a package's key, every one by name; the directories it listed that its
+// key holds as no set, by their topmost; each doubt, a package that failed and one whose log was cut among them, since
+// either log may hold less than a pass reads; and the packages with none. Only a package that passed, whose run was
+// judged by a whole log and that has no finding, is said to have none, a file its key holds in its modules part alone
+// being no gap and counted apart.
 func readsSaid(report audit_reads.Report, ran map[string]string, ended map[string]bool, cut []string) []string {
 	files := map[string][]string{}
 	listed := map[string][]string{}
@@ -146,11 +147,12 @@ func readsSaid(report audit_reads.Report, ran map[string]string, ended map[strin
 	for _, names := range namesLines(none) {
 		lines = append(lines, "none outside the key of "+names)
 	}
-	return append(lines, fmt.Sprintf("%d of the %d packages that ran are judged, %d with none: %d files and %d "+
+	said := fmt.Sprintf("%d of the %d packages that ran are judged, %d with none: %d files and %d "+
 		"lookups outside their keys, %d directories listed that their keys hold as no set, %d module files a modules "+
 		"part alone holds, %d reads held, %d doubts", len(report.Units), len(ended), len(none),
 		counts[audit_reads.FindingFile], counts[audit_reads.FindingLookup], counts[audit_reads.FindingListing],
-		counts[audit_reads.FindingModules], report.Held, len(doubts)))
+		counts[audit_reads.FindingModules], report.Held, len(doubts))
+	return slices.Concat([]string{said}, lines)
 }
 
 // namesLines are names joined by commas, as many to a line as namesRoom holds, and one at least.
