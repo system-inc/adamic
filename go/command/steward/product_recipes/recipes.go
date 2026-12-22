@@ -36,10 +36,11 @@ const (
 )
 
 // recipeNames are build_cache's names that make a function a recipe: the functions that ask for a product of inputs
-// their caller declares, and the two types those inputs are. Its Go builds (GoBuild, GoTest and the like) aren't here:
-// their callers declare nothing by hand, since go list says what they read.
+// their caller declares, the one that has those inputs hold other products, and the two types they are. Its Go builds
+// (GoBuild, GoTest and the like) aren't here: their callers declare nothing by hand, since go list says what they read.
 var recipeNames = []string{
-	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "Handed", "Inputs",
+	"BuiltAhead", "BuiltElsewhere", "Get", "LeanGet", "LeanProduct", "LeanProductOf", "Product", "HoldingProducts",
+	"Handed", "Inputs",
 }
 
 // A Recipe is one function's part in a product, by its package's directory from the root and its name, "Type.Method"

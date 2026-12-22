@@ -26,12 +26,17 @@ func programParseBuild(test *testing.T, enabled bool) string {
 }
 
 // programParseBuildInputs are what a parse binary is built from: all its C is made from (programParseSourceInputs),
-// since the binary's key says nothing of the product it reads that C out of, and the test code that builds it.
-func programParseBuildInputs(enabled, sanitized bool) build_cache.Inputs {
+// since the binary's key says nothing of the product it reads that C out of, the test code that builds it, and archive,
+// the runtime it links, by its key in the tree at root.
+func programParseBuildInputs(
+	root string,
+	enabled, sanitized bool,
+	archive build_cache.Inputs,
+) (build_cache.Inputs, error) {
 	inputs := programParseSourceInputs(enabled)
 	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
 	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
-	return inputs
+	return build_cache.HoldingProducts(root, inputs, archive)
 }
 
 // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
@@ -44,7 +49,11 @@ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
 		"go/tests/oracle/testdata/program_region",
 	}
 	if checkKeyError := compiler_inputs.CheckKey(own, func(root string) (string, error) {
-		return build_cache.Key(root, programParseBuildInputs(true, false))
+		inputs, inputsError := programParseBuildInputs(root, true, false, build_cache.Inputs{Name: "archive"})
+		if inputsError != nil {
+			return "", inputsError
+		}
+		return build_cache.Key(root, inputs)
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
 	}
@@ -52,7 +61,18 @@ func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
 
 func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 	test.Helper()
-	return build_cache.Product(test, programParseBuildInputs(enabled, sanitized), func(directory string) error {
+	options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
+	features := []string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CLOSURE_DISCARDS"}
+	inputs, inputsError := programParseBuildInputs(
+		repositoryRoot(test),
+		enabled,
+		sanitized,
+		programRegionArchive(test, options, features),
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
 		if readError != nil {
 			return readError
@@ -67,11 +87,10 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		options := native_runtime.Options{ProgramRegion: enabled, Sanitize: sanitized, Count: !sanitized}
-		if enabled {
-			return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
+		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+			return featuresError
 		}
-		return native.Build(code, filepath.Join(directory, "parse"), options)
+		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
 	})
 }
 func TestProduct_ProgramParseOn(test *testing.T) {
@@ -204,6 +223,9 @@ func programParseSourceInputs(enabled bool) build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-source-", enabled),
 		Files: append(

@@ -29,6 +29,10 @@ type walkScope struct {
 	assigned map[string][]walkAssignment
 	// addressed are the names whose address is taken.
 	addressed map[string]bool
+	// elementsWritten are the names some code assigns an element of.
+	elementsWritten map[string]bool
+	// mentions are the places that name a package-level variable.
+	mentions []walkMention
 	// directories are each name's `name.Dir = value` assignments, the working directory of a command it holds.
 	directories map[string][]walkAssignment
 	// escapes are where each name is passed, returned, stored or copied whole, so a command it holds leaves the
@@ -67,6 +71,7 @@ type walkLocal struct {
 	literalParameter bool
 	rangeVariable    bool
 	addressTaken     bool
+	elementsWritten  bool // some code assigns an element of the list it holds
 	assignments      []walkAssignment
 }
 
@@ -79,18 +84,19 @@ type walkAssignment struct {
 
 func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *walkScope {
 	scope := &walkScope{
-		group:         group,
-		file:          held,
-		declaration:   declaration,
-		parameters:    map[string]int{},
-		variadic:      -1,
-		locals:        map[string]*walkLocal{},
-		literalParent: map[*ast.FuncLit]*ast.FuncLit{},
-		assigned:      map[string][]walkAssignment{},
-		addressed:     map[string]bool{},
-		directories:   map[string][]walkAssignment{},
-		escapes:       map[string][]token.Pos{},
-		runs:          map[string]token.Pos{},
+		group:           group,
+		file:            held,
+		declaration:     declaration,
+		parameters:      map[string]int{},
+		variadic:        -1,
+		locals:          map[string]*walkLocal{},
+		literalParent:   map[*ast.FuncLit]*ast.FuncLit{},
+		assigned:        map[string][]walkAssignment{},
+		addressed:       map[string]bool{},
+		elementsWritten: map[string]bool{},
+		directories:     map[string][]walkAssignment{},
+		escapes:         map[string][]token.Pos{},
+		runs:            map[string]token.Pos{},
 	}
 	if declaration == nil {
 		return scope
@@ -159,6 +165,8 @@ func (scope *walkScope) collect(root ast.Node) {
 			place = literals[len(literals)-1]
 		}
 		switch typed := node.(type) {
+		case *ast.Ident:
+			scope.mentioned(typed, stack)
 		case *ast.FuncLit:
 			scope.literalParent[typed] = place
 			literals = append(literals, typed)
@@ -179,6 +187,9 @@ func (scope *walkScope) collect(root ast.Node) {
 			}
 			scope.calls = append(scope.calls, walkCall{call: typed, place: place, parent: parent})
 			scope.escaped(typed.Args...)
+			if target := scope.copiedInto(typed); target != nil {
+				scope.writtenElement(typed, target, place)
+			}
 			if selector, ok := typed.Fun.(*ast.SelectorExpr); ok && commandRuns[selector.Sel.Name] {
 				if name, ok := selector.X.(*ast.Ident); ok {
 					if first, held := scope.runs[name.Name]; !held || typed.Pos() < first {
@@ -218,6 +229,9 @@ func (scope *walkScope) collect(root ast.Node) {
 		case *ast.AssignStmt:
 			scope.assignment(typed, place)
 			scope.escaped(typed.Rhs...)
+			for _, expression := range typed.Lhs {
+				scope.writtenElement(typed, expression, place)
+			}
 			if typed.Tok == token.ASSIGN && len(typed.Lhs) == len(typed.Rhs) && scope.importsBuildCache() {
 				for index, expression := range typed.Lhs {
 					if field, isField := expression.(*ast.SelectorExpr); isField && field.Sel.Name == "Files" {
@@ -426,6 +440,12 @@ func (scope *walkScope) settle() {
 			scope.group.addressTaken[name] = true
 		}
 	}
+	for name := range scope.elementsWritten {
+		if local, declared := scope.locals[name]; declared {
+			local.elementsWritten = true
+		}
+	}
+	scope.settleMentions()
 }
 
 // returnsBuilt says whether the function returns, and every return's first result is a built path.
@@ -564,7 +584,7 @@ func (scope *walkScope) localValue(
 		value := unreadValue("a method's parameter")
 		value.opaque = value.Why
 		return value
-	case local.parameter >= 0 && (len(local.assignments) > 0 || local.addressTaken):
+	case local.parameter >= 0 && (len(local.assignments) > 0 || local.addressTaken || local.elementsWritten):
 		value := unreadValue("a parameter assigned in its function")
 		value.partial = true
 		return value
@@ -576,6 +596,8 @@ func (scope *walkScope) localValue(
 		return unreadValue("a loop variable")
 	case local.addressTaken:
 		return unreadValue("a variable whose address is taken")
+	case local.elementsWritten:
+		return unreadValue("a variable with an element assigned")
 	case len(local.assignments) == 0:
 		return unreadValue("a name it can't place")
 	case len(local.assignments) > 1:
@@ -734,8 +756,10 @@ func (scope *walkScope) join(call *ast.CallExpr, place *ast.FuncLit, depth int) 
 	return walkValue{Value: Value{Text: tail, Tail: true}, parameter: -1}.fed(elements)
 }
 
-// list reads a slice of strings: a composite literal element by element, append's and slices.Clone's results, a
-// local's one assignment, a parameter whole. Anything else can't be read, said why.
+// list reads a slice of strings: a composite literal element by element, append's, slices.Clone's and slices.Concat's
+// results, a local's one assignment, a package variable nothing changes (variableList), the result of a function that
+// only returns a list (functionList), a parameter whole. The Files of a go build's inputs are none here (goBuildFiles).
+// Anything else can't be read, said why.
 func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int) walkList {
 	if depth > walkDepth {
 		return walkList{parameter: -1, why: "a list too deep to read"}
@@ -765,7 +789,15 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
 		if typed.Name == "nil" {
 			return walkList{parameter: -1}
 		}
+		if _, constant := scope.group.constants[typed.Name]; !constant && scope.group.variables[typed.Name] &&
+			!scope.group.builtVariables[typed.Name] {
+			return scope.group.variableList(typed.Name)
+		}
 		return walkList{parameter: -1, why: scope.identifier(typed.Name, place, depth).Why}
+	case *ast.SelectorExpr:
+		if scope.goBuildFiles(typed, place, depth) {
+			return walkList{parameter: -1}
+		}
 	case *ast.CompositeLit:
 		list := walkList{parameter: -1}
 		for _, element := range typed.Elts {
@@ -785,8 +817,21 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
 		if ok && !own && importPath == "slices" && name == "Clone" && len(typed.Args) == 1 {
 			return scope.list(typed.Args[0], place, depth+1)
 		}
+		if ok && !own && importPath == "slices" && name == "Concat" && !typed.Ellipsis.IsValid() {
+			parts := []walkList{}
+			for _, argument := range typed.Args {
+				parts = append(parts, scope.list(argument, place, depth+1))
+			}
+			return joined(parts)
+		}
+		if ok && len(typed.Args) == 0 && !scope.builtCall(importPath, name, own) {
+			return scope.calledList(importPath, name, own)
+		}
 	}
 	value := scope.value(expression, place, depth+1)
+	if value.Why == "" {
+		value.Why = "a value that isn't a list"
+	}
 	return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
 }
 
@@ -806,18 +851,7 @@ func (scope *walkScope) appended(call *ast.CallExpr, place *ast.FuncLit, depth i
 	if spread != nil {
 		parts = append(parts, scope.list(spread, place, depth+1))
 	}
-	joined := walkList{parameter: -1}
-	for _, part := range parts {
-		joined.partial = joined.partial || part.partial || part.parameter >= 0
-		if joined.opaque == "" {
-			joined.opaque = part.opaque
-		}
-		if joined.why == "" {
-			joined.why = part.why
-		}
-		joined.values = append(joined.values, part.values...)
-	}
-	return joined
+	return joined(parts)
 }
 
 // element reads one element of a list: a flag written "-name=" + value with value not constant is the flag, with

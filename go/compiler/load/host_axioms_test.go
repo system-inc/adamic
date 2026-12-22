@@ -174,6 +174,11 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
+	// The key is over stand-ins of what Lowering names, and the floor holds this package to the tree's own.
+	// Reads: go.work
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
+	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{
 		Name:    "host-axioms-lowering",
 		Files:   compiler_inputs.Lowering(),
