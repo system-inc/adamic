@@ -18,7 +18,8 @@ import (
 
 // Policy is the gate's policy files, each as the base holds it and as the candidate holds it. A unit's reads, its
 // compilers and the waits its settle follows are the union of the two: a candidate's lines only add, so a change can
-// declare a read of its own and never hide one the base declared. A file that is empty or nil declares nothing.
+// declare a read of its own and never hide one the base declared. A file that is empty or nil declares nothing, but
+// a tree with a product test needs the candidate's compiler map and product order (refuseMissingPolicy).
 type Policy struct {
 	BaseExecutors         []byte
 	CandidateExecutors    []byte
@@ -66,12 +67,16 @@ type executorsSource struct {
 }
 
 // Open reads the tree at root: its index (OpenTree), the listing go gives of every package a test binary links, and the
-// policy's reads lines, compiler maps and product orders. It refuses a tree that isn't its commit, a policy file that
-// doesn't read, and a listing go can't give.
+// policy's reads lines, compiler maps and product orders. It refuses a tree that isn't its commit, a tree with a
+// product test and no compiler map or product order of its own, a policy file that doesn't read, and a listing go can't
+// give.
 func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 	tree, treeError := OpenTree(root, run)
 	if treeError != nil {
 		return nil, treeError
+	}
+	if missingError := refuseMissingPolicy(tree, policy); missingError != nil {
+		return nil, missingError
 	}
 	held, listingError := readListing(tree.Root(), run)
 	if listingError != nil {
