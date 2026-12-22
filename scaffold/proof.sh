@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The kit of #4hkjc6b: `bash scaffold/proof.sh <mode>`. tests; step, the merge's own Mutants step over the change;
-# cohere; keys, whether any package keys wide; and busy <spinners a core>, the changed tests and today's versions of
+# cohere; keys, whether any package keys wide; and busy <spinners>, the changed tests and today's versions of
 # them on a machine kept busy, the first 500 times. Never landed.
 set -u
 failed=0
@@ -43,7 +43,7 @@ busy)
   go test -c -o "$TMPDIR/new-guard" ./$G/ && go test -c -o "$TMPDIR/new-lane" ./$L/ || { echo "FAIL the new tests don't build"; exit 1; }
   git apply -R "$TMPDIR/change.patch" && go test -c -o "$TMPDIR/old-guard" ./$G/ && go test -c -o "$TMPDIR/old-lane" ./$L/ || { echo "FAIL the old tests don't build"; exit 1; }
   git apply "$TMPDIR/change.patch" || exit 1
-  cores=$(nproc); spinners=(); count=$((cores * ${2:-60}))
+  cores=$(nproc); spinners=(); count=${2:?how many spinners}
   for ((index = 0; index < count; index++)); do timeout 2400 sh -c 'while :; do :; done' & spinners+=($!); done
   sleep 5; echo "$cores cores, $count spinners, load $(cut -d' ' -f1-3 /proc/loadavg)"
   # runs <side> <package> <test> <times>: in ten processes at once, each a tenth of the times.
