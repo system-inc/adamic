@@ -15,6 +15,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
@@ -36,8 +37,9 @@ var debugBuildOptions = []native_runtime.Options{
 
 // The compiler is linked into this test binary, so declare its inputs as values
 // does. The fixtures and this recipe are under internal too. No assertion is
-// cached: products hold executables only, and the consumer observes each run.
-func debugProductInputs(name string, options native_runtime.Options) build_cache.Inputs {
+// cached: products hold executables only, and the consumer observes each run. program is the files of the program a
+// product compiles, for one that compiles a program of the tree.
+func debugProductInputs(name string, options native_runtime.Options, program ...string) build_cache.Inputs {
 	flags := append([]string{fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
 	for _, variable := range []string{
 		"ADAMIC_PROGRAM_REGION",
@@ -56,7 +58,7 @@ func debugProductInputs(name string, options native_runtime.Options) build_cache
 	// Reads: go/internal/*
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(compiler_inputs.Lowering(), "go/command/adamic"),
+		Files:     append(append(compiler_inputs.Lowering(), "go/command/adamic"), program...),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:     flags,
 		Toolchain: []string{goruntime.Version(), build_cache.CompilerReport("clang")},
@@ -97,13 +99,36 @@ func debugProduct(test *testing.T, inputs build_cache.Inputs, build bool, recipe
 	return directory
 }
 
+// debugReviewInputs keys a review program's build by the program too, each file it is loaded from.
+func debugReviewInputs(test *testing.T, path string, mode int) build_cache.Inputs {
+	test.Helper()
+	program, programFilesError := apple_imports.ProgramFiles("../../..", path)
+	if programFilesError != nil {
+		test.Fatal(programFilesError)
+	}
+	return debugProductInputs(
+		fmt.Sprintf("debug-review-%d:%s", mode, filepath.ToSlash(path)),
+		debugBuildOptions[mode],
+		program...,
+	)
+}
+
+// Mutant: the program's files not handed to debugProductInputs, and an edit to the program keeps the key.
+func TestADebugReviewProductIsKeyedByItsProgram(test *testing.T) {
+	test.Parallel()
+	const program = "go/tests/oracle/testdata/review/agree/cwd.a"
+	inputs := debugReviewInputs(test, "../../../"+program, 0)
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(program, inputs.Files, func(root string) (string, error) {
+		return build_cache.Key(root, inputs)
+	}); checkKeyError != nil {
+		test.Fatal(checkKeyError)
+	}
+}
+
 func debugReviewProduct(test *testing.T, path string, mode int, build bool) string {
 	test.Helper()
 	options := debugBuildOptions[mode]
-	return debugProduct(test, debugProductInputs(
-		fmt.Sprintf("debug-review-%d:%s", mode, filepath.ToSlash(path)),
-		options,
-	), build, func(directory string) error {
+	return debugProduct(test, debugReviewInputs(test, path, mode), build, func(directory string) error {
 		program, debugProgramError := debugProgram(test, path, options.Debug)
 		if debugProgramError != nil {
 			return debugProgramError

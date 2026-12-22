@@ -581,6 +581,7 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 	}
 	inputs := build_cache.Inputs{
 		Name:      "count-measurements kept",
+		Files:     []string{"go/tests/oracle/counts_test.go"},
 		Flags:     []string{fmt.Sprintf("shard %d of %d", shard, countProductShards)},
 		Toolchain: []string{build_cache.CompilerReport(compiler)},
 	}

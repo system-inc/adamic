@@ -13,17 +13,49 @@ import (
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/load"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 )
 
-func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string {
+// flowCorpusRemainderInputs keys the stored lowering of the program at path by the compiler and by the program itself,
+// each file it is loaded from (apple_imports.ProgramFiles). A unit reads the lowering and never the program, so a
+// lowering kept past an edit to its program would be judged in its place.
+func flowCorpusRemainderInputs(test *testing.T, path string) build_cache.Inputs {
 	test.Helper()
-	files := append(compiler_inputs.Lowering(), "dedication")
-	inputs := build_cache.Inputs{
+	program, programFilesError := apple_imports.ProgramFiles("../../..", path)
+	if programFilesError != nil {
+		test.Fatal(programFilesError)
+	}
+	return build_cache.Inputs{
 		Name:      "flow corpus lowering " + filepath.ToSlash(path),
-		Files:     files,
+		Files:     append(append(compiler_inputs.Lowering(), "dedication"), program...),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version()},
 	}
+}
+
+// Mutant: the program's files taken out of the inputs, and an edit to either program keeps the key.
+func TestAFlowCorpusLoweringIsKeyedByItsProgram(test *testing.T) {
+	test.Parallel()
+	for path, edited := range map[string][]string{
+		"../../tests/oracle/testdata/closures.a": {"go/tests/oracle/testdata/closures.a"},
+		"../../tests/oracle/testdata/modules/main.a": {
+			"go/tests/oracle/testdata/modules/main.a",
+			"go/tests/oracle/testdata/modules/counter.a",
+		},
+	} {
+		inputs := flowCorpusRemainderInputs(test, path)
+		for _, file := range edited {
+			key := func(root string) (string, error) { return build_cache.Key(root, inputs) }
+			if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, key); checkKeyError != nil {
+				test.Errorf("%s: %v", path, checkKeyError)
+			}
+		}
+	}
+}
+
+func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string {
+	test.Helper()
+	inputs := flowCorpusRemainderInputs(test, path)
 	if !build {
 		directory, builtAheadError := build_cache.BuiltAhead(
 			inputs,

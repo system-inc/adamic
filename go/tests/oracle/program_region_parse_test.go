@@ -32,6 +32,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 		Name: fmt.Sprint("program-parse-", enabled, "-", sanitized),
 		Files: []string{
 			"go/tests/oracle/program_region_parse_test.go",
+			"go/tests/oracle/program_region_products_test.go",
 			"go/tests/oracle/testdata/program_region",
 			"go/compiler/lower",
 			"go/compiler/native",
