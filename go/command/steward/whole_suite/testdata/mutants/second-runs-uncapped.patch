@@ -1,9 +1,9 @@
 --- a/go/command/steward/whole_suite/second_run.go
 +++ b/go/command/steward/whole_suite/second_run.go
-@@ -54,7 +54,7 @@
+@@ -69,7 +69,7 @@
  	findings := []report.Finding{}
  	for index, pass := range contradicted {
- 		second := secondRun{outcome: secondNotRun, why: fmt.Sprintf("a run runs at most %d again", most)}
+ 		second := secondRun{outcome: secondUnanswered, why: fmt.Sprintf("a run runs at most %d again", most)}
 -		if index < most {
 +		if index < len(contradicted) {
  			ran, againError := again(pass)
