@@ -1,7 +1,7 @@
 --- a/go/command/steward/audit_reads/hard_links.go
 +++ b/go/command/steward/audit_reads/hard_links.go
-@@ -24,7 +24,7 @@
- 	if nameCalls[call.Name] || call.Access() != build_cache.TraceWrite && !opensToWrite {
+@@ -23,7 +23,7 @@
+ 	if nameCalls[call.Name] || !slices.Contains(accessesOf(call), build_cache.TraceWrite) {
  		return ""
  	}
 -	return links[at]

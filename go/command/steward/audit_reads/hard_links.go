@@ -1,6 +1,7 @@
 package audit_reads
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
@@ -17,11 +18,9 @@ var nameCalls = map[string]bool{
 	"renameat": true, "renameat2": true, "mkdir": true, "mkdirat": true, "rmdir": true, "mknod": true, "mknodat": true,
 }
 
-// writtenThrough is the first name of the file call writes by a second one, at, or "" when it writes none so. An open
-// to read and write is a write here, though the call reader takes it for a read: what it may write is a tracked file.
+// writtenThrough is the first name of the file call writes by a second one, at, or "" when it writes none so.
 func (links hardLinks) writtenThrough(call build_cache.TraceCall, at string) string {
-	opensToWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
-	if nameCalls[call.Name] || call.Access() != build_cache.TraceWrite && !opensToWrite {
+	if nameCalls[call.Name] || !slices.Contains(accessesOf(call), build_cache.TraceWrite) {
 		return ""
 	}
 	return links[at]
