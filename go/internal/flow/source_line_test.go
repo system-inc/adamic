@@ -79,12 +79,16 @@ func TestEveryStatementIsClassified(test *testing.T) {
 	dispatchers := 0
 	for _, root := range []string{
 		// Reads: go/compiler/**/*.go
+		// Reads paths: go/compiler/*
 		"../../compiler",
 		// Reads: go/internal/**/*.go
+		// Reads paths: go/internal/*
 		"..",
 		// Reads: go/tests/helpers/**/*.go
+		// Reads paths: go/tests/helpers/*
 		"../../tests/helpers",
 		// Reads: go/tests/oracle/**/*.go
+		// Reads paths: go/tests/oracle/*
 		"../../tests/oracle",
 	} {
 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {

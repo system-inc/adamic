@@ -220,10 +220,13 @@ func runOnNode(test *testing.T, path string) run {
 
 func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {
 	test.Parallel()
+	// Reads: Adamic.md
 	spec, readError := os.ReadFile(filepath.Join("..", "..", "..", "Adamic.md"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/conformance/testdata/*
 	var paths []string
 	for _, pattern := range []string{"*.a", "*.ts"} {
 		matches, globError := filepath.Glob(filepath.Join("testdata", "*", pattern))

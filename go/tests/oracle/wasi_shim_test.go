@@ -43,6 +43,7 @@ func TestWasiShimWorkingDirectoryImports(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
+	// Reads: go/tests/typescript/namespaces/init_sys/cwd.a
 	const fixture = "go/tests/typescript/namespaces/init_sys/cwd.a"
 	if !shimFileFixtures[fixture] {
 		test.Fatal("cwd requires the host filesystem")
@@ -592,6 +593,7 @@ func TestWasiShimClockReadsTheHost(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	// Reads: go/tests/oracle/node/wasi-shim.mjs
 	runner, readError := os.ReadFile(filepath.Join(repository, "go", "tests", "oracle", "node", "wasi-shim.mjs"))
 	if readError != nil {
 		test.Fatal(readError)

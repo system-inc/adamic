@@ -16,6 +16,7 @@ var parserSpeculationNames = []string{
 }
 
 func init() {
+	// Reads: go/tests/typescript/parser/speculation/*.a
 	for _, name := range parserSpeculationNames {
 		fixtures = append(fixtures, struct {
 			path            string

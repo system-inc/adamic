@@ -61,6 +61,8 @@ func (recorder *stoppingRecorder) recover() {
 // archives built with build_cache.Product again.
 func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/tests/oracle/*
 	findings, asked, archivesMadeInError := archivesMadeIn(
 		filepath.Join(repositoryRoot(test), "go", "tests", "oracle"),
 		"ProgramArchive",
@@ -116,6 +118,8 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 // go/command/adamic's debug archive built with build_cache.Product again.
 func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic/*
 	findings, asked, archivesMadeInError := archivesMadeIn(
 		filepath.Join(repositoryRoot(test), "go", "command", "adamic"),
 		"CommandArchive",

@@ -30,6 +30,7 @@ func TestParserAheadFactoryBoundariesEscaped(test *testing.T) {
 
 func assertParserAheadFactoryBoundary(test *testing.T, name, stdout string) {
 	test.Helper()
+	// Reads: go/tests/typescript/parser/factories/*.a
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "go/tests/typescript/parser/factories", name+".a"),
 	)
@@ -115,6 +116,7 @@ func TestParserAheadNodeArraySourcePresence(test *testing.T) {
 
 func assertParserAheadNodeArraySource(test *testing.T, name, stdout, reason string) {
 	test.Helper()
+	// Reads: go/tests/typescript/parser/node-array/*.a
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "go/tests/typescript/parser/node-array", name+".a"),
 	)

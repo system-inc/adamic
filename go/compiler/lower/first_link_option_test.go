@@ -38,6 +38,8 @@ const firstLinkLowerImport = `"github.com/system-inc/adamic/go/compiler/lower"`
 func firstLinkOptionLeaks(test *testing.T, root string, override map[string]string) []string {
 	test.Helper()
 	var leaks []string
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

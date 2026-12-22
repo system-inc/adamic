@@ -78,6 +78,9 @@ func ownershipProgram(test *testing.T, path string) (string, run) {
 func ownershipProduct(test *testing.T, tsan bool) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: !tsan, ThreadSanitize: tsan}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name:    fmt.Sprintf("ownership-query-native-%t", tsan),
 		Files:   append(compiler_inputs.Lowering(), "go/tests/oracle/ownership_query_test.go"),

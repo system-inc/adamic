@@ -66,6 +66,8 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 		}
 	}
 	var files []string
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(filename string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
