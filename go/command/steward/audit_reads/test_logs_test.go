@@ -81,7 +81,7 @@ func TestATestLogsReadsAreHeldToItsPackagesKey(test *testing.T) {
 	lib := fillModule + "/lib\t"
 	none := "no part of the key holds it"
 	want := []string{
-		lib + "go.mod\t1 lib.test\tits modules part holds the entries its build reaches and not the file, so an edit "+
+		lib + "go.mod\t1 lib.test\tits modules part holds the entries its build reaches and not the file, so an edit " +
 			"elsewhere in it may not move the key",
 		lib + "shared\t1 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may " +
 			"not move the key",
