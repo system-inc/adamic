@@ -391,9 +391,9 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 }
 
 // setsOf is what a unit's reads part holds as sets: its read set's (readSetWithCompilers) and each submodule its reads
-// hold at its commit.
+// hold at its commit, among every submodule of the tree.
 func (keyer *Keyer) setsOf(readSets SetMatcher, readFiles []string) SetMatcher {
-	sets := SetMatcher{}
+	sets := SetMatcher{Submodules: slices.Sorted(maps.Keys(keyer.tree.Gitlinks()))}
 	sets.Add(readSets)
 	for _, file := range readFiles {
 		if _, gitlink := keyer.tree.Gitlinks()[file]; gitlink {

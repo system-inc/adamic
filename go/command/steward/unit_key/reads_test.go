@@ -777,7 +777,7 @@ func TestAListedPathsListThatIsNotThereNamesNoneAndOneThatCantBeReadIsAnError(te
 	}
 }
 
-func TestAReadsOfHoldsEachReadByItsPathAndIndexValueAndEachNameByNameAlone(test *testing.T) {
+func TestAReadsOfHoldsEachReadByItsPathAndIndexValueAndEachNameByItsNameAndMode(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	repository.Commit(readsDeclaredFiles())
@@ -791,8 +791,8 @@ func TestAReadsOfHoldsEachReadByItsPathAndIndexValueAndEachNameByNameAlone(test 
 	// entry: git's mode and the blob id.
 	want, hashError := pairsHash([][2]string{
 		{"a/testdata/own.txt", "git 100644 " + repository.Git("rev-parse", "HEAD:a/testdata/own.txt")},
-		{"names/x1.dat", "name"},
-		{"names/x2.dat", "name"},
+		{"names/x1.dat", "name 100644"},
+		{"names/x2.dat", "name 100644"},
 		{"shared/one.txt", "git 100644 " + repository.Git("rev-parse", "HEAD:shared/one.txt")},
 	})
 	if hashError != nil {
@@ -870,6 +870,94 @@ func TestAReadsOfMovesForANamedPathOnlyWhenOneIsAddedOrRemoved(test *testing.T) 
 	removed := readsOfNow()
 	if removed == added {
 		test.Errorf("readsOf(a) is %s before and after a path a paths line matches was removed", removed)
+	}
+}
+
+// A listing says what kind each entry is, so a named file that turns into a link moves the key. Mutant: a name valued
+// by its name alone.
+func TestAReadsOfMovesForANamedFileThatTurnsIntoALink(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	repository.Commit(readsDeclaredFiles())
+	readsOfNow := func() string {
+		test.Helper()
+		keyer := readsWithExecutors(
+			test,
+			readsKeyer(test, repository, readsDeclaredPackages()),
+			"reads a names/* paths\n",
+			"",
+		)
+		reads, readsError := keyer.readsOf("a", nil, nil)
+		if readsError != nil {
+			test.Fatal(readsError)
+		}
+		return reads
+	}
+	file := readsOfNow()
+	named := filepath.Join(repository.Root, "names", "x1.dat")
+	if removeError := os.Remove(named); removeError != nil {
+		test.Fatal(removeError)
+	}
+	if linkError := os.Symlink("x2.dat", named); linkError != nil {
+		test.Fatal(linkError)
+	}
+	repository.Git("add", "names/x1.dat")
+	repository.Git("commit", "--quiet", "--message", "x1 is a link")
+	if link := readsOfNow(); link == file {
+		test.Errorf("readsOf(a) is %s before and after a path a paths line names turned into a link", file)
+	}
+}
+
+// A submodule a paths line matches is held at its commit, among the reads and not the names, since the names beneath
+// it are its commit's to say. A listing inside it is then held by that commit; inside a submodule the unit doesn't
+// hold, by nothing, whatever glob spells it. Mutants: a named submodule held by its name (its commit moves nothing),
+// and a directory inside a submodule held by a glob.
+func TestAPathsLineHoldsASubmoduleAtItsCommitAndNoGlobHoldsADirectoryInsideOne(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	repository.Commit(wholeKeyFiles())
+	first := "1111111111111111111111111111111111111111"
+	readsPinGitlink(test, repository, "vendored/sub", first)
+	keyNow := func(line string) Result {
+		test.Helper()
+		keyer := wholeKeyOpen(test, repository, Policy{CandidateExecutors: []byte("reads mid " + line + "\n")})
+		result, keyError := keyer.Key(wholeKeyShared(), Unit{Package: wholeKeyModule + "/mid"})
+		if keyError != nil {
+			test.Fatal(keyError)
+		}
+		return result
+	}
+	lines := []string{"* paths", "vendored/* paths", "vendored/sub/deep/*", "vendored/sub/deep/* paths"}
+	before := map[string]Result{}
+	for _, line := range lines {
+		before[line] = keyNow(line)
+	}
+	for _, line := range lines {
+		result := before[line]
+		held := !strings.HasPrefix(line, "vendored/sub/")
+		if reads, rule := result.Declared.Reads("vendored/sub"); reads != held {
+			test.Errorf("under %q the submodule is read %t (%s), want %t", line, reads, rule, held)
+		}
+		if slices.Contains(result.ReadNames, "vendored/sub") {
+			test.Errorf("under %q the submodule is held by its name, which says nothing of its commit", line)
+		}
+		for _, directory := range []string{"vendored/sub", "vendored/sub/deep"} {
+			if holds, rule := result.Sets.Holds(directory); holds != held {
+				test.Errorf("under %q Sets.Holds(%q) is %t (%s), want %t", line, directory, holds, rule, held)
+			}
+		}
+	}
+	for _, directory := range []string{".", "shared/deep", "vendored"} {
+		if holds, _ := before["* paths"].Sets.Holds(directory); !holds {
+			test.Errorf("Sets.Holds(%q) is false under a paths line for every name", directory)
+		}
+	}
+	readsPinGitlink(test, repository, "vendored/sub", "2222222222222222222222222222222222222222")
+	for _, line := range lines {
+		held := !strings.HasPrefix(line, "vendored/sub/")
+		if moved := keyNow(line).Key != before[line].Key; moved != held {
+			test.Errorf("under %q the key moved %t with the submodule's commit, want %t", line, moved, held)
+		}
 	}
 }
 

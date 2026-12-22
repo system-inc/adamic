@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -325,7 +325,7 @@
+ 	named := map[string]bool{}
+ 	for _, glob := range nameGlobs {
+ 		for _, file := range matchTracked(files, glob) {
+-			if _, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
++			if _, isGitlink := keyer.tree.Gitlinks()[file]; false && isGitlink {
+ 				read[file] = true
+ 			} else if !read[file] {
+ 				named[file] = true

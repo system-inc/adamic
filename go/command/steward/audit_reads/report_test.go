@@ -438,6 +438,33 @@ func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
 	}
 }
 
+// The tree tracks nothing inside a submodule, so no glob values a name there, and a listing inside one is held by the
+// submodule's commit alone. lib's key holds every name of the tree and tool's holds the submodule: each lists it, and
+// lib's listing is a finding. Mutant: a directory inside a submodule held by a glob, so lib's goes unnamed.
+func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
+	test.Parallel()
+	keys := fillKeys()
+	for directory, sets := range map[string]unit_key.SetMatcher{
+		"lib":  {Globs: []string{"*"}, Submodules: []string{"libraries/sub"}},
+		"tool": {Gitlinks: []string{"libraries/sub"}, Submodules: []string{"libraries/sub"}},
+	} {
+		held := keys.Holdings[fillModule+"/"+directory]
+		held.Sets = sets
+		keys.Holdings[fillModule+"/"+directory] = held
+	}
+	line := `201 openat(AT_FDCWD, "/work/adamic/libraries/sub", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = ` +
+		`5</work/adamic/libraries/sub>`
+	report := audited(test, readLines(test, cleanRun(line)), keys)
+	want := []string{fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
+		"an entry added to it moves nothing"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
+		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
+	}
+	if listed, rule := keys.Holdings[fillModule+"/tool"].Sets.Holds("libraries/sub"); !listed {
+		test.Errorf("tool's listing of the submodule is held %t (%s), want held by its commit", listed, rule)
+	}
+}
+
 // A lookup of a directory whose only content is a package of its own is held by nothing (Adamic Loom's delta read on
 // #dx89306, seq 313907): taking the package out takes the directory out, and lib's key, which holds no file of it,
 // doesn't move. lib looks up lib/inner, whose only file is lib/inner/inner.go, and it's a finding; a lookup of its
