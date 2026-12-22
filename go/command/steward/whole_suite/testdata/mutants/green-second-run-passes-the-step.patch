@@ -1,0 +1,17 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -444,7 +444,13 @@
+ 		return nil
+ 	}
+ 	if plan.compared != "" {
+-		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {
++		green := true
++		seen := func(pass verdictPass) (secondRun, error) {
++			second, againError := again(pass)
++			green = green && second.outcome == secondPassed
++			return second, againError
++		}
++		if compareError := sayContradicted(stepContext, plan, events, seen); compareError != nil || green {
+ 			return compareError
+ 		}
+ 	}

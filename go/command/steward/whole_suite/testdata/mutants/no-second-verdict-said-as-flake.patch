@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -81,6 +81,7 @@
+ 		says = "it passed when it ran again alone, so one of its tests is a flake, and nothing here says the key is " +
+ 			"wrong"
+ 	case secondNotRun:
++		rule = FlakyPackageRule
+ 		says = "it has no second verdict (" + second.why + "), so either the key holds too little of what its tests " +
+ 			"read or one of its tests is a flake"
+ 	}
