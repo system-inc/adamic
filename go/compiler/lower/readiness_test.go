@@ -72,6 +72,26 @@ func TestReadinessElisionRequiresDominatingAssignment(test *testing.T) {
 			`class Box {value:number=undefined!;}function f(flag:boolean):void{const box=new Box();if(flag){box.value=1;}console.log(box.value.toString());}f(false);`,
 			1,
 		},
+		{
+			"nested-read-proven",
+			`class Box {value:number=undefined!;}function show(value:number):void{console.log(value.toString());}function f():number{const box=new Box();box.value=1;return (show(box.value),0);}f();`,
+			0,
+		},
+		{
+			"nested-read-unproven",
+			`class Box {value:number=undefined!;}function show(value:number):void{console.log(value.toString());}function f():number{const box=new Box();return (show(box.value),0);}f();`,
+			1,
+		},
+		{
+			"nested-reset",
+			`class Box {value:number=undefined!;}function f():number{const box=new Box();box.value=1;const zero=(box.value=undefined!,0);return box.value+zero;}f();`,
+			1,
+		},
+		{
+			"nested-write",
+			`class Box {value:number=undefined!;}function f():number{const box=new Box();box.value=1;const zero=(box.value=2,0);return box.value+zero;}f();`,
+			1,
+		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
