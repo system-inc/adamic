@@ -124,6 +124,8 @@ func (l *lowering) latentScopedStep(name string, node *ast.Node) error {
 		l.result.Main = append(l.forwarderValues, l.result.Main...)
 	case "finishClassCalls":
 		l.finishClassCalls()
+	case "finishWeakHeapReads":
+		return l.finishWeakHeapReads()
 	case "finishAccessors":
 		return l.finishAccessors()
 	case "finishToPrimitive":
