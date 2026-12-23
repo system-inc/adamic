@@ -14,8 +14,9 @@ import (
 	"github.com/system-inc/adamic/go/compiler/native"
 )
 
-// emitWorkers is how many programs are emitted beside each other. More than 16 save hardly anything more on 64 cores,
-// where the 16 shards' programs took 58 seconds one at a time, 12.6 with 16 at once and 11.4 with 64 (#09jw91a).
+// emitWorkers is how many programs are emitted beside each other. More take memory and save no time: on 64 cores this
+// package finds its products in 28 seconds with 16 at once and with 64, and its process holds 790 MiB with 16 and 1,365
+// with 64. One at a time takes 69 seconds and 593 MiB (#09jw91a).
 const emitWorkers = 16
 
 // countProgram is a program's C, or why it has none.
