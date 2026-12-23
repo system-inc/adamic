@@ -203,6 +203,7 @@ func unpacked(test *testing.T, directory string, manifest bool) string {
 			test.Fatal(readError)
 		}
 		writeFile(test, filepath.Join(source, name), string(data))
+		// Not WriteProgram: the manifest records its mode, and nothing runs it
 		if changeModeError := os.Chmod(filepath.Join(source, name), info.Mode().Perm()); changeModeError != nil {
 			test.Fatal(changeModeError)
 		}
@@ -246,6 +247,7 @@ func TestManifestPackageContracts(test *testing.T) {
 			requireFailure(test, directory, "", testCase.root, pattern, "worktree", filepath.ToSlash(tracked))
 			requireFailure(test, directory, pin, testCase.root, pattern, "dirty", filepath.ToSlash(tracked))
 			writeFile(test, filepath.Join(directory, tracked), "original\n")
+			// Not WriteProgram: the mode is the change git has to see, and nothing runs it
 			if changeModeError := os.Chmod(filepath.Join(directory, tracked), 0o755); changeModeError != nil {
 				test.Fatal(changeModeError)
 			}

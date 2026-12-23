@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/system-inc/adamic/go/internal/platform"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,10 +17,9 @@ func TestSdkDiscoveryPlatformMissing(test *testing.T) {
 	test.Setenv("PATH", dir)
 	for _, installed := range []bool{false, true} {
 		if installed {
-			if writeError := os.WriteFile(
+			if writeError := child_guard.WriteProgram(
 				filepath.Join(dir, "xcrun"),
 				[]byte("#!/bin/sh\nexit 1\n"),
-				0o700,
 			); writeError != nil {
 				test.Fatal(writeError)
 			}
@@ -39,10 +39,9 @@ func TestSdkDiscoveryPlatformMissing(test *testing.T) {
 // Not parallel: `PATH` is process-wide; xcrun starts clang, whose rejection is not a missing SDK.
 func TestSdkCheckCompilerFailureIsOrdinary(test *testing.T) {
 	dir := test.TempDir()
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		filepath.Join(dir, "xcrun"),
 		[]byte("#!/bin/sh\necho check-rejected >&2\nexit 1\n"),
-		0o700,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -75,13 +74,12 @@ func TestSdkGeneratorFailureIsOrdinary(test *testing.T) {
 		"';;\n--show-sdk-version) echo 15.0;;\n--find) echo '" +
 		filepath.Join(dir, "clang") +
 		"';;\n*) exit 2;;\nesac\n"
-	if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte(script), 0o700); writeError != nil {
+	if writeError := child_guard.WriteProgram(filepath.Join(dir, "xcrun"), []byte(script)); writeError != nil {
 		test.Fatal(writeError)
 	}
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		filepath.Join(dir, "clang"),
 		[]byte("#!/bin/sh\necho generator-rejected >&2\nexit 1\n"),
-		0o700,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

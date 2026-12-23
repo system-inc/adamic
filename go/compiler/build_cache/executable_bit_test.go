@@ -69,6 +69,7 @@ func TestAGroupExecutableFileIsValuedAsGitRecordsIt(test *testing.T) {
 		test.Helper()
 		directory := filepath.Join(test.TempDir(), "product")
 		write(test, directory, "run.sh", "echo run\n")
+		// Not WriteProgram: the digest reads its mode, and nothing runs it
 		if changeModeError := os.Chmod(filepath.Join(directory, "run.sh"), mode); changeModeError != nil {
 			test.Fatal(changeModeError)
 		}

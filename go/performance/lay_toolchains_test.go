@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // game/lay-toolchains.sh runs only as root on an image builder that can reach the network, and installs into
@@ -110,7 +112,7 @@ func runLifted(test *testing.T, lifted []string, machine, then string) liftedRun
 		standIns[fetcher] = "#!/bin/sh\necho \"" + fetcher + " $*\" >> \"$STAND_IN_ASKED\"\nexit 2\n"
 	}
 	for name, script := range standIns {
-		if writeError := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(filepath.Join(bin, name), []byte(script)); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}
