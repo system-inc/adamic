@@ -15,6 +15,9 @@ import (
 // prelude's File. It is never recognized by where the member was declared, which a program's own value
 // of type typeof File shares, and which has to run its own function.
 
+// hostFileModule is File's home.
+const hostFileModule = "adamic:file-system/File"
+
 // hostFileMembers are File's members that lower to an intrinsic.
 var hostFileMembers = []string{"readText", "readBytes", "write"}
 
@@ -48,11 +51,37 @@ func (lowering *lowering) hostFileCall(callee *ast.Node) string {
 	return ""
 }
 
+// namesHostFile says whether a file of the program imports or re-exports from File's module, the only way a
+// program reaches File, so the value rule looks up no symbol in a program that never does. Every program
+// lowers through that rule, tsc's own among them. It reads the parsed specifiers, so an escaped spelling
+// counts, and it's asked once.
+func (lowering *lowering) namesHostFile() bool {
+	if lowering.hostFileNamedKnown {
+		return lowering.hostFileNamed
+	}
+	lowering.hostFileNamedKnown = true
+	for _, file := range lowering.program.SourceFiles() {
+		for _, statement := range file.Statements.Nodes {
+			if statement.Kind != ast.KindImportDeclaration && statement.Kind != ast.KindExportDeclaration {
+				continue
+			}
+			if specifier := statement.ModuleSpecifier(); specifier != nil && specifier.Text() == hostFileModule {
+				lowering.hostFileNamed = true
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // hostFileValueRefusal stops File anywhere but as the receiver of a direct call of a member: as a
 // value, destructured, with a member read and not called, indexed, or called through ?., call or bind.
 // It's NotYet, as a host function used as a value is (lowering_library_node_host.go).
 func (lowering *lowering) hostFileValueRefusal(node *ast.Node) error {
-	if node.Kind != ast.KindIdentifier || !lowering.isHostFile(node) || lowering.isHostFileName(node) {
+	if node.Kind != ast.KindIdentifier ||
+		!lowering.namesHostFile() ||
+		!lowering.isHostFile(node) ||
+		lowering.isHostFileName(node) {
 		return nil
 	}
 	receiver := node

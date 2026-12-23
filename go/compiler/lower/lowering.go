@@ -17,6 +17,8 @@ type lowering struct {
 	inspectorRequirePresent   bool
 	programClassesKnown       bool // programClassesConvert's answer, read once per program.
 	programClassesAnswer      bool
+	hostFileNamedKnown        bool // namesHostFile's answer, read once per program.
+	hostFileNamed             bool
 	inspectorSkippedContracts map[*ast.Node]int // Skipped AST reads -> unique Panic slots, owned by this IR snapshot.
 	bindGetters               map[string]bool   // source getter names, memoized for bind receiver admission
 	debug                     bool
