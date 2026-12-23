@@ -1,8 +1,8 @@
 diff --git a/go/internal/dry/outside_includes_test.go b/go/internal/dry/outside_includes_test.go
-index 2de1f64966..d2b298cb02 100644
+index d694c591e2..94be6469cb 100644
 --- a/go/internal/dry/outside_includes_test.go
 +++ b/go/internal/dry/outside_includes_test.go
-@@ -219,7 +219,9 @@ func builtInFromOutside(root, folder string, preambles map[string]string) ([]str
+@@ -217,7 +217,9 @@ func builtInFromOutside(root, folder string, preambles map[string]string) ([]str
  		if readError != nil {
  			return nil, readError
  		}

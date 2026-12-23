@@ -50,11 +50,9 @@ func TestNoPackageIncludesAFileGoDoesntHash(test *testing.T) {
 // builds in without go's knowing.
 func TestAnIncludeOutOfItsFolderNeedsAnImportThatEmbedsIt(test *testing.T) {
 	test.Parallel()
-	const (
-		plain    = "package p\n\n// #include \"p.h\"\nimport \"C\"\n"
-		imported = "package p\n\n// #include \"p.h\"\nimport \"C\"\n\nimport _ \"example.invalid/out\"\n"
-		embeds   = "package out\n\nimport _ \"embed\"\n\n//go:embed out.h\nvar Header []byte\n"
-	)
+	const plain = "package p\n\n// #include \"p.h\"\nimport \"C\"\n"
+	const imported = "package p\n\n// #include \"p.h\"\nimport \"C\"\n\nimport _ \"example.invalid/out\"\n"
+	const embeds = "package out\n\nimport _ \"embed\"\n\n//go:embed out.h\nvar Header []byte\n"
 	for name, tree := range map[string]struct {
 		files map[string]string
 		want  []string

@@ -1,8 +1,8 @@
 diff --git a/go/internal/dry/outside_includes_test.go b/go/internal/dry/outside_includes_test.go
-index 2de1f64966..b94b42fda6 100644
+index d694c591e2..8300d585ec 100644
 --- a/go/internal/dry/outside_includes_test.go
 +++ b/go/internal/dry/outside_includes_test.go
-@@ -170,7 +170,7 @@ func outsideIncludes(root string) ([]string, error) {
+@@ -168,7 +168,7 @@ func outsideIncludes(root string) ([]string, error) {
  		}
  		for _, file := range outside {
  			holder := path.Dir(file)
