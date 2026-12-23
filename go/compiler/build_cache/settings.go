@@ -127,7 +127,9 @@ func machineFields(root string, inputs Inputs, field func(kind, value string)) e
 // refusedMachine refuses inputs whose key would hold a folder of the machine that can't be read (machineFields), before
 // a name key, which has no error to give, is made of it.
 func refusedMachine(root string, inputs Inputs) error {
-	return machineFields(root, inputs, func(string, string) {})
+	return machineFields(root, inputs, func(string, string) {
+		// Only whether each folder reads is asked here, and never what it holds.
+	})
 }
 
 // unreadFolder says the folder a setting names can't be read, so no product it reaches can be keyed.

@@ -163,6 +163,8 @@ func (held recipeFiles) reaches(name string, is func(at string, node ast.Node) b
 // with one, whose Portable flags hold it, or one handed to runtime_products, whose Inputs hold those. A helper here is
 // followed with what it's handed, so one handed this machine's options says this machine's target. asked are the calls
 // followed already.
+//
+// Mutates: asked gains each call it follows.
 func (held recipeFiles) wasiSaid(name string, handed map[string]bool, asked map[string]bool) bool {
 	call := fmt.Sprint(name, sortedNames(handed))
 	if asked[call] {
@@ -206,6 +208,8 @@ func (held recipeFiles) wasiSaid(name string, handed map[string]bool, asked map[
 // mayBeWasi says expression, in the function name, may hold WebAssembly's target: it spells it, or a name in it does, a
 // parameter of handed, a local by anything it's given or ranged over, or a value or a function declared here. seen are
 // the names asked already.
+//
+// Mutates: seen gains each name it asks.
 func (held recipeFiles) mayBeWasi(
 	name string,
 	expression ast.Expr,
@@ -250,14 +254,15 @@ func (held recipeFiles) mayBeWasi(
 func givenTo(function *ast.FuncDecl, name string) []ast.Expr {
 	var given []ast.Expr
 	isIt := func(expression ast.Expr) bool {
+		root := expression
 		for {
-			selector, isSelector := expression.(*ast.SelectorExpr)
+			selector, isSelector := root.(*ast.SelectorExpr)
 			if !isSelector {
 				break
 			}
-			expression = selector.X
+			root = selector.X
 		}
-		named, isName := expression.(*ast.Ident)
+		named, isName := root.(*ast.Ident)
 		return isName && named.Name == name
 	}
 	ast.Inspect(function, func(node ast.Node) bool {
