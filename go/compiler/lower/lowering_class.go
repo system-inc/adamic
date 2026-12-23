@@ -62,6 +62,13 @@ func (lowering *lowering) instantiate(
 	); nominalTypeArgumentsError != nil {
 		return nil, nominalTypeArgumentsError
 	}
+	if typeArgumentsError := lowering.typeArgumentsHeldOtherwise(
+		where,
+		declaration,
+		mapper,
+	); typeArgumentsError != nil {
+		return nil, typeArgumentsError
+	}
 	lowering.instantiated = append(lowering.instantiated, viewType)
 	// Every request is judged, hit or miss, before the table is read (predicates_branded.go).
 	if brandedRequestError := lowering.brandedRequest("class:"+key, declaration, mapper); brandedRequestError != nil {

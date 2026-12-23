@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -361,7 +361,7 @@
+ 				asKnown &&
+ 				as == ir.Union {
+ 				held, heldKnown := lowering.kept(storedField)
+-				if heldKnown && !elementReadAs(held, as) || !heldKnown && lowering.openInInstance(storedField) {
++				if heldKnown && !elementReadAs(held, as) {
+ 					mismatch := &elementMismatch{
+ 						stored: storedField,
+ 						read:   viewedField,
