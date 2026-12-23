@@ -447,19 +447,19 @@ func TestCaptureEndReadsFinishedAsCtxEnded(test *testing.T) {
 		if captureEndError := captureEnd(
 			cancelContext,
 			finished,
-			func() { test.Fatal("closed reads that had finished") },
+			func() bool { test.Fatal("ended reads that had finished"); return false },
 		); captureEndError != nil {
 			test.Fatalf("try %d: finished reads reported as held: %v", try, captureEndError)
 		}
 	}
 	open := make(chan struct{})
-	closed := false
+	ended := false
 	if captureEndError := captureEnd(
 		cancelContext,
 		open,
-		func() { closed = true; close(open) },
-	); !errors.Is(captureEndError, context.Canceled) || !closed {
-		test.Fatalf("open reads at ctx's end: err %v, closed %t", captureEndError, closed)
+		func() bool { ended = true; return true },
+	); !errors.Is(captureEndError, context.Canceled) || !ended {
+		test.Fatalf("open reads at ctx's end: err %v, ended %t", captureEndError, ended)
 	}
 }
 
