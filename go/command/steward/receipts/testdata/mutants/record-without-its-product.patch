@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/products.go
 +++ b/go/command/steward/receipts/products.go
-@@ -50,7 +50,7 @@
+@@ -51,7 +51,7 @@
  			continue
  		}
  		_, statError := os.Stat(filepath.Join(cache, "local", key))

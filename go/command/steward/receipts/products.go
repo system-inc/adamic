@@ -35,12 +35,13 @@ func ReadProducts(cache string, keyOf func(record []byte) (string, error)) (Prod
 		if readError != nil {
 			return nil, readError
 		}
-		// The fields of build_cache.Inputs that say what a product was made from.
+		// The fields of build_cache.Inputs that say what a product was made from. Of its modules only whether it names
+		// any is asked, so what they are isn't read.
 		var declared struct {
 			Name    string
 			Files   []string
 			Flags   []string
-			Modules any
+			Modules *struct{}
 		}
 		if decodeError := json.Unmarshal(contents, &declared); decodeError != nil {
 			return nil, fmt.Errorf("%s: %w", record, decodeError)
