@@ -617,24 +617,22 @@ func stableDefinitionsSurvive(test *testing.T, before, after string, minimum int
 
 func stableProgramMatchesNode(test *testing.T, entry, code string) {
 	test.Helper()
-	loader, absolutePathError := filepath.Abs("../../tests/oracle/node/node.mjs")
+	program, absolutePathError := filepath.Abs(entry)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	run := func(name string, arguments ...string) []byte {
-		test.Helper()
-		stdout, stderr, runError := runToExit(
-			test,
-			[]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"},
-			name,
-			arguments...,
-		)
-		if runError != nil || len(stderr) != 0 {
-			test.Fatalf("%s: %v; stderr %s", name, runError, stderr)
-		}
-		return stdout
+	// Each program is named in its own call, which is how the build floor reads it.
+	want, stderr, runError := runToExit(
+		test,
+		nil,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"../../tests/oracle/node/node.mjs",
+		program,
+	)
+	if runError != nil || len(stderr) != 0 {
+		test.Fatalf("Node: %v; stderr %s", runError, stderr)
 	}
-	want := run("node", "--disable-warning=ExperimentalWarning", loader, entry)
 	binary := filepath.Join(test.TempDir(), "program")
 	if buildError := Build(
 		code,
@@ -643,7 +641,15 @@ func stableProgramMatchesNode(test *testing.T, entry, code string) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	if got := run(binary); !bytes.Equal(got, want) {
+	got, stderr, runError := runToExit(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"},
+		binary,
+	)
+	if runError != nil || len(stderr) != 0 {
+		test.Fatalf("native: %v; stderr %s", runError, stderr)
+	}
+	if !bytes.Equal(got, want) {
 		test.Fatalf("native %q differs from Node %q", got, want)
 	}
 }

@@ -164,21 +164,23 @@ func checkDecodedInput(test *testing.T, data []byte) {
 	}
 	directory := decodedBackendProduct(test)
 	for _, backend := range []string{"native", "JavaScript"} {
-		var commandName string
-		var arguments []string
+		var stdout []byte
+		var stderr []byte
+		var runError error
+		// Each program is named in its own call, which is how the build floor reads it.
 		if backend == "native" {
-			commandName = filepath.Join(directory, "program")
-			arguments = []string{path}
+			stdout, stderr, runError = runToExit(test, sanitizers, filepath.Join(directory, "program"), path)
 		} else {
-			commandName = "node"
-			arguments = []string{
+			stdout, stderr, runError = runToExit(
+				test,
+				sanitizers,
+				"node",
 				"--disable-warning=ExperimentalWarning",
 				"../../tests/oracle/node/node.mjs",
 				filepath.Join(directory, "program.mjs"),
 				path,
-			}
+			)
 		}
-		stdout, stderr, runError := runToExit(test, sanitizers, commandName, arguments...)
 		if runError != nil || !bytes.Equal(stdout, truth) {
 			test.Fatalf("%s: Node %q, got %q, error %v: %s", backend, truth, stdout, runError, stderr)
 		}
