@@ -83,9 +83,17 @@ func watchFileRun(test *testing.T, runContext context.Context, name string, argu
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, expired
 }
+
+// watchFilePrograms are the programs a product here compiles, by their folder. Every one of the products names it,
+// so the build floor reads what it's built from.
+func watchFilePrograms() []string {
+	return []string{"go/tests/oracle/testdata/host_watch_file"}
+}
+
 func watchFilePath(test *testing.T, name string) string {
 	test.Helper()
-	path, absolutePathError := filepath.Abs("testdata/host_watch_file/" + name + ".a")
+	program := listedProgram(test, watchFilePrograms(), "go/tests/oracle/testdata/host_watch_file/"+name+".a")
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, program))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -192,10 +200,8 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: slices.Concat(
 		compiler_inputs.Lowering(),
 		loweringCode,
-		[]string{
-			"go/tests/oracle/library_node_watch_file_test.go",
-			"go/tests/oracle/testdata/host_watch_file/" + fixture + ".a",
-		},
+		watchFilePrograms(),
+		[]string{"go/tests/oracle/library_node_watch_file_test.go"},
 	),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:   flags,

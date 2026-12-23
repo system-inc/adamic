@@ -54,9 +54,16 @@ func init() {
 	}
 }
 
+// fileSystemWatchPrograms are the programs a product here compiles, by their folder. Every one of the products names
+// it, so the build floor reads what it's built from.
+func fileSystemWatchPrograms() []string {
+	return []string{"go/tests/oracle/testdata/host_watch"}
+}
+
 func fileSystemWatchPath(test *testing.T, name string) string {
 	test.Helper()
-	path, absolutePathError := filepath.Abs("testdata/host_watch/" + name + ".a")
+	program := listedProgram(test, fileSystemWatchPrograms(), "go/tests/oracle/testdata/host_watch/"+name+".a")
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, program))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -179,7 +186,8 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 	inputs := build_cache.Inputs{Name: "oracle-fs-watch-" + fixture + "-" + variant, Files: slices.Concat(
 		compiler_inputs.Lowering(),
 		loweringCode,
-		[]string{"go/tests/oracle/library_node_watch_test.go", "go/tests/oracle/testdata/host_watch/" + fixture + ".a"},
+		fileSystemWatchPrograms(),
+		[]string{"go/tests/oracle/library_node_watch_test.go"},
 	),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:   flags,
