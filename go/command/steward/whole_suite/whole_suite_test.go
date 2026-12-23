@@ -305,13 +305,21 @@ func layLaneTools(test *testing.T, block string, tools laneTools) {
 	}
 }
 
-// passes is a step after Tests that judges and passes, so a run whose Tests skipped still judged something and ends
-// Passed, as verify's other steps do.
+// passes is a step that judges and passes, so a run whose suite skipped still judged something and ends Passed, as
+// verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
-// verifySuite runs Tests, its image read from block and no job's scratch named, so its scratch goes in the machine's
-// temporary directory, where a recorded run names it, then passes, over fixture's history as Loom's integrate road
-// hands it (verifyOnTheRoad).
+// suiteSteps are suite's two steps as main lists them, Products then Tests.
+func suiteSteps(suite *Suite) []steward.Step {
+	return []steward.Step{
+		{Name: ProductsName, Phase: report.PhaseTest, Run: suite.Products},
+		{Name: TestsName, Phase: report.PhaseTest, Run: suite.Tests},
+	}
+}
+
+// verifySuite runs Products and Tests, their image read from block and no job's scratch named, so their scratch goes in
+// the machine's temporary directory, where a recorded run names it, then passes, over fixture's history as Loom's
+// integrate road hands it (verifyOnTheRoad).
 func verifySuite(
 	fixture suiteFixture,
 	block string,
@@ -319,26 +327,26 @@ func verifySuite(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch, noKeys)}
-	return verifyOnTheRoad(fixture, step, event, candidate, tools)
+	steps := suiteSteps(newSuite(block, noJobScratch, noKeys))
+	return verifyOnTheRoad(fixture, steps, event, candidate, tools)
 }
 
-// verifyOnTheRoad runs step, then passes, over fixture's history as Loom's integrate road hands it: the event, the
+// verifyOnTheRoad runs steps and passes, over fixture's history as Loom's integrate road hands it: the event, the
 // base, the candidate when one is given, and the history. Its tools run through tools.
 func verifyOnTheRoad(
 	fixture suiteFixture,
-	step steward.Step,
+	steps []steward.Step,
 	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	return verifyOnTheRoadWith(fixture, step, event, candidate, tools, nil)
+	return verifyOnTheRoadWith(fixture, steps, event, candidate, tools, nil)
 }
 
 // verifyOnTheRoadWith is verifyOnTheRoad with own laid over the run's variables, as a runner sets what it lays.
 func verifyOnTheRoadWith(
 	fixture suiteFixture,
-	step steward.Step,
+	steps []steward.Step,
 	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
@@ -351,7 +359,7 @@ func verifyOnTheRoadWith(
 	variables[steward.VariableRunReason] = string(event)
 	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	maps.Copy(variables, own)
-	return fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
+	return fixture.made.VerifyGiven(append(steps, passes), variables, gate_fixture.Given{Tools: tools})
 }
 
 // seenTree is what a test read of the tree the step copied, as the step asked for bash: the tree's path, its judged
@@ -467,7 +475,7 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		if !countsSaid(run.Said(), 1, 0, 0, 1, 0) {
 			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
 		}
-		lanes := "Tests: suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 " +
+		lanes := "Products: suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 " +
 			"ADAMIC_GATE_COHERE=1 " + OracleWasmtimeVariable + "=1 " + wasiSysrootVariable + "="
 		if !strings.Contains(run.Said(), lanes) ||
 			!strings.Contains(run.Said(), "/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath") {
@@ -617,7 +625,7 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
 				seen().judged)
 		}
-		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no verdicts cache is laid for it"
+		comparesNothing := "Products: verdicts: this Warm compares nothing, since no verdicts cache is laid for it"
 		if !strings.Contains(run.StandardOutput, comparesNothing) {
 			test.Errorf("the fill doesn't say %q\n%s", comparesNothing, run.Said())
 		}
@@ -627,7 +635,7 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 // With the runner's caches laid, the suite builds through them: go through the runner's cache program, which the
 // image's environment.sh unsets and the script lays back beside `GOCACHE` as the runner set it, and the products read
 // from the shared view and written to the layer, over the build cache sandboxed-job.sh names; the tests still run.
-// Mutants: goCacheScript left out of suiteScript (the program serves nothing, and the run doesn't say go's cache is
+// Mutants: goCacheScript left out of setupStages (the program serves nothing, and the run doesn't say go's cache is
 // the runner's); a `GOCACHE` of the step's own handed in place of the runner's (the run says the step's); the product
 // cache's two arguments swapped (the product is written to the shared view).
 func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
@@ -636,8 +644,8 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		caches := layRunnerCaches(test)
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup, noKeys)}
-		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools, caches.variables())
+		steps := suiteSteps(newSuite(fixture.block, caches.lookup, noKeys))
+		run := verifyOnTheRoadWith(fixture, steps, report.RunReasonIntegrate, merge, tools, caches.variables())
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -681,9 +689,9 @@ func TestWholeSuiteIsNotNowOnABoxWithoutTheImage(test *testing.T) {
 	}
 }
 
-// The step leaves nothing behind: the scratch it made in the machine's temporary directory, its scratch root with no
-// job's scratch named, read from the tree it handed bash, is gone after the run. Mutant: the scratch left in place,
-// and it is there after.
+// The two steps leave nothing behind: the scratch Products made in the machine's temporary directory, its scratch root
+// with no job's scratch named, read from the tree Tests handed bash, is gone after the run. Mutant: the scratch left in
+// place, and it is there after.
 func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -707,7 +715,8 @@ func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 	})
 }
 
-// A run that judges no integration, a Local or an Integrated, skips the step and runs nothing, history or none; an
+// A run that judges no integration, a Local or an Integrated, skips both steps for the same reason and runs nothing,
+// history or none; an
 // Integrate, a Preview or a Warm with no history laid is refused, exit 2, naming the history the integrate road must
 // lay, and runs nothing, since a skip would let it pass with no test run. Mutants: a Local judged as a warm (it runs
 // bash); the old skip of a run with no history put back (the merge exits 0); the history not asked for (the merge runs
@@ -737,10 +746,15 @@ func TestWholeSuiteSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testin
 		if row.history {
 			variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 		}
-		steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(fixture.block)}, passes}
+		steps := append(suiteSteps(NewSuite(fixture.block)), passes)
 		run := fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: noTools(test)})
 		if row.exitCode == 0 && (run.ExitCode != 0 || !strings.HasPrefix(endedOf(run), TestsName+" Skipped")) {
 			test.Errorf("%s exited %d with %q, want 0 and Tests Skipped\n%s", row.name, run.ExitCode,
+				endedOf(run), run.Said())
+		}
+		products := stepEndedOf(run, ProductsName)
+		if row.exitCode == 0 && ProductsName+strings.TrimPrefix(endedOf(run), TestsName) != products {
+			test.Errorf("%s ended with %q and %q, want both skipped for the same reason\n%s", row.name, products,
 				endedOf(run), run.Said())
 		}
 		lacks := "must lay " + steward.VariableGitRepository + " for it"

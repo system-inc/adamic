@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -204,8 +204,8 @@
+ 	echo "suite: the state the products settled in can't be read from $9"
+ 	exit %[1]d
+ fi
+-%[2]s[ -n "$packages" ] || exit 0
+-%[3]s`, environmentExit, buildStages, testStage)
++[ -n "$packages" ] || exit 0
++%[2]s%[3]s`, environmentExit, buildStages, testStage)
+ 
+ // suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
+ // two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
