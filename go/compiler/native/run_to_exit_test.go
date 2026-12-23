@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
@@ -30,6 +31,25 @@ func runToExit(
 		test.Fatalf("%s didn't run to its exit: %v\nstdout: %s\nstderr: %s", name, runError, stdout, stderr)
 	}
 	return stdout, stderr, runError
+}
+
+// harnessName is the file name buildHarnessWithLibrary gives every program it builds.
+const harnessName = "harness"
+
+// A harnessRun is one run of a program buildHarnessWithLibrary built. It is a struct so the build floor can read the
+// run: the floor follows a program and its arguments no further than the parameters of the function that starts them,
+// and here toExit names the program itself. A program the floor can't read has the package run again on every change
+// (go/command/steward/unit_key/wide_packages).
+type harnessRun struct {
+	binary      string
+	arguments   []string
+	environment []string
+}
+
+// toExit is runToExit for the harness.
+func (run harnessRun) toExit(test *testing.T) (stdout, stderr []byte, runError error) {
+	test.Helper()
+	return runToExit(test, run.environment, filepath.Join(filepath.Dir(run.binary), harnessName), run.arguments...)
 }
 
 // exitStatus is the status a run that returned runError exited with: 0 for none, and -1 for one a signal ended.
