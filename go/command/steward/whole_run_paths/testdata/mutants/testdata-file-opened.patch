@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/census.go
++++ b/go/command/steward/whole_suite/census.go
+@@ -13,7 +13,7 @@
+ )
+ 
+ // SkipCensusPath is the skip census's rows, each a skip of Adamic's tests the census classes.
+-const SkipCensusPath = gate.PolicyFolder + "skip-census.json"
++const SkipCensusPath = "go/command/steward/whole_suite/testdata/skip-census.json"
+ 
+ // The rules of a skip's Finding the census fails: one no row classes, one whose row says the run lacked an input it
+ // needs, and a pending one whose branch is on main, or can't be asked about, while the test still skips.

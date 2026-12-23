@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_run_paths/list_form.go
++++ b/go/command/steward/whole_run_paths/list_form.go
+@@ -160,7 +160,7 @@
+ // entryRefusal is why entry is off form, "" when it is on it. No entry is a pattern, and each part of a path is a name.
+ // An entry off its form would name nothing in silence, or more than it says.
+ func entryRefusal(entry string, form entryForm) string {
+-	if entry == "" {
++	if entry == "" && form != nameEnding {
+ 		return "is empty"
+ 	}
+ 	if strings.ContainsAny(entry, `*?[\`) {
