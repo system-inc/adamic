@@ -19,9 +19,10 @@ import (
 // judgePath is the package that decides which passes a merge reuses, with all it links.
 const judgePath = stewardPath + "/whole_suite"
 
-// namedSafely are the words what judges a pass holds that neverJudge would leave a file out by, each by its file, with
-// how often it's there and why no edit to a file so named changes a verdict of a package whose key doesn't hold it. A
-// person has read each. One more use of a word, or a word in another file, is red until someone has read that too.
+// namedSafely are the words what judges a pass holds that neverJudge would leave a file out by, and the constants and
+// variables whose text holds such a word wherever they're used, each by its file, with how often it's there and why no
+// edit to a file so named changes a verdict of a package whose key doesn't hold it. A person has read each. One more
+// use of either, or one in another file, is red until someone has read that too.
 var namedSafely = map[string]struct {
 	times int
 	why   string
@@ -85,6 +86,34 @@ var namedSafely = map[string]struct {
 	"go/internal/reads_lines/reads_lines.go go/command/steward/policy/executors.txt": {
 		times: 1,
 		why:   "each key holds its package's lines of it, the base's and the change's (whole_suite's policyOf)",
+	},
+	"go/command/steward/audit_reads/keyed_tree.go ExecutorsPath": {
+		times: 1,
+		why:   "holds a finished run's reads to the keys, and changes no verdict",
+	},
+	"go/command/steward/gate/executors/policy.go ExecutorsPath": {
+		times: 2,
+		why:   "names the file in an error's words",
+	},
+	"go/command/steward/records/policy.go regexpTablesGenerator": {
+		times: 1,
+		why:   "the words of a generated file's first line, compared and never opened",
+	},
+	"go/command/steward/unit_key/keyer.go ExecutorsPath": {
+		times: 2,
+		why:   "names the file in an error's words, over lines it was handed",
+	},
+	"go/command/steward/unit_key/own_policy.go ExecutorsPath": {
+		times: 1,
+		why:   "keys a tree to compare it with none, and makes no pass",
+	},
+	"go/command/steward/whole_suite/verdict_plan.go ExecutorsPath": {
+		times: 1,
+		why:   "each key holds its package's lines of it, the base's and the change's, and this is what reads them",
+	},
+	"go/internal/reads_lines/reads_lines.go ExecutorsPath": {
+		times: 1,
+		why:   "makes the file's lines from the comments, which Plan does in every merge",
 	},
 }
 
@@ -167,11 +196,37 @@ func leftOutBy(never NeverJudge, word string) bool {
 	}) || slices.ContainsFunc(never.Files, func(file string) bool { return path.Base(file) == name })
 }
 
-// words are the words of file's texts that could be a path or part of one, its imports' left out.
-func words(test *testing.T, file *ast.File) []string {
+// namesOfWords are the names of file's package-level constants and variables whose value holds a word never would leave
+// a file out by, so a use of one names that file as the word itself does.
+func namesOfWords(test *testing.T, file *ast.File, never NeverJudge) []*ast.Ident {
+	test.Helper()
+	var names []*ast.Ident
+	for _, declaration := range file.Decls {
+		general, isGeneral := declaration.(*ast.GenDecl)
+		if !isGeneral {
+			continue
+		}
+		for _, each := range general.Specs {
+			spec, isValue := each.(*ast.ValueSpec)
+			if !isValue {
+				continue
+			}
+			for _, value := range spec.Values {
+				if slices.ContainsFunc(words(test, value), func(word string) bool { return leftOutBy(never, word) }) {
+					names = append(names, spec.Names...)
+					break
+				}
+			}
+		}
+	}
+	return names
+}
+
+// words are the words of the texts in at that could be a path or part of one, its imports' left out.
+func words(test *testing.T, at ast.Node) []string {
 	test.Helper()
 	var found []string
-	ast.Inspect(file, func(node ast.Node) bool {
+	ast.Inspect(at, func(node ast.Node) bool {
 		if _, isImport := node.(*ast.ImportSpec); isImport {
 			return false
 		}
@@ -195,12 +250,13 @@ func words(test *testing.T, file *ast.File) []string {
 }
 
 // Nothing neverJudge leaves out judges: no file go compiles or embeds into steward is one, the files the sandbox script
-// names aren't (TestEveryChangeToWhatDecidesASkipRunsEveryTest), and what decides a pass names no such file, but for
-// the uses a person has read (namedSafely). An ending or a folder's name reaches files nobody has written yet, so this
-// holds each change and not only today's. It can't see a path put together from parts none of which is such a name. No
-// listed file is a link, since a key would hold where it leads and not what it leads to. And every entry leaves
-// something out. Mutants: baseline.json, which steward embeds, left out; every .json left out; a file of a testdata
-// folder opened by whole_suite; an entry that names nothing; a link into a testdata folder.
+// names aren't (TestEveryChangeToWhatDecidesASkipRunsEveryTest), and what decides a pass names no such file, in words
+// or by a constant that holds them, but for the uses a person has read (namedSafely). An ending or a folder's name
+// reaches files nobody has written yet, so this holds each change and not only today's. It can't see a path put
+// together from parts none of which is such a name. No listed file is a link, since a key would hold where it leads and
+// not what it leads to. And every entry leaves something out. Mutants: baseline.json, which steward embeds, left out;
+// every .json left out; a file of a testdata folder opened by whole_suite; an entry that names nothing; a link into a
+// testdata folder that go compiles; one more use of the constant that names executors.txt.
 func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
@@ -231,12 +287,25 @@ func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 			maps.Copy(judges, sources(test, directory))
 		}
 	}
+	named := map[string]bool{}
 	for place, file := range judges {
 		for _, word := range words(test, file) {
 			if leftOutBy(list.NeverJudge, word) {
 				found[place+" "+word]++
 			}
 		}
+		for _, name := range namesOfWords(test, file, list.NeverJudge) {
+			named[name.Name] = true
+		}
+	}
+	for place, file := range judges {
+		declared := namesOfWords(test, file, list.NeverJudge)
+		ast.Inspect(file, func(node ast.Node) bool {
+			if name, isName := node.(*ast.Ident); isName && named[name.Name] && !slices.Contains(declared, name) {
+				found[place+" "+name.Name]++
+			}
+			return true
+		})
 	}
 	for _, use := range slices.Sorted(maps.Keys(found)) {
 		if safe := namedSafely[use]; safe.times != found[use] {

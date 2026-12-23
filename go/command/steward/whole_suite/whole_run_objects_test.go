@@ -1,6 +1,7 @@
 package whole_suite
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,9 +14,10 @@ import (
 // file moves the gate inputs, and so does one in the script the tests run under, a listed file made executable and an
 // entry taken off the list; a file no entry covers moves none; and a merge behind one that changed steward has that
 // one's, so it finds the passes made there. What neverJudge leaves out of a listed folder moves none, added, edited or
-// taken away, and does once the list says so no more. A list that is gone or can't be read, and an entry that names
-// nothing, are errors, and no package is keyed. Mutants: an entry left out; the objects read at the base; an entry that
-// names nothing passed over; what neverJudge names held all the same.
+// taken away, and does once the list says so no more. A list that is gone or can't be read, an entry that names nothing
+// and a link below a listed folder are errors, and no package is keyed. Mutants: an entry left out; the objects read at
+// the base; an entry that names nothing passed over; what neverJudge names held all the same; a link held by where it
+// leads.
 func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
@@ -74,6 +76,16 @@ func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
 	if inputs, inputsError := inputsAt(fixture.made.Git("rev-parse", "HEAD")); inputsError != nil || inputs == last {
 		test.Errorf("a listed file made executable leaves the gate inputs as they were (%v)", inputsError)
 	}
+	const linked = "go/command/steward/linked.go"
+	if linkError := os.Symlink("testdata/run.txt", filepath.Join(fixture.made.Root, linked)); linkError != nil {
+		test.Fatal(linkError)
+	}
+	if _, inputsError := inputsAt(fixture.made.Commit(nil)); inputsError == nil ||
+		!strings.Contains(inputsError.Error(), "\""+linked+"\", a link") {
+		test.Errorf("a link in a listed folder to what neverJudge leaves out answered %v, want an error naming it",
+			inputsError)
+	}
+	fixture.made.Commit(nil, linked)
 	for _, row := range []struct {
 		name string
 		list string

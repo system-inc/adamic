@@ -24,11 +24,15 @@ import (
 // so a change to the list runs every test and moves every key.
 const ListPath = "steward/Verify.jsonc"
 
+// linkMode is the mode git gives a symbolic link.
+const linkMode = "120000"
+
 // Objects are the files and submodules list holds at commit (Holds), each to its mode, its type and its git object, so
 // a byte, a name or a mode of any of them moves one, and nothing below a listed folder that judges nothing does. An
 // entry that ends in a slash is a folder, and any other is a file or a submodule. One that names nothing there, or
 // something of the other kind, is an error, and so is a folder neverJudge leaves nothing of: an edit to what it meant
-// would move no key.
+// would move no key. A symbolic link anywhere below a listed folder is an error too, since one that leads to a file
+// neverJudge leaves out would have go compile what no key holds.
 func Objects(git renames.Git, commit string, list List) (map[string]string, error) {
 	arguments := []string{"ls-tree", "-r", "-z", "--full-tree", commit, "--", ListPath}
 	for _, entry := range list.Paths {
@@ -44,6 +48,10 @@ func Objects(git renames.Git, commit string, list List) (map[string]string, erro
 		held, place, found := strings.Cut(row, "\t")
 		if !found || len(strings.Fields(held)) != 3 {
 			return nil, fmt.Errorf("git lists %q at %s, which names no object", row, commit)
+		}
+		if strings.HasPrefix(held, linkMode+" ") {
+			return nil, fmt.Errorf("%s lists %q, a link at %s: its object says where it leads and not what is there, "+
+				"so an edit to that would move no key", ListPath, place, commit)
 		}
 		if list.Holds(place) {
 			objects[place] = held

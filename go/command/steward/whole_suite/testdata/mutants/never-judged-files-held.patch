@@ -1,8 +1,8 @@
 --- a/go/command/steward/whole_run_paths/whole_run_paths.go
 +++ b/go/command/steward/whole_run_paths/whole_run_paths.go
-@@ -45,7 +45,7 @@
- 		if !found || len(strings.Fields(held)) != 3 {
- 			return nil, fmt.Errorf("git lists %q at %s, which names no object", row, commit)
+@@ -53,7 +53,7 @@
+ 			return nil, fmt.Errorf("%s lists %q, a link at %s: its object says where it leads and not what is there, "+
+ 				"so an edit to that would move no key", ListPath, place, commit)
  		}
 -		if list.Holds(place) {
 +		if list.NeverJudge = (NeverJudge{}); list.Holds(place) {
