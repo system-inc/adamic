@@ -7,6 +7,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
@@ -78,6 +79,25 @@ func mappedParameter(receiver *checker.Checker, mapped *checker.Type) *checker.T
 //go:linkname distributionDependent github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isDistributionDependent
 func distributionDependent(receiver *checker.Checker, root *checker.ConditionalRoot) bool
 
+// Unsafe: this declaration is getModifiersTypeFromMappedType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname mappedModifiersType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getModifiersTypeFromMappedType
+func mappedModifiersType(receiver *checker.Checker, mapped *checker.Type) *checker.Type
+
+// Unsafe: this declaration is getMappedTypeModifiers' own signature in the checker go.work pins, whose result type is
+// the uint32 this names.
+//
+//go:linkname mappedModifiers github.com/microsoft/TypeScript/tsc/internal/checker.getMappedTypeModifiers
+func mappedModifiers(mapped *checker.Type) uint32
+
+// mappedReadonly and mappedWritable are the checker's MappedTypeModifiersIncludeReadonly and ExcludeReadonly, a mapped
+// type written `readonly [P in K]` and one written `-readonly [P in K]`.
+const (
+	mappedReadonly = 1 << 0
+	mappedWritable = 1 << 1
+)
+
 // mayBeNever reports whether a conditional has a third outcome beside its branches, and tsc lets a value into it. One
 // that distributes over its check type is never where that's bound to never, so `T extends string ? number : number`
 // takes 4660, and the caller reads it as anything (Adamic on #sh592b6). tsc itself keeps every value out of one that
@@ -111,13 +131,12 @@ const openedParts = checker.TypeFlagsTypeParameter |
 	checker.TypeFlagsSubstitution
 
 // unopenedPart reports whether a type waits on a type parameter in a way the walk can't read, so that only the same
-// type is shown to fill it: a template over one, say, a mapped type whose keys are a parameter's, { [P in K]: T[P] },
-// which lists no property, or a conditional that may be never.
+// type is shown to fill it: a template over one, say, a mapped type over a parameter's keys, or a conditional that may
+// be never. { [P in K]: T[P] } lists no property, and one over keyof T isn't even an object for every T: tsc makes
+// Partial<string> string, so a {} given as a Partial<T> may be read as one (Adamic on #sh592b6).
 func (lowering *lowering) unopenedPart(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsObject != 0 {
-		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 &&
-			allocationGeneric(lowering.checker, proven) &&
-			mappedKeys(lowering.checker, proven).Flags()&checker.TypeFlagsIndex == 0
+		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven)
 	}
 	if proven.Flags()&checker.TypeFlagsConditional != 0 {
 		return mayBeNever(lowering.checker, proven)
@@ -137,6 +156,12 @@ func waitsOnParameter(proven *checker.Type) bool {
 		return waitsOnParameter(proven.AsStringMappingType().Target())
 	}
 	return proven.Flags()&checker.TypeFlagsInstantiable != 0
+}
+
+// overKeys reports whether a mapped type is over a keyof, so it takes the shape of the type it maps: a primitive's or
+// an array's as much as an object's.
+func (lowering *lowering) overKeys(mapped *checker.Type) bool {
+	return mappedKeys(lowering.checker, mapped).Flags()&checker.TypeFlagsIndex != 0
 }
 
 // requiredKey reports whether a literal type names a property every value of a type must have. A key that's a required
@@ -168,12 +193,14 @@ func libraryReference(proven *checker.Type) bool {
 		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
-// libraryGeneric reports whether a signature is a library's own generic method's, Array's flat, say. A part of its own
-// type parameters is the library's to keep, in a body the runtime implements, and no program's value fills it.
+// libraryGeneric reports whether a signature is a library's own generic method's, Array's flat or Node's setTimeout,
+// say. A part of its own type parameters is the library's to keep, in a body the runtime implements, and no program's
+// value fills it.
 func libraryGeneric(signature *checker.Signature) bool {
 	return len(signature.TypeParameters()) > 0 &&
 		signature.Declaration() != nil &&
-		load.IsLibrary(ast.GetSourceFileOfNode(signature.Declaration()))
+		(load.IsLibrary(ast.GetSourceFileOfNode(signature.Declaration())) ||
+			load.IsNodeLibrary(ast.GetSourceFileOfNode(signature.Declaration())))
 }
 
 // holdsCallerPart reports whether a value of a type can hand over, or be handed, a caller's part, at any depth. The
@@ -534,10 +561,62 @@ func (lowering *lowering) callerPartStop(value *ast.Node, slot *checker.Type) er
 	if slot == nil {
 		return nil
 	}
-	if found := lowering.newCallerPartWalk().value(value, slot); found != nil {
+	walk := lowering.newCallerPartWalk()
+	walk.defers = true
+	if found := walk.value(value, slot); found != nil {
 		return lowering.callerPartRefused(value, found)
 	}
+	for _, deferred := range walk.literals {
+		if lowering.callerPartLiterals == nil {
+			lowering.callerPartLiterals = map[*ast.Node][]*checker.Type{}
+		}
+		lowering.callerPartLiterals[deferred.literal] = append(
+			lowering.callerPartLiterals[deferred.literal],
+			deferred.slot,
+		)
+	}
 	return nil
+}
+
+// callerPartMapped judges an object literal given to a mapped type over keyof T, at each instance. A Partial<T> is an
+// object only where T is: tsc makes Partial<string> string, and takes {} into Partial<T> all the same. Only a literal
+// is judged here, since nothing else holds a value made elsewhere, which may have a field its type doesn't say.
+func (lowering *lowering) callerPartMapped(literal *ast.Node) error {
+	for _, slot := range lowering.callerPartLiterals[literal] {
+		given, promised := lowering.checker.GetTypeAtLocation(literal), lowering.concrete(slot)
+		if lowering.holdsCallerPart(promised) {
+			return lowering.notYet(literal, "a value of type "+
+				lowering.checker.TypeToString(given)+
+				" given as "+
+				lowering.checker.TypeToString(slot)+
+				", where this call doesn't show what the caller's type argument is")
+		}
+		if lowering.builtAsHeld(literal, promised) &&
+			lowering.checker.IsTypeAssignableTo(lowering.concrete(given), promised) {
+			continue
+		}
+		return lowering.notYet(literal, "a value of type "+
+			lowering.checker.TypeToString(given)+
+			" given as "+
+			lowering.checker.TypeToString(slot)+
+			", which this caller's type makes "+
+			lowering.checker.TypeToString(promised))
+	}
+	return nil
+}
+
+// builtAsHeld reports whether an object literal is built the way a slot of a type holds its value: as a record where
+// the slot is one, and as a plain object otherwise. A {} written in place for a Partial<Record<string, number>> is
+// built as a record, and one made on a line before, with no slot in sight, isn't (Compiler on #j21r0ss).
+func (lowering *lowering) builtAsHeld(literal *ast.Node, slot *checker.Type) bool {
+	held, known := lowering.representation(slot)
+	if lowering.recordElement(lowering.checker.GetNonNullableType(slot)) != nil {
+		return known && lowering.recordLiteralElement(literal) != nil
+	}
+	return known &&
+		held == ir.Object &&
+		len(lowering.checker.GetIndexInfosOfType(slot)) == 0 &&
+		lowering.recordLiteralElement(literal) == nil
 }
 
 // callerPartRefused is the stop. A value typed as wide as the constraint may be the caller's own, read somewhere the

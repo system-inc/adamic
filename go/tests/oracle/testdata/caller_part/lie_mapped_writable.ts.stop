@@ -1,0 +1,1 @@
+NotYet 2:12 a value of type T given as { -readonly [P in keyof T]: T[P]; }, which waits on the caller's type arguments, where nothing shows it's the caller's own
