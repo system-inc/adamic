@@ -37,14 +37,14 @@ func read(test *testing.T, relative string) string {
 	return string(contents)
 }
 
-// listed are the entries of ListPath's wholeRunPaths, as every key reads them (Listed).
-func listed(test *testing.T) []string {
+// listed is what ListPath lists, as every key reads it (Listed).
+func listed(test *testing.T) List {
 	test.Helper()
-	entries, listError := Listed([]byte(read(test, ListPath)))
+	list, listError := Listed([]byte(read(test, ListPath)))
 	if listError != nil {
 		test.Fatalf("%v, and a merge would skip on a changed steward's word", listError)
 	}
-	return entries
+	return list
 }
 
 // covers says entries hold place, a file, a folder or a submodule from the root, as Loom reads them: one that ends in a
@@ -96,18 +96,18 @@ func importsOf(test *testing.T, directory string) []string {
 	return slices.Sorted(maps.Keys(imported))
 }
 
-// linked are the places in the tree go links into steward, each with the package that brought it in: this module's
-// packages by their folders, and a package of a module go.mod replaces with a folder of the tree by that folder. A
-// module from outside the tree is go.sum's to hold.
-func linked(test *testing.T) map[string]string {
+// linked are the places in the tree go links into the program or package at start, itself among them, each with the
+// package that brought it in: this module's packages by their folders, and a package of a module go.mod replaces with a
+// folder of the tree by that folder. A module from outside the tree is go.sum's to hold.
+func linked(test *testing.T, start string) map[string]string {
 	test.Helper()
 	replaced := map[string]string{}
 	spelled := regexp.MustCompile(`(?m)^\s*(\S+) => \./(\S+)$`)
 	for _, found := range spelled.FindAllStringSubmatch(read(test, "go.mod"), -1) {
 		replaced[found[1]] = found[2]
 	}
-	places := map[string]string{stewardPath: stewardPath}
-	for waiting := []string{stewardPath}; len(waiting) > 0; waiting = waiting[1:] {
+	places := map[string]string{start: start}
+	for waiting := []string{start}; len(waiting) > 0; waiting = waiting[1:] {
 		for _, imported := range importsOf(test, waiting[0]) {
 			place, isOurs := strings.CutPrefix(imported, module+"/")
 			if !isOurs {
@@ -170,8 +170,9 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
 	// Reads: .gitmodules
 	// Reads: go/setup/*.sh
 	// Reads paths: *
-	entries, held := listed(test), submodules(test)
-	for place, by := range linked(test) {
+	list, held := listed(test), submodules(test)
+	entries := list.Paths
+	for place, by := range linked(test, stewardPath) {
 		// A folder of a submodule changes only as the submodule's commit does.
 		for _, submodule := range held {
 			if strings.HasPrefix(place, submodule+"/") {
@@ -184,9 +185,9 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
 		}
 	}
 	for _, place := range slices.Concat(scriptNames(test), moduleFiles) {
-		if !covers(entries, place) {
-			test.Errorf("%s decides what the tests run with, and no entry of %s's wholeRunPaths covers it: add it",
-				place, ListPath)
+		if !list.Holds(place) {
+			test.Errorf("%s decides what the tests run with, and %s doesn't hold it: list it, and let neverJudge "+
+				"leave it alone", place, ListPath)
 		}
 	}
 	for index, entry := range entries {
