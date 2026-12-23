@@ -237,6 +237,10 @@ func tests(
 		}
 		caches := stepRunnerCaches(stepContext, TestsName, lookup)
 		plan := planVerdicts(stepContext, commit, history, tree, block, temporary, caches, lookup)
+		// Counted before the suite runs, so a run a signal cuts off still says what it reused.
+		if countError := countReuse(stepContext, plan); countError != nil {
+			return countError
+		}
 		keys := func() (audit_reads.Keys, error) {
 			return keysOf(func() (*unit_key.Keyer, error) {
 				if plan.keyer != nil {
