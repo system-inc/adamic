@@ -3,7 +3,7 @@ package oracle
 import "testing"
 
 // nullSeenAsPrograms is how many programs null_seen_as holds, each as .a and as .ts.
-const nullSeenAsPrograms = 56
+const nullSeenAsPrograms = 68
 
 // A reference that may be null is kept as its pointer, null the missing one, and in a box the missing pointer is
 // undefined and null has a tag of its own (#54r9nhp). Shared as it was, a list's null read as undefined on native, and

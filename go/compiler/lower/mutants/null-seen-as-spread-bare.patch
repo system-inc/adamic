@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_array_call_arguments.go
++++ b/go/compiler/lower/lowering_array_call_arguments.go
+@@ -136,7 +136,7 @@
+ 	packed := builder.declare("spread_values", ir.ArrayLiteral{Element: element})
+ 	item := builder.local("spread_item", from)
+ 	fitted := fit(builder.read(item), element)
+-	if element == ir.Union && lowering.nullHeldBare(builder.read(item), own) {
++	if element != ir.Union && lowering.nullHeldBare(builder.read(item), own) {
+ 		// Boxed right here: fitNullable makes a helper, and one can't be made inside another.
+ 		fitted = nullableReferenceBox(builder.read(item))
+ 	}

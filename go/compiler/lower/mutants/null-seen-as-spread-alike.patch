@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_arguments_length.go
++++ b/go/compiler/lower/lowering_arguments_length.go
+@@ -436,7 +436,7 @@
+ 		}
+ 		if !slices.ContainsFunc(landing, func(slot ir.Type) bool {
+ 			// A list's null is a missing pointer, which a box reads as undefined, though both are references.
+-			return !packedAlike(slot, held) || lowering.nullReadAs(own, held, slot)
++			return !packedAlike(slot, held) || lowering.fieldFitFresh && lowering.nullReadAs(own, held, slot)
+ 		}) {
+ 			continue
+ 		}

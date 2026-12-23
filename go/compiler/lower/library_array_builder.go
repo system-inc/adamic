@@ -32,6 +32,11 @@ func (builder *libraryArrayBuilder) declare(name string, value ir.Expression) in
 }
 
 func (builder *libraryArrayBuilder) finish(name string, result ir.Expression) ir.Expression {
+	if builder.function != len(builder.lowering.result.Functions) {
+		// Invariant: a helper takes the next function's index when it's begun and adds itself when it's finished, so
+		// one finished in between holds its index, and this one's locals and calls would name the other.
+		panic("lower: a helper named " + name + " was begun before another was finished")
+	}
 	builder.body = append(builder.body, ir.Return{Value: result})
 	builder.lowering.result.Functions = append(
 		builder.lowering.result.Functions,
