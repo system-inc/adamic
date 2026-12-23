@@ -338,7 +338,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
  for(const index of [0,1]){
   const values=[valid,valid];values[index]=invalid;
   const found=invalid===null?'null':typeof invalid;
-  assert.deepEqual(decodeJson(JSON.stringify({values}),schema),{kind:'Error',message:'at $.values['+index+']: expected '+expected+', found '+found});
+  assert.deepEqual(decodeJson(JSON.stringify({values}),schema),{outcome:'Failure',message:'at $.values['+index+']: expected '+expected+', found '+found});
  }
  const parsed={label:'first',values:[valid,valid],extra:'hidden'};
  const projected=compileWorkerDecode(schema)(parsed,'$');
@@ -347,7 +347,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
  assert.deepEqual(projected.values,parsed.values);
  assert.deepEqual(Object.keys(projected),['values','label']);
  assert(!Object.hasOwn(projected,'extra'));
- assert.deepEqual(decodeJson('{}',schema),{kind:'Error',message:'at $: missing field values'});
+ assert.deepEqual(decodeJson('{}',schema),{outcome:'Failure',message:'at $: missing field values'});
 }`
 	command := exec.CommandContext(test.Context(), "node", "--input-type=module", "-e", script, runtime)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
@@ -387,9 +387,9 @@ func checkWorkerDecodeJsonNestedScalarPath(test *testing.T, schema, valid, inval
 import {pathToFileURL} from 'node:url';
 const {decodeJson,compileWorkerDecode}=await import(pathToFileURL(process.argv[1]));
 const schema=JSON.parse(process.argv[2]),valid=JSON.parse(process.argv[3]);
-assert.deepEqual(decodeJson(process.argv[4],schema),{kind:'Error',message:process.argv[5]});
+assert.deepEqual(decodeJson(process.argv[4],schema),{outcome:'Failure',message:process.argv[5]});
 const decoded=decodeJson(process.argv[3],schema);
-assert.deepEqual(decoded,{kind:'Ok',value:valid});
+assert.deepEqual(decoded,{outcome:'Success',value:valid});
 function freshCopy(actual,source){
  if(source!==null&&typeof source==='object'){
   assert.notStrictEqual(actual,source);

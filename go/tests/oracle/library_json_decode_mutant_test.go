@@ -304,7 +304,7 @@ func TestJsonDecodeFieldPresenceMutants(test *testing.T) {
 	}{
 		{
 			"extra_field_kept",
-			`const r=decodeJson<{readonly first:string}>('{"first":"one","extra":1}'); if(r.kind==='Ok') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`,
+			`const r=decodeJson<{readonly first:string}>('{"first":"one","extra":1}'); if(r.outcome==='Success') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`,
 			func(
 				text string,
 			) string {
@@ -324,7 +324,7 @@ func TestJsonDecodeFieldPresenceMutants(test *testing.T) {
 		},
 		{
 			"optional_field_filled",
-			`const r=decodeJson<{readonly first:string;readonly note?:string}>('{"first":"one"}'); if(r.kind==='Ok') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`,
+			`const r=decodeJson<{readonly first:string;readonly note?:string}>('{"first":"one"}'); if(r.outcome==='Success') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`,
 			func(
 				text string,
 			) string {

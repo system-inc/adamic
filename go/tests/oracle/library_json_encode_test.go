@@ -204,7 +204,7 @@ function witnessEncodeJson(value,schema) {
  witnessed++;
  if (typeof value !== 'number' || Number.isFinite(value)) {
   const decoded=actualDecodeJson(encoded,schema);
-  assert.equal(decoded.kind,'Ok','round trip');
+  assert.equal(decoded.outcome,'Success','round trip');
   assert.equal(actualEncodeJson(decoded.value,schema),encoded,'stable re-encode');
  }
  return encoded;
@@ -304,7 +304,7 @@ func jsonEncodeNonfinitePinned(test *testing.T, key string) {
 for (const value of [`+key+`]) {
  const text=encodeJson<number>(value);
  if (text !== 'null') panic('nonfinite encoding must be null');
- if (decodeJson<number>(text).kind !== 'Error') panic('numeric decode must reject null');
+ if (decodeJson<number>(text).outcome !== 'Failure') panic('numeric decode must reject null');
  console.log(text);
 }`), 0o600); writeError != nil {
 		test.Fatal(writeError)

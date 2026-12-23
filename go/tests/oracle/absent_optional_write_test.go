@@ -97,11 +97,11 @@ func TestAbsentOptionalWriteIsNotYetWhateverSpellsTheType(test *testing.T) {
 	const decoded = "import { decodeJson } from 'adamic';\n" + mut
 	for _, probe := range []struct{ name, source string }{
 		{"decoded", decoded +
-			"const r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst v = r.value;\n\tv.name = 'w';\n\tconsole.log(String(v.name));\n}\n"},
+			"const r = decodeJson<Mut>('{}');\nif (r.outcome === 'Success') {\n\tconst v = r.value;\n\tv.name = 'w';\n\tconsole.log(String(v.name));\n}\n"},
 		{"decoded_other", decoded +
-			"interface Other { name?: string; }\nconst r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst o: Other = r.value;\n\to.name = 'w';\n\tconsole.log(String(o.name));\n}\n"},
+			"interface Other { name?: string; }\nconst r = decodeJson<Mut>('{}');\nif (r.outcome === 'Success') {\n\tconst o: Other = r.value;\n\to.name = 'w';\n\tconsole.log(String(o.name));\n}\n"},
 		{"decoded_nested", decoded +
-			"interface Outer { inner: Mut[]; }\nconst r = decodeJson<Outer>('{\"inner\":[{}]}');\nif (r.kind === 'Ok') {\n\tconst v = r.value.inner[0];\n\tif (v !== undefined) {\n\t\tv.name = 'w';\n\t\tconsole.log(String(v.name));\n\t}\n}\n"},
+			"interface Outer { inner: Mut[]; }\nconst r = decodeJson<Outer>('{\"inner\":[{}]}');\nif (r.outcome === 'Success') {\n\tconst v = r.value.inner[0];\n\tif (v !== undefined) {\n\t\tv.name = 'w';\n\t\tconsole.log(String(v.name));\n\t}\n}\n"},
 	} {
 		test.Run(probe.name+".a", func(test *testing.T) {
 			test.Parallel()

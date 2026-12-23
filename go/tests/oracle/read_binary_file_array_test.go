@@ -36,7 +36,7 @@ func TestReadBinaryFileIsAnExactArray(test *testing.T) {
 	source := "import { readBinaryFile } from '" + (&url.URL{Scheme: "file", Path: runtime}).String() + "';\n" +
 		"for (const name of ['small.bin', 'large.bin']) {\n" +
 		"\tconst result = readBinaryFile(name);\n" +
-		"\tconsole.log(name, result.kind, result.bytes.length, result.bytes.byteOffset, " +
+		"\tconsole.log(name, result.outcome, result.bytes.length, result.bytes.byteOffset, " +
 		"result.bytes.buffer.byteLength, result.bytes.constructor.name);\n" +
 		"}\n"
 	if writeError := os.WriteFile(script, []byte(source), 0o600); writeError != nil {
@@ -50,7 +50,7 @@ func TestReadBinaryFileIsAnExactArray(test *testing.T) {
 		"--disable-warning=ExperimentalWarning",
 		script,
 	)
-	want := "small.bin Ok 3 0 3 Uint8Array\nlarge.bin Ok 5000 0 5000 Uint8Array\n"
+	want := "small.bin Success 3 0 3 Uint8Array\nlarge.bin Success 5000 0 5000 Uint8Array\n"
 	if got.exitCode != 0 || string(got.stdout) != want {
 		test.Fatalf(
 			"exit %d, stdout %q, stderr %q; want exit 0 and %q",

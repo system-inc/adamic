@@ -116,8 +116,8 @@ try {
         ],
         [
             'decode-error-message',
-            "if (decoded.kind === 'Error') return invalid();",
-            "if (decoded.kind === 'Error') return error(decoded.message, 400);",
+            "if (decoded.outcome === 'Failure') return invalid();",
+            "if (decoded.outcome === 'Failure') return error(decoded.message, 400);",
         ],
     ];
     for(const [name, before, after] of mutants) {

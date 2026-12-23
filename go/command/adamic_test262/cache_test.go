@@ -275,7 +275,7 @@ func TestImportedInputsRunFresh(test *testing.T) {
 	engine.cache = &resultCache{directory: test.TempDir()}
 	input := filepath.Join(test.TempDir(), "input")
 	source := fmt.Sprintf(
-		"import { readTextFile } from 'adamic';\nconst value = readTextFile(%q);\nif (value.kind === 'Ok' && value.text === 'after') { throw new Error('changed'); }\n",
+		"import { readTextFile } from 'adamic';\nconst value = readTextFile(%q);\nif (value.outcome === 'Success' && value.text === 'after') { throw new Error('changed'); }\n",
 		input,
 	)
 	inputTest := classify("input.js", source, false)

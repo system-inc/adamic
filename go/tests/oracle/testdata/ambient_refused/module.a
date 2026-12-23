@@ -1,5 +1,5 @@
 // a-check: refused a module augmentation or ambient external module
-declare module 'adamic' {
+declare module 'adamic:process/Panic' {
     export interface Added {
         readonly value: number;
     }

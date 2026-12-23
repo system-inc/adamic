@@ -15,7 +15,7 @@ func TestReadBinaryFileLowersToItsOwnNode(test *testing.T) {
 	program, lowerSourceError := lowerSource(
 		test,
 		"import { readBinaryFile } from 'adamic';\nconst result = readBinaryFile('data.bin');\n"+
-			"if (result.kind === 'Ok') {\n\tconsole.log(`${result.bytes.length}`);\n}\n",
+			"if (result.outcome === 'Success') {\n\tconsole.log(`${result.bytes.length}`);\n}\n",
 	)
 	if lowerSourceError != nil {
 		test.Fatal(lowerSourceError)

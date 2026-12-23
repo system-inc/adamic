@@ -184,7 +184,7 @@ const spreadCall = rest(...numbers);
 const times = tripled([5, 6]);
 times.reverse();
 const decoded = decodeJson<readonly number[]>('[8,9]');
-const decodedText = decoded.kind === 'Error' ? decoded.message : decoded.value.join(',');
+const decodedText = decoded.outcome === 'Failure' ? decoded.message : decoded.value.join(',');
 const point = { x: 1, y: 2 };
 const coordinates = Object.values(point);
 coordinates.reverse();

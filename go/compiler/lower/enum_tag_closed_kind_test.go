@@ -180,7 +180,7 @@ func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 			"interface Holder { body: Expr }\nconst holder: Holder = { body: wrap(Kind.Text, 'ok') };\nholder.body = wrap(Kind.Block, 'xyz');\nconsole.log(show(holder.body));\n"},
 		{
 			"decoded",
-			"const decoded = decodeJson<Expr>('{\"kind\":1,\"text\":\"xyz\"}');\nif (decoded.kind === 'Ok') console.log(show(decoded.value));\n",
+			"const decoded = decodeJson<Expr>('{\"kind\":1,\"text\":\"xyz\"}');\nif (decoded.outcome === 'Success') console.log(show(decoded.value));\n",
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
