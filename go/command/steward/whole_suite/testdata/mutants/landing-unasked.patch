@@ -1,0 +1,14 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -507,11 +507,6 @@
+ 				keyed.held[0]))
+ 			continue
+ 		}
+-		if !landings.landed[pass.Commit] {
+-			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on the list of main's "+
+-				"landings, which goes back from %s to %s", importPath, pass.Commit, landings.tip, landings.oldest))
+-			continue
+-		}
+ 		reused = append(reused, reusedPackage{importPath: importPath, directory: keyed.directory, pass: pass})
+ 	}
+ 	return reused, said

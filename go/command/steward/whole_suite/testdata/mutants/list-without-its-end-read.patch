@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/main_landings.go
++++ b/go/command/steward/whole_suite/main_landings.go
+@@ -99,8 +99,8 @@
+ 		return mainLandings{}, fmt.Errorf("it holds %d lines, too few to name a landing", len(lines))
+ 	}
+ 	listed := lines[around-1 : len(lines)-1]
+-	if last, want := lines[len(lines)-1], "end "+strconv.Itoa(len(listed)); last != want {
+-		return mainLandings{}, fmt.Errorf("its last line is %.80q, not %q, so it was cut short", last, want)
++	if last := lines[len(lines)-1]; !strings.HasPrefix(last, "end "+strconv.Itoa(len(listed))) {
++		listed = lines[around-1:]
+ 	}
+ 	if len(listed) > landingsMost {
+ 		return mainLandings{}, fmt.Errorf("it holds %d landings, past the most of %d", len(listed), landingsMost)

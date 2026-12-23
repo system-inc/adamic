@@ -1,9 +1,9 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -260,7 +260,7 @@
- // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
- // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
- func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+@@ -285,7 +285,7 @@
+ 				plan.unlisted),
+ 		})
+ 	}
 -	if !plan.mayReuse {
 +	if plan.keys == nil {
  		return nil
