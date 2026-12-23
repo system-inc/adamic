@@ -89,31 +89,55 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 	if !lowering.slotSet(unwrapped) && patternInitializer(unwrapped) {
 		return ""
 	}
-	own := lowering.checker.GetTypeAtLocation(unwrapped)
+	// In a generic body both are read as this instance makes them, so one caller's answer is never another's.
+	own, reads := lowering.concrete(lowering.checker.GetTypeAtLocation(unwrapped)), lowering.concrete(slot)
 	key := elementFitKey{
 		own:     own,
-		slot:    slot,
+		slot:    reads,
 		built:   built,
 		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
 		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
 	}
-	found, answered := lowering.elementFits[key]
-	if !answered {
-		lowering.fieldFitFresh = key.fresh
-		found = lowering.elementsSeenAs(own, slot, built, key.shallow, 0, map[[2]*checker.Type]bool{})
-		lowering.fieldFitFresh = false
-		if lowering.elementFits == nil {
-			lowering.elementFits = map[elementFitKey]*elementMismatch{}
-		}
-		lowering.elementFits[key] = found
-	}
+	found := lowering.elementFit(key)
 	if found == nil {
 		return ""
 	}
-	where := "a " + lowering.checker.TypeToString(own) + " where " + lowering.checker.TypeToString(slot) + " goes"
+	return lowering.elementMismatchWords(
+		"a "+lowering.checker.TypeToString(own)+" where "+lowering.checker.TypeToString(reads)+" goes",
+		found,
+	)
+}
+
+// elementFit is elementsSeenAs' answer for a key, walked once.
+func (lowering *lowering) elementFit(key elementFitKey) *elementMismatch {
+	if found, answered := lowering.elementFits[key]; answered {
+		return found
+	}
+	lowering.fieldFitFresh = key.fresh
+	found := lowering.elementsSeenAs(key.own, key.slot, key.built, key.shallow, 0, map[[2]*checker.Type]bool{})
+	lowering.fieldFitFresh = false
+	if lowering.elementFits == nil {
+		lowering.elementFits = map[elementFitKey]*elementMismatch{}
+	}
+	lowering.elementFits[key] = found
+	return found
+}
+
+// elementMismatchWords says how what a value holds is stored otherwise than it's read, after where the two meet.
+func (lowering *lowering) elementMismatchWords(where string, found *elementMismatch) string {
 	switch {
 	case found.stored == nil:
 		return where + ", its containers nested deeper than their elements are judged"
+	case found.unnamed != "" && found.field != "":
+		return where +
+			": its field " +
+			found.field +
+			", a " +
+			lowering.checker.TypeToString(found.stored) +
+			", is stored as each caller's own type holds it, and read there as " +
+			lowering.checker.TypeToString(found.read) +
+			", held as " +
+			heldName(found.as)
 	case found.unnamed != "":
 		return where +
 			", with no representation Adamic can name for the " +
@@ -323,24 +347,31 @@ func (lowering *lowering) fieldsSeenAs(
 			// (#6gwzmjx: { kind, amount: 1 } passed as Held, whose readonly amount is number | string).
 			// readonly lets the field widen, which says nothing of how it's laid out. A side whose
 			// representation can't be named is left to the walks that judge it.
-			// Only a field held unboxed, a number or a boolean, read as a union's box is judged, the class
-			// #6gwzmjx measured: a boolean read as a maybe-boolean and a reference read as a union are other
-			// layouts, judged where they're known (Node's option literals, a union's own arms).
+			// Only a slot read as a union's box is judged, by the one answer elementReadAs has for how it's stored: a
+			// number, a boolean, or either beside undefined was never a box (#6gwzmjx, and Compiler on #gwy340q). A
+			// boolean read as a maybe-boolean and a reference read as a union are other layouts, judged where
+			// they're known (Node's option literals, a union's own arms). A type parameter this instance leaves
+			// open may be a number to one caller, so it's no box either.
 			storedField, viewedField := lowering.checker.GetTypeOfSymbol(
 				inside,
 			), lowering.checker.GetTypeOfSymbol(field)
-			if held, heldKnown := lowering.kept(storedField); !lowering.fieldFitFresh &&
-				heldKnown &&
-				(held == ir.Number || held == ir.Boolean) &&
-				storedField != viewedField {
-				if as, asKnown := lowering.kept(viewedField); asKnown && as == ir.Union {
-					return &elementMismatch{
+			if as, asKnown := lowering.kept(viewedField); !lowering.fieldFitFresh &&
+				storedField != viewedField &&
+				asKnown &&
+				as == ir.Union {
+				held, heldKnown := lowering.kept(storedField)
+				if heldKnown && !elementReadAs(held, as) || !heldKnown && lowering.openInInstance(storedField) {
+					mismatch := &elementMismatch{
 						stored: storedField,
 						read:   viewedField,
 						held:   held,
 						as:     as,
 						field:  field.Name(),
 					}
+					if !heldKnown {
+						mismatch.unnamed = "stored"
+					}
+					return mismatch
 				}
 			}
 			if found := lowering.elementsSeenAs(
@@ -372,6 +403,12 @@ func (lowering *lowering) fieldsSeenAs(
 		}
 	}
 	return nil
+}
+
+// openInInstance reports whether a type is a type parameter the instance being lowered leaves open. Every caller
+// shares that body, and how a field of one is stored is each caller's own.
+func (lowering *lowering) openInInstance(proven *checker.Type) bool {
+	return lowering.concrete(proven).Flags()&checker.TypeFlagsInstantiable != 0
 }
 
 // freshObjectValue is whether every object node's value can be is made right there, as its slot holds it: an

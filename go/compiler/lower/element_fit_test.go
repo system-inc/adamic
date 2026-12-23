@@ -13,8 +13,8 @@ import (
 // hands every lowered value to the slot it goes into (#b8fwyfx): an object literal's field, a declaration,
 // an assignment, an argument, a return and an element all pass there. The walk names every function that
 // calls it, so a new writer that hands a value to a slot some other way is seen here and made to judge it
-// the same way, and that only elementsHeldOtherwise walks the elements (elementsSeenAs), so no second
-// judgment drifts from the first.
+// the same way, and that only elementFit walks the elements (elementsSeenAs), so no second judgment drifts from
+// the first: a value's against its slot, and a type argument's against its bound (typeArgumentsHeldOtherwise).
 func TestElementsHeldOtherwiseIsJudgedOnce(test *testing.T) {
 	test.Parallel()
 	files, globError := filepath.Glob("*.go")
@@ -64,9 +64,9 @@ func TestElementsHeldOtherwiseIsJudgedOnce(test *testing.T) {
 		)
 	}
 	// fieldsSeenAs is the walk's own step through fields and dictionary values, which goes back into it.
-	if got := sortedCallers(walkCallers); strings.Join(got, ",") != "elementsHeldOtherwise,fieldsSeenAs" {
+	if got := sortedCallers(walkCallers); strings.Join(got, ",") != "elementFit,fieldsSeenAs" {
 		test.Errorf(
-			"elementsSeenAs's callers are %v, want elementsHeldOtherwise and the walk's own fieldsSeenAs, the one place the judgment is made",
+			"elementsSeenAs's callers are %v, want elementFit and the walk's own fieldsSeenAs, the one place the judgment is made",
 			got,
 		)
 	}

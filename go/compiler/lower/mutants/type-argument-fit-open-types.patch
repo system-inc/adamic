@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -90,7 +90,7 @@
+ 		return ""
+ 	}
+ 	// In a generic body both are read as this instance makes them, so one caller's answer is never another's.
+-	own, reads := lowering.concrete(lowering.checker.GetTypeAtLocation(unwrapped)), lowering.concrete(slot)
++	own, reads := lowering.checker.GetTypeAtLocation(unwrapped), slot
+ 	key := elementFitKey{
+ 		own:     own,
+ 		slot:    reads,
