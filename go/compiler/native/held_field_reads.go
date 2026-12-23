@@ -2,6 +2,7 @@ package native
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -54,6 +55,25 @@ func (nativeEmitter *emitter) noteBareFields(names []string, types []ir.Type) {
 	}
 }
 
+// fromEntry is a site, file:line:column, with its file named from the entry's directory (Adamic.md, names-site):
+// never a machine's path.
+func (nativeEmitter *emitter) fromEntry(where string) string {
+	column := strings.LastIndexByte(where, ':')
+	if column < 0 {
+		return where
+	}
+	line := strings.LastIndexByte(where[:column], ':')
+	if line < 0 {
+		return where
+	}
+	file, relativeError := filepath.Rel(nativeEmitter.program.SourceDirectory, where[:line])
+	if relativeError != nil {
+		// Ignored: a file that can't be named from the entry's directory is named by its own name alone.
+		file = filepath.Base(where[:line])
+	}
+	return filepath.ToSlash(file) + where[line:]
+}
+
 // settleHeldReads is the program's C with each marked read written: behind the guard where some shape could hold the
 // name bare, and as the slot alone otherwise.
 func (nativeEmitter *emitter) settleHeldReads(source string) string {
@@ -88,7 +108,7 @@ func (nativeEmitter *emitter) settleHeldReads(source string) string {
 			slices.ContainsFunc(read.names, func(name string) bool { return shared[name] })) {
 			before := ir.FieldHeldBareStop
 			if read.where != "" {
-				before = read.where + ": " + before
+				before = nativeEmitter.fromEntry(read.where) + ": " + before
 			}
 			written = fmt.Sprintf(
 				"adamic_field_held_boxed(%s, %s, %s, %s)",

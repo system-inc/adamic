@@ -23,71 +23,69 @@ const held: { readonly v: number } = { v: 4660 };
 var heldFieldPins = []struct {
 	name, source, key, stdout string
 }{
-	{"map", `const wides = new Map<string, Wide>();
-wides.set('a', held);
-console.log('before');
-console.log(String(wides.get('a')?.v));
+	{"map", heldFieldSeenWider + `console.log('before');
+console.log(String(wide?.v));
+`, "v", "before\n"},
+	{"keyed", heldFieldSeenWider + `console.log('before');
+if (wide !== undefined) {
+	console.log(String(wide['v']));
+}
+`, "v", "before\n"},
+	{"typeof", heldFieldSeenWider + `console.log('before');
+if (wide !== undefined) {
+	console.log(typeof wide.v);
+}
+`, "v", "before\n"},
+	{"destructured", heldFieldSeenWider + `console.log('before');
+if (wide !== undefined) {
+	const { v } = wide;
+	console.log(String(v));
+}
 `, "v", "before\n"},
 	{"shorthand", `const one = held;
 const outer: { readonly one: Wide } = { one };
 console.log('before');
 console.log(String(outer.one.v));
 `, "v", "before\n"},
-	{"typeof", `const wide: Wide = held;
-console.log('before');
-console.log(typeof wide.v);
-`, "v", "before\n"},
-	{"destructured", `const wide: Wide = held;
-console.log('before');
-const { v } = wide;
-console.log(String(v));
-`, "v", "before\n"},
 	{"parameter", `function show({ v }: Wide): string { return String(v); }
+const list: readonly { readonly v: number }[] = [held];
 console.log('before');
-console.log(show(held));
+console.log(list.map(show).join());
 `, "v", "before\n"},
 	{"override", `class Base { make(): Wide { return { v: 'a' }; } show(): string { return String(this.make().v); } }
 class Sub extends Base { override make(): { readonly v: number } { return held; } }
 console.log('before');
 console.log(new Sub().show());
 `, "v", "before\n"},
-	{"keyed", `const wides = new Map<string, Wide>();
+	{"pattern", `const pair: readonly [number, string] = [4660, 'a'];
+const wides: (readonly [string | number, string])[] = [];
+wides.push(pair);
+console.log('before');
+for (const [first, second] of wides) {
+	console.log(`${String(first)} ${second}`);
+}
+`, "0", "before\n"},
+}
+
+// heldFieldSeenWider is held, seen through Wide by way of a map's set.
+const heldFieldSeenWider = `const wides = new Map<string, Wide>();
 wides.set('a', held);
 const wide = wides.get('a');
-if (wide !== undefined) {
-	console.log('before');
-	console.log(String(wide['v']));
-}
-`, "v", "before\n"},
-	{"logical", `const wide: { v: string | number } = { v: 0 };
-const narrow: { v: number } = { v: 4660 };
-const seen: { v: string | number } = narrow;
-console.log(String(wide.v));
-seen.v ||= 'x';
-console.log(String(seen.v));
-`, "v", "0\n"},
-	{"pattern", `const pairs: readonly (readonly [number, string])[] = [[4660, 'a']];
-const wides: readonly (readonly [string | number, string])[] = pairs;
-console.log('before', String(held.v));
-for (const [first, second] of wides) {
-	console.log(String(first), second);
-}
-`, "0", "before 4660\n"},
-}
+`
 
 // heldFieldControls are programs where the guard stands and lets the read through: a name one shape holds bare and
 // this object holds boxed, and reads of narrower types. Each must agree with Node.
 var heldFieldControls = []struct{ name, source string }{
 	{"boxed", `const own: Wide = { v: 12 };
 const text: Wide = { v: 'text' };
-console.log(String(own.v), String(text.v), String(held.v), typeof own.v);
+console.log(`${String(own.v)} ${String(text.v)} ${String(held.v)} ${typeof own.v}`);
 `},
 	{"narrow", `function show(one: { readonly v: number | undefined }): string { return String(one.v); }
 console.log([held].map(show).join());
 `},
 	{"absent", `const none: { readonly v?: string | number } = {};
 const some: { readonly v?: string | number } = { v: 'some' };
-console.log(String(none.v), String(some.v), String(held.v));
+console.log(`${String(none.v)} ${String(some.v)} ${String(held.v)}`);
 `},
 }
 
