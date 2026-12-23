@@ -335,8 +335,9 @@ reads go/compiler/load/projects go/performance/*
 reads go/compiler/load/projects go/tests/oracle/testdata/*
 reads go/compiler/load/projects go/tests/typescript/host/fs_directory.a
 reads go/compiler/load/projects tsconfig.json
-reads go/compiler/lower * paths
 reads go/compiler/lower *.a
+reads go/compiler/lower *.ts* paths
+reads go/compiler/lower *package.json paths
 reads go/compiler/lower adamic/language/source.json
 reads go/compiler/lower go.mod
 reads go/compiler/lower go.sum
@@ -359,6 +360,7 @@ reads go/compiler/lower go/tests/oracle/node/node.mjs
 reads go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
 reads go/compiler/lower go/tests/oracle/testdata/*.a
 reads go/compiler/lower go/tests/oracle/testdata/*.ts
+reads go/compiler/lower go/tests/oracle/testdata/*.ts*
 reads go/compiler/lower go/tests/oracle/testdata/arguments_length_refused/*
 reads go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
 reads go/compiler/lower go/tests/oracle/testdata/class_features_private.a
@@ -780,6 +782,8 @@ reads go/tests/cohere_settings tsconfig.json
 reads go/tests/first_link_option * paths
 reads go/tests/first_link_option *.go
 reads go/tests/helpers/corpus_files .gitignore
+reads go/tests/helpers/cycle_programs * paths
+reads go/tests/helpers/cycle_programs go/command/steward/policy/executors.txt
 reads go/tests/helpers/tracked .gitignore
 reads go/tests/oracle Adamic.md
 reads go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
@@ -994,8 +998,9 @@ guard-only go/compiler/load go/compiler/*
 guard-only go/compiler/load go/compiler/load/* paths
 guard-only go/compiler/load go/internal/*
 guard-only go/compiler/load libraries/cohere
-guard-only go/compiler/lower * paths
 guard-only go/compiler/lower *.a
+guard-only go/compiler/lower *.ts* paths
+guard-only go/compiler/lower *package.json paths
 guard-only go/compiler/lower go/compiler/ir/*.go
 guard-only go/compiler/lower go/compiler/load/node_fs_file_system.a
 guard-only go/compiler/lower go/compiler/lower/lowering_first_link_refusals.go
@@ -1006,6 +1011,7 @@ guard-only go/compiler/lower go/compiler/native_runtime/c/*.c
 guard-only go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
 guard-only go/compiler/lower go/tests/oracle/testdata/*.a
 guard-only go/compiler/lower go/tests/oracle/testdata/*.ts
+guard-only go/compiler/lower go/tests/oracle/testdata/*.ts*
 guard-only go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
 guard-only go/compiler/lower go/tests/oracle/testdata/class_features_private.a
 guard-only go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_override_this.a
@@ -1222,6 +1228,8 @@ guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-f
 guard-only go/tests/cohere_settings tsconfig.json
 guard-only go/tests/first_link_option * paths
 guard-only go/tests/first_link_option *.go
+guard-only go/tests/helpers/cycle_programs * paths
+guard-only go/tests/helpers/cycle_programs go/command/steward/policy/executors.txt
 guard-only go/tests/oracle Adamic.md
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.ts

@@ -113,6 +113,7 @@ func TestLowersKeyHoldsEveryProgram(test *testing.T) {
 			listed = append(listed, folder+"deep/planted"+ending)
 		}
 	}
+	// Reads: go/command/steward/policy/executors.txt
 	policy, readError := os.ReadFile(filepath.Join(repository, "go/command/steward/policy/executors.txt"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -134,15 +135,15 @@ func TestUnheldIsWhatNoLineOfLowersMatches(test *testing.T) {
 func TestAProgramIsKnownByItsEndingAndItsFolder(test *testing.T) {
 	test.Parallel()
 	for name, want := range map[string]bool{
-		"anywhere/deep/one.a":                                  true,
-		"go/tests/oracle/testdata/two.ts":                      true,
-		"go/compiler/lower/testdata/deep/three.tsx":            true,
-		"go/tests/typescript/fixtures/cycles/four.ts":          true,
-		"go/performance/five.ts":                               false,
-		"go/tests/oracle/testdata/six.json":                    false,
-		"go/tests/oracle/testdata/bind_runtime/seven.a":        false,
-		tooLarge:                                               false,
-		"go/tests/typescript/fixtures/cycles_elsewhere/a.ts":   false,
+		"anywhere/deep/one.a":                           true,
+		"go/tests/oracle/testdata/two.ts":               true,
+		"go/compiler/lower/testdata/deep/three.tsx":     true,
+		"go/tests/typescript/fixtures/cycles/four.ts":   true,
+		"go/performance/five.ts":                        false,
+		"go/tests/oracle/testdata/six.json":             false,
+		"go/tests/oracle/testdata/bind_runtime/seven.a": false,
+		tooLarge: false,
+		"go/tests/typescript/fixtures/cycles_elsewhere/a.ts": false,
 	} {
 		if got := isProgram(name); got != want {
 			test.Errorf("%s is a program: %t, want %t", name, got, want)
