@@ -14,30 +14,21 @@ import (
 	"github.com/system-inc/adamic/go/internal/wasitest"
 )
 
-// The runtime pattern compiler recurses once per nested group, so how deep a directories pattern each target holds is
-// its stack's (Runtime's ruling on #vt5112a, Nov 30): a target agrees with Node in the gate only as deep as it holds.
-// Depth here is wildcardDirectoryPattern's, the path components between /work and the last, each one optional group.
-// Measured at 590a9aab: the sanitized build holds 1,500 and not 2,000 (J-7w4bmm4), and the release build every depth
-// to 4,000. Measured at 777ecdfe, with wasm32's 128 KiB stack linked below its data (#e0mcpzy): wasm32 holds
-// TestWildcardRegExpAgreement's program to 39 and traps at 40 (J-marqdj6). The line moves with the frames under the
-// call, since a program that calls getRegexFromPattern once, where clang inlines it, holds 40 and traps at 41, so the
-// gate runs wasm32 a step inside its line.
-const (
-	wildcardWASIDepth      = 38
-	wildcardSanitizedDepth = 1500
-)
+// wildcardBackends runs program on every backend a wildcard constructor reaches: the release and sanitized builds,
+// the JavaScript backend, and wasm32-wasi when ADAMIC_ORACLE_WASI opts in, since the emitter links the runtime pattern
+// compiler there too. adamic_regex_wildcard_new borrows its pattern and flags and hands back
+// adamic_regex_compile_new's owned object, so a clean run must also let go of everything it made.
+func wildcardBackends(test *testing.T, program *ir.Program, clean bool) map[string]run {
+	test.Helper()
+	backends := wildcardCompiledBackends(test, program, clean)
+	backends["js"] = onJavaScriptBackend(test, program)
+	return backends
+}
 
-// wildcardBackends runs program on every backend a wildcard constructor reaches whose stack holds a pattern depth
-// deep: the release build always; the sanitized build and the JavaScript backend to wildcardSanitizedDepth; and
-// wasm32-wasi to wildcardWASIDepth, when ADAMIC_ORACLE_WASI opts in, since the emitter links the runtime pattern compiler
-// there too. adamic_regex_wildcard_new borrows its pattern and flags and hands back adamic_regex_compile_new's owned
-// object, so a clean run must also let go of everything it made.
-func wildcardBackends(test *testing.T, program *ir.Program, clean bool, depth int) map[string]run {
+// wildcardCompiledBackends is the backends whose pattern compiler is Adamic's own.
+func wildcardCompiledBackends(test *testing.T, program *ir.Program, clean bool) map[string]run {
 	test.Helper()
 	backends := map[string]run{"native": releasedUncached(test, program)}
-	if depth > wildcardSanitizedDepth {
-		return backends
-	}
 	sanitized, leaked, comparable := nativelyCheckingLeaks(test, program, clean)
 	if leaked != "" {
 		test.Errorf("leaks: %s", leaked)
@@ -45,8 +36,7 @@ func wildcardBackends(test *testing.T, program *ir.Program, clean bool, depth in
 	if comparable {
 		backends["sanitized"] = sanitized
 	}
-	backends["js"] = onJavaScriptBackend(test, program)
-	if depth <= wildcardWASIDepth && wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "wildcard RegExp on wasm32-wasi") {
+	if wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "wildcard RegExp on wasm32-wasi") {
 		backends["wasi"] = onWasi(test, native.C(program))
 	}
 	return backends
@@ -65,8 +55,11 @@ func wildcardDifference(name string, truth, got run) string {
 		}
 		return text
 	}
-	return fmt.Sprintf("%s: %s\nnode: exit %d, stdout %q, stderr %q\n%s: exit %d, stdout %q, stderr %q", name, difference,
-		truth.exitCode, clip(truth.stdout), clip(truth.stderr), name, got.exitCode, clip(got.stdout), clip(got.stderr))
+	return fmt.Sprintf(
+		"%s: %s\nnode: exit %d, stdout %q, stderr %q\n%s: exit %d, stdout %q, stderr %q",
+		name, difference, truth.exitCode, clip(truth.stdout), clip(truth.stderr),
+		name, got.exitCode, clip(got.stdout), clip(got.stderr),
+	)
 }
 
 func wildcardFixture(test *testing.T, body string) string {
@@ -81,13 +74,19 @@ func wildcardFixture(test *testing.T, body string) string {
 func writeWildcardFixture(test *testing.T, name, source string) string {
 	test.Helper()
 	file := filepath.Join(test.TempDir(), "src", "compiler", name)
-	if makeError := os.MkdirAll(filepath.Dir(file), 0700); makeError != nil {
+	if makeError := os.MkdirAll(filepath.Dir(file), 0o700); makeError != nil {
 		test.Fatal(makeError)
 	}
-	if writeError := os.WriteFile(file, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(file, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return file
+}
+
+// wildcardSingleCall is a program that asks one directories pattern depth deep whether it matches /work.
+func wildcardSingleCall(depth int) string {
+	pattern := strconv.Quote(wildcardDirectoryPattern(depth))
+	return fmt.Sprintf("console.log(String(getRegexFromPattern(%s, false).test(\"/work\")));\n", pattern)
 }
 
 func wildcardDirectoryPattern(depth int) string {
@@ -95,12 +94,13 @@ func wildcardDirectoryPattern(depth int) string {
 	return "^(?:(?:(?:(?:/work" + strings.Repeat("(?:/a", depth) + last + strings.Repeat(")?", depth+3) + "))$"
 }
 
-// Each row is held on every target as deep as it holds (wildcardBackends): a step inside what wasm32 holds, the deepest
-// the sanitized build holds, and 2,000, the deepest Node itself answers in the gate, on the release build alone.
+// A directories pattern nests one optional group for each path component between /work and the last. 40 is where
+// wasm32 trapped while the pattern compiler recursed on the C stack, and 2,000 is deep where Node still answers.
 func TestWildcardRegExpAgreement(test *testing.T) {
 	test.Parallel()
-	for _, depth := range []int{wildcardWASIDepth, wildcardSanitizedDepth, 2000} {
+	for _, depth := range []int{40, 2000} {
 		test.Run(strconv.Itoa(depth), func(test *testing.T) {
+			test.Parallel()
 			path := wildcardFixture(test, fmt.Sprintf(`
 console.log(String(getRegexFromPattern(%s, false).test("/work")));
 const match = getRegexFromPattern("(^(?:/work/A)$)$", false).exec("/work/a");
@@ -119,31 +119,12 @@ if (match !== null) {
 			if lowerError != nil {
 				test.Fatal(lowerError)
 			}
-			for name, got := range wildcardBackends(test, program, true, depth) {
+			for name, got := range wildcardBackends(test, program, true) {
 				if difference := wildcardDifference(name, truth, got); difference != "" {
 					test.Error(difference)
 				}
 			}
 		})
-	}
-}
-
-// Past its stack, wasm32 traps, loudly: a nonzero exit and a trap message, never Node's true and never a hang (Runtime's
-// ruling on #vt5112a, Nov 30). Node answers true here, so this pins a ruled divergence, a resource limit of one target
-// that announces itself. It holds because wasm32's stack sits below its data (-Wl,--stack-first, #e0mcpzy): with the
-// stack above the data, as at 590a9aab, an overflow wrote into the statics and this depth hung until the deadline.
-func TestWildcardRegExpWASIStackTrap(test *testing.T) {
-	test.Parallel()
-	wasitest.Require(test, "ADAMIC_ORACLE_WASI")
-	const depth = 100
-	path := wildcardFixture(test, fmt.Sprintf("console.log(String(getRegexFromPattern(%s, false).test(\"/work\")));\n", strconv.Quote(wildcardDirectoryPattern(depth))))
-	program, lowerError := lowered(test, path)
-	if lowerError != nil {
-		test.Fatal(lowerError)
-	}
-	got := onWasi(test, native.C(program))
-	if got.exitCode <= 0 || len(got.stdout) != 0 || !strings.Contains(string(got.stderr), "RuntimeError: ") {
-		test.Fatalf("wasm32 at depth %d: exit %d, stdout %q, stderr %q; want a trap: a positive exit, no output, and a RuntimeError", depth, got.exitCode, got.stdout, got.stderr)
 	}
 }
 
@@ -178,7 +159,7 @@ func TestWildcardRegExpProbePatterns(test *testing.T) {
 	if lowerError != nil {
 		test.Fatal(lowerError)
 	}
-	for name, got := range wildcardBackends(test, program, true, 0) {
+	for name, got := range wildcardBackends(test, program, true) {
 		if difference := wildcardDifference(name, truth, got); difference != "" {
 			test.Error(difference)
 		}
@@ -188,11 +169,19 @@ func TestWildcardRegExpProbePatterns(test *testing.T) {
 func TestWildcardRegExpStop(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, pattern string }{
-		{"backreference", `(^(?:/work/a\1)$)$`}, {"decimal-escape", `a\1`}, {"named-group", `(?<name>a)`}, {"unicode-escape", `\u0061`},
-		{"counted-quantifier", `a{2}`}, {"lookbehind", `(?<=a)b`},
+		{"backreference", `(^(?:/work/a\1)$)$`},
+		{"decimal-escape", `a\1`},
+		{"named-group", `(?<name>a)`},
+		{"unicode-escape", `\u0061`},
+		{"counted-quantifier", `a{2}`},
+		{"lookbehind", `(?<=a)b`},
 	} {
 		test.Run(row.name, func(test *testing.T) {
-			path := wildcardFixture(test, fmt.Sprintf("console.log(\"before\");\nconsole.log(String(getRegexFromPattern(%s, true).test(\"a\")));\n", strconv.Quote(row.pattern)))
+			test.Parallel()
+			path := wildcardFixture(test, fmt.Sprintf(
+				"console.log(\"before\");\nconsole.log(String(getRegexFromPattern(%s, true).test(\"a\")));\n",
+				strconv.Quote(row.pattern),
+			))
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || !strings.HasPrefix(string(truth.stdout), "before\n") {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
@@ -201,8 +190,9 @@ func TestWildcardRegExpStop(test *testing.T) {
 			if lowerError != nil {
 				test.Fatal(lowerError)
 			}
-			for name, got := range wildcardBackends(test, program, false, 0) {
-				if got.exitCode != 70 || string(got.stdout) != "before\n" || string(got.stderr) != "adamic: panic: "+ir.WildcardRegExpStop+"\n" {
+			for name, got := range wildcardBackends(test, program, false) {
+				if got.exitCode != 70 || string(got.stdout) != "before\n" ||
+					string(got.stderr) != "adamic: panic: "+ir.WildcardRegExpStop+"\n" {
 					test.Errorf("%s: exit %d, stdout %q, stderr %q", name, got.exitCode, got.stdout, got.stderr)
 				}
 			}
@@ -231,41 +221,38 @@ console.log(Object.keys(directories).join(","));
 	if lowerError != nil {
 		test.Fatal(lowerError)
 	}
-	for name, got := range wildcardBackends(test, program, true, 0) {
+	for name, got := range wildcardBackends(test, program, true) {
 		if difference := wildcardDifference(name, truth, got); difference != "" {
 			test.Error(difference)
 		}
 	}
 }
 
-func TestWildcardRegExpNativeDeep(test *testing.T) {
+func TestWildcardRegExpDeeperThanNode(test *testing.T) {
 	test.Parallel()
-	// V8 aborts with out of memory (exit 134) when matching this producer output. Test only the release build's answer,
-	// so this never launches that Node run; the sanitized build and wasm32 overflow their stacks well before it
-	// (wildcardBackends).
-	if os.Getenv("ADAMIC_WILDCARD_DEEP") == "" {
-		test.Skip("set ADAMIC_WILDCARD_DEEP=1 to check native true at 4,000 components (V8 aborts with out of memory, exit 134)")
-	}
-	path := wildcardFixture(test, fmt.Sprintf("console.log(String(getRegexFromPattern(%s, false).test(\"/work\")));\n", strconv.Quote(wildcardDirectoryPattern(4000))))
+	// The pattern compiler keeps its depth in heap frames (#vt5112a), so every compiled target matches far past where
+	// Node does: V8 aborts with out of memory (exit 134) at 4,000 components, on Node and the JavaScript backend alike.
+	// So the answer is pinned here rather than held to theirs.
+	path := wildcardFixture(test, wildcardSingleCall(10_000))
 	program, lowerError := lowered(test, path)
 	if lowerError != nil {
 		test.Fatal(lowerError)
 	}
-	got := releasedUncached(test, program)
-	if got.exitCode != 0 || string(got.stdout) != "true\n" {
-		test.Fatalf("native: exit %d, stdout %q, stderr %q; V8 aborts with out of memory (exit 134)", got.exitCode, got.stdout, got.stderr)
+	for name, got := range wildcardCompiledBackends(test, program, true) {
+		if got.exitCode != 0 || string(got.stdout) != "true\n" {
+			test.Errorf("%s: exit %d, stdout %q, stderr %q", name, got.exitCode, got.stdout, got.stderr)
+		}
 	}
-	test.Log("native matched true at 4,000 components; V8 aborts with out of memory (exit 134)")
 }
 
 // Paths beyond ASCII, as Compiler asked before accepting the claim (#1vng84t). Without u, V8 reads a pattern by UTF-16
-// code unit, so tsc's ? ([^./] first in a component, [^/] after) is one unit and a name outside the BMP needs two, while
-// * takes any number. Under i without u, V8 folds by ES Canonicalize: simple uppercase only, never a multi-unit
+// code unit, so tsc's ? ([^./] first in a component, [^/] after) is one unit and a name outside the BMP needs two,
+// while * takes any number. Under i without u, V8 folds by ES Canonicalize: simple uppercase only, never a multi-unit
 // fold (ß and SS), never a non-ASCII unit to an ASCII one (ı and I, K and the Kelvin sign), so the final sigma and Σ
-// and σ share their uppercase and match. Each pattern is what getSubPatternFromSpec writes for a spec under /work, every
-// non-word unit escaped one UTF-16 unit at a time, and each row's answer is pinned as Node gives it, as well as held to
-// Node on every target.
-func TestWildcardRegExpNonASCII(test *testing.T) {
+// and σ share their uppercase and match. Each pattern is what getSubPatternFromSpec writes for a spec under /work,
+// every non-word unit escaped one UTF-16 unit at a time, and each row's answer is pinned as Node gives it, as well as
+// held to Node on every target.
+func TestWildcardRegExpNonAscii(test *testing.T) {
 	test.Parallel()
 	const guard = `(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))`
 	const star = `(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?`
@@ -297,21 +284,24 @@ func TestWildcardRegExpNonASCII(test *testing.T) {
 		{"k-not-kelvin", `"^/work/k\\.ts$"`, false, `"/work/K.ts"`, false},
 		{"kelvin-not-k", `"^/work/\\K\\.ts$"`, false, `"/work/k.ts"`, false},
 	}
-	var body, want strings.Builder
+	var body strings.Builder
+	var want strings.Builder
 	for _, row := range rows {
-		fmt.Fprintf(&body, "console.log(%q + \": \" + String(getRegexFromPattern(%s, %t).test(%s)));\n", row.name, row.pattern, row.sensitive, row.input)
+		fmt.Fprintf(&body, "console.log(%q + \": \" + String(getRegexFromPattern(%s, %t).test(%s)));\n",
+			row.name, row.pattern, row.sensitive, row.input)
 		fmt.Fprintf(&want, "%s: %t\n", row.name, row.want)
 	}
 	path := wildcardFixture(test, body.String())
 	truth := onNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != want.String() {
-		test.Fatalf("Node: exit %d, stderr %q\ngot:\n%s\nwant:\n%s", truth.exitCode, truth.stderr, truth.stdout, want.String())
+		test.Fatalf("Node: exit %d, stderr %q\ngot:\n%s\nwant:\n%s",
+			truth.exitCode, truth.stderr, truth.stdout, want.String())
 	}
 	program, lowerError := lowered(test, path)
 	if lowerError != nil {
 		test.Fatal(lowerError)
 	}
-	for name, got := range wildcardBackends(test, program, true, 0) {
+	for name, got := range wildcardBackends(test, program, true) {
 		if difference := wildcardDifference(name, truth, got); difference != "" {
 			test.Error(difference)
 		}

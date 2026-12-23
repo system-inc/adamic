@@ -2,7 +2,9 @@ package javascript
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -49,7 +51,11 @@ for (const flag of ["g", "u", "y"]) {
     throw Error("admitted flag " + flag);
 }
 `
-	if output, runError := exec.Command("node", "-e", script).CombinedOutput(); runError != nil {
+	program := filepath.Join(test.TempDir(), "wildcard.js")
+	if writeError := os.WriteFile(program, []byte(script), 0o600); writeError != nil {
+		test.Fatal(writeError)
+	}
+	if output, runError := exec.Command("node", program).CombinedOutput(); runError != nil {
 		test.Fatalf("%v: %s", runError, output)
 	}
 }

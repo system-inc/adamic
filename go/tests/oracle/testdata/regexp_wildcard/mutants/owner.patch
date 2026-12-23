@@ -1,12 +1,13 @@
 diff --git a/go/compiler/lower/lowering_regexp_wildcard.go b/go/compiler/lower/lowering_regexp_wildcard.go
+index 023ff29176..d76acd3ecf 100644
 --- a/go/compiler/lower/lowering_regexp_wildcard.go
 +++ b/go/compiler/lower/lowering_regexp_wildcard.go
-@@ -7,7 +7,7 @@
+@@ -7,7 +7,7 @@ import (
  
  // wildcardRegExpProducers are tsc's two wildcard producers, each pinned by its file and its text's digest.
  var wildcardRegExpProducers = map[string]struct{ file, digest string }{
--	"getRegexFromPattern":    {"utilities.ts", "105331b7ee226acb2a986888ba27efdb8e95e186d424d20a023d53afe0360d2a"},
-+	"getRegexFromPattern":    {"utilities.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
- 	"getWildcardDirectories": {"commandLineParser.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
- }
- 
+-	"getRegexFromPattern": {"utilities.ts", "105331b7ee226acb2a986888ba27efdb8e95e186d424d20a023d53afe0360d2a"},
++	"getRegexFromPattern": {"utilities.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
+ 	"getWildcardDirectories": {
+ 		"commandLineParser.ts",
+ 		"6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7",
