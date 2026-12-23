@@ -175,7 +175,8 @@ func agreementUsage(given map[string]bool, manifestPath, shard string) error {
 // one head accepts through the delta's own runner, natively under the sanitizers, judging each as the delta judges a
 // newly accepted program, then counting apart a listed held stop and a program whose pending sidecar names a task.
 // A program that agrees and finished runs natively once more with leak detection on, and a leak report there makes it
-// a memory-unsafe disagreement. A disagreement, a compiler failure or a stale run-time stop exits 1, as the delta's red
+// a memory-unsafe disagreement, as does a sanitizer's report or a signal in the comparison's own native run, whatever
+// else that run shows. A disagreement, a compiler failure or a stale run-time stop exits 1, as the delta's red
 // does; a run that proved nothing for a timeout or a missing clang exits 3, as the delta's void does.
 func runAgreement(agreement agreementRun) error {
 	result := agreementReport{
@@ -439,6 +440,31 @@ func runAgreement(agreement agreementRun) error {
 				}
 			}
 			switch {
+			case (*record.Agree || record.ruled()) && memoryUnsafe(*record.Native):
+				// A program about to pass, agreeing or ruled, is read for a memory error first, as the pending and
+				// disagreeing cases below read theirs. Agreeing compares exit and stdout alone, so a UBSan runtime
+				// error that doesn't halt agrees with Node, and no ruling rules a memory error. A held stop needs no
+				// read: a row holding a sanitizer's report is refused as the list is read.
+				result.Disagreeing++
+				result.MemoryUnsafe++
+				judged.Judgment = "disagreeing"
+				result.Disagreements = append(result.Disagreements, agreementDisagreement{
+					Path:              record.Path,
+					Corpus:            record.Corpus,
+					Node:              *record.Node,
+					JavaScript:        *record.JavaScript,
+					Native:            *record.Native,
+					JavaScriptCompile: *record.JavaScriptCompile,
+					NativeCompile:     *record.NativeCompile,
+					MemoryUnsafe:      true,
+				})
+				line := disagreementLine(*record, true)
+				if *record.Agree {
+					line += ", in a run whose exit and stdout agreed"
+				} else {
+					line += ", in a run a ruling would have passed"
+				}
+				lines = append(lines, line)
 			case *record.Agree && leaks[index] != nil && leakRunUnsafe(*leaks[index]):
 				// It agreed and finished, and its leak run reported: judged as a sanitizer's report is, a
 				// memory-unsafe disagreement, with the leak run as its native run so the report is kept.
@@ -593,7 +619,8 @@ func leakCheckStopped(native observation) bool {
 		// own process.exit(70) reads as one too.
 		return true
 	case memoryUnsafe(native):
-		// A sanitizer's exit: its report ended the program at the error, where it stood.
+		// A sanitizer's report or a signal: the judgment already reads the program as a memory error, whatever a second
+		// run would say, so none is made. A report doesn't always end its program, since UBSan's runtime error runs on.
 		return true
 	}
 	return false
