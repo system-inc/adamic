@@ -26,18 +26,26 @@ func TestRunProgramFractionalCpuBudget(test *testing.T) {
 
 func TestRunCommandExactCaptureCapacity(test *testing.T) {
 	test.Parallel()
+	// Each command is written in its own call, which is how the build floor reads what a shell runs.
 	for _, testCase := range []struct {
-		name    string
-		command string
-		want    execution
+		name string
+		run  func() execution
+		want execution
 	}{
-		{"stdout", "printf abc", execution{Stdout: "abc"}},
-		{"stderr", "printf abc >&2", execution{Stderr: "abc"}},
+		{
+			"stdout",
+			func() execution { return runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", "printf abc") },
+			execution{Stdout: "abc"},
+		},
+		{
+			"stderr",
+			func() execution { return runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", "printf abc >&2") },
+			execution{Stderr: "abc"},
+		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got := runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", testCase.command)
-			if got != testCase.want {
+			if got := testCase.run(); got != testCase.want {
 				test.Fatalf("exact capture capacity: got %+v, want %+v", got, testCase.want)
 			}
 		})
@@ -47,19 +55,24 @@ func TestRunCommandExactCaptureCapacity(test *testing.T) {
 func TestRunCommandCaptureLimit(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct {
-		name, command string
-		want          execution
+		name string
+		run  func() execution
+		want execution
 	}{
 		{
 			"stdout",
-			"printf abcd",
+			func() execution { return runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", "printf abcd") },
 			execution{Stdout: "abc", Stderr: "command output exceeded capture limit\n", Exit: -1},
 		},
-		{"stderr", "printf abcd >&2", execution{Stderr: "command output exceeded capture limit\n", Exit: -1}},
+		{
+			"stderr",
+			func() execution { return runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", "printf abcd >&2") },
+			execution{Stderr: "command output exceeded capture limit\n", Exit: -1},
+		},
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			if got := runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", one.command); got != one.want {
+			if got := one.run(); got != one.want {
 				test.Fatalf("capture overflow: got %+v, want %+v", got, one.want)
 			}
 		})

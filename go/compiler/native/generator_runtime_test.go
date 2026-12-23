@@ -364,12 +364,11 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			}
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-		stdout, stderr, runError := runToExit(
-			test,
-			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
-			binary,
-			mode,
-		)
+		stdout, stderr, runError := harnessRun{
+			binary:      binary,
+			arguments:   []string{mode},
+			environment: []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+		}.toExit(test)
 		output := string(stdout) + string(stderr)
 		if mutant {
 			leaked := generatorLeaked(string(stderr))
