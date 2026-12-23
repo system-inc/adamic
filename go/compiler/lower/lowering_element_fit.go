@@ -43,6 +43,13 @@ type elementFitKey struct {
 	// host reads it by its own code, never by a plain read through the slot (declaredCallArgument), so
 	// fieldsSeenAs doesn't judge their scalar fields.
 	fresh bool
+	// literal is a function written right there with no result type of its own, whose results are values at the
+	// slot's, judged where they're returned, so only what it takes is judged. One that writes its result type has
+	// its returns judged against that, and never against the slot (Compiler on #v65r4d9).
+	literal bool
+	// bound is a type argument seen as its bound (typeArgumentsHeldOtherwise). A call through the bound hands a
+	// function's parameter over as it is, where a view of the function itself stops first (sameKeeping).
+	bound bool
 }
 
 // elementMismatch is where a container's elements are stored otherwise than a slot reads them: the two
@@ -55,6 +62,8 @@ type elementMismatch struct {
 	// field names the object field stored otherwise than the slot reads it (fieldsSeenAs), "" for a
 	// container's elements.
 	field string
+	// parameter is a function's parameter handed a value otherwise than it takes one (functionsSeenAs).
+	parameter bool
 }
 
 // elementsHeldOtherwise is the stop for the value made at node going into slot when a container in it
@@ -99,6 +108,8 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 		built:   built,
 		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
 		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
+		literal: (unwrapped.Kind == ast.KindArrowFunction || unwrapped.Kind == ast.KindFunctionExpression) &&
+			unwrapped.Type() == nil,
 	}
 	found := lowering.elementFit(key)
 	if found == nil {
@@ -115,9 +126,9 @@ func (lowering *lowering) elementFit(key elementFitKey) *elementMismatch {
 	if found, answered := lowering.elementFits[key]; answered {
 		return found
 	}
-	lowering.fieldFitFresh = key.fresh
+	lowering.fieldFitFresh, lowering.fieldFitLiteral, lowering.fieldFitBound = key.fresh, key.literal, key.bound
 	found := lowering.elementsSeenAs(key.own, key.slot, key.built, key.shallow, 0, map[[2]*checker.Type]bool{})
-	lowering.fieldFitFresh = false
+	lowering.fieldFitFresh, lowering.fieldFitLiteral, lowering.fieldFitBound = false, false, false
 	if lowering.elementFits == nil {
 		lowering.elementFits = map[elementFitKey]*elementMismatch{}
 	}
@@ -130,6 +141,23 @@ func (lowering *lowering) elementMismatchWords(where string, found *elementMisma
 	switch {
 	case found.stored == nil:
 		return where + ", its containers nested deeper than their elements are judged"
+	case found.parameter && found.unnamed != "":
+		return where +
+			": a function in it takes " +
+			lowering.checker.TypeToString(found.read) +
+			", and is handed a " +
+			lowering.checker.TypeToString(found.stored) +
+			", stored as each call's own type arguments make it"
+	case found.parameter:
+		return where +
+			": a function in it takes " +
+			lowering.checker.TypeToString(found.read) +
+			", held as " +
+			heldName(found.as) +
+			", and is handed a " +
+			lowering.checker.TypeToString(found.stored) +
+			", held as " +
+			heldName(found.held)
 	case found.unnamed != "" && found.field != "":
 		return where +
 			": its field " +
@@ -252,6 +280,12 @@ func (lowering *lowering) elementsSeenAs(
 			}
 			inside, seen := lowering.containers(storedMember), lowering.containers(viewedMember)
 			if len(inside) == 0 && len(seen) == 0 {
+				if found := lowering.functionsSeenAs(storedMember, viewedMember, depth, visited); found != nil {
+					return found
+				}
+				if found := lowering.heldLaterSeenAs(storedMember, viewedMember, depth, visited); found != nil {
+					return found
+				}
 				if found := lowering.fieldsSeenAs(storedMember, viewedMember, depth, visited); found != nil {
 					return found
 				}
@@ -321,9 +355,114 @@ func (lowering *lowering) elementsSeenAs(
 	return nil
 }
 
+// functionsSeenAs is elementsSeenAs through a function's slots, for each signature it's seen as: what a call through
+// the view hands each parameter is read as the function takes it, and what the function gives back is read as the
+// view says. list.map(show), with show taking { readonly v: string | number }, hands it the list's own
+// { readonly v: number } (#v65r4d9). How a slot itself is held, a number's own bits or a box, is sameKeeping's to
+// judge, but for a type argument's. A generic function is read as the view's call instantiates it. A generic view
+// hands over whatever each call's type arguments make of a parameter, so a plain function that reads a box anywhere
+// in one stops, and a generic one is left alone, since its body is lowered for each call.
+func (lowering *lowering) functionsSeenAs(
+	stored *checker.Type,
+	viewed *checker.Type,
+	depth int,
+	visited map[[2]*checker.Type]bool,
+) *elementMismatch {
+	given := lowering.checker.GetSignaturesOfType(stored, checker.SignatureKindCall)
+	if len(given) == 0 {
+		return nil
+	}
+	// A function's body reads what it's handed plainly, whoever calls it, and its own results aren't a literal's.
+	fresh, literal := lowering.fieldFitFresh, lowering.fieldFitLiteral
+	lowering.fieldFitFresh, lowering.fieldFitLiteral = false, false
+	defer func() { lowering.fieldFitFresh, lowering.fieldFitLiteral = fresh, literal }()
+	for _, view := range lowering.checker.GetSignaturesOfType(viewed, checker.SignatureKindCall) {
+		var first *elementMismatch
+		for _, function := range given {
+			var found *elementMismatch
+			if len(function.TypeParameters()) == 0 {
+				found = lowering.functionSeenAs(function, view, literal, depth, visited)
+			} else if len(view.TypeParameters()) == 0 {
+				instance := instantiateSignatureInContextOf(lowering.checker, function, view, nil, nil)
+				found = lowering.functionSeenAs(instance, view, literal, depth, visited)
+			}
+			if found == nil {
+				first = nil
+				break
+			}
+			if first == nil {
+				first = found
+			}
+		}
+		if first != nil {
+			return first
+		}
+	}
+	return nil
+}
+
+// functionSeenAs is functionsSeenAs for one signature and the one it's seen as.
+func (lowering *lowering) functionSeenAs(
+	function, view *checker.Signature,
+	literal bool,
+	depth int,
+	visited map[[2]*checker.Type]bool,
+) *elementMismatch {
+	for position := range anyRelatedPositions(function, view) {
+		handed := lowering.callableParameterTypeAt(view, position)
+		taken := lowering.callableParameterTypeAt(function, position)
+		if len(view.TypeParameters()) > 0 &&
+			couldContainTypeVariables(lowering.checker, handed) &&
+			lowering.mentionsHeld(taken, []ir.Type{ir.Union}, 0, map[*checker.Type]bool{}) {
+			return &elementMismatch{stored: handed, read: taken, unnamed: "stored", parameter: true}
+		}
+		if lowering.fieldFitBound {
+			held, heldKnown := lowering.kept(handed)
+			as, asKnown := lowering.kept(taken)
+			if heldKnown && asKnown && as == ir.Union && !elementReadAs(held, as) {
+				return &elementMismatch{stored: handed, read: taken, held: held, as: as, parameter: true}
+			}
+		}
+		if found := lowering.elementsSeenAs(handed, taken, 0, false, depth+1, visited); found != nil {
+			return found
+		}
+	}
+	if literal {
+		return nil
+	}
+	return lowering.elementsSeenAs(
+		lowering.checker.GetReturnTypeOfSignature(function),
+		lowering.checker.GetReturnTypeOfSignature(view),
+		0,
+		false,
+		depth+1,
+		visited,
+	)
+}
+
+// heldLaterSeenAs is elementsSeenAs through a promise's value and a generator's, which whoever awaits or steps it
+// reads as the slot says. One library type's arguments pair up with its own, in order.
+func (lowering *lowering) heldLaterSeenAs(
+	stored *checker.Type,
+	viewed *checker.Type,
+	depth int,
+	visited map[[2]*checker.Type]bool,
+) *elementMismatch {
+	if !libraryReference(stored) || !libraryReference(viewed) || stored.Symbol() != viewed.Symbol() {
+		return nil
+	}
+	given, seen := lowering.typeArguments(stored), lowering.typeArguments(viewed)
+	for index := 0; index < len(given) && index < len(seen); index++ {
+		if found := lowering.elementsSeenAs(given[index], seen[index], 0, false, depth+1, visited); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
 // fieldsSeenAs is elementsSeenAs through an object's fields and a dictionary's values, where a container
 // held in one is read through the other's. A library type holds only what its type arguments say, and a
-// function's slots are sameKeeping's to judge.
+// function's slots are functionsSeenAs' to judge.
 func (lowering *lowering) fieldsSeenAs(
 	stored *checker.Type,
 	viewed *checker.Type,
@@ -339,9 +478,6 @@ func (lowering *lowering) fieldsSeenAs(
 		return nil
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(viewed) {
-		if field.Flags()&ast.SymbolFlagsMethod != 0 {
-			continue
-		}
 		if inside := lowering.checker.GetPropertyOfType(stored, field.Name()); inside != nil {
 			// A field is stored as the object's own type holds it, and a plain read through viewed works it as
 			// viewed holds it, with nothing between to convert: a number or a boolean stored as itself and read
@@ -376,14 +512,20 @@ func (lowering *lowering) fieldsSeenAs(
 					return mismatch
 				}
 			}
-			if found := lowering.elementsSeenAs(
+			// A method's call is dispatched by its class, which converts each argument to what the method takes, so
+			// only a function's own slots are a type argument's to judge.
+			bound := lowering.fieldFitBound
+			lowering.fieldFitBound = bound && field.Flags()&ast.SymbolFlagsMethod == 0
+			found := lowering.elementsSeenAs(
 				lowering.checker.GetTypeOfSymbol(inside),
 				lowering.checker.GetTypeOfSymbol(field),
 				0,
 				false,
 				depth+1,
 				visited,
-			); found != nil {
+			)
+			lowering.fieldFitBound = bound
+			if found != nil {
 				return found
 			}
 		}

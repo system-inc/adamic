@@ -14,7 +14,7 @@ import (
 // the number's own bits as an address, on every read of it (#gwy340q). A value that goes into a slot is judged there
 // (elementsHeldOtherwise), but binding a type argument makes no slot, so each request for an instance has its type
 // arguments judged as values seen as their bounds, by the same walk, with both types concrete
-// (Adamic.md#classes.type-argument-binding). What a function in one takes and gives isn't the walk's.
+// (Adamic.md#classes.type-argument-binding).
 
 // typeArgumentsHeldOtherwise judges an instance request's type arguments, a function's or a class's, hit or miss.
 // mapper is what the request binds, and what it leaves open is read by the mapper in force, so a generic that hands
@@ -40,7 +40,7 @@ func (lowering *lowering) typeArgumentsHeldOtherwise(site, declaration *ast.Node
 		if given == declared || given == bound {
 			continue
 		}
-		found := lowering.elementFit(elementFitKey{own: given, slot: bound})
+		found := lowering.elementFit(elementFitKey{own: given, slot: bound, bound: true})
 		if found == nil || !lowering.standsForValue(parameter, declaration, map[*ast.Node]bool{}) {
 			continue
 		}

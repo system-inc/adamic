@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -427,7 +427,7 @@
+ 			return found
+ 		}
+ 	}
+-	if literal {
++	if literal || !literal {
+ 		return nil
+ 	}
+ 	return lowering.elementsSeenAs(

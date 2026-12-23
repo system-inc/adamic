@@ -891,6 +891,12 @@ func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element
 	); callbackOverloadSetStopError != nil {
 		return nil, true, callbackOverloadSetStopError
 	}
+	// Taken by name it's never lowered as a value, so what it reads of an element is judged here.
+	if slot := lowering.slotType(comparator); slot != nil {
+		if stop := lowering.elementsHeldOtherwise(comparator, slot); stop != "" {
+			return nil, true, lowering.notYet(comparator, stop)
+		}
+	}
 	declared := lowering.result.Functions[function]
 	if declared.Returns == ir.Number &&
 		len(declared.Parameters) == 2 &&

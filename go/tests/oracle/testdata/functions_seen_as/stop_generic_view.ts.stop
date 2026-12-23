@@ -1,0 +1,1 @@
+NotYet 4:78 a (one: { readonly v: string | number; }) => string where <T extends { readonly v: string | number; }>(from: T) => string goes: a function in it takes { readonly v: string | number; }, and is handed a T, stored as each call's own type arguments make it
