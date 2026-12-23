@@ -1,0 +1,12 @@
+package receipts
+
+import "testing"
+
+// Never landed: what a run that makes a file in a tracked folder asks of the folder.
+func TestProbeAFileMadeInATrackedFolder(test *testing.T) {
+	for _, flags := range []string{"O_WRONLY|O_CREAT|O_TRUNC", "O_RDWR|O_CREAT|O_EXCL", "O_WRONLY|O_CREAT|O_APPEND"} {
+		recording := ranIn(test, `201 openat(AT_FDCWD, "deep/new.txt", `+flags+`, 0644) = 3</w/tree/lib/deep/new.txt>`)
+		questions, refusals := jobOf(test, recording).Judge(recording.Runs[0])
+		test.Logf("PROBE %s asks %q, refused by %q", flags, questions.Text(), refusedBy(refusals))
+	}
+}

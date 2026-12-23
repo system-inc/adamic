@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -150,7 +150,7 @@
+ func (reader *recordingReader) call(caller *process, line build_cache.TraceLine) {
+ 	call, failed := line.Call, errorName(line.Call)
+ 	before := reader.justOpened[line.Pid]
+-	if !emptyPath.MatchString(call.Arguments) {
++	if false && !emptyPath.MatchString(call.Arguments) {
+ 		delete(reader.justOpened, line.Pid)
+ 	}
+ 	if moved, isMove, movedError := call.Moved(caller.folder); isMove || movedError != nil {

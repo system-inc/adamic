@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -300,7 +300,7 @@
+ 			})
+ 		}
+ 	}
+-	if !writes || !isFile {
++	if !writes {
+ 		return
+ 	}
+ 	if has("O_EXCL") && has("O_CREAT") {
