@@ -1,0 +1,22 @@
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -122,9 +122,6 @@
+ 	// Ignored: as above.
+ 	fmt.Fprintf(stepContext.StandardOutput, "%s: the tree copied and its packages keyed in %d s\n", ProductsName,
+ 		int(time.Since(began).Seconds()))
+-	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
+-		return settleError
+-	}
+ 	suite.settled = settled
+ 	return nil
+ }
+@@ -150,6 +147,9 @@
+ 	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
+ 	if countError := countReuse(stepContext, settled.plan); countError != nil {
+ 		return countError
++	}
++	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
++		return settleError
+ 	}
+ 	keys := func() (audit_reads.Keys, error) {
+ 		return suite.keysOf(func() (*unit_key.Keyer, error) {

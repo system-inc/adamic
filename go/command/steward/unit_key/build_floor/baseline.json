@@ -658,16 +658,6 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
-            "function": "TestRunCommandCaptureLimit",
-            "callHash": "fcc4c956437db2b6f9df1b7cd3694d9748e4ee793bfc40ff3e0d12fcc8390649"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
-            "function": "TestRunCommandExactCaptureCapacity",
-            "callHash": "3f712bf8063076f0f55315f2fd4b9eea09a009c823bccf6e5ef1a4d1b6972936"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
             "function": "TestRunnerLocationIdentity",
             "callHash": "06fd3d5f350c35f8463b2ee6686b5096725d4e96346e0fb21dec56bc08d596c4"
         },
@@ -690,11 +680,6 @@
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
             "function": "prepareCache",
             "callHash": "ba9a682af4c18e1b76be02aacd3d4d82d8ad0ba881ab87e75fcc37a57f1174b3"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
-            "function": "regExpWasiAgrees",
-            "callHash": "80b998a3a9b97a4374df84efad4a9161b5637ede2037933718f4395018937cb6"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
@@ -1463,18 +1448,8 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestGraphAdoptionCallsMapRelocation",
-            "callHash": "cf9e2bba3059d57699963a40dfc4615087287c91e0650aa55d40a06bd7c641f3"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestGraphParallelOutsideCountIsRefused",
             "callHash": "771da2d188bc72e4cbc278b1ebc80474acb90ca4f45512f8b1bc3b81db4b0e87"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestGraphParallelOutsideCountIsRefused",
-            "callHash": "9da868f66865e0764551c2a3662e0d53a24dfb65676cab7fd13c280e980a15e7"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2434,11 +2409,6 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "async2RuntimeGuard",
-            "callHash": "5c445b716c41030f3a77ae8fb5b71b79eb825d992f173035d710b78c41548a09"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "async2RuntimeGuard",
             "callHash": "771da2d188bc72e4cbc278b1ebc80474acb90ca4f45512f8b1bc3b81db4b0e87"
         },
         {
@@ -2503,11 +2473,6 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "checkDecodedInput",
-            "callHash": "a22eb089c84c59518f5eab830b85ae05d12247ae77366bb6c7680a2574bf15a0"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "checkRemoteScan",
             "callHash": "1f929ba9a12211dc0eb200b9a5562b085be43e209b7fd7561d5bb9ff6eb1efbd"
         },
@@ -2550,11 +2515,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "compilerArchiveCache",
             "callHash": "077bd7e4e73281302fb994219b176c4bfce40ce8a8a25b1e1833479609ec74c9"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "compilerConcurrencyMatchesNode",
-            "callHash": "241ca24c9cd0daac2fefbccfa6f97e2b48519076a679fa23b321974f50128a20"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2669,11 +2629,6 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "generatorRuntimeGuard",
-            "callHash": "5c445b716c41030f3a77ae8fb5b71b79eb825d992f173035d710b78c41548a09"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "generatorRuntimeGuard",
             "callHash": "6979c85ffa8b92085ce70eb94f37d1db8a8982181ec80758e091c2d448006ca0"
         },
         {
@@ -2698,11 +2653,6 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "graphRefusalGuard",
-            "callHash": "cf9e2bba3059d57699963a40dfc4615087287c91e0650aa55d40a06bd7c641f3"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "graphRuntimeGuard",
             "callHash": "771da2d188bc72e4cbc278b1ebc80474acb90ca4f45512f8b1bc3b81db4b0e87"
         },
@@ -2710,11 +2660,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "graphRuntimeGuard",
             "callHash": "b9411bcf6a52a085b4f715dee30343b6dbc64181f697c18a25931f71a75eab6a"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "graphRuntimeGuard",
-            "callHash": "cf9e2bba3059d57699963a40dfc4615087287c91e0650aa55d40a06bd7c641f3"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2780,11 +2725,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "mapSetRuntimeRun",
             "callHash": "0c1c4c2ba80174c225fce7d259372190f3bee703e384f2747f7df0f20e2eb0ca"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "mapSetRuntimeRun",
-            "callHash": "5c445b716c41030f3a77ae8fb5b71b79eb825d992f173035d710b78c41548a09"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -3240,11 +3180,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "sourcePin",
             "callHash": "8b7a1c4b42f4d00ad153d65a3a841da054935d77ccf769182fd4455e668bdf2f"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "stableProgramMatchesNode",
-            "callHash": "b96b37df179a3080205a64690272eb6912edca4480426e24385d3449f8eb54f4"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -6419,7 +6354,7 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestRuntimeStaticsHostWorkers",
             "callHash": "3acbc0374dd412b041fab86587f39278bce3c895b8c939f656b0cd65a632a0ba",
-            "why": "staticsRaceRun(test, binary, variant.file) at runtime_statics_host_test.go:55 runs the host fixture, built over a runtime file read from -runtime-statics-directory (staticsSteadySource) and mutated by literals: the program is the fixture binary staticsRaceFixture (runtime_statics_parallel_test.go:581-608) compiles through staticsCompile with the clang named by its literal, from testdata/runtime-statics/host.c, testdata/runtime-statics/tsgo_stub.c and the runtime C; the two testdata files, and harness.h and strings.h beside them, are native's own files (ownedFiles, keyer_reads.go:142-150: a package holds every tracked file below it with no nearer package, and go list holds no package under testdata); the runtime C is go/compiler/native_runtime/c, read by executors.txt:303-306 and runtime_statics_test.go:13 (-runtime-statics-directory, ../native_runtime/c unless a caller names another), and go/compiler/native_runtime's embedded copy; the compile's arguments name only these: staticsRaceFlags' constants (:585, from :501-515), -I testdata/runtime-statics for shape_types_contended (:591), -I and the library from staticsRaceLibrary (:379-499), which is the runtime-statics native cache's archive and directory or a test.TempDir() holding copies of the runtime C and of go/compiler/bridge/typescript_go/tsgo.h (read at :440, held by executors.txt:291, go/compiler/*.h, whose * spans directories), a temporary shape_types.c written from a constant, and -o a test.TempDir() path; staticsRaceLibrary's own compiles (:492 and :497) name the same flags, its TempDir and the cache's objects, and nothing else; no argument names a tree path outside native's key; and it holds only while the default ../native_runtime/c is what's read: no gate passes -runtime-statics-directory (steward's suite runs `go test -json -count=1 -timeout 0 $packages`, whole_suite.go:154, its gate steps `go test -count=1 -timeout 60m -json` and the packages, gates/steps.sh:92, adamic_gate's shards `go test -count=1 -json -timeout 60m -run` and a pattern and the package, resume.go:303, and the flag's name appears nowhere in the tree outside go/compiler/native), and a flag's value is no part of the unit's key (unit_key.Parts, parts.go:46-70)",
+            "why": "staticsRaceRun(test, binary, variant.file) at runtime_statics_host_test.go:55 runs the host fixture, built over a runtime file read from -runtime-statics-directory (staticsSteadySource) and mutated by literals: the program is the fixture binary staticsRaceFixture (runtime_statics_parallel_test.go:581-608) compiles through staticsCompile with the clang named by its literal, from testdata/runtime-statics/host.c, testdata/runtime-statics/tsgo_stub.c and the runtime C; the two testdata files, and harness.h and strings.h beside them, are native's own files (ownedFiles, keyer_reads.go:142-150: a package holds every tracked file below it with no nearer package, and go list holds no package under testdata); the runtime C is go/compiler/native_runtime/c, read by executors.txt:303-306 and runtime_statics_test.go:13 (-runtime-statics-directory, ../native_runtime/c unless a caller names another), and go/compiler/native_runtime's embedded copy; the compile's arguments name only these: staticsRaceFlags' constants (:585, from :501-515), -I testdata/runtime-statics for shape_types_contended (:591), -I and the library from staticsRaceLibrary (:379-499), which is the runtime-statics native cache's archive and directory or a test.TempDir() holding copies of the runtime C and of go/compiler/bridge/typescript_go/tsgo.h (read at :440, held by executors.txt:291, go/compiler/*.h, whose * spans directories), a temporary shape_types.c written from a constant, and -o a test.TempDir() path; staticsRaceLibrary's own compiles (:492 and :497) name the same flags, its TempDir and the cache's objects, and nothing else; no argument names a tree path outside native's key; and it holds only while the default ../native_runtime/c is what's read: no gate passes -runtime-statics-directory (steward's suite runs `go test -json -count=1 -timeout 0 $packages`, whole_suite.go's testStage, its gate steps `go test -count=1 -timeout 60m -json` and the packages, gates/steps.sh:92, adamic_gate's shards `go test -count=1 -json -timeout 60m -run` and a pattern and the package, resume.go:303, and the flag's name appears nowhere in the tree outside go/compiler/native), and a flag's value is no part of the unit's key (unit_key.Parts, parts.go:46-70)",
             "listedPackages": ["github.com/system-inc/adamic/go/compiler/native_runtime"]
         },
         {
@@ -6447,14 +6382,7 @@
             "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
             "function": "goInImage.run",
             "callHash": "ffbf5ac18fc2ee9ea8e146eb8a12539f3af94ef4a8f80799b5be3473cb0d040b",
-            "why": "closure.RunCommand in goInImage.run runs git alone: it is the branch for every name but go, which goes on to the image's go through bash, and git is the one other program unit_key asks its Runner for; that git is OpenTree's three literal read-only commands in unit_key's tree.go, status --porcelain=v1 -z --untracked-files=no, ls-files -s -z and rev-parse --verify HEAD^{tree}, run in the tree it keys, so it reads that tree's index and HEAD, which the key already holds, and no argument names a tree path; go/command/steward's tests never reach it, since they only list the Tests step and hand verify steps of their own, and whole_suite's reach it only on a fixture tree in a temporary directory. closure.RunCommand runs whatever name it is given, so this holds only while unit_key's names other than go stay git: if unit_key ever asks its Runner for another program, this call's text does not move and the row would shadow a program nobody read. TestAUnitKeyAsksItsRunnerForGoAndGitAlone, in unit_key's runner_names_test.go, holds it: it fails when a full Open and Key of its fixture asks the Runner for any name but go and git.",
-            "listedPackages": []
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
-            "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
-            "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
-            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Before it runs the stage, the test reads its text (stageReach) and fails on a path from the root, which would start a program whatever PATH names, on a <, and on source, ., read, mapfile, readarray, eval, enable or history, the builtins that read a file or run text; it reads the text as written, so a name a variable holds at run time it can't see, and the stage's words are its own constants. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
+            "why": "closure.RunCommand in goInImage.run runs git alone: it is the branch for every name but go, which goes on to the image's go through bash, and git is the one other program unit_key asks its Runner for; that git is OpenTree's three literal read-only commands in unit_key's tree.go, status --porcelain=v1 -z --untracked-files=no, ls-files -s -z and rev-parse --verify HEAD^{tree}, run in the tree it keys, so it reads that tree's index and HEAD, which the key already holds, and no argument names a tree path; go/command/steward's tests never reach it, since they only list the Products and Tests steps and hand verify steps of their own, and whole_suite's reach it only on a fixture tree in a temporary directory. closure.RunCommand runs whatever name it is given, so this holds only while unit_key's names other than go stay git: if unit_key ever asks its Runner for another program, this call's text does not move and the row would shadow a program nobody read. TestAUnitKeyAsksItsRunnerForGoAndGitAlone, in unit_key's runner_names_test.go, holds it: it fails when a full Open and Key of its fixture asks the Runner for any name but go and git.",
             "listedPackages": []
         },
         {
