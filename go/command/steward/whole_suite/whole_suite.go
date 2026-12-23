@@ -237,6 +237,10 @@ func tests(
 		}
 		caches := stepRunnerCaches(stepContext, TestsName, lookup)
 		plan := planVerdicts(stepContext, commit, history, tree, block, temporary, caches, lookup)
+		// Counted before the suite runs, so a run a signal cuts off still says what it reused.
+		if countError := countReuse(stepContext, plan); countError != nil {
+			return countError
+		}
 		keys := func() (audit_reads.Keys, error) {
 			return keysOf(func() (*unit_key.Keyer, error) {
 				if plan.keyer != nil {
@@ -299,10 +303,10 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
 // with it (sayContradicted). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
 // packages, the commit and the suite's exit, then each test or package that failed, by name, since a finding is in the
-// report alone, and the key each keyed one failed under (sayFailedKeys). Last of all, once a suite no signal stopped
-// has ended and its outcome is said, it says what each package read outside its key, by its test log in logs, read as
-// the package ended (takenLogs), and the tree's keys (sayTestReads), so a red run's reader meets the failure before any
-// read.
+// report alone, and the key each keyed one failed under (sayFailedKeys); and a run that compares names each package
+// with a pass laid under its key (sayLaid). Last of all, once a suite no signal stopped has ended and its outcome is
+// said, it says what each package read outside its key, by its test log in logs, read as the package ended (takenLogs),
+// and the tree's keys (sayTestReads), so a red run's reader meets the failure before any read.
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -351,6 +355,7 @@ func runSuite(
 		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
 	}
 	sayFailedKeys(stepContext, plan, events)
+	sayLaid(stepContext, plan, events)
 	lines := ran.Lines()
 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
 		// Ignored: as above.

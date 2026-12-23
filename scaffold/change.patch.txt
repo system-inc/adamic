@@ -1,0 +1,394 @@
+diff --git a/go/command/steward/whole_suite/reuse_counts.mutants.md b/go/command/steward/whole_suite/reuse_counts.mutants.md
+new file mode 100644
+index 0000000000..bf5b1eebb4
+--- /dev/null
++++ b/go/command/steward/whole_suite/reuse_counts.mutants.md
+@@ -0,0 +1,14 @@
++# Reuse count mutants
++
++A run that may reuse a pass main recorded counts how many packages it left out, and how many were keyed, once each in
++its Tests step (#bk2n4gh). Loom's comment on a pull request reads both. Zero is counted too, so a run that could reuse
++none reads apart from one that didn't look, which counts neither. A run that compares names each package with a pass
++laid under its key, and no other, with its seconds, from which what reuse could save is added up. Each mutant below
++turns its test red.
++
++| Mutant                       | Edit                                                                                                                    | Patch                                                                                | Red                                                                            | Run                                                                                                                                                                            |
++| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| reuse-counted-when-told-none | A run told to reuse nothing counts its reuse all the same, so it reads as a run that could reuse none.                  | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch` | `TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass`                             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass$' ./go/command/steward/whole_suite/`                             |
++| no-reuse-uncounted           | A run that found no pass to reuse counts nothing, so it reads as one where nobody counted.                              | `go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch`           | `TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged$' ./go/command/steward/whole_suite/`              |
++| laid-said-of-every-package   | A package with no pass laid under its key is named as having one, so the seconds reuse could save are counted too high. | `go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch`   | `TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass$' ./go/command/steward/whole_suite/` |
++| laid-unsaid                  | A run that compares only counts the passes laid, so nobody can tell which packages they are or what they took.          | `go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch`                  | `TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass$' ./go/command/steward/whole_suite/` |
+diff --git a/go/command/steward/whole_suite/suite_events.go b/go/command/steward/whole_suite/suite_events.go
+index 14f503c09c..1e7307a892 100644
+--- a/go/command/steward/whole_suite/suite_events.go
++++ b/go/command/steward/whole_suite/suite_events.go
+@@ -39,6 +39,8 @@ type suiteEvents struct {
+ 	censusFailing  map[string]bool
+ 	// failedPackages are the packages that ended with their own fail, each with how long go said it took.
+ 	failedPackages map[string]time.Duration
++	// tookPackages are how long go said each package that ended took, whether it passed or failed.
++	tookPackages map[string]time.Duration
+ 	// packageEnded is told each package that ended with its own pass or fail, as its line is read; nil tells no one.
+ 	packageEnded func(importPath string)
+ 	// running are the last lines each test still running said, by package and test, a package's own under no test.
+@@ -99,6 +101,7 @@ func (events *suiteEvents) readLine(line []byte) {
+ 		events.failedBelow = map[testKey]bool{}
+ 		events.failingPackages = map[string]bool{}
+ 		events.failedPackages = map[string]time.Duration{}
++		events.tookPackages = map[string]time.Duration{}
+ 		events.passedPackages = map[string]string{}
+ 		events.packageLines = map[string][]string{}
+ 	}
+@@ -109,6 +112,9 @@ func (events *suiteEvents) readLine(line []byte) {
+ 		Output:  event.Output,
+ 	})
+ 	key := testKey{packagePath: event.Package, test: event.Test}
++	if event.Test == "" && (event.Action == "pass" || event.Action == "fail") {
++		events.tookPackages[event.Package] = time.Duration(event.Elapsed * float64(time.Second))
++	}
+ 	switch event.Action {
+ 	case "output":
+ 		output := strings.TrimRight(event.Output, "\n")
+diff --git a/go/command/steward/whole_suite/testdata/mutants/failed-key-unsaid.patch b/go/command/steward/whole_suite/testdata/mutants/failed-key-unsaid.patch
+index 08395b6bc9..7b95392c5d 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/failed-key-unsaid.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/failed-key-unsaid.patch
+@@ -1,10 +1,10 @@
+ --- a/go/command/steward/whole_suite/whole_suite.go
+ +++ b/go/command/steward/whole_suite/whole_suite.go
+-@@ -349,7 +349,6 @@
++@@ -354,7 +354,6 @@
+  		// Ignored: as above.
+  		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
+  	}
+ -	sayFailedKeys(stepContext, plan, events)
++ 	sayLaid(stepContext, plan, events)
+  	lines := ran.Lines()
+  	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
+- 		// Ignored: as above.
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch b/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch
+new file mode 100644
+index 0000000000..3025ba5516
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -520,7 +520,7 @@
++ 	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
++ 		pass, found, readError := readPass(plan.compared, plan.keys[importPath].key)
++ 		if !found {
++-			continue
+++			pass, readError = verdictPass{Key: plan.keys[importPath].key, Package: importPath, Commit: plan.commit}, nil
++ 		}
++ 		took := "and didn't end here"
++ 		if seconds, ended := events.tookPackages[importPath]; ended {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch b/go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch
+new file mode 100644
+index 0000000000..88a3d77d5e
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch
+@@ -0,0 +1,10 @@
++--- a/go/command/steward/whole_suite/whole_suite.go
+++++ b/go/command/steward/whole_suite/whole_suite.go
++@@ -355,7 +355,6 @@
++ 		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
++ 	}
++ 	sayFailedKeys(stepContext, plan, events)
++-	sayLaid(stepContext, plan, events)
++ 	lines := ran.Lines()
++ 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
++ 		// Ignored: as above.
+diff --git a/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+new file mode 100644
+index 0000000000..9b584f4825
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -260,7 +260,7 @@
++ // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++ // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++-	if !plan.mayReuse {
+++	if !plan.mayReuse || len(plan.reused) == 0 {
++ 		return nil
++ 	}
++ 	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+new file mode 100644
+index 0000000000..ee146d801c
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -260,7 +260,7 @@
++ // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++ // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++-	if !plan.mayReuse {
+++	if plan.keys == nil {
++ 		return nil
++ 	}
++ 	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index ccb4133f79..de84498d85 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -123,12 +123,14 @@ type reusedPackage struct {
+ // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
+ // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
+ // judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
+-// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
+-// compares nothing.
++// fails is compared with. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
++// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
++// nothing.
+ type verdictPlan struct {
+ 	keys     map[string]keyedPackage
+ 	keyer    *unit_key.Keyer
+ 	reused   []reusedPackage
++	mayReuse bool
+ 	layer    string
+ 	commit   string
+ 	compared string
+@@ -244,9 +246,29 @@ func planVerdicts(
+ 	verdictsSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
+ 		len(reused), len(keys))
+ 	plan.reused = reused
++	plan.mayReuse = true
+ 	return plan
+ }
+ 
++// The names Tests counts a run's reuse under (countReuse), which Loom's comment on a pull request reads.
++const (
++	packagesReusedCount = "PackagesReused"
++	packagesKeyedCount  = "PackagesKeyed"
++)
++
++// countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
++// packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
++// didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++	if !plan.mayReuse {
++		return nil
++	}
++	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
++		return countError
++	}
++	return stepContext.Count(packagesKeyedCount, uint64(len(plan.keys)))
++}
++
+ // openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is
+ // a repository of its own whose index is its commit, and go's listing of it read in the image the suite runs in
+ // (goInImage). The policy is the base's executors.txt and compiler map with the tree's own, the union of both sides'
+@@ -487,6 +509,34 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
+ 	return laid
+ }
+ 
++// sayLaid says, for a run that compares, each keyed package with a pass laid under its key, sorted by import path, with
++// the commit the pass was recorded at and how long the package took here: a merge that reused the pass would have left
++// that out, so the seconds reuse could save are added up from these lines. A pass that doesn't read, or that names
++// another key or another package, is one no merge would reuse, and is said as that.
++func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
++	if plan.compared == "" {
++		return
++	}
++	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
++		pass, found, readError := readPass(plan.compared, plan.keys[importPath].key)
++		if !found {
++			continue
++		}
++		took := "and didn't end here"
++		if seconds, ended := events.tookPackages[importPath]; ended {
++			took = fmt.Sprintf("and took %.1f s here", seconds.Seconds())
++		}
++		switch {
++		case readError != nil:
++			verdictsSaid(stepContext, "%s has a pass laid that can't be read, %s: %v", importPath, took, readError)
++		case pass.Key != plan.keys[importPath].key || pass.Package != importPath:
++			verdictsSaid(stepContext, "%s has a pass laid that names another key or package, %s", importPath, took)
++		default:
++			verdictsSaid(stepContext, "%s has a pass laid, recorded at %s, %s", importPath, pass.Commit, took)
++		}
++	}
++}
++
+ // readPass reads the pass shared holds under key, `<key>.pass`, strictly: one JSON object with no field verdictPass
+ // doesn't know and nothing after it, every field said, its commit named whole and its pass line go test's `ok`.
+ // found is false when there is no such file; any other file there that doesn't read so is an error.
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index a64ca1a8ce..5b674b7a78 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -107,7 +107,8 @@ var otherPackage = map[string]string{
+ // merge whose package's key is the same reuses that pass from the shared view: the package leaves the run, its
+ // products aren't settled, the step says it with the commit it came from, and a package with no pass runs; and the
+ // merge, which passed whole, writes into its layer the pass of the package it ran, naming the merge, and none of the
+-// package it reused. Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
++// package it reused. Its Tests step counts the one package reused of the two keyed, and the fill's counts neither.
++// Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
+ // that writes no pass; the reused package left in the run (library's products settle, two tests pass, and its pass is
+ // written).
+ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+@@ -137,6 +138,13 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+ 			test.Fatalf("the merge exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
+ 				run.Said())
+ 		}
++		if counted := reuseCounted(test, fill); len(counted) != 0 {
++			test.Errorf("the fill, which reuses nothing, counted %q, want nothing", counted)
++		}
++		want := []string{"Tests PackagesReused 1", "Tests PackagesKeyed 2"}
++		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
++			test.Errorf("the merge counted %q, want %q\n%s", counted, want, run.Said())
++		}
+ 		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base +
+ 			", and leaves the run: ok  \t" + libraryPackage + "\t"
+ 		if !strings.Contains(run.StandardOutput, reuses) {
+@@ -158,9 +166,9 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+ // A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
+ // for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
+ // its writes are still an Integrate's, so having passed whole it writes the pass of every package it ran, each naming
+-// the merge. The same merge with the replay a runner gives by default reuses the pass. Mutants: the replay check
+-// dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes nothing (its
+-// layer is empty).
++// the merge, and counts no reuse. The same merge with the replay a runner gives by default reuses the pass. Mutants:
++// the replay check dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes
++// nothing (its layer is empty).
+ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
+ 	test.Parallel()
+ 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+@@ -188,6 +196,9 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
+ 			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
+ 				none.ExitCode, bothRan, saysNone, none.Said())
+ 		}
++		if counted := reuseCounted(test, none); len(counted) != 0 {
++			test.Errorf("the merge told to reuse nothing counted %q, want nothing", counted)
++		}
+ 		written := passesIn(test, laid.layer)
+ 		namingTheMerge := []string{}
+ 		for _, pass := range written {
+@@ -226,6 +237,28 @@ var failingOtherPackage = map[string]string{
+ 		"\ttest.Error(\"the other package fails\")\n}\n",
+ }
+ 
++// reuseCounted are the counts of a run's reuse its report holds, in order, each as `<step> <name> <value>`.
++func reuseCounted(test *testing.T, run gate_fixture.Verified) []string {
++	test.Helper()
++	counted := []string{}
++	for line := range strings.Lines(string(run.Report)) {
++		var count struct {
++			Type, Step, Name string
++			Value            uint64
++		}
++		if !strings.HasPrefix(line, "{") {
++			continue
++		}
++		if decodeError := json.Unmarshal([]byte(line), &count); decodeError != nil {
++			test.Fatalf("the report holds a line that isn't JSON: %v\n%s", decodeError, line)
++		}
++		if count.Type == "Count" && strings.HasPrefix(count.Name, "Packages") {
++			counted = append(counted, fmt.Sprintf("%s %s %d", count.Step, count.Name, count.Value))
++		}
++	}
++	return counted
++}
++
+ // findingsOf are run's findings under rule.
+ func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported {
+ 	found := []gate_fixture.Reported{}
+@@ -238,12 +271,13 @@ func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported
+ }
+ 
+ // A cold Integrate, a merge whose `STEWARD_REPLAY` is None, compares each package that failed with the shared view: the
+-// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and
+-// is a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other
+-// package fails with no pass recorded and is none. A warm merge of the same tree, whose library pass is from off main's
+-// line so the library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the
+-// cold merge has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and
+-// the warm merge has one).
++// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and is
++// a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other package
++// fails with no pass recorded and is none. The library alone is named as having a pass laid, with the commit it was
++// recorded at and the seconds it took. A warm merge of the same tree, whose library pass is from off main's line so the
++// library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the cold merge
++// has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and the warm
++// merge has one).
+ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass(test *testing.T) {
+ 	test.Parallel()
+ 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+@@ -296,6 +330,13 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
+ 				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
+ 			}
+ 		}
++		laidLine := regexp.MustCompile("(?m)^Tests: verdicts: (.*) has a pass laid, recorded at (.*), and took " +
++			`[0-9]+\.[0-9] s here$`)
++		laidSaid := laidLine.FindAllStringSubmatch(cold.StandardOutput, -1)
++		if len(laidSaid) != 1 || laidSaid[0][1] != libraryPackage || laidSaid[0][2] != fixture.base {
++			test.Errorf("the cold merge names %q as having a pass laid, want the library alone, at %s\n%s", laidSaid,
++				fixture.base, cold.Said())
++		}
+ 		// The other package holds no pass, and its key is said all the same, so a pass can be planted under it.
+ 		otherKey := regexp.MustCompile("(?m)^Tests: verdicts: " + otherImportPath +
+ 			" failed under the key [0-9a-f]{64}$")
+@@ -819,7 +860,8 @@ const runsTheTool = "package shape\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\
+ 
+ // A package whose test runs a program its key doesn't hold runs when only that program changed, since the unit key's
+ // build floor reads the test's `go run` of it and keys the unit on the whole tree, so the merge fails on the test's
+-// own message rather than reusing a pass from before the program changed, and writes no pass. Mutant: the floor left
++// own message rather than reusing a pass from before the program changed, and writes no pass. It could reuse none, and
++// counts that as zero of the one keyed. Mutant: the floor left
+ // out of the key (the package reuses its pass and the merge passes).
+ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testing.T) {
+ 	test.Parallel()
+@@ -844,6 +886,10 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
+ 			test.Errorf("the merge exited %d, want it to fail with the library's test run and its pass not "+
+ 				"reused\n%s", run.ExitCode, run.Said())
+ 		}
++		want := []string{"Tests PackagesReused 0", "Tests PackagesKeyed 1"}
++		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
++			test.Errorf("the merge that could reuse none counted %q, want %q\n%s", counted, want, run.Said())
++		}
+ 		if written := passesIn(test, merged.layer); len(written) != 0 {
+ 			test.Errorf("the merge that failed wrote %+v into its layer, want none", written)
+ 		}
+diff --git a/go/command/steward/whole_suite/whole_suite.go b/go/command/steward/whole_suite/whole_suite.go
+index 3fb125339b..116651a86c 100644
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -237,6 +237,10 @@ func tests(
+ 		}
+ 		caches := stepRunnerCaches(stepContext, TestsName, lookup)
+ 		plan := planVerdicts(stepContext, commit, history, tree, block, temporary, caches, lookup)
++		// Counted before the suite runs, so a run a signal cuts off still says what it reused.
++		if countError := countReuse(stepContext, plan); countError != nil {
++			return countError
++		}
+ 		keys := func() (audit_reads.Keys, error) {
+ 			return keysOf(func() (*unit_key.Keyer, error) {
+ 				if plan.keyer != nil {
+@@ -299,10 +303,10 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
+ // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
+ // with it (sayContradicted). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
+ // packages, the commit and the suite's exit, then each test or package that failed, by name, since a finding is in the
+-// report alone, and the key each keyed one failed under (sayFailedKeys). Last of all, once a suite no signal stopped
+-// has ended and its outcome is said, it says what each package read outside its key, by its test log in logs, read as
+-// the package ended (takenLogs), and the tree's keys (sayTestReads), so a red run's reader meets the failure before any
+-// read.
++// report alone, and the key each keyed one failed under (sayFailedKeys); and a run that compares names each package
++// with a pass laid under its key (sayLaid). Last of all, once a suite no signal stopped has ended and its outcome is
++// said, it says what each package read outside its key, by its test log in logs, read as the package ended (takenLogs),
++// and the tree's keys (sayTestReads), so a red run's reader meets the failure before any read.
+ func runSuite(
+ 	stepContext *steward.Context,
+ 	commit string,
+@@ -351,6 +355,7 @@ func runSuite(
+ 		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
+ 	}
+ 	sayFailedKeys(stepContext, plan, events)
++	sayLaid(stepContext, plan, events)
+ 	lines := ran.Lines()
+ 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
+ 		// Ignored: as above.
