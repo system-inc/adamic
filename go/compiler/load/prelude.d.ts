@@ -10,7 +10,7 @@
 // Input, opened in 0.2 (Adamic.md). A failure is a value: 0.2 has no exceptions yet.
 declare module 'adamic:file-system/File' {
     // One object, as nexus's File is. A call of a member on File, reached by its import, lowers to the
-    // host intrinsic (lowering_host_file.go), so File and its members are never values.
+    // host intrinsic (lowering_host_file.go), so File and its members aren't values yet.
     export const File: {
         readonly readText: (
             path: string,
@@ -51,17 +51,17 @@ declare module 'adamic:process/Panic' {
     export function panic(message: string): never;
 }
 
-declare module 'adamic:encoding/Json' {
+declare module 'adamic:serialization/Json' {
     export function encodeJson<T>(value: T): string;
     export function decodeJson<T>(
         text: string,
     ): { readonly outcome: 'Success'; readonly value: T } | { readonly outcome: 'Failure'; readonly message: string };
 }
 
-declare module 'adamic:text/Utf8' {
+declare module 'adamic:encoding/Utf8' {
     // A string's UTF-8, read in place: how many bytes it is, and the byte at an index, 0 to 255. A lone
     // surrogate is U+FFFD's bytes, as TextEncoder writes it. utf8At panics where the index isn't a byte.
-    export function utf8Length(text: string): number;
+    export function utf8ByteLength(text: string): number;
     export function utf8At(text: string, index: number): number;
 }
 
@@ -114,7 +114,7 @@ declare module 'adamic:workers/Kv' {
     }
 }
 
-declare module 'adamic:http/Http' {
+declare module 'adamic:protocols/http/HttpServer' {
     export interface HttpField {
         readonly name: string;
         readonly value: string;

@@ -353,7 +353,7 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 			return proof.effect(node, chain, "calls effectful "+name)
 		}
 	}
-	for _, name := range []string{"panic", "utf8At", "utf8Length"} {
+	for _, name := range []string{"panic", "utf8At", "utf8ByteLength"} {
 		if proof.lowering.isPreludeFunction(callee, name) {
 			return nil
 		}

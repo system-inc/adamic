@@ -15,7 +15,7 @@ export function isPanic(value) {
     return value instanceof AdamicPanic;
 }
 /* UTF8_RUNTIME */
-export const { utf8Length, utf8At } = createUtf8(panic);
+export const { utf8ByteLength, utf8At } = createUtf8(panic);
 export function readTextFile() {
     panic('readTextFile: not available on Workers');
 }

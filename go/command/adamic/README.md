@@ -8,7 +8,7 @@ Run wrangler from that directory. No `nodejs_compat` is needed.
 
 The entry must export `function handle(request: HttpRequest): HttpResponse` or
 `async function handle(request: HttpRequest): Promise<HttpResponse>`, using the library
-Promise and the exact types from `'adamic:http/Http'`. The command checks the signature before writing
+Promise and the exact types from `'adamic:protocols/http/HttpServer'`. The command checks the signature before writing
 anything. Module statements run once at startup. Exported generic functions are
 refused; export a concrete function instead.
 

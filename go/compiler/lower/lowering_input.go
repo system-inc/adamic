@@ -9,7 +9,7 @@ import (
 
 // inputFunctions are the prelude functions input lowers.
 var inputFunctions = []string{
-	"utf8Length",
+	"utf8ByteLength",
 	"utf8At",
 	"readDirectory",
 	"fileStatus",
@@ -112,7 +112,7 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 				": File.write's path or text isn't a string, and the checker let it through")
 		}
 		return ir.WriteTextFile{Path: path, Text: text}, true, nil
-	case lowering.isPreludeFunction(callee, "utf8Length") || lowering.isPreludeFunction(callee, "utf8At"):
+	case lowering.isPreludeFunction(callee, "utf8ByteLength") || lowering.isPreludeFunction(callee, "utf8At"):
 		lowered := []ir.Expression{}
 		for _, argument := range arguments {
 			value, expressionError := lowering.expression(argument)
@@ -121,11 +121,11 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 			}
 			lowered = append(lowered, value)
 		}
-		if lowering.isPreludeFunction(callee, "utf8Length") {
+		if lowering.isPreludeFunction(callee, "utf8ByteLength") {
 			if len(lowered) != 1 || lowered[0].Type() != ir.String {
 				return nil, true, errors.New("lower: " +
 					lowering.program.Where(node) +
-					": utf8Length takes one string, and the checker let something else through")
+					": utf8ByteLength takes one string, and the checker let something else through")
 			}
 			return ir.Utf8Length{Text: lowered[0]}, true, nil
 		}

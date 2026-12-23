@@ -349,7 +349,7 @@ const texts = ['', 'ascii', 'héllo 世界 🌍', '\ud800', '\udfff', 'a\ud800b'
 // Buffer is the oracle's independent UTF-8 witness.
 for (const text of texts) {
  const bytes = oldBuffer.from(text, 'utf8');
- assert.equal(runtime.utf8Length(text), bytes.length);
+ assert.equal(runtime.utf8ByteLength(text), bytes.length);
  for (let index = 0; index < bytes.length; index++) assert.equal(runtime.utf8At(text, index), bytes[index]);
  for (const index of [-1, bytes.length, 0.5, NaN, Infinity, -Infinity]) {
   assert.throws(() => runtime.utf8At(text, index), error => error instanceof runtime.AdamicPanic &&
@@ -363,7 +363,7 @@ for (const name of ['readTextFile', 'readBinaryFile', 'writeTextFile', 'readDire
 }
 globalThis.Buffer = undefined;
 globalThis.process = undefined;
-assert.equal(runtime.utf8Length('世🌍'), 7);
+assert.equal(runtime.utf8ByteLength('世🌍'), 7);
 assert.throws(() => runtime.panic('still alive'), runtime.AdamicPanic);
 assert.equal(runtime.utf8At('abc', 0), 97);
 `

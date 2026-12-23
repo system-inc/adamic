@@ -12,7 +12,7 @@ import (
 // read each module by this one name, so they can't drift.
 const (
 	WorkersModule = "adamic:workers/Kv"
-	HttpModule    = "adamic:http/Http"
+	HttpModule    = "adamic:protocols/http/HttpServer"
 )
 
 // WorkerKv is the prelude export's symbol identity, never a program's spelling.

@@ -8,7 +8,7 @@ it lives.
 The first row moves Utf8's declarations into Json's block, which every program importing them also
 catches. The second is the one only the pin catches: Json's block exports them as well, so every program
 still loads, and only the half that imports each declaration from a module that isn't its home sees
-`adamic:encoding/Json` answer for `utf8Length`. The third holds lowering's half of the Workers home: it
+`adamic:serialization/Json` answer for `utf8ByteLength`. The third holds lowering's half of the Workers home: it
 compares the declaring module with the old name, so a Kv call through the real home is no capability.
 
 | Mutant                                          | Patch                                                    | Red                                               | Run                                                                                                                                                                                                               |

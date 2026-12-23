@@ -23,8 +23,8 @@ var hostModules = []hostModule{
 	},
 	{module: "adamic:process/Arguments", values: []string{"programArguments"}},
 	{module: "adamic:process/Panic", values: []string{"panic"}},
-	{module: "adamic:encoding/Json", values: []string{"encodeJson", "decodeJson"}},
-	{module: "adamic:text/Utf8", values: []string{"utf8Length", "utf8At"}},
+	{module: "adamic:serialization/Json", values: []string{"encodeJson", "decodeJson"}},
+	{module: "adamic:encoding/Utf8", values: []string{"utf8ByteLength", "utf8At"}},
 	{module: "adamic:memory/Weak", types: []string{"Weak", "WeakBrand"}},
 	{module: "adamic:concurrency/Parallel", values: []string{"parallelMap"}},
 	{
@@ -32,7 +32,7 @@ var hostModules = []hostModule{
 		values: []string{"tsgoProgram", "tsgoQuery", "tsgoTypeParts", "tsgoInspect", "tsgoRelease"},
 	},
 	{module: "adamic:workers/Kv", types: []string{"KvNamespace"}},
-	{module: "adamic:http/Http", types: []string{"HttpField", "HttpRequest", "HttpResponse"}},
+	{module: "adamic:protocols/http/HttpServer", types: []string{"HttpField", "HttpRequest", "HttpResponse"}},
 }
 
 // Each host declaration imports from its module and loads. Imported from any other adamic: module, the
@@ -109,7 +109,7 @@ func TestRetiredHostModulesAreRefusedByName(test *testing.T) {
 	}
 	barrel := ", and has no barrel; import each name from its own module: " +
 		"'adamic:file-system/File', 'adamic:process/Arguments', 'adamic:process/Panic', " +
-		"'adamic:encoding/Json', 'adamic:text/Utf8', 'adamic:memory/Weak', " +
+		"'adamic:serialization/Json', 'adamic:encoding/Utf8', 'adamic:memory/Weak', " +
 		"'adamic:concurrency/Parallel', 'adamic:bridge/Tsgo'"
 	for _, probe := range []struct{ name, source, at, want string }{
 		{
@@ -142,7 +142,7 @@ func TestRetiredHostModulesAreRefusedByName(test *testing.T) {
 			name:   "http",
 			source: "import type { HttpRequest, HttpResponse } from 'adamic/http';\n",
 			at:     ":1:48: error TS2307: ",
-			want:   refused("adamic/http") + "; import HttpRequest, HttpResponse from 'adamic:http/Http'",
+			want:   refused("adamic/http") + "; import HttpRequest, HttpResponse from 'adamic:protocols/http/HttpServer'",
 		},
 		{
 			name:   "a name no module declares",

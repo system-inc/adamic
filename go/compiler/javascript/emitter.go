@@ -1744,7 +1744,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 	case ir.ProgramArguments:
 		return "programArguments()"
 	case ir.Utf8Length:
-		return "utf8Length(" + javascriptEmitter.value(expression.Text) + ")"
+		return "utf8ByteLength(" + javascriptEmitter.value(expression.Text) + ")"
 	case ir.Utf8At:
 		return "utf8At(" +
 			javascriptEmitter.value(expression.Text) +

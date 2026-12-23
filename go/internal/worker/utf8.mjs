@@ -11,7 +11,7 @@ export function createUtf8(panic) {
         }
         return utf8Encoded;
     }
-    function utf8Length(text) {
+    function utf8ByteLength(text) {
         return encoded(text).length;
     }
     function utf8At(text, index) {
@@ -21,5 +21,5 @@ export function createUtf8(panic) {
         }
         return bytes[index];
     }
-    return { utf8Length, utf8At };
+    return { utf8ByteLength, utf8At };
 }

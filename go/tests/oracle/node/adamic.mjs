@@ -141,13 +141,13 @@ function failure(code, writing) {
     return 'failed';
 }
 
-// utf8Length and utf8At are a string's UTF-8 as TextEncoder writes it, a lone surrogate as U+FFFD's
+// utf8ByteLength and utf8At are a string's UTF-8 as TextEncoder writes it, a lone surrogate as U+FFFD's
 // three bytes. The last string asked about is kept encoded, since a loop asks about one string byte
 // after byte. utf8At panics, in the native runtime's words (utf8.c), where the index isn't a byte.
 let utf8Text = '';
 let utf8Encoded = Buffer.alloc(0);
 
-export function utf8Length(text) {
+export function utf8ByteLength(text) {
     return Buffer.byteLength(text, 'utf8');
 }
 
