@@ -1,0 +1,568 @@
+diff --git a/go/command/steward/product_recipes/recipes.json b/go/command/steward/product_recipes/recipes.json
+index ef5485925ae9147c9aab086502d1bb41971e7b67..20bf256242cb18be94f839a9b0263724d19a15c2 100644
+--- a/go/command/steward/product_recipes/recipes.json
++++ b/go/command/steward/product_recipes/recipes.json
+@@ -709,8 +709,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "asyncCountProgramProduct",
+-        "digest": "86902c3e20d49cc39fc33166f57c5edee6237e69c4821d000dcaa8f1a3bf0723",
+-        "run": "J-j46k7h6"
++        "digest": "b1015c1c2fa145aa6d791ff9482ff41c6af617ee73ccf9245ab1511094c32a67",
++        "run": "J-nwsv7r3"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -750,8 +750,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "fileSystemWatchProduct",
+-        "digest": "e3bb0a60052bdb4e2c395e905b7faad0c9c14d6af0b1f8b7f0e8e13c0ced25fa",
+-        "run": "J-j46k7h6"
++        "digest": "b0223ff9308c353b6160d4dc5ded23462f902ea55f560a59cf2f520295fbee10",
++        "run": "J-nwsv7r3"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -897,8 +897,8 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "watchFileProduct",
+-        "digest": "b998c42a0af4b00f6d4fe7b1610dd39c67d11d968b087c2a041ae024a25bdade",
+-        "run": "J-j46k7h6"
++        "digest": "5b38867294b808fe38f2f0b565fdcc758545d207d69f5a4fe4983fa4fea1b23c",
++        "run": "J-nwsv7r3"
+     },
+     {
+         "package": "go/tests/oracle/count_products",
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index ab0b48663a64b56f5099835ee64418615c4c5da7..a25702811bc631dfd7c706c04d93136f6d7c6ca7 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -6229,21 +6229,6 @@
+             "package": "github.com/system-inc/adamic/go/progress/census/latent",
+             "function": "latentCensusOverlayInputs",
+             "callHash": "7b654431c7233213414c71ca0ef6a013065755aa340fa7a5c6363c0b62a13c58"
+-        },
+-        {
+-            "package": "github.com/system-inc/adamic/go/tests/oracle",
+-            "function": "asyncCountProgramProduct",
+-            "callHash": "b7ee02099551b891d534f67ed2ad16388ee94cd4cb874dd70c5bedbdd4dfa8d9"
+-        },
+-        {
+-            "package": "github.com/system-inc/adamic/go/tests/oracle",
+-            "function": "fileSystemWatchProduct",
+-            "callHash": "ee8b74a7eeea048ceffc264aea9487de6280050a69475ebf3380a9a73186e943"
+-        },
+-        {
+-            "package": "github.com/system-inc/adamic/go/tests/oracle",
+-            "function": "watchFileProduct",
+-            "callHash": "3a7733358434745738d8aca65c9bcbaae09fa6b8c7bd2660836b9be5cbefdff1"
+         }
+     ],
+     "ruled": [
+diff --git a/go/command/steward/unit_key/build_floor/baseline_count_test.go b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+index 4ef2b852cb9b15cab3bb5eafbd02cdf53eabeda1..7fbf89f0d1c64d75a68031dee1e5a88ef188f07c 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_count_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+@@ -21,7 +21,7 @@ import (
+ const (
+ 	baselineSiteCount             = 1155
+ 	baselineCompilerSiteCount     = 76
+-	baselineProductInputSiteCount = 17
++	baselineProductInputSiteCount = 14
+ 	baselineRuledCount            = 19
+ )
+ 
+@@ -29,7 +29,7 @@ const (
+ // that changes places with another moves a pin as an added one does. A row has the key leave out a start the floor
+ // can't read, so one that is new, or whose call hash is, needs the accept of the keys seat. A call no one can write so
+ // the floor reads it is excused in unit_key/wide_packages instead, which only costs runs.
+-const baselineRows = "5764cda66fda9fe6a0311e0d4e288f8a33dc0cef039e92e55d09442e5315f7ea"
++const baselineRows = "27aef6a82310cedc856f5fc59b3532823e9dc38a103e84595714d3bfc1081c4b"
+ 
+ func TestTheBaselineCountIsPinned(test *testing.T) {
+ 	test.Parallel()
+diff --git a/go/tests/oracle/async_counts_test.go b/go/tests/oracle/async_counts_test.go
+index 6490c61ed9f3f96081af7d7dfc9190f1eb6cfc20..dbb4b85ca95c46b57ac2dbb0ff0d6bcb5c5cf1b9 100644
+--- a/go/tests/oracle/async_counts_test.go
++++ b/go/tests/oracle/async_counts_test.go
+@@ -120,17 +120,34 @@ func asyncCountMutant(test *testing.T, name, source string, program *ir.Program)
+ 	return ""
+ }
+ 
++// asyncCountPrograms are the programs asyncCountProgramProduct compiles: the folder of asyncCountPath's, and each one
++// it takes from testdata as it is. Every product of them names them all, so the build floor reads what it's built from.
++func asyncCountPrograms() []string {
++	return []string{
++		"go/tests/oracle/testdata/async_counts",
++		"go/tests/oracle/testdata/async_coverage_discard.a",
++		"go/tests/oracle/testdata/async_coverage_parameters.a",
++		"go/tests/oracle/testdata/async_coverage_reject_eager.a",
++		"go/tests/oracle/testdata/async_coverage_reject_empty.a",
++		"go/tests/oracle/testdata/async_coverage_reject_nested.a",
++		"go/tests/oracle/testdata/async_coverage_typeof.a",
++		"go/tests/oracle/testdata/async_coverage_unions.a",
++		"go/tests/oracle/testdata/async_coverage_values.a",
++		"go/tests/oracle/testdata/async_nested.a",
++		"go/tests/oracle/testdata/async_plain.a",
++		"go/tests/oracle/testdata/async_three.a",
++		"go/tests/oracle/testdata/async_throw.a",
++		"go/tests/oracle/testdata/async_typeof.a",
++	}
++}
++
+ func asyncCountProgramProduct(test *testing.T, name string, original bool) string {
+ 	test.Helper()
+ 	key := asyncCountPath(name)
+ 	if original {
+ 		key = "go/tests/oracle/testdata/" + name + ".a"
+ 	}
+-	path, absolutePathError := filepath.Abs(filepath.Join(repository, key))
+-	if absolutePathError != nil {
+-		test.Fatal(absolutePathError)
+-	}
+-	program, loweredError := lowered(test, path)
++	program, loweredError := loweredListed(test, asyncCountPrograms(), key)
+ 	if loweredError != nil {
+ 		test.Fatal(loweredError)
+ 	}
+@@ -150,8 +167,7 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
+ 	// Reads: libraries/cohere
+ 	inputs := build_cache.Inputs{
+ 		Name: fmt.Sprintf("async-count-%t-%s", original, name),
+-		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
+-			key,
++		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, asyncCountPrograms(), []string{
+ 			"go/tests/oracle/async_counts_test.go",
+ 			"go/tests/oracle/stable_symbols_test.go",
+ 		}),
+diff --git a/go/tests/oracle/library_node_watch_file_test.go b/go/tests/oracle/library_node_watch_file_test.go
+index a7e37e7269d544a3c163c51fdec613309e4123ea..a23ec19e7c325f9f4979478d312cabf2c8ffed8b 100644
+--- a/go/tests/oracle/library_node_watch_file_test.go
++++ b/go/tests/oracle/library_node_watch_file_test.go
+@@ -83,6 +83,13 @@ func watchFileRun(test *testing.T, runContext context.Context, name string, argu
+ 	}
+ 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, expired
+ }
++
++// watchFilePrograms are the programs a product here compiles, by their folder. Every one of the products names it,
++// so the build floor reads what it's built from.
++func watchFilePrograms() []string {
++	return []string{"go/tests/oracle/testdata/host_watch_file"}
++}
++
+ func watchFilePath(test *testing.T, name string) string {
+ 	test.Helper()
+ 	path, absolutePathError := filepath.Abs("testdata/host_watch_file/" + name + ".a")
+@@ -192,10 +199,8 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
+ 	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: slices.Concat(
+ 		compiler_inputs.Lowering(),
+ 		loweringCode,
+-		[]string{
+-			"go/tests/oracle/library_node_watch_file_test.go",
+-			"go/tests/oracle/testdata/host_watch_file/" + fixture + ".a",
+-		},
++		watchFilePrograms(),
++		[]string{"go/tests/oracle/library_node_watch_file_test.go"},
+ 	),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+ 		Flags:   flags,
+@@ -211,7 +216,11 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
+ 	}
+ 	inputs = holding(test, inputs, linkedArchive(test, native_runtime.Options{Sanitize: true}, features))
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+-		program, loweredError := lowered(test, watchFilePath(test, fixture))
++		program, loweredError := loweredListed(
++			test,
++			watchFilePrograms(),
++			"go/tests/oracle/testdata/host_watch_file/"+fixture+".a",
++		)
+ 		if loweredError != nil {
+ 			return loweredError
+ 		}
+diff --git a/go/tests/oracle/library_node_watch_test.go b/go/tests/oracle/library_node_watch_test.go
+index 50a2dcfce2d9440323cafaf5b9e766ed7f4a89c9..2d87d7699bf8f77f9d42c015ecc9c1259c584521 100644
+--- a/go/tests/oracle/library_node_watch_test.go
++++ b/go/tests/oracle/library_node_watch_test.go
+@@ -54,6 +54,12 @@ func init() {
+ 	}
+ }
+ 
++// fileSystemWatchPrograms are the programs a product here compiles, by their folder. Every one of the products names
++// it, so the build floor reads what it's built from.
++func fileSystemWatchPrograms() []string {
++	return []string{"go/tests/oracle/testdata/host_watch"}
++}
++
+ func fileSystemWatchPath(test *testing.T, name string) string {
+ 	test.Helper()
+ 	path, absolutePathError := filepath.Abs("testdata/host_watch/" + name + ".a")
+@@ -179,7 +185,8 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
+ 	inputs := build_cache.Inputs{Name: "oracle-fs-watch-" + fixture + "-" + variant, Files: slices.Concat(
+ 		compiler_inputs.Lowering(),
+ 		loweringCode,
+-		[]string{"go/tests/oracle/library_node_watch_test.go", "go/tests/oracle/testdata/host_watch/" + fixture + ".a"},
++		fileSystemWatchPrograms(),
++		[]string{"go/tests/oracle/library_node_watch_test.go"},
+ 	),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+ 		Flags:   flags,
+@@ -197,7 +204,11 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
+ 		linkedArchive(test, native_runtime.Options{Release: true}, features),
+ 	)
+ 	return build_cache.Product(test, inputs, func(directory string) error {
+-		program, loweredError := lowered(test, fileSystemWatchPath(test, fixture))
++		program, loweredError := loweredListed(
++			test,
++			fileSystemWatchPrograms(),
++			"go/tests/oracle/testdata/host_watch/"+fixture+".a",
++		)
+ 		if loweredError != nil {
+ 			return loweredError
+ 		}
+diff --git a/go/tests/oracle/listed_program.mutants.md b/go/tests/oracle/listed_program.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe25bc05e132243476240a066277b19a03383985
+--- /dev/null
++++ b/go/tests/oracle/listed_program.mutants.md
+@@ -0,0 +1,14 @@
++# Listed program mutants
++
++A recipe asked for one of several programs names them all in its product's key (#tx0j3ea). It refuses a program its list
++doesn't hold, one that loads a file of the tree the product doesn't name, and an import a new file could win from
++outside what the product names. Each mutant below turns its test red.
++
++| Mutant                   | Edit                                                                                                        | Patch                                                                   | Red                                             | Run                                                                                                                              |
++| ------------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
++| folder-by-its-start      | A folder lists what its name only opens, so a program beside it is built and its product doesn't name it.   | `go/tests/oracle/mutants/listed-program/folder-by-its-start.patch`      | `TestAProgramIsListedByItsPathOrAFolderAboveIt` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAProgramIsListedByItsPathOrAFolderAboveIt$' ./go/tests/oracle/` |
++| path-as-written          | A program that leaves its folder by a `..` counts as in it.                                                 | `go/tests/oracle/mutants/listed-program/path-as-written.patch`          | `TestAProgramIsListedByItsPathOrAFolderAboveIt` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAProgramIsListedByItsPathOrAFolderAboveIt$' ./go/tests/oracle/` |
++| another-program-names-it | A program may load another of the list, though a new file could win that import and no product names it.    | `go/tests/oracle/mutants/listed-program/another-program-names-it.patch` | `TestAFileAProgramLoadsIsNamedByItsFolder`      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileAProgramLoadsIsNamedByItsFolder$' ./go/tests/oracle/`      |
++| own-path-loads-more      | A program listed by its own path may load from the listed folders, though a new file could win that import. | `go/tests/oracle/mutants/listed-program/own-path-loads-more.patch`      | `TestAFileAProgramLoadsIsNamedByItsFolder`      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileAProgramLoadsIsNamedByItsFolder$' ./go/tests/oracle/`      |
++| folder-in-itself         | An import may point at a listed folder itself, though a new file beside the folder could win it.            | `go/tests/oracle/mutants/listed-program/folder-in-itself.patch`         | `TestAnImportThatANewFileCouldWinIsOpen`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnImportThatANewFileCouldWinIsOpen$' ./go/tests/oracle/`        |
++| imports-unread           | Only the files Load was given are held to the list, so a program may import from anywhere.                  | `go/tests/oracle/mutants/listed-program/imports-unread.patch`           | `TestWhatAProgramImportsIsAmongTheFilesItLoads` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWhatAProgramImportsIsAmongTheFilesItLoads$' ./go/tests/oracle/` |
+diff --git a/go/tests/oracle/listed_program_test.go b/go/tests/oracle/listed_program_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e04119e0bad666c9a9ea9a29948abf19f963304
+--- /dev/null
++++ b/go/tests/oracle/listed_program_test.go
+@@ -0,0 +1,217 @@
++package oracle
++
++import (
++	"os"
++	"path"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
++	"github.com/system-inc/adamic/go/compiler/ir"
++	"github.com/system-inc/adamic/go/compiler/load"
++	"github.com/system-inc/adamic/go/internal/apple_imports"
++)
++
++// A product's key names the files it's built from, and the build floor reads that list from the recipe's source, so a
++// recipe asked for one of several programs names them all: a path made of a fixture's name is one the floor can't read,
++// and the package would run in every merge. An edit to one program then builds the products of the others again too.
++
++// listedProgram is program, a path from the repository's root, for a recipe whose product names listed, files and
++// folders by such paths. One that listed doesn't hold fails the test: its product would be found again after an edit
++// to it.
++func listedProgram(test *testing.T, listed []string, program string) string {
++	test.Helper()
++	if !listsProgram(listed, program) {
++		test.Fatalf("no file or folder its product names holds %s, so add it to the recipe's list", program)
++	}
++	return program
++}
++
++// listsProgram says listed names program itself or a folder it lies in, both as paths are written with nothing to
++// clean, so a program that leaves its folder by a `..` lies in none.
++func listsProgram(listed []string, program string) bool {
++	return path.Clean(program) == program && (slices.Contains(listed, program) || liesInAFolder(listed, program))
++}
++
++// liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
++func liesInAFolder(listed []string, file string) bool {
++	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each+"/") })
++}
++
++// loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
++// the tree it loads that the product doesn't name fails the test: an edit to that file would leave the product's key
++// still. So does an import another file could win from outside the folders the product names. Either import can only
++// come with an edit to a file the product does name, so its recipe runs then.
++func loweredListed(test *testing.T, listed []string, program string) (*ir.Program, error) {
++	test.Helper()
++	path, absolutePathError := filepath.Abs(filepath.Join(repository, listedProgram(test, listed, program)))
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	files := filesLoaded(test, path)
++	if unnamed := unnamedFiles(listed, program, files); len(unnamed) > 0 {
++		test.Fatalf("%s loads %q, which its product doesn't name: list their folder", program, unnamed)
++	}
++	open, openImportsError := openImports(repository, listed, files)
++	if openImportsError != nil {
++		test.Fatal(openImportsError)
++	}
++	if len(open) > 0 {
++		test.Fatalf("a new file its product doesn't name could win an import of %s: %q", program, open)
++	}
++	return lowered(test, path)
++}
++
++// filesLoaded are the files of the tree the program at the absolute path at loads, itself and every module it imports,
++// one it only takes types from among them, by their paths from the repository's root.
++func filesLoaded(test *testing.T, at string) []string {
++	test.Helper()
++	loaded, loadError := load.Load([]string{at})
++	if loadError != nil {
++		test.Fatalf("Load: %v", loadError)
++	}
++	root, absolutePathError := filepath.Abs(repository)
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	var files []string
++	for _, file := range loaded.SourceFiles() {
++		name := filepath.ToSlash(file.FileName().AsString())
++		// The checker knows x.a as x.a.ts, a name no file has.
++		if _, statError := os.Lstat(name); statError != nil {
++			name = strings.TrimSuffix(name, ".ts")
++		}
++		if relative, isInside := strings.CutPrefix(name, filepath.ToSlash(root)+"/"); isInside {
++			files = append(files, relative)
++		}
++	}
++	return files
++}
++
++// unnamedFiles are those of files the product of program doesn't name. A program listed by its own path names itself
++// and nothing else. One in a folder of listed names every file in such a folder, and those the compiler is built from.
++func unnamedFiles(listed []string, program string, files []string) []string {
++	folders := slices.Concat(compiler_inputs.Lowering(), listed)
++	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
++		return file == program || !slices.Contains(listed, program) && liesInAFolder(folders, file)
++	})
++}
++
++// openImports are the relative imports of files, paths from root, that point at nothing in a folder of listed or the
++// compiler's, each with its file. The files that could win an import lie beside what it points at or beneath it, so
++// `../x`, a listed folder itself, could be won by a new `x.a` beside the folder, which no product names.
++func openImports(root string, listed []string, files []string) ([]string, error) {
++	folders := slices.Concat(compiler_inputs.Lowering(), listed)
++	graph := apple_imports.OnDisk(root)
++	var open []string
++	for _, file := range files {
++		specifiers, specifiersError := graph.Specifiers(file)
++		if specifiersError != nil {
++			return nil, specifiersError
++		}
++		for _, specifier := range specifiers {
++			isRelative := strings.HasPrefix(specifier+"/", "./") || strings.HasPrefix(specifier+"/", "../")
++			if isRelative && !liesInAFolder(folders, path.Join(path.Dir(file), specifier)) {
++				open = append(open, file+" imports "+specifier)
++			}
++		}
++	}
++	return open, nil
++}
++
++// A program in a listed folder may load what lies in one or in the compiler, and not another program of the list. One
++// listed by its own path may load nothing but itself. Mutants: another program's own entry names it; a program listed
++// by its own path loads from the folders too.
++func TestAFileAProgramLoadsIsNamedByItsFolder(test *testing.T) {
++	test.Parallel()
++	listed := []string{"testdata/watch", "testdata/alone.a", "testdata/other.a"}
++	files := []string{
++		"testdata/alone.a",
++		"testdata/other.a",
++		"testdata/watch/create.a",
++		"testdata/deep/x.a",
++		"go/compiler/load/load.go",
++	}
++	for program, want := range map[string][]string{
++		"testdata/watch/first.a": {"testdata/alone.a", "testdata/other.a", "testdata/deep/x.a"},
++		"testdata/alone.a":       files[1:],
++	} {
++		if got := unnamedFiles(listed, program, files); !slices.Equal(got, want) {
++			test.Errorf("the files %s's product doesn't name are %q, want %q", program, got, want)
++		}
++	}
++}
++
++// An import that points at a listed folder itself, or at a program listed by its own path, is open: a new file beside
++// it could win. Mutant: a folder lies in itself.
++func TestAnImportThatANewFileCouldWinIsOpen(test *testing.T) {
++	test.Parallel()
++	root := test.TempDir()
++	for file, text := range map[string]string{
++		"testdata/watch/first.a": `import './second.a'; import '../watch/x.a'; import 'node:fs'; import '../watch';`,
++		"testdata/watch/third.a": `export * from '.'; type Told = import('../other').Told; void import('./deep');`,
++		"testdata/alone.a":       `import './alone.a';`,
++	} {
++		name := filepath.Join(root, filepath.FromSlash(file))
++		if makeError := os.MkdirAll(filepath.Dir(name), 0o755); makeError != nil {
++			test.Fatal(makeError)
++		}
++		if writeError := os.WriteFile(name, []byte(text), 0o600); writeError != nil {
++			test.Fatal(writeError)
++		}
++	}
++	files := []string{"testdata/watch/first.a", "testdata/watch/third.a", "testdata/alone.a"}
++	got, openImportsError := openImports(root, []string{"testdata/watch", "testdata/alone.a"}, files)
++	if openImportsError != nil {
++		test.Fatal(openImportsError)
++	}
++	want := []string{
++		"testdata/watch/first.a imports ../watch",
++		"testdata/watch/third.a imports .",
++		"testdata/watch/third.a imports ../other",
++		"testdata/alone.a imports ./alone.a",
++	}
++	if !slices.Equal(got, want) {
++		test.Errorf("the open imports are %q, want %q", got, want)
++	}
++}
++
++// What a program imports counts among the files it loads, though Load was given the program alone. Mutant: only the
++// files Load was given are read, and an import from outside the list passes.
++func TestWhatAProgramImportsIsAmongTheFilesItLoads(test *testing.T) {
++	test.Parallel()
++	folder := "go/tests/oracle/testdata/async_review/refused/modules/"
++	path, absolutePathError := filepath.Abs(filepath.Join(repository, folder+"main.a"))
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	files := filesLoaded(test, path)
++	slices.Sort(files)
++	if want := []string{folder + "main.a", folder + "sibling.a", folder + "suspended.a"}; !slices.Equal(files, want) {
++		test.Errorf("main.a loads %q, want %q", files, want)
++	}
++}
++
++// A program is listed by its own path or by a folder above it, and by neither a folder whose name it only opens with
++// nor one it leaves again. Mutants: a folder matched by how its name opens; a path taken as it is written.
++func TestAProgramIsListedByItsPathOrAFolderAboveIt(test *testing.T) {
++	test.Parallel()
++	listed := []string{"testdata/watch", "testdata/alone.a"}
++	for program, want := range map[string]bool{
++		"testdata/watch/create.a":        true,
++		"testdata/watch/deep/create.a":   true,
++		"testdata/alone.a":               true,
++		"testdata/other.a":               false,
++		"testdata/watch_file/create.a":   false,
++		"testdata/watch.a":               false,
++		"testdata/alone.a.d.a.ts":        false,
++		"testdata/watch/../other.a":      false,
++		"testdata/watch/../watch/deep.a": false,
++	} {
++		if got := listsProgram(listed, program); got != want {
++			test.Errorf("%s is listed: %t, want %t", program, got, want)
++		}
++	}
++}
+diff --git a/go/tests/oracle/mutants/listed-program/another-program-names-it.patch b/go/tests/oracle/mutants/listed-program/another-program-names-it.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..82d3985a52bbab393fac5339f8d2197563bf5640
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/another-program-names-it.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -95,7 +95,7 @@
++ func unnamedFiles(listed []string, program string, files []string) []string {
++ 	folders := slices.Concat(compiler_inputs.Lowering(), listed)
++ 	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
++-		return file == program || !slices.Contains(listed, program) && liesInAFolder(folders, file)
+++		return file == program || !slices.Contains(listed, program) && listsProgram(folders, file)
++ 	})
++ }
++ 
+diff --git a/go/tests/oracle/mutants/listed-program/folder-by-its-start.patch b/go/tests/oracle/mutants/listed-program/folder-by-its-start.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..d3764fbac1500c55473698676044357c2f865a0a
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/folder-by-its-start.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -37,7 +37,7 @@
++ 
++ // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
++ func liesInAFolder(listed []string, file string) bool {
++-	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each+"/") })
+++	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each) })
++ }
++ 
++ // loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
+diff --git a/go/tests/oracle/mutants/listed-program/folder-in-itself.patch b/go/tests/oracle/mutants/listed-program/folder-in-itself.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..46a86035ca807208c7d3a3e33481c4802d58ff76
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/folder-in-itself.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -37,7 +37,7 @@
++ 
++ // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
++ func liesInAFolder(listed []string, file string) bool {
++-	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each+"/") })
+++	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file+"/", each+"/") })
++ }
++ 
++ // loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
+diff --git a/go/tests/oracle/mutants/listed-program/imports-unread.patch b/go/tests/oracle/mutants/listed-program/imports-unread.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..a66204524899c349c2552aa846626ea3767bdb1c
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/imports-unread.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -77,7 +77,7 @@
++ 		test.Fatal(absolutePathError)
++ 	}
++ 	var files []string
++-	for _, file := range loaded.SourceFiles() {
+++	for _, file := range loaded.Files() {
++ 		name := filepath.ToSlash(file.FileName().AsString())
++ 		// The checker knows x.a as x.a.ts, a name no file has.
++ 		if _, statError := os.Lstat(name); statError != nil {
+diff --git a/go/tests/oracle/mutants/listed-program/own-path-loads-more.patch b/go/tests/oracle/mutants/listed-program/own-path-loads-more.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..4522637e2ee28099e0a616b5c203c31d89dc5d06
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/own-path-loads-more.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -95,7 +95,7 @@
++ func unnamedFiles(listed []string, program string, files []string) []string {
++ 	folders := slices.Concat(compiler_inputs.Lowering(), listed)
++ 	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
++-		return file == program || !slices.Contains(listed, program) && liesInAFolder(folders, file)
+++		return file == program || liesInAFolder(folders, file)
++ 	})
++ }
++ 
+diff --git a/go/tests/oracle/mutants/listed-program/path-as-written.patch b/go/tests/oracle/mutants/listed-program/path-as-written.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..21ffe85da14fc861f4a3678e4954bdaf8b2bb1e9
+--- /dev/null
++++ b/go/tests/oracle/mutants/listed-program/path-as-written.patch
+@@ -0,0 +1,11 @@
++--- a/go/tests/oracle/listed_program_test.go
+++++ b/go/tests/oracle/listed_program_test.go
++@@ -32,7 +32,7 @@
++ // listsProgram says listed names program itself or a folder it lies in, both as paths are written with nothing to
++ // clean, so a program that leaves its folder by a `..` lies in none.
++ func listsProgram(listed []string, program string) bool {
++-	return path.Clean(program) == program && (slices.Contains(listed, program) || liesInAFolder(listed, program))
+++	return path.Clean(program) != "" && (slices.Contains(listed, program) || liesInAFolder(listed, program))
++ }
++ 
++ // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
