@@ -62,8 +62,7 @@ func fileSystemWatchPrograms() []string {
 
 func fileSystemWatchPath(test *testing.T, name string) string {
 	test.Helper()
-	program := listedProgram(test, fileSystemWatchPrograms(), "go/tests/oracle/testdata/host_watch/"+name+".a")
-	path, absolutePathError := filepath.Abs(filepath.Join(repository, program))
+	path, absolutePathError := filepath.Abs("testdata/host_watch/" + name + ".a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -205,7 +204,11 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 		linkedArchive(test, native_runtime.Options{Release: true}, features),
 	)
 	return build_cache.Product(test, inputs, func(directory string) error {
-		program, loweredError := lowered(test, fileSystemWatchPath(test, fixture))
+		program, loweredError := loweredListed(
+			test,
+			fileSystemWatchPrograms(),
+			"go/tests/oracle/testdata/host_watch/"+fixture+".a",
+		)
 		if loweredError != nil {
 			return loweredError
 		}

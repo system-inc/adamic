@@ -2,9 +2,14 @@ package oracle
 
 import (
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/go/compiler/ir"
+	"github.com/system-inc/adamic/go/compiler/load"
 )
 
 // A product's key names the files it's built from, and the build floor reads that list from the recipe's source, so a
@@ -28,6 +33,87 @@ func listsProgram(listed []string, program string) bool {
 	return path.Clean(program) == program && slices.ContainsFunc(listed, func(each string) bool {
 		return program == each || strings.HasPrefix(program, each+"/")
 	})
+}
+
+// loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
+// the tree it loads that the product doesn't name fails the test: an edit to that file would leave the product's key
+// still. An import of one can only come with an edit to a file the product does name, so its recipe runs then.
+func loweredListed(test *testing.T, listed []string, program string) (*ir.Program, error) {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, listedProgram(test, listed, program)))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	if unnamed := unnamedFiles(listed, program, filesLoaded(test, path)); len(unnamed) > 0 {
+		test.Fatalf("%s loads %q, which its product doesn't name: name the folder it lies in", program, unnamed)
+	}
+	return lowered(test, path)
+}
+
+// filesLoaded are the files of the tree the program at the absolute path at loads, itself and every module it imports,
+// one it only takes types from among them, by their paths from the repository's root.
+func filesLoaded(test *testing.T, at string) []string {
+	test.Helper()
+	loaded, loadError := load.Load([]string{at})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
+	}
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	var files []string
+	for _, file := range loaded.SourceFiles() {
+		name := filepath.ToSlash(file.FileName().AsString())
+		if relative, isInside := strings.CutPrefix(name, filepath.ToSlash(root)+"/"); isInside {
+			files = append(files, relative)
+		}
+	}
+	return files
+}
+
+// unnamedFiles are those of files the product of program doesn't name: program itself, a file in a folder of listed and
+// one the compiler is built from are named. Another program of listed isn't: a new file could win the import that led
+// to it, and nothing would name that one.
+func unnamedFiles(listed []string, program string, files []string) []string {
+	folders := slices.Concat(compiler_inputs.Lowering(), listed)
+	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
+		return file == program || !slices.Contains(folders, file) && listsProgram(folders, file)
+	})
+}
+
+// A file a program loads is named by a folder of its product's list, by being the program or by being the compiler's,
+// and not by being another program of the list. Mutant: another program's own entry names it.
+func TestAFileAProgramLoadsIsNamedByItsFolder(test *testing.T) {
+	test.Parallel()
+	listed := []string{"testdata/watch", "testdata/alone.a", "testdata/other.a"}
+	files := []string{
+		"testdata/alone.a",
+		"testdata/other.a",
+		"testdata/watch/create.a",
+		"testdata/deep/x.a",
+		"go/compiler/load/load.go",
+	}
+	want := []string{"testdata/other.a", "testdata/deep/x.a"}
+	if got := unnamedFiles(listed, "testdata/alone.a", files); !slices.Equal(got, want) {
+		test.Errorf("the files no product names are %q, want %q", got, want)
+	}
+}
+
+// What a program imports counts among the files it loads, though Load was given the program alone. Mutant: only the
+// files Load was given are read, and an import from outside the list passes.
+func TestWhatAProgramImportsIsAmongTheFilesItLoads(test *testing.T) {
+	test.Parallel()
+	folder := "go/tests/oracle/testdata/async_review/refused/modules/"
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, folder+"main.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	files := filesLoaded(test, path)
+	slices.Sort(files)
+	if want := []string{folder + "main.a", folder + "sibling.a", folder + "suspended.a"}; !slices.Equal(files, want) {
+		test.Errorf("main.a loads %q, want %q", files, want)
+	}
 }
 
 // A program is listed by its own path or by a folder above it, and by neither a folder whose name it only opens with

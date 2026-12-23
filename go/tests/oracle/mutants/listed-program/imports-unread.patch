@@ -1,0 +1,11 @@
+--- a/go/tests/oracle/listed_program_test.go
++++ b/go/tests/oracle/listed_program_test.go
+@@ -63,7 +63,7 @@
+ 		test.Fatal(absolutePathError)
+ 	}
+ 	var files []string
+-	for _, file := range loaded.SourceFiles() {
++	for _, file := range loaded.Files() {
+ 		name := filepath.ToSlash(file.FileName().AsString())
+ 		if relative, isInside := strings.CutPrefix(name, filepath.ToSlash(root)+"/"); isInside {
+ 			files = append(files, relative)

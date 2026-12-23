@@ -147,11 +147,7 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	if original {
 		key = "go/tests/oracle/testdata/" + name + ".a"
 	}
-	path, absolutePathError := filepath.Abs(filepath.Join(repository, listedProgram(test, asyncCountPrograms(), key)))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	program, loweredError := lowered(test, path)
+	program, loweredError := loweredListed(test, asyncCountPrograms(), key)
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
