@@ -517,8 +517,8 @@
     {
         "package": "go/internal/worker",
         "function": "workerJsonProduct",
-        "digest": "558b1939ff5155e4543c5bbd5aa1aa148f32672335f23416ea3f31c889c456d9",
-        "run": "J-z8284t5"
+        "digest": "09f3a676174f84eaaa9ed6d37d4e14f26057e08d11b8b8723d94387e4d37c333",
+        "run": "J-by0am1s"
     },
     {
         "package": "go/internal/worker",
