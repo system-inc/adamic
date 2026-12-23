@@ -9,9 +9,9 @@
 steps_before_tests() {
 	local base=$1 shown=$2 code step
 	# Every step of a merge but FirstParent, which judges the merge commit itself, Box, which judges the machine, and
-	# Tests.
+	# Tests, of which LightTests runs the light part, which a merge skips.
 	local steps=(Plan Renames Records Build Generated GoGenerate Vet DarwinVet Darwin CohereCheck Catalog CatalogApply
-		ACheck Workers Mutants AdmissionDelta Adaptation)
+		ACheck Workers Mutants AdmissionDelta Adaptation LightTests)
 	local named=()
 	for step in "${steps[@]}"; do named+=(--step "$step"); done
 	export GOFLAGS="-buildvcs=false -trimpath"
@@ -51,6 +51,11 @@ REPORT
 		echo "wide_packages Failed"
 		echo "== why"
 		grep -vE '^=== ' "$TMPDIR/wide-packages" | tail -60 | cut -c1-600
+	fi
+	# What no step here ran stands last, where a person looks.
+	if grep -q '^LightTests: not run: ' "$TMPDIR/steps"; then
+		echo "== tests not run here, which a merge runs"
+		sed -n 's/^LightTests: not run: //p' "$TMPDIR/steps"
 	fi
 	return "$code"
 }
