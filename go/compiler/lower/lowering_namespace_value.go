@@ -456,7 +456,7 @@ func (lowering *lowering) namespaceDeclaredParameter(call, argument, function *a
 	}
 	parameters := []*ast.Node{}
 	for _, parameter := range function.Parameters() {
-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
+		if ast.IsThisParameter(parameter) {
 			continue
 		}
 		parameters = append(parameters, parameter)

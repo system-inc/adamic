@@ -290,7 +290,7 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 	}
 	parameters := function.Parameters()
 	// An explicit this parameter is first and consumes no call argument.
-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
+	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
 		return false
 	}
 	index := -1

@@ -515,10 +515,7 @@ func (lowering *lowering) closedKindFunctionSymbol(function *ast.Node) *ast.Symb
 // closedKindDeclaresThis is whether a function's first parameter is this.
 func closedKindDeclaresThis(function *ast.Node) bool {
 	parameters := function.Parameters()
-	return len(parameters) > 0 &&
-		parameters[0].Name() != nil &&
-		parameters[0].Name().Kind == ast.KindIdentifier &&
-		parameters[0].Name().Text() == "this"
+	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
 }
 
 // closedKindNewOnlyFunctions is, for each function declaration in the program's own files whose this is a
