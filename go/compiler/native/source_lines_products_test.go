@@ -122,7 +122,9 @@ func TestADebugReviewProductIsKeyedByItsProgram(test *testing.T) {
 	test.Parallel()
 	const program = "go/tests/oracle/testdata/review/agree/cwd.a"
 	inputs := debugReviewInputs(test, "../../../"+program, 0)
-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(program, inputs.Files, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(program, slices.Clone(inputs.Files), func(
+		root string,
+	) (string, error) {
 		return build_cache.Key(root, inputs)
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
@@ -326,7 +328,7 @@ func TestTheDebugCommandDriverIsKeyedByTheTestBinariesItCopies(test *testing.T) 
 	}
 	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
 	const helper = "go/tests/helpers/child_guard/childguard.go"
-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, append(inputs.Files, driver.Files...), func(
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, slices.Concat(inputs.Files, driver.Files), func(
 		root string,
 	) (string, error) {
 		held, inputsError := debugCommandInputs(root)
