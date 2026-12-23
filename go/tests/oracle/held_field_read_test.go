@@ -1,7 +1,9 @@
 package oracle
 
 import (
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,6 +17,12 @@ import (
 // heldFieldPrelude is what each program begins with: held holds v as a bare number, through its own narrower type.
 const heldFieldPrelude = `type Wide = { readonly v: string | number };
 const held: { readonly v: number } = { v: 4660 };
+`
+
+// heldFieldSeenWider is held, seen through Wide by way of a map's set.
+const heldFieldSeenWider = `const wides = new Map<string, Wide>();
+wides.set('a', held);
+const wide = wides.get('a');
 `
 
 // heldFieldPins are programs that read a bare number through a wider type, one for each road a read takes. Node
@@ -35,6 +43,12 @@ if (wide !== undefined) {
 if (wide !== undefined) {
 	console.log(typeof wide.v);
 }
+`, "v", "before\n"},
+	// A pattern at the top of a file, whose names the module's initializer holds by address.
+	{"module pattern", heldFieldSeenWider + `const got = wide ?? { v: 'none' };
+console.log('before');
+const { v } = got;
+console.log(String(v));
 `, "v", "before\n"},
 	{"destructured", heldFieldSeenWider + `console.log('before');
 if (wide !== undefined) {
@@ -71,12 +85,6 @@ show([pair]);
 `, "0", "before\n"},
 }
 
-// heldFieldSeenWider is held, seen through Wide by way of a map's set.
-const heldFieldSeenWider = `const wides = new Map<string, Wide>();
-wides.set('a', held);
-const wide = wides.get('a');
-`
-
 // heldFieldControls are programs where the guard stands and lets the read through: a name one shape holds bare and
 // this object holds boxed, and reads of narrower types. Each must agree with Node.
 var heldFieldControls = []struct{ name, source string }{
@@ -92,6 +100,10 @@ console.log([held].map(show).join());
 made.v ||= 'x';
 made.v &&= 'y';
 console.log(String(made.v) + String(held.v));
+`},
+	{"module pattern", `const got: Wide = { v: 'boxed' };
+const { v } = got;
+console.log(String(v) + String(held.v));
 `},
 	{"absent", `const none: { readonly v?: string | number } = {};
 const some: { readonly v?: string | number } = { v: 'some' };
@@ -143,9 +155,14 @@ func TestAFieldHeldBareIsNotFollowedAsAnAddress(test *testing.T) {
 			if buildError := native.Build(code, filepath.Join(directory, "unguarded"), options); buildError != nil {
 				test.Fatal(buildError)
 			}
-			mutant := execute(test, filepath.Join(directory, "unguarded"))
-			if mutant.exitCode == 70 && stop.Match(mutant.stderr) {
-				test.Fatalf("without the guard it still stops the same way: %s", optionsBaseShown(mutant))
+			// The command is made in the call that runs it, so the build floor reads its program.
+			output, runError := exec.CommandContext(test.Context(), filepath.Join(directory, "unguarded")).CombinedOutput()
+			var exited *exec.ExitError
+			if runError != nil && !errors.As(runError, &exited) {
+				test.Fatal(runError)
+			}
+			if strings.Contains(string(output), ir.FieldHeldBareStop) {
+				test.Fatalf("without the guard it still stops the same way: %s", output)
 			}
 		})
 	}
@@ -164,7 +181,8 @@ func TestAFieldHeldBoxedIsRead(test *testing.T) {
 				test.Fatalf("Lower: %v", loweredError)
 			}
 			got, _ := natively(test, program)
-			for backend, answer := range map[string]run{"native": got, "javascript": onJavaScriptBackend(test, program)} {
+			answers := map[string]run{"native": got, "javascript": onJavaScriptBackend(test, program)}
+			for backend, answer := range answers {
 				if difference := disagreement(truth, answer); difference != "" {
 					test.Errorf("%s: %s: %s", backend, difference, optionsBaseShown(answer))
 				}

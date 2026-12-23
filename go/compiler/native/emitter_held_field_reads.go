@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/system-inc/adamic/go/compiler/ir"
@@ -18,12 +19,12 @@ import (
 // alone, the C a read without any of this writes, where it isn't. The names are the declared shapes' own and never a
 // list of the places that let a wider view through.
 
-// heldRead is one field read as a union: the object and the slot it loads, as C expressions, the field's name as a C
-// string, the names it can be (more than one for a computed key), and the site its stop names.
+// heldRead is one field read as a union: the field's name as a C expression, the names it can be (more than one for a
+// computed key), and the site its stop names. The object and the slot it loads are in the C, inside the read's mark.
 type heldRead struct {
-	object, slot, name string
-	names              []string
-	where              string
+	name  string
+	names []string
+	where string
 }
 
 // runtimeBareFieldNames are the fields the runtime's own shapes hold bare: a Stats', a match's, an iterator's result
@@ -37,10 +38,12 @@ var runtimeBareFieldNames = []string{
 }
 
 // holdBoxed is slot, a field of object read as a union, marked for settleHeldReads. name is the field's name as a C
-// expression and names what it can be. where is the read's site, file:line:column.
+// expression and names what it can be. where is the read's site, file:line:column. The object and the slot are written
+// inside the mark, so a later pass over the C that renames a local (emitter_outline.go) renames it there too. A mark
+// is \x01 index \x02 object \x03 slot \x04, bytes no literal holds (cLiteral escapes them).
 func (nativeEmitter *emitter) holdBoxed(object, slot, name string, names []string, where string) string {
-	nativeEmitter.heldReads = append(nativeEmitter.heldReads, heldRead{object, slot, name, names, where})
-	return fmt.Sprintf("\x01%d\x02", len(nativeEmitter.heldReads)-1)
+	nativeEmitter.heldReads = append(nativeEmitter.heldReads, heldRead{name, names, where})
+	return fmt.Sprintf("\x01%d\x02%s\x03%s\x04", len(nativeEmitter.heldReads)-1, object, slot)
 }
 
 // noteBareFields records the names a declared shape holds bare, each a number or a boolean or either beside undefined.
@@ -101,24 +104,62 @@ func (nativeEmitter *emitter) settleHeldReads(source string) string {
 			}
 		}
 	})
-	replacements := make([]string, 0, 2*len(nativeEmitter.heldReads))
-	for index, read := range nativeEmitter.heldReads {
-		written := read.slot
-		if !nativeEmitter.unguardedFieldReads && (len(read.names) == 0 ||
-			slices.ContainsFunc(read.names, func(name string) bool { return shared[name] })) {
-			before := ir.FieldHeldBareStop
-			if read.where != "" {
-				before = nativeEmitter.fromEntry(read.where) + ": " + before
-			}
-			written = fmt.Sprintf(
-				"adamic_field_held_boxed(%s, %s, %s, %s)",
-				read.object,
-				read.slot,
-				read.name,
-				cString(before),
-			)
-		}
-		replacements = append(replacements, fmt.Sprintf("\x01%d\x02", index), written)
+	return nativeEmitter.settleMarks(source, shared)
+}
+
+// settleMarks replaces each held read's mark with the C it becomes: the guard, where a shape may hold one of its
+// names bare, and otherwise the slot alone. A mark inside another closes first, so it's written first.
+func (nativeEmitter *emitter) settleMarks(source string, shared map[string]bool) string {
+	type mark struct {
+		index, split int
+		text         strings.Builder
 	}
-	return strings.NewReplacer(replacements...).Replace(source)
+	open := []*mark{{}}
+	for position := 0; position < len(source); {
+		next := strings.IndexAny(source[position:], "\x01\x03\x04")
+		if next < 0 {
+			open[len(open)-1].text.WriteString(source[position:])
+			break
+		}
+		open[len(open)-1].text.WriteString(source[position : position+next])
+		position += next
+		top := open[len(open)-1]
+		switch source[position] {
+		case '\x01':
+			digits, _, found := strings.Cut(source[position+1:], "\x02")
+			index, parseError := strconv.Atoi(digits)
+			if !found || parseError != nil {
+				panic("native: compiler bug: a held read's mark has no index")
+			}
+			open = append(open, &mark{index: index})
+			position += len(digits) + 2
+		case '\x03':
+			top.split = top.text.Len()
+			position++
+		default:
+			open = open[:len(open)-1]
+			text := top.text.String()
+			read := nativeEmitter.heldReads[top.index]
+			open[len(open)-1].text.WriteString(nativeEmitter.settled(read, shared, text[:top.split], text[top.split:]))
+			position++
+		}
+	}
+	if len(open) != 1 {
+		// Invariant: holdBoxed writes a mark whole, and nothing cuts an expression apart.
+		panic("native: compiler bug: a held read's mark reached the C unclosed")
+	}
+	return open[0].text.String()
+}
+
+// settled is the C one held read becomes.
+func (nativeEmitter *emitter) settled(read heldRead, shared map[string]bool, object, slot string) string {
+	if nativeEmitter.unguardedFieldReads ||
+		len(read.names) > 0 && !slices.ContainsFunc(read.names, func(name string) bool { return shared[name] }) {
+		return slot
+	}
+	before := ir.FieldHeldBareStop
+	if read.where != "" {
+		before = nativeEmitter.fromEntry(read.where) + ": " + before
+	}
+	return fmt.Sprintf("adamic_field_held_boxed(%s, %s, %s, %s)", object, slot, read.name, cString(before))
 }

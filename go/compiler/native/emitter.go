@@ -94,7 +94,7 @@ type emitter struct {
 	uniformShapes map[string][]string
 
 	// heldReads are the field reads held as a union, settled once every shape is declared, and bareFields
-	// the names those shapes hold bare (held_field_reads.go).
+	// the names those shapes hold bare (emitter_held_field_reads.go).
 	heldReads           []heldRead
 	bareFields          map[string]bool
 	unguardedFieldReads bool

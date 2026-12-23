@@ -15,7 +15,7 @@ import (
 
 // fieldNaming is every IR struct that names an object or a field, and whether native's read of it can follow a
 // bare number as an address. A struct that reads a named field as a union goes through holdBoxed
-// (held_field_reads.go); every other says why it can't.
+// (emitter_held_field_reads.go); every other says why it can't.
 var fieldNaming = map[string]string{
 	"Property":          "guarded where its type is a union; any other type is read as what the checker proved",
 	"Binding":           "guarded where the local it declares is a union: a for-of tuple pattern's name",
@@ -194,7 +194,8 @@ func bareNamesInRuntime(test *testing.T) []string {
 				kinds := arrayElements(tokens, index, elements[4])
 				if names == nil || kinds == nil || len(names) != len(kinds) {
 					if runtimeShapesBuiltAsItRuns[filepath.Base(path)] == "" {
-						test.Errorf("%s: a shape whose names and kinds can't be read: %s", path, shape[len(shape)-1].text)
+						last := shape[len(shape)-1].text
+						test.Errorf("%s: a shape whose names and kinds can't be read: %s", path, last)
 					}
 					continue
 				}

@@ -683,7 +683,8 @@ func (nativeEmitter *emitter) forOf(statement ir.ForOf) {
 				nativeEmitter.cache(),
 			)
 			if bound.Type == ir.Union {
-				slot = nativeEmitter.holdBoxed(element, slot, cString(binding.Field), []string{binding.Field}, binding.Where)
+				names := []string{binding.Field}
+				slot = nativeEmitter.holdBoxed(element, slot, cString(binding.Field), names, binding.Where)
 			}
 			field := unslotted(bound.Type, fmt.Sprintf("%s->%s", slot, member(bound.Type)))
 			if bound.Type.IsReference() {

@@ -47,7 +47,7 @@ type EmitOptions struct {
 	LadderEveryStatement bool
 
 	// UnguardedFieldReads, for tests, writes every field read held as a union as its slot alone, so what
-	// the guard costs and changes can be read beside it (held_field_reads.go). Only CWithOptions reads it.
+	// the guard costs and changes can be read beside it (emitter_held_field_reads.go). Only CWithOptions reads it.
 	UnguardedFieldReads bool
 }
 
