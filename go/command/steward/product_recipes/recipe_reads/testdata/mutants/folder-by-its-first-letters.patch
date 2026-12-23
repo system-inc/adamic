@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/read_before.go
 +++ b/go/command/steward/product_recipes/recipe_reads/read_before.go
-@@ -68,5 +68,5 @@
+@@ -71,5 +71,5 @@
  
  // isUnder says file is place, or in the folder place.
  func isUnder(file string, place string) bool {

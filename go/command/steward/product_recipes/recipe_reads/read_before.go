@@ -32,12 +32,15 @@ func explanationOf(recipe product_recipes.Recipe, rows []product_recipes.Covered
 	return product_recipes.ReadBefore + said
 }
 
-// unexplained are the files explanation doesn't name, by themselves or by a folder above them, in order.
+// unexplained are the files explanation doesn't name, by themselves or by a folder above them, in order. A folder at
+// the tree's top, such as `go`, names none of them: every later read would be under it, and none asked about again.
 func unexplained(files map[string]string, explanation string) []string {
 	named, _, _ := strings.Cut(strings.TrimPrefix(explanation, product_recipes.ReadBefore), ": ")
 	places := strings.Split(named, ", ")
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(files)), func(file string) bool {
-		return slices.ContainsFunc(places, func(place string) bool { return isUnder(file, place) })
+		return slices.ContainsFunc(places, func(place string) bool {
+			return file == place || strings.Contains(strings.TrimSuffix(place, "/"), "/") && isUnder(file, place)
+		})
 	})
 }
 
