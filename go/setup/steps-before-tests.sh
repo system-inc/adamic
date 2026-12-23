@@ -2,16 +2,15 @@
 # that ask them early, before-queue-job.sh ahead of the merge queue and push-check.sh at each push, so both ask the
 # same.
 
-# steps_before_tests <base> <Short|Whole> runs the steps over HEAD as a change of base, then the test that every start
-# in a test is one the build floor can read. Short prints each step's own line as it ends. Whole prints all steward says,
-# its report among it, which Loom reads a push's answer from. It returns steward's exit code, or 1 where only the test
-# failed, so a step no machine could judge stays apart from a red one.
+# steps_before_tests <base> <Short|Whole> runs the steps over HEAD as a change of base. Short prints each step's own
+# line as it ends. Whole prints all steward says, its report among it, which Loom reads a push's answer from. It
+# returns steward's exit code, so a step no machine could judge stays apart from a red one.
 steps_before_tests() {
 	local base=$1 shown=$2 code step
 	# Every step of a merge but FirstParent, which judges the merge commit itself, Box, which judges the machine, and
 	# Tests.
-	local steps=(Plan Renames Records Build Generated GoGenerate Vet DarwinVet Darwin CohereCheck Catalog CatalogApply
-		ACheck Workers Mutants AdmissionDelta Adaptation)
+	local steps=(Plan Renames Records Build Generated GoGenerate Vet WidePackages DarwinVet Darwin CohereCheck Catalog
+		CatalogApply ACheck Workers Mutants AdmissionDelta Adaptation)
 	local named=()
 	for step in "${steps[@]}"; do named+=(--step "$step"); done
 	export GOFLAGS="-buildvcs=false -trimpath"
@@ -41,16 +40,6 @@ REPORT
 			echo "== its last lines"
 			grep -v '^steward-report' "$TMPDIR/steps" | tail -60 | cut -c1-400
 		fi
-	fi
-	# No step holds that every start in a test is one the build floor can read. A merge's Tests do, half an hour in, and
-	# any test that starts a program can break it, so it's asked here too. It needs no product.
-	if go test -count=1 -v ./go/command/steward/unit_key/wide_packages/ > "$TMPDIR/wide-packages" 2>&1; then
-		echo "wide_packages Passed, no package runs again on every change"
-	else
-		[ "$code" != 0 ] || code=1
-		echo "wide_packages Failed"
-		echo "== why"
-		grep -vE '^=== ' "$TMPDIR/wide-packages" | tail -60 | cut -c1-600
 	fi
 	return "$code"
 }

@@ -1,0 +1,7 @@
+--- a/go/command/steward/unit_key/wide_packages/step.go
++++ b/go/command/steward/unit_key/wide_packages/step.go
+@@ -161,3 +161,3 @@
+ 		case "git ls-files -s -z":
+-			return indexOf(root)
++			return indexOf(stepContext.WorkingDirectory)
+ 		case "git rev-parse --verify HEAD^{tree}":

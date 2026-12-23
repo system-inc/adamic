@@ -15,9 +15,9 @@ type pushChecked struct {
 }
 
 // checkPush runs push-check.sh at a merge of a change into main, or at the change alone where merged is "no". A go of
-// the test's own answers for steward, ending with steward's code, and for the wide_packages test, ending with wide's.
+// the test's own answers for steward, ending with steward's code.
 // All the shell runs is written here, so the build floor can read it (go/command/steward/unit_key/wide_packages).
-func checkPush(test *testing.T, merged, steward, wide string) pushChecked {
+func checkPush(test *testing.T, merged, steward string) pushChecked {
 	test.Helper()
 	scripts, absolutePathError := filepath.Abs(".")
 	if absolutePathError != nil {
@@ -37,7 +37,6 @@ git checkout -q --detach change || exit 90
 go() {
 	case "$1" in
 		tool) echo "asked $* on $STEWARD_BASE_COMMIT"; echo "Plan Passed 0.1s"; echo "steward-report: r 1/1 e30="; return "$STEWARD" ;;
-		test) return "$WIDE" ;;
 	esac
 }
 python3() { :; }
@@ -47,7 +46,7 @@ echo "ended=$?"
 `)
 	command.Dir = directory
 	command.Env = append(os.Environ(), "SCRIPTS="+scripts, "TMPDIR="+filepath.Join(directory, "tmp"),
-		"MERGED="+merged, "STEWARD="+steward, "WIDE="+wide, "HOME="+directory,
+		"MERGED="+merged, "STEWARD="+steward, "HOME="+directory,
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=test", "GIT_AUTHOR_EMAIL=test@localhost",
 		"GIT_COMMITTER_NAME=test", "GIT_COMMITTER_EMAIL=test@localhost")
@@ -71,7 +70,7 @@ echo "ended=$?"
 // steps asked against main's side of the merge.
 func TestPushCheckLeavesStewardsReportInTheLog(test *testing.T) {
 	test.Parallel()
-	checked := checkPush(test, "yes", "0", "0")
+	checked := checkPush(test, "yes", "0")
 	if checked.code != "0" {
 		test.Fatalf("a push whose steps pass ended with %s:\n%s", checked.code, checked.said)
 	}
@@ -87,26 +86,15 @@ func TestPushCheckLeavesStewardsReportInTheLog(test *testing.T) {
 // TestPushCheckEndsWithStewardsCode holds that a step no machine could judge isn't told as a red one.
 func TestPushCheckEndsWithStewardsCode(test *testing.T) {
 	test.Parallel()
-	for _, wide := range []string{"0", "1"} {
-		if checked := checkPush(test, "yes", "75", wide); checked.code != "75" {
-			test.Errorf("steward ended with 75, wide_packages with %s, and the check with %s:\n%s",
-				wide, checked.code, checked.said)
-		}
-	}
-}
-
-// TestPushCheckFailsOnAStartTheFloorCantRead holds that the one test steward has no step for counts too.
-func TestPushCheckFailsOnAStartTheFloorCantRead(test *testing.T) {
-	test.Parallel()
-	if checked := checkPush(test, "yes", "0", "1"); checked.code != "1" {
-		test.Fatalf("wide_packages failed and the check ended with %s:\n%s", checked.code, checked.said)
+	if checked := checkPush(test, "yes", "75"); checked.code != "75" {
+		test.Errorf("steward ended with 75 and the check with %s:\n%s", checked.code, checked.said)
 	}
 }
 
 // TestPushCheckRefusesACommitThatIsntAMerge holds that a change alone, whose parent is no side of main, asks nothing.
 func TestPushCheckRefusesACommitThatIsntAMerge(test *testing.T) {
 	test.Parallel()
-	checked := checkPush(test, "no", "0", "0")
+	checked := checkPush(test, "no", "0")
 	if checked.code != "3" || strings.Contains(checked.said, "asked ") {
 		test.Fatalf("a commit that isn't a merge ended with %s:\n%s", checked.code, checked.said)
 	}

@@ -1,0 +1,12 @@
+--- a/go/command/steward/unit_key/wide_packages/step.go
++++ b/go/command/steward/unit_key/wide_packages/step.go
+@@ -81,3 +81,3 @@
+ 	var lines []string
+-	for _, start := range wrong.Starts {
++	for _, start := range wrong.Starts[:0] {
+ 		finding := report.Finding{
+@@ -94,3 +94,3 @@
+ 	}
+-	if len(wrong.Starts) > 0 {
++	if false {
+ 		lines = append(lines, strings.Split(howToWriteIt, "\n")...)

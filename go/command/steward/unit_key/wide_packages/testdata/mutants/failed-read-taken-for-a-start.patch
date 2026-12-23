@@ -1,6 +1,6 @@
 --- a/go/command/steward/unit_key/wide_packages/wide_packages.go
 +++ b/go/command/steward/unit_key/wide_packages/wide_packages.go
-@@ -77,3 +77,3 @@
+@@ -84,3 +84,3 @@
  	for _, site := range wide {
 -		if site.File == "" {
 +		if false {

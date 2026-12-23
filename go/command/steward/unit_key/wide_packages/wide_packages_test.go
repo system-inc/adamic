@@ -11,10 +11,6 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
 )
 
-// runsOnEveryChange is why each package it names runs again on every change, by import path: a call in its tests, or
-// in what they're built from, that can't be written so the build floor reads it.
-var runsOnEveryChange = map[string]string{}
-
 // No package's tests run again on every change, but for those runsOnEveryChange excuses. The tree is read as it
 // stands, committed or not, so a call the floor can't read is said before it's committed.
 // Mutant: a program put back behind a function's result, and native runs on every change.
