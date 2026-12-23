@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/alone_retries.go b/go/command/adamic_admission_delta/alone_retries.go
+--- a/go/command/adamic_admission_delta/alone_retries.go
++++ b/go/command/adamic_admission_delta/alone_retries.go
+@@ -91,7 +91,7 @@
+ 	// The deadline counts from where the run's time is taken, so a run cut at it has spent the whole of the bound.
+ 	started := time.Now()
+ 	deadline := started.Add(retries.budget - retries.spent)
+-	workError := runner.underLongLimits(retries.runLimit, retries.buildLimit, deadline, work)
++	workError := runner.underLongLimits(runner.limit, retries.buildLimit, deadline, work)
+ 	took := time.Since(started)
+ 	retries.spent += took
+ 	retries.ran = append(retries.ran, ranAgain{

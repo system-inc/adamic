@@ -1,0 +1,11 @@
+diff --git a/go/command/adamic_admission_delta/main.go b/go/command/adamic_admission_delta/main.go
+--- a/go/command/adamic_admission_delta/main.go
++++ b/go/command/adamic_admission_delta/main.go
+@@ -1172,6 +1172,7 @@
+ 	} {
+ 		if command.run.Error == "timeout" {
+ 			names = append(names, command.name)
++			return names
+ 		}
+ 	}
+ 	return names

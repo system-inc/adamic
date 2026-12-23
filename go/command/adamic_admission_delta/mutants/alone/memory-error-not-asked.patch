@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/main.go b/go/command/adamic_admission_delta/main.go
+--- a/go/command/adamic_admission_delta/main.go
++++ b/go/command/adamic_admission_delta/main.go
+@@ -1257,7 +1257,7 @@
+ // runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and
+ // it showed no memory error, which is evidence whatever else timed out.
+ func (record entry) runsAgain() bool {
+-	return len(record.TimedOut) > 0 && record.memoryError() == nil
++	return len(record.TimedOut) > 0
+ }
+ 
+ // memoryError is the native run, the program's or else its repair's, that shows a memory error, or nil.

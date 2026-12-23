@@ -5,11 +5,22 @@ It runs every selected newly accepted program on source Node, the JavaScript
 backend through `go/tests/oracle/node/node.mjs`, and a native release build. Stdout bytes and
 exit codes must agree. New refusals are informational. Compiler failures with
 unrecognized diagnostics and crashes fail the gate. Timeouts and a missing native
-toolchain make the run void (below). A run that hits a runtime timeout, a
-program's or a witness repair's, is retried once alone before the timeout
-counts, so load never reads as a red; every timed-out command is recorded, and
-the summary line says how many runs timed out, were retried, and timed out
-again (#pajbaba).
+toolchain make the run void (below).
+
+A program one of whose commands timed out is set aside, and once every program
+has had its ordinary run it runs again by itself (#8hmv3q9), so a slow program
+that agrees with Node passes. Alone, a run has 180 s and a compile 300 s
+(`--alone-timeout`, `--alone-compile-timeout`), and all such runs together have
+15 minutes (`--alone-budget`): what that leaves stays void, each named. A
+program that still times out alone is void, with one exception that is red: Node
+finished inside the ordinary limit and one of ours didn't finish in the whole of
+its long one, which the report names with both times (`hung`). A program whose
+native run already showed a memory error isn't run again. Every timed-out command
+is recorded, and the summary says how many runs timed out, were retried and timed
+out again, then each program that ran again and how long it took (`ran_again`).
+The agreement run does the same once its workers are done, its leak run included,
+and leaves a program under an open task's sidecar alone, which the sidecar
+already excuses.
 
 A crash the change fixes is judged by head alone (Compiler's rule on
 #ppgk12h): a program the compiler crashed on at base, read from its own output

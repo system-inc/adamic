@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/alone_retries.go b/go/command/adamic_admission_delta/alone_retries.go
+--- a/go/command/adamic_admission_delta/alone_retries.go
++++ b/go/command/adamic_admission_delta/alone_retries.go
+@@ -36,7 +36,7 @@
+ }
+ 
+ // spentAll says no time is left for another run alone.
+-func (retries *aloneRetries) spentAll() bool { return retries.spent >= retries.budget }
++func (retries *aloneRetries) spentAll() bool { return false }
+ 
+ // notRunAgain ends the void reason of a program the bound left no time for.
+ func (retries *aloneRetries) notRunAgain() string {

@@ -170,6 +170,9 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 				"--manifest",
 				filepath.Join(dir, "manifest.json"),
 				"--json",
+				// Nothing is run again alone: a timeout nothing gets back to is void.
+				"--alone-budget",
+				"0s",
 			}
 			var observation observation
 			var result report
@@ -278,6 +281,8 @@ func TestUnrecognisedCompilerErrorStaysRed(test *testing.T) {
 			"--json",
 			"--compile-timeout",
 			limit.String(),
+			"--alone-budget",
+			"0s",
 		)
 		result = report{}
 		if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {

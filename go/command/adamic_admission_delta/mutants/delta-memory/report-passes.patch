@@ -1,7 +1,7 @@
 diff --git a/go/command/adamic_admission_delta/main.go b/go/command/adamic_admission_delta/main.go
 --- a/go/command/adamic_admission_delta/main.go
 +++ b/go/command/adamic_admission_delta/main.go
-@@ -1180,7 +1180,7 @@
+@@ -1251,7 +1251,7 @@
  // nativePasses says a native run may pass: it did what it was held to, held, and shows no sanitizer's report and no
  // signal. Every road to a pass asks here, in every mode, so no agreement and no ruling passes a memory error.
  func nativePasses(held bool, native observation) bool {
@@ -9,4 +9,4 @@ diff --git a/go/command/adamic_admission_delta/main.go b/go/command/adamic_admis
 +	return held
  }
  
- // memoryError is the native run, the program's or else its repair's, that shows a memory error, or nil.
+ // runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and

@@ -79,6 +79,8 @@ type entry struct {
 	MemoryUnsafe bool `json:"memory_unsafe,omitempty"`
 	// RepairNative is a negative witness's repair's native run, kept only when it shows a memory error.
 	RepairNative *observation `json:"repair_native,omitempty"`
+	// Hung says which of ours didn't finish alone, under its long limit, where Node finished inside the ordinary one.
+	Hung string `json:"hung,omitempty"`
 }
 type report struct {
 	DarwinCount                 int                `json:"darwin_count"`
@@ -139,6 +141,8 @@ type report struct {
 	HeldStopPaths []string `json:"held_stop_paths"`
 	// MemoryUnsafePaths names every program whose run, or whose repair's run, shows a memory error. Each fails.
 	MemoryUnsafePaths []string `json:"memory_unsafe_paths"`
+	// RanAgain names each program that timed out and ran again alone, and how long each took (#8hmv3q9).
+	RanAgain []ranAgain `json:"ran_again"`
 }
 
 // jsonTypesTool is how a run finds head's JSON types tool: the one --json-types names, else head's
@@ -366,6 +370,13 @@ func run(arguments []string) error {
 	budget := flags.Float64("budget", 0, "runtime budget in seconds; 0 means all, witnesses always run")
 	asJson := flags.Bool("json", false, "emit JSON to stdout")
 	limit := flags.Duration("timeout", 10*time.Second, "per-runtime command timeout")
+	aloneTimeout := flags.Duration("alone-timeout", aloneRunLimit, "a run's limit when a timed-out program runs alone")
+	aloneBuildTimeout := flags.Duration(
+		"alone-compile-timeout",
+		aloneCompileLimit,
+		"a compile's limit when a timed-out program runs alone",
+	)
+	aloneTotal := flags.Duration("alone-budget", aloneBudget, "the bound on every run alone together")
 	workers := flags.Int("workers", runtime.GOMAXPROCS(0), "parallel classification workers")
 	compileLimit := flags.Duration("compile-timeout", 45*time.Second, "per-program compiler timeout")
 	givenSeed := flags.String("seed", "", "hex sampling seed, at least 8 bytes, in place of head's SHA-256")
@@ -395,8 +406,12 @@ func run(arguments []string) error {
 	if *workers < 1 {
 		return fmt.Errorf("workers must be positive")
 	}
-	if *limit <= 0 || *compileLimit <= 0 {
+	if *limit <= 0 || *compileLimit <= 0 || *aloneTimeout <= 0 || *aloneBuildTimeout <= 0 {
 		return fmt.Errorf("timeout must be positive")
+	}
+	// A bound of zero runs nothing again.
+	if *aloneTotal < 0 {
+		return fmt.Errorf("alone budget must be nonnegative")
 	}
 	if *givenSeed != "" {
 		if _, samplingSeedError := samplingSeed("", *givenSeed); samplingSeedError != nil {
@@ -474,6 +489,9 @@ func run(arguments []string) error {
 			asJson:          *asJson,
 			limit:           *limit,
 			compileLimit:    *compileLimit,
+			aloneTimeout:    *aloneTimeout,
+			aloneBuild:      *aloneBuildTimeout,
+			aloneBudget:     *aloneTotal,
 			workers:         *workers,
 			negatives:       negatives,
 			runtimeStops:    runtimeStops,
@@ -702,7 +720,15 @@ func run(arguments []string) error {
 	}
 	result.Phases["manifest_and_verification"] = time.Since(phaseStarted).Seconds()
 	phaseStarted = time.Now()
-	classifyPrograms(headTree, baseLower, headLower, result.Programs, *workers, *compileLimit)
+	lowerProgram := classifyPrograms(headTree, baseLower, headLower, result.Programs, *workers, *compileLimit)
+	// A delta's native builds are release builds, under the run's own limit.
+	retries := &aloneRetries{
+		runLimit:   max(*aloneTimeout, *limit),
+		buildLimit: max(*aloneBuildTimeout, *limit),
+		lowerLimit: max(*aloneBuildTimeout, *compileLimit),
+		budget:     *aloneTotal,
+	}
+	retries.lowerAgain(result.Programs, lowerProgram)
 	judge := platformJudge{root: root, base: result.Base, head: result.Head, revisions: map[string]*revisionImports{}}
 	var voids []string
 	for index := range result.Programs {
@@ -734,7 +760,8 @@ func run(arguments []string) error {
 		if record.Class == "newly-accepted" {
 			result.Admitted++
 		}
-		if record.Class == "compiler-timeout" {
+		// One the retries had no time for already says so.
+		if record.Class == "compiler-timeout" && record.VoidReason == "" {
 			record.VoidReason = "compile timeout"
 			// Aggregate after native probes: a later darwin stop voids the whole row.
 		}
@@ -764,29 +791,58 @@ func run(arguments []string) error {
 		divergences:  divergences,
 		jsonTypes:    jsonTypesTool(root, scratch, result.Head, *jsonTypesBinary),
 	}
-	for _, index := range selected {
+	// stopped names each program whose native build stopped for a missing platform, and stale each listed run-time
+	// stop that now agrees.
+	stopped, stale := map[int]bool{}, map[int]bool{}
+	runOne := func(index int) error {
 		record := &result.Programs[index]
 		record.Sampled = true
-		still, runProgramError := runner.runProgram(record, fmt.Sprintf("program-%d", index))
+		name := fmt.Sprintf("program-%d", index)
+		if runner.alone != nil {
+			name += "-alone"
+		}
+		timeouts, runProgramError := runner.runProgram(record, name)
 		if runProgramError != nil {
 			return runProgramError
 		}
-		stopped, stopError := judge.stop(record, *record.NativeCompile, func() observation {
+		var stopError error
+		var judgeProgramError error
+		stopped[index], stopError = judge.stop(record, *record.NativeCompile, func() observation {
 			output := filepath.Join(scratch, fmt.Sprintf("base-native-%d", index))
 			return execute(headTree, *limit, baseCompiler, "build", record.Path, "-o", output)
 		})
-		if stopError != nil {
+		if stopError != nil || stopped[index] {
 			return stopError
 		}
-		if stopped {
+		stale[index], judgeProgramError = runner.judgeProgram(record, index, timeouts)
+		return judgeProgramError
+	}
+	befores := map[int]entry{}
+	for _, index := range selected {
+		befores[index] = result.Programs[index]
+		if runError := runOne(index); runError != nil {
+			return runError
+		}
+	}
+	// Every program has had its ordinary run, so each set aside has the box to itself.
+	for _, index := range selected {
+		record := &result.Programs[index]
+		if !record.runsAgain() {
+			continue
+		}
+		if runError := retries.runAlone(runner, record, befores[index], record.TimedOut, func() error {
+			return runOne(index)
+		}); runError != nil {
+			return runError
+		}
+	}
+	for _, index := range selected {
+		record := &result.Programs[index]
+		if stopped[index] {
 			if record.Class != "darwin" {
 				result.Verdict = "fail"
 			}
 			continue
-		}
-		stale, judgeProgramError := runner.judgeProgram(record, index, still)
-		if judgeProgramError != nil {
-			return judgeProgramError
 		}
 		// A memory error is counted as no agreement and no ruling, and disagrees fails it below.
 		if record.memoryError() != nil {
@@ -799,7 +855,7 @@ func run(arguments []string) error {
 			if record.NegativeWitness {
 				result.AcceptedWitnesses++
 			}
-			if stale {
+			if stale[index] {
 				result.StaleRuntimeStops = append(result.StaleRuntimeStops, record.Path)
 				result.Verdict = "fail"
 			}
@@ -836,6 +892,7 @@ func run(arguments []string) error {
 	}
 	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns =
 		runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
+	result.RanAgain = append([]ranAgain{}, retries.ran...)
 	// A listed stop no program held is judged only in a run that holds every corpus. Its path holding other
 	// bytes at head is an edit, stale as an agreeing stop is; a path absent at head is a program not landed
 	// yet, said as pending.
@@ -902,6 +959,14 @@ func run(arguments []string) error {
 		result.RetriedRuns,
 		result.StillTimedOutRuns,
 	)
+	for _, line := range retries.lines() {
+		fmt.Fprintln(&summary, line)
+	}
+	for _, record := range result.Programs {
+		if record.Hung != "" {
+			fmt.Fprintf(&summary, "didn't finish %s: %s\n", record.Path, record.Hung)
+		}
+	}
 	// diff_count is how many programs base..head added or changed, never how many differ from Node, so
 	// the line says so (#zhgxzjg, a 24 read as differences).
 	fmt.Fprintf(&summary, "changed programs: %d\n", result.DiffCount)
@@ -1077,6 +1142,8 @@ func admittedJudgment(record entry) string {
 		return "not judged"
 	case record.memoryError() != nil:
 		return "a memory error in its native run"
+	case record.Hung != "":
+		return record.Hung
 	case *record.Agree:
 		return "agrees with Node"
 	case record.NegativeWitness:
@@ -1185,6 +1252,12 @@ func (record entry) ruled() bool {
 // signal. Every road to a pass asks here, in every mode, so no agreement and no ruling passes a memory error.
 func nativePasses(held bool, native observation) bool {
 	return held && !memoryUnsafe(native)
+}
+
+// runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and
+// it showed no memory error, which is evidence whatever else timed out.
+func (record entry) runsAgain() bool {
+	return len(record.TimedOut) > 0 && record.memoryError() == nil
 }
 
 // memoryError is the native run, the program's or else its repair's, that shows a memory error, or nil.

@@ -1,0 +1,14 @@
+diff --git a/go/command/adamic_admission_delta/agreement.go b/go/command/adamic_admission_delta/agreement.go
+--- a/go/command/adamic_admission_delta/agreement.go
++++ b/go/command/adamic_admission_delta/agreement.go
+@@ -376,6 +376,10 @@
+ 			for index := range jobs {
+ 				befores[index] = programs[index]
+ 				runOne(index)
++				if programs[index].runsAgain() {
++					failed[index] = retries.runAlone(runner, &programs[index], befores[index], programs[index].TimedOut,
++						func() error { runOne(index); return nil })
++				}
+ 				if done := finished.Add(1); done%250 == 0 {
+ 					progress("%d of %d accepted programs run", done, accepted)
+ 				}
