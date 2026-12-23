@@ -34,9 +34,11 @@ func write(test *testing.T, name, text string, mode os.FileMode) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
+	// Not WriteProgram: git records its mode, and nothing runs it
 	if writeError := os.WriteFile(name, []byte(text), mode); writeError != nil {
 		test.Fatal(writeError)
 	}
+	// Not WriteProgram: git records its mode, and nothing runs it
 	if changeModeError := os.Chmod(name, mode); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}

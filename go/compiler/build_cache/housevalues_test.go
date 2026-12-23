@@ -70,6 +70,7 @@ func houseCopy(test *testing.T, stamp string, mode os.FileMode) string {
 	if writeError := os.WriteFile(path, []byte(stamp), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
+	// Not WriteProgram: it is JSON, which nothing runs
 	if changeModeError := os.Chmod(path, mode); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}

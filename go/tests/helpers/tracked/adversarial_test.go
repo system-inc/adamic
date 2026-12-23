@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 func gg(test *testing.T, dir string, arguments ...string) string {
@@ -49,7 +51,7 @@ func TestAdversarialEntries(test *testing.T) {
 	for _, name := range names {
 		done(os.WriteFile(filepath.Join(repo, name), []byte(name), 0o644))
 	}
-	done(os.WriteFile(filepath.Join(repo, "run.sh"), []byte("#!/bin/sh\n"), 0o755))
+	done(child_guard.WriteProgram(filepath.Join(repo, "run.sh"), []byte("#!/bin/sh\n")))
 	done(os.Symlink("Case.md", filepath.Join(repo, "link")))
 	gg(test, repo, "add", ".")
 	gg(test, repo, "commit", "-qm", "1")

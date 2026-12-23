@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // sandboxed_products settles only the product tests its find pass didn't pass: before any wave, one go test -json runs
@@ -344,7 +346,7 @@ package=${last#./}
 package=${package%/}
 echo "$package $expression ${ADAMIC_BUILD_CACHE:-unset}" >> "$GO_RUNS"
 `
-			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+			if writeError := child_guard.WriteProgram(filepath.Join(bin, "go"), []byte(stand)); writeError != nil {
 				test.Fatal(writeError)
 			}
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.

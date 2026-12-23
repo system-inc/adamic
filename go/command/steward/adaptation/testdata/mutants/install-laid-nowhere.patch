@@ -1,0 +1,7 @@
+--- a/go/command/steward/adaptation/stock_javascript.go
++++ b/go/command/steward/adaptation/stock_javascript.go
+@@ -150,3 +150,3 @@
+ 	}
+-	if !isLaid {
++	if false {
+ 		apply.Name = "bash"

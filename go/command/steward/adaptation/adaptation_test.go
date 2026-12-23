@@ -36,10 +36,15 @@ const (
 	bareAdapter     = "adamic/language/adapt/30-bare"
 )
 
-// applyStandIn is adamic/language/apply.py's stand-in: it writes the adapted tree where it is told, a file in it.
+// applyStandIn is adamic/language/apply.py's stand-in: with adamic/language/api's install beside it, as the real one
+// needs, it writes the adapted tree where it is told, a file in it, and says which TypeScript source it was handed.
 const applyStandIn = "import os, sys\n" +
 	"\n" +
 	"out = sys.argv[1]\n" +
+	"install = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'api', 'node_modules')\n" +
+	"if not os.path.isdir(install):\n" +
+	"    raise RuntimeError('no install beside apply.py')\n" +
+	"print('the TypeScript source is ' + os.environ.get('ADAMIC_TYPESCRIPT_SOURCE', 'unnamed'))\n" +
 	"os.makedirs(os.path.join(out, 'src'))\n" +
 	"with open(os.path.join(out, 'src', 'adapted.ts'), 'w') as written:\n" +
 	"    written.write('let adapted = 1;\\n')\n" +
@@ -61,7 +66,20 @@ const failingApply = "import sys\n" +
 	"\n" +
 	"restore()\n"
 
-// stockJsStandIn is ./go/command/adamic_stock_js's stand-in: it holds that the tree it is handed is there, and prints
+// jobScriptStandIn is go/setup/sandboxed-job.sh's stand-in: it lays an install as npm does, a directory in the project
+// it is named, and names a copy of the TypeScript source as the job's own.
+const jobScriptStandIn = "sandboxed_npm() { mkdir \"$1/node_modules\" && echo \"installed offline in $1\"; }\n" +
+	"sandboxed_typescript_source() { export ADAMIC_TYPESCRIPT_SOURCE=\"the job's own copy\"; }\n"
+
+// failingJobScript is a stand-in whose install fails as npm's does on a box whose cache lacks a package.
+const failingJobScript = "sandboxed_npm() {\n" +
+	"\techo \"npm error code ENOTCACHED\" >&2\n" +
+	"\techo \"sandboxed-job: npm ci --offline failed in $1\" >&2\n" +
+	"\treturn 1\n" +
+	"}\n"
+
+// stockJsStandIn is ./go/command/adamic_stock_js's stand-in: it holds that the tree it is handed is there and that
+// adamic/language/api's install is where it runs, as the real one requires its typescript from there, and prints
 // each adapter it is named as identical but for the places different gives it, exiting 1 when one differs.
 func stockJsStandIn(different map[string][]string) string {
 	var entries strings.Builder
@@ -84,6 +102,10 @@ func stockJsStandIn(different map[string][]string) string {
 		"\t\tfmt.Fprintln(os.Stderr, \"stock-js: no adapted tree:\", statError)\n" +
 		"\t\tos.Exit(2)\n" +
 		"\t}\n" +
+		"\tif _, statError := os.Stat(\"adamic/language/api/node_modules\"); statError != nil {\n" +
+		"\t\tfmt.Fprintln(os.Stderr, \"stock-js: no install where it runs:\", statError)\n" +
+		"\t\tos.Exit(2)\n" +
+		"\t}\n" +
 		"\tdifferent := map[string][]string{\n" + entries.String() + "\t}\n" +
 		"\ttype verdict struct {\n" +
 		"\t\tName      string   `json:\"name\"`\n" +
@@ -103,8 +125,8 @@ func stockJsStandIn(different map[string][]string) string {
 }
 
 // fixtureTree is a base's files: the three adapters, a file directly in adamic/language/adapt that is no adapter's, the
-// adamic/language/api package its install is laid in, and the stand-ins for adamic/language/apply.py and the stock
-// JavaScript tool, in a module of their own.
+// adamic/language/api package its install is laid in, and the stand-ins for adamic/language/apply.py, the script that
+// lays the install and the stock JavaScript tool, in a module of their own.
 func fixtureTree() map[string]string {
 	return map[string]string{
 		typedAdapter + "/adapt.cjs":                   "module.exports = { edits: ['types.ts'] };\n",
@@ -122,6 +144,7 @@ func fixtureTree() map[string]string {
 		"adamic/language/api/package.json":            "{}\n",
 		"go.mod":                                      "module standin\n\ngo 1.22\n",
 		"adamic/language/apply.py":                    applyStandIn,
+		"go/setup/sandboxed-job.sh":                   jobScriptStandIn,
 		"go/command/adamic_stock_js/main.go":          stockJsStandIn(nil),
 	}
 }
@@ -157,7 +180,8 @@ func verifyAdaptation(
 	return verifyBare(made, base, candidate, tools)
 }
 
-// verifyBare runs Adaptation, then passes, as verifyAdaptation does, over made's checkout as it stands.
+// verifyBare runs Adaptation, then passes, as verifyAdaptation does, over made's checkout as it stands, with the
+// image's TypeScript source named.
 func verifyBare(
 	made gate_fixture.Repository,
 	base string,
@@ -166,6 +190,7 @@ func verifyBare(
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	variables[steward.VariableChangeCommit] = candidate
+	variables["ADAMIC_TYPESCRIPT_SOURCE"] = "the image's"
 	if base != "" {
 		variables[steward.VariableBaseCommit] = base
 	}
@@ -564,24 +589,73 @@ func TestAdaptationStaysRedWhenNoAdaptedTreeCanBeMade(test *testing.T) {
 	})
 }
 
-// A box whose checkout holds no adamic/language/api install can't build the adapted tree or compare its JavaScript, so
-// a type-only change ends NotNow, saying which install it lacks, and runs no tool. Mutant: the install's absence read
-// past, and the step asks for python3.
-func TestAdaptationIsNotNowWithoutTheApiInstall(test *testing.T) {
+// A checkout that holds no adamic/language/api install, as a merge's holds none before its suite, is judged all the
+// same: the step lays the install in its own worktree by the candidate's go/setup/sandboxed-job.sh, applies the
+// adapters with the job's own copy of the TypeScript source, and the tool finds the install where it runs. A type-only
+// adapter whose JavaScript differs is red, one whose JavaScript doesn't passes, and the checkout still holds no
+// install. Mutants: the install laid nowhere, and the run ends NotNow; the image's source handed on, and apply.py reads
+// that; the tool run in the change's tree, which holds no install, and the run ends NotNow.
+func TestAdaptationLaysTheInstallTheCheckoutLacks(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'bare.ts'] };\n",
-		typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and bare.ts read their nodes.\n",
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		same := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'bare.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and bare.ts read their nodes.\n",
+		})
+		run := verifyBare(made, base, same, tools)
+		if got := endedOf(run, AdaptationName); run.ExitCode != 0 || got != AdaptationName+" Passed" {
+			test.Fatalf("verify exited %d and the step ended %q, want 0 and Passed\n%s", run.ExitCode, got, run.Said())
+		}
+		if !strings.Contains(run.StandardOutput, "the TypeScript source is the job's own copy") {
+			test.Errorf("apply.py wasn't handed the job's own copy of the source\n%s", run.Said())
+		}
+		differs := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'emit.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and emit.ts read their nodes.\n",
+			"go/command/adamic_stock_js/main.go": stockJsStandIn(map[string][]string{"10-typed": {
+				"src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    " +
+					"kept = [...kept, next];",
+			}}),
+		})
+		redsOf(test, verifyBare(made, same, differs, tools), []string{
+			typedAdapter + " TypeOnlyAdapterChangesJavaScript",
+		})
+		install := filepath.Join(made.Root, filepath.FromSlash(apiInstall))
+		if _, statError := os.Lstat(install); !errors.Is(statError, fs.ErrNotExist) {
+			test.Errorf("the checkout holds an install after the runs (%v), want it laid in the step's own tree alone",
+				statError)
+		}
 	})
-	run := verifyBare(made, base, candidate, noTools(test))
-	if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" {
-		test.Fatalf("verify exited %d and the step ended %q, want 75 and Skipped\n%s", run.ExitCode, got, run.Said())
-	}
-	if !strings.Contains(run.StandardError, "this box's checkout holds no adamic/language/api/node_modules") {
-		test.Errorf("the run doesn't say which install it lacks\n%s", run.Said())
-	}
+}
+
+// An install that can't be laid, as on a box whose npm cache lacks a package, ends a type-only change NotNow and never
+// red, saying what it was laying and why that failed. Mutant: the lay's failure read past, and the tool runs over no
+// tree.
+func TestAdaptationIsNotNowWhenTheInstallCantBeLaid(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		tree["go/setup/sandboxed-job.sh"] = failingJobScript
+		base := made.Commit(tree)
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'bare.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and bare.ts read their nodes.\n",
+		})
+		run := verifyBare(made, base, candidate, tools)
+		if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" ||
+			len(run.Findings) != 0 {
+			test.Fatalf("verify exited %d and the step ended %q with %d findings, want 75, Skipped and none\n%s",
+				run.ExitCode, got, len(run.Findings), run.Said())
+		}
+		want := "(laying adamic/language/api/node_modules and running adamic/language/apply.py exited 1: " +
+			"sandboxed-job: npm ci --offline failed in adamic/language/api)"
+		if !strings.Contains(run.StandardError, want) {
+			test.Errorf("the run doesn't say %q\n%s", want, run.Said())
+		}
+	})
 }
 
 // The rule leaves nothing behind: the scratch directory it made in the machine's temporary directory, read from where

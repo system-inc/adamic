@@ -131,6 +131,7 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 				if readError != nil {
 					return readError
 				}
+				// Not WriteProgram: a copy of the tree for go to read, whose scripts nothing runs
 				return os.WriteFile(target, content, info.Mode().Perm())
 			})
 			if walkError != nil {

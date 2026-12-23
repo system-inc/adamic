@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // sandboxed-job.sh keeps the kit's own files outside the tree it lays, so a walker that reads every file under $PWD
@@ -1006,7 +1007,11 @@ func unpackStandInArchive(test *testing.T, repository, commit, directory string)
 			var content []byte
 			if content, unpackError = io.ReadAll(reader); unpackError == nil {
 				if unpackError = os.MkdirAll(filepath.Dir(target), 0o755); unpackError == nil {
-					unpackError = os.WriteFile(target, content, os.FileMode(header.Mode)&0o777)
+					if header.Mode&0o111 != 0 {
+						unpackError = child_guard.WriteProgram(target, content)
+					} else {
+						unpackError = os.WriteFile(target, content, 0o644)
+					}
 				}
 			}
 		case tar.TypeSymlink:
@@ -1028,10 +1033,18 @@ func writeStandInFile(test *testing.T, path, content string, mode os.FileMode) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if writeError := os.WriteFile(path, []byte(content), mode); writeError != nil {
+	var writeError error
+	if mode&0o111 != 0 {
+		writeError = child_guard.WriteProgram(path, []byte(content))
+	} else {
+		// Not WriteProgram: its mode lets nothing run it
+		writeError = os.WriteFile(path, []byte(content), mode)
+	}
+	if writeError != nil {
 		test.Fatal(writeError)
 	}
-	// WriteFile keeps the mode of a file that was there, so an executable bit is set as asked
+	// Either keeps the mode of a file that was there, so the mode is set as asked.
+	// Not WriteProgram: the write above is closed
 	if changeModeError := os.Chmod(path, mode); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}

@@ -1,0 +1,7 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -219,3 +219,3 @@
+ 	fi
+-	[ "$(cat "$copy.made-$(sandboxedJobInode "$copy")" 2> /dev/null)" = "$holds" ] ||
++	[ -d "$copy" ] ||
+ 		sandboxedJobFail "$copy is already there, and isn't a whole copy of $source this job made" || return 1

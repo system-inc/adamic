@@ -18,6 +18,7 @@ import (
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // Each test builds a history of its own (gate_fixture): a repository whose base pins a submodule, libraries/inner,
@@ -298,7 +299,7 @@ func layLaneTools(test *testing.T, block string, tools laneTools) {
 		if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
 			test.Fatal(makeError)
 		}
-		if writeError := os.WriteFile(path, []byte(content), 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(path, []byte(content)); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

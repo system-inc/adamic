@@ -361,6 +361,7 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 				defer os.Remove(temporary.Name())
 				info, writeError := os.Stat(status)
 				if writeError == nil {
+					// Not WriteProgram: it is JSON, which nothing runs
 					writeError = temporary.Chmod(info.Mode().Perm())
 				}
 				if writeError == nil {

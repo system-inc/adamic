@@ -861,6 +861,7 @@ func TestARuntimesPortablePartsAreTheSameThroughEitherLink(test *testing.T) {
 		"llvm/bin/clang-20":                  0o755,
 		"llvm/lib/clang/20/include/stddef.h": 0o644,
 	} {
+		// Not WriteProgram: only its path is read, and nothing runs it
 		if writeError := os.WriteFile(filepath.Join(tools, name), []byte("#!/bin/sh\n"), mode); writeError != nil {
 			test.Fatal(writeError)
 		}

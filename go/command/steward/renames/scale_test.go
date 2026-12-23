@@ -124,6 +124,7 @@ func largeMoveRepository(test *testing.T, shape largeMove) (Git, string, string)
 	write("docs/binary.dat", "\x00 "+oldFile(2)+"\n")
 	write("docs/late-nul.txt", strings.Repeat("x", 8100)+"\x00 "+oldFile(3)+"\nthen "+oldFile(4)+"\n")
 	write("scripts/run.sh", "#!/bin/sh\ngo test ./"+oldFile(5)+"\n")
+	// Not WriteProgram: git records its mode, and nothing runs it
 	if chmodError := os.Chmod(filepath.Join(directory, "scripts", "run.sh"), 0o755); chmodError != nil {
 		test.Fatal(chmodError)
 	}

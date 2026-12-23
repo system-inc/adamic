@@ -876,6 +876,7 @@ func TestAProductsDigestIsItsBytes(test *testing.T) {
 		if executable {
 			mode = 0o755
 		}
+		// Not WriteProgram: the digest reads its mode, and nothing runs it
 		if changeModeError := os.Chmod(filepath.Join(directory, "bin/tool"), mode); changeModeError != nil {
 			test.Fatal(changeModeError)
 		}
