@@ -24,11 +24,13 @@ func TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg(t *testing.T) {
 		defer cancel()
 		child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg$", "-test.timeout=19s")
 		for _, value := range os.Environ() {
-			if !strings.HasPrefix(value, "LATENT_TAIL=") && !strings.HasPrefix(value, "LATENT_TAIL_GUARD_CHILD=") {
+			if !strings.HasPrefix(value, "LATENT_TAIL=") && !strings.HasPrefix(value, "LATENT_TAIL_GUARD_CHILD=") && !strings.HasPrefix(value, "LATENT_TAIL_TEST_STOP=") {
 				child.Env = append(child.Env, value)
 			}
 		}
-		child.Env = append(child.Env, "LATENT_TAIL=1", "LATENT_TAIL_GUARD_CHILD=1")
+		// The stop is the census's own, never a production refusal, which production's passes keep changing (#hcxsh1k).
+		// It's injected late, so the real passes before it run over the snapshot first.
+		child.Env = append(child.Env, "LATENT_TAIL=1", "LATENT_TAIL_GUARD_CHILD=1", "LATENT_TAIL_TEST_STOP=checkRecordGuardedReads@probe")
 		output, err := child.CombinedOutput()
 		if err != nil {
 			t.Fatalf("guard child exit: %v\n%s", err, output)
@@ -91,7 +93,7 @@ function probe(n: A | B): void { const s = n as A; console.log(String(s.label));
 	before := l.latentSnapshot()
 	unit := LatentUnit{Where: program.Where(node), Status: "attempted"}
 	l.latentFinishUnit(&unit, node)
-	if len(latentFindings) != 1 || latentFindings[0].Phase != "tail" || latentFindings[0].Pass != "checkRecordGuardedReads" || latentFindings[0].Reason != "a union or optional field read in a program with record storage" {
+	if len(latentFindings) != 1 || latentFindings[0].Phase != "tail" || latentFindings[0].Pass != "checkRecordGuardedReads" || latentFindings[0].Reason != latentTailTestStopReason {
 		t.Fatalf("missing tail finding: %+v", latentFindings)
 	}
 	for _, step := range unit.PassLedger {

@@ -140,12 +140,15 @@ python3 -I - "$run/report.json" "$sha" << 'PYTHON'
 import json, sys
 report = json.load(open(sys.argv[1]))
 totals = report.get('totals') or {}
-latent = (report.get('latent_lowering') or {}).get('totals') or {}
+lowering = report.get('latent_lowering') or {}
+latent = lowering.get('totals') or {}
+tail = lowering.get('scoped_tail_stops')
 budget = report.get('relation_budget') or {}
 files = totals.get('source_files', 0)
 print(f"::loom checked {files} tsc files at {sys.argv[2][:12]}: whole program {totals.get('checker_whole_program')}/{files}, "
       f"own file {totals.get('checker_own_file')}/{files}, lowering {totals.get('lowering')}/{files}, "
       f"latent Refused {latent.get('Refused')} NotYet {latent.get('NotYet')} panic {latent.get('panic')}, "
+      f"scoped tail stops {None if tail is None else sum(tail.values())}, "
       f"relation budget {budget.get('status')} {budget.get('assignable')}/{budget.get('threshold')}")
 PYTHON
 verdict=$(python3 -I go/progress/meter_daily/outcome.py meter "$meterExit" "$run/report.json")
