@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
@@ -46,7 +47,11 @@ func TestAFlowCorpusLoweringIsKeyedByItsProgram(test *testing.T) {
 		inputs := flowCorpusRemainderInputs(test, path)
 		for _, file := range edited {
 			key := func(root string) (string, error) { return build_cache.Key(root, inputs) }
-			if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, key); checkKeyError != nil {
+			if checkKeyError := compiler_inputs.CheckKeyMovesWith(
+				file,
+				slices.Clone(inputs.Files),
+				key,
+			); checkKeyError != nil {
 				test.Errorf("%s: %v", path, checkKeyError)
 			}
 		}
