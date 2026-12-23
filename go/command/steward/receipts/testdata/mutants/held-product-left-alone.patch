@@ -1,0 +1,12 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -226,6 +226,6 @@
+ 		if !isHeld {
+ 			continue
+ 		}
+-		judged.unfold(held[strings.LastIndex(held, " ")+1:], by)
+-	}
+-}
++		_ = held
++	}
++}

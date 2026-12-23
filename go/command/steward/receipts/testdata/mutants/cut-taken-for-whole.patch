@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/whole.go
++++ b/go/command/steward/receipts/whole.go
+@@ -10,7 +10,7 @@
+ // the trace leaves unsaid, each line no reader knows and each path of the tree at root a thread nobody placed reached.
+ // It is false when the trace is whole.
+ func NotWhole(trace audit_reads.Trace, root string) (Refusal, bool) {
+-	said := append(append([]string{}, trace.Losses...), trace.Doubts...)
++	said := append([]string{}, trace.Losses...)
+ 	for _, line := range trace.Unread {
+ 		said = append(said, fmt.Sprintf("line %d can't be read: %.120q", line.Number, line.Text))
+ 	}
