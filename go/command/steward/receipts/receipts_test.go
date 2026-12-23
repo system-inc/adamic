@@ -300,7 +300,7 @@ func refusedBy(refusals []Refusal) []string {
 // names, a look that found nothing asks whether something is there now, and one through a link asks the link too. What
 // the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
 // question of whether it's there; a link's own text left unasked; a child's reads left out; a `..` after a link taken
-// back beside it; a link a `..` came out of left unasked.
+// back beside it; a link a `..` came out of left unasked; a pipe written to taken for a file.
 func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -348,6 +348,8 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 unlinkat(` + at("/tmp/x/l") + `, 0) = 0`, "content lib/a.txt\n"},
 		{"the text of a link in /proc", `201 readlinkat(AT_FDCWD, "/proc/self/exe", 0x7f, 4096) = 20
 201 readlinkat(AT_FDCWD, "/proc/self/fd/3", 0x7f, 4096) = 20`, ""},
+		{"its own error output, a pipe",
+			`201 openat(AT_FDCWD, "/dev/stderr", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3<pipe:[77]>`, ""},
 		{"its own program by /proc", `201 newfstatat(AT_FDCWD, "/proc/self/exe", 0x7f, 0) = 0`, ""},
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},

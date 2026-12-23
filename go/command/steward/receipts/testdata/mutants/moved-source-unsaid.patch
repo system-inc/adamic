@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -337,7 +337,7 @@
+@@ -338,7 +338,7 @@
  		}
  		reader.made(caller, written)
  	default:

@@ -273,7 +273,8 @@ func (reader *recordingReader) opened(caller *process, call build_cache.TraceCal
 			})
 		}
 	}
-	if !writes {
+	if !writes || strings.HasPrefix(call.Opened, "pipe:[") || strings.HasPrefix(call.Opened, "socket:[") {
+		// What is written to a pipe or a socket, as /dev/stderr often is one, reaches no file.
 		return
 	}
 	if has("O_EXCL") && has("O_CREAT") {
