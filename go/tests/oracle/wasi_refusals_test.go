@@ -73,10 +73,10 @@ var wasiRefusedFixtures = map[string]string{
 
 	programHost14Path: "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 	// A Stats' mode, which preview 1's filestat has no permission bits for (#6xfkdwj).
-	"go/tests/oracle/testdata/stats_fields/fields.a":       "wasm32-wasi refuses fs.Stats.mode: wasi preview1's filestat has no permission bits; use a native Node host target",
-	"go/tests/oracle/testdata/stats_fields/mode.a":         "wasm32-wasi refuses fs.Stats.mode: wasi preview1's filestat has no permission bits; use a native Node host target",
-	"go/tests/oracle/testdata/closure_convention_host24.a": "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
-	"go/tests/oracle/testdata/node_fs_rm_options.a":        "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
+	"go/tests/oracle/testdata/stats_fields/fields.a":        "wasm32-wasi refuses fs.Stats.mode: wasi preview1's filestat has no permission bits; use a native Node host target",
+	"go/tests/oracle/testdata/stats_fields/mode.a":          "wasm32-wasi refuses fs.Stats.mode: wasi preview1's filestat has no permission bits; use a native Node host target",
+	"go/tests/oracle/testdata/closure_convention_host24.ts": "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
+	"go/tests/oracle/testdata/node_fs_rm_options.a":         "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 }
 
 var wasiProcessRefusedFixtures = map[string]string{

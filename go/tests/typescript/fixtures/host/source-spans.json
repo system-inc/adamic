@@ -589,7 +589,7 @@
             ]
         },
         {
-            "file": "14_getCurrentDirectory.a",
+            "file": "14_getCurrentDirectory.ts",
             "spans": [
                 {
                     "file": "src/compiler/core.ts",
@@ -614,7 +614,7 @@
             "stage3": "83a79ca5aec1f805037a0746927d8267c507b095"
         },
         {
-            "file": "15_getExecutingFilePath.a",
+            "file": "15_getExecutingFilePath.ts",
             "spans": [
                 {
                     "file": "src/compiler/sys.ts",
@@ -811,7 +811,7 @@
             "changedDeclarations": []
         },
         {
-            "file": "24_useCaseSensitiveFileNames.a",
+            "file": "24_useCaseSensitiveFileNames.ts",
             "spans": [
                 {
                     "file": "src/compiler/sys.ts",
