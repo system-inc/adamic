@@ -9,5 +9,5 @@
 +[ -n "$packages" ] || exit 0
 +%[2]s%[3]s`, environmentExit, buildStages, testStage)
  
- // suiteLinesSaid is how many of the last lines a step's stages said, all but go test's events, the step says on its own
- // output as it ends, so a person reading a run that passed sees how its tree was set up and built.
+ // suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
+ // two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
