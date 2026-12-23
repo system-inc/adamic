@@ -185,8 +185,9 @@ func (lowering *lowering) tupleField(
 	if slotless(of) && !(of == ir.Union && lowering.writable(slot)) {
 		return nil, lowering.notYet(where, "a tuple element of type "+lowering.checker.TypeToString(slot))
 	}
-	field := fit(
+	field := lowering.fitNullable(
 		ir.Expression(ir.Property{Object: ir.Read{Local: held, Of: ir.Object}, Name: strconv.Itoa(index), Of: of}),
+		slot,
 		to,
 	)
 	if field.Type() != to {
@@ -411,7 +412,7 @@ func (lowering *lowering) objectDestructuringAssignment(
 			return nil, placeholderDestructuredReadError
 		}
 		to := lowering.result.Locals[local].Type
-		assigned := fit(checked, to)
+		assigned := lowering.fitNullable(checked, fieldType, to)
 		if assigned.Type() != to {
 			return nil, lowering.notYet(
 				property,

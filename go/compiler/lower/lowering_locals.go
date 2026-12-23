@@ -575,12 +575,23 @@ func (lowering *lowering) localRead(node *ast.Node, local int) (ir.Expression, e
 			if lowering.includesUndefined(lowering.checker.GetTypeAtLocation(node)) {
 				matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: held}}
 			}
+			opened := ir.Expression(ir.Narrow{Value: held, To: narrowed})
+			if lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {
+				// Narrowed to a reference or null: the box's null passes, and is given as the reference's missing pointer.
+				matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsNull{Value: held}}
+				opened = ir.Conditional{
+					Condition: ir.IsNull{Value: held},
+					WhenTrue:  ir.Null{Of: narrowed},
+					WhenNot:   opened,
+					Of:        narrowed,
+				}
+			}
 			message := "union member where the checker narrowed it away: a call since the narrowing put it back"
 			builder.body = append(builder.body, ir.If{
 				Condition: ir.Unary{Operator: ir.Not, Operand: matches},
 				Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}},
 			})
-			read = builder.finish("narrowed_union_member", ir.Narrow{Value: held, To: narrowed})
+			read = builder.finish("narrowed_union_member", opened)
 			lowering.result.Functions[builder.function].CheckedUnionNarrow = true
 		}
 	}
