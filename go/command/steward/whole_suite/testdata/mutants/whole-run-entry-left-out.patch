@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -449,7 +449,7 @@
+@@ -457,7 +457,7 @@
  	if listError != nil {
  		return nil, listError
  	}
@@ -8,4 +8,4 @@
 +	return whole_run_paths.Objects(change.Git(), change.Candidate, entries[1:])
  }
  
- // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
+ // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
