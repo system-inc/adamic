@@ -53,11 +53,24 @@ Loom is the gate, and Adamic's own steward runs it: `go tool steward verify` is 
 
 1. **Branch from today's `origin/main`, in a worktree of your own.** Don't merge an old branch in: cut it again onto main under a new name.
 2. **Test it.** Run the tests of every package your change touches in a Loom job, and give each new check a mutant that turns it red.
-3. **Run a merge's quick steps over it:** `bash go/setup/before-queue.sh <commit> <task>`. It takes about five minutes, longer for a change to the compiler. A merge stops at the first step that fails, and the changes queued behind it are tested again.
+3. **Run a merge's quick steps over it,** by the lines below. It takes about five minutes, longer for a change to the compiler. A merge stops at the first step that fails, and the changes queued behind it are tested again.
 4. **Push, and open a pull request** whose title names exactly one AhraOS task, like `(#abc1234)`. Say in it what you ran and what it doesn't show.
 5. **Ask for the accepts it needs.** `ahra loom accepts adamic --pull-request <n>` names each seat and whether its row stands. A row counts for one exact commit, so a new push needs it again, and a comment doesn't count.
 6. **Put it in the merge queue.** A change that stands on another goes in once the other is on main. Loom's `integrate` check merges it onto main in a copy, runs every step and the whole suite there, and main moves only when that's green.
 7. **If it's refused, take it out of the queue at once.** The changes behind it wait on it. Read which step or test failed in its Loom job, push a new commit, and queue it again.
+
+The lines for step 3, pasted in `~/Projects/ahra`. `$a` is your worktree of adamic, `$c` the commit, `$t` the task, and `$p` an empty folder of your own:
+
+```sh
+git -C "$a" fetch -q origin main
+b=$(git -C "$a" merge-base "$c" origin/main)
+git -C "$a" diff --binary --full-index "$b" "$c" > "$p/change.patch"
+git -C "$a" rev-parse "$b^{tree}" > "$p/base-tree"
+git -C "$a" rev-parse "$c^{tree}" > "$p/head-tree"
+git -C "$a" show origin/main:go/setup/before-queue-job.sh > "$p/run.sh"
+ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && sandboxed_repositories && bash probe/run.sh' \
+  --kind proof --task "$t" --title "A merge's steps before its tests" --at "adamic@$(git -C "$a" rev-parse "$c")" --probe "$p" --size F16 --ceiling 45m
+```
 
 What those quick steps have refused lately:
 - A renamed file that some line, a README's included, still calls by its old name.
