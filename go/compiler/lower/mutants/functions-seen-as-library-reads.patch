@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -363,7 +363,7 @@
+ 	}
+ 	// A function's body reads what it's handed plainly, whoever calls it, and its own results aren't a literal's.
+ 	fresh, literal := lowering.fieldFitFresh, lowering.fieldFitLiteral
+-	lowering.fieldFitFresh, lowering.fieldFitLiteral = false, false
++	lowering.fieldFitLiteral = false
+ 	defer func() { lowering.fieldFitFresh, lowering.fieldFitLiteral = fresh, literal }()
+ 	for _, view := range lowering.checker.GetSignaturesOfType(viewed, checker.SignatureKindCall) {
+ 		if len(view.TypeParameters()) > 0 {
