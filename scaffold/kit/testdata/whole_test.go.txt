@@ -1,0 +1,86 @@
+package whole_suite
+
+import (
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+)
+
+// TestScaffoldWhole runs the packages' tests through the step's own wrapper, event reader, log taker and audit, and
+// says the wall, the failures, the most the logs held on disk at once and the most memory the process held.
+func TestScaffoldWhole(test *testing.T) {
+	tree := os.Getenv("COST_TREE")
+	packages := strings.Fields(os.Getenv("COST_PACKAGES"))
+	logs, layError := layTestLogs(test.TempDir())
+	if layError != nil {
+		test.Fatal(layError)
+	}
+	taken := takeLogs(logs.folder, tree)
+	events := &suiteEvents{packageEnded: taken.packageEnded}
+	command := exec.Command("go", append([]string{"test", "-exec",
+		"bash '" + logs.wrapper + "' '" + logs.folder + "' '" + tree + "'", "-json", "-count=1", "-timeout", "0"},
+		packages...)...)
+	command.Dir = tree
+	command.Stdout = events
+	most := int64(0)
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			total := int64(0)
+			filepath.WalkDir(logs.folder, func(_ string, entry fs.DirEntry, walkError error) error {
+				if walkError == nil && !entry.IsDir() {
+					if information, statError := entry.Info(); statError == nil {
+						total += information.Size()
+					}
+				}
+				return nil
+			})
+			most = max(most, total)
+			select {
+			case <-stop:
+				return
+			case <-time.After(500 * time.Millisecond):
+			}
+		}
+	}()
+	began := time.Now()
+	runError := command.Run()
+	events.flush()
+	wall := time.Since(began)
+	began = time.Now()
+	taken.finish()
+	waited := time.Since(began)
+	close(stop)
+	<-stopped
+	for _, failure := range events.failures {
+		test.Logf("WHOLE FAILED %+v", failure)
+	}
+	test.Logf("WHOLE logged wall %s (%v), %d packages ok %d FAIL, then %s waiting for the last logs", wall, runError,
+		events.packagesPassed, events.packagesFailed, waited)
+	test.Logf("WHOLE logs %d bytes in all, %d at most on disk, read in %s (%v)", taken.logs.Bytes(), most, taken.took,
+		taken.failed)
+	began = time.Now()
+	said, readsError := testReadsOf(taken.logs, events.endedPackages(), func() (audit_reads.Keys, error) {
+		return audit_reads.OpenKeys(tree, "")
+	})
+	judged := time.Since(began)
+	status, _ := os.ReadFile("/proc/self/status")
+	for line := range strings.Lines(string(status)) {
+		if strings.HasPrefix(line, "VmHWM") {
+			test.Logf("WHOLE memory %s", strings.TrimSpace(line))
+		}
+	}
+	test.Logf("WHOLE judged with keys in %s, %d lines (%v)", judged, len(said), readsError)
+	for _, line := range said {
+		if strings.HasPrefix(line, "doubt") || !strings.Contains(line, " read ") {
+			test.Logf("WHOLE said %s", line)
+		}
+	}
+}
