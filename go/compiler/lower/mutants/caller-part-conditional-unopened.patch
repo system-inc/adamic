@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
+--- a/go/compiler/lower/caller_part_walk.go
++++ b/go/compiler/lower/caller_part_walk.go
+@@ -76,7 +76,7 @@
+ 	if lowering.isCallerPart(to) || to.Flags()&checker.TypeFlagsIndex != 0 {
+ 		return walk.gives(from, to)
+ 	}
+-	if to.Flags()&checker.TypeFlagsConditional != 0 {
++	if to.Flags()&checker.TypeFlagsConditional != 0 && false {
+ 		// The caller's type picks the branch, so a value has to fit both.
+ 		return walk.branches(to, func(branch *checker.Type) *callerPart { return walk.fits(from, branch) })
+ 	}

@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"slices"
 	_ "unsafe"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -39,6 +40,98 @@ func indexedAccessType(receiver *checker.Checker, object, index *checker.Type) *
 func (lowering *lowering) isCallerPart(proven *checker.Type) bool {
 	return proven.Flags()&checker.TypeFlagsIndexedAccess != 0 &&
 		couldContainTypeVariables(lowering.checker, proven.AsIndexedAccessType().ObjectType())
+}
+
+// Unsafe: this declaration is getTrueTypeFromConditionalType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname conditionalTrue github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTrueTypeFromConditionalType
+func conditionalTrue(receiver *checker.Checker, conditional *checker.Type) *checker.Type
+
+// Unsafe: this declaration is getFalseTypeFromConditionalType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname conditionalFalse github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getFalseTypeFromConditionalType
+func conditionalFalse(receiver *checker.Checker, conditional *checker.Type) *checker.Type
+
+// Unsafe: this declaration is getConstraintTypeFromMappedType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname mappedKeys github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getConstraintTypeFromMappedType
+func mappedKeys(receiver *checker.Checker, mapped *checker.Type) *checker.Type
+
+// Unsafe: this declaration is getTemplateTypeFromMappedType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname mappedTemplate github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTemplateTypeFromMappedType
+func mappedTemplate(receiver *checker.Checker, mapped *checker.Type) *checker.Type
+
+// Unsafe: this declaration is getTypeParameterFromMappedType's own signature in the checker go.work pins, its receiver
+// first.
+//
+//go:linkname mappedParameter github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeParameterFromMappedType
+func mappedParameter(receiver *checker.Checker, mapped *checker.Type) *checker.Type
+
+// conditionalBranches are the two types a conditional still waiting on a type parameter can turn out to be.
+func conditionalBranches(receiver *checker.Checker, conditional *checker.Type) []*checker.Type {
+	return []*checker.Type{conditionalTrue(receiver, conditional), conditionalFalse(receiver, conditional)}
+}
+
+// withoutSubstitution is the type a substitution stands for: NoInfer<T['v']> is a T['v'], and so is the T['v'] a
+// conditional's true branch narrows.
+func withoutSubstitution(proven *checker.Type) *checker.Type {
+	opened := proven
+	for opened != nil && opened.Flags()&checker.TypeFlagsSubstitution != 0 {
+		opened = opened.AsSubstitutionType().BaseType()
+	}
+	return opened
+}
+
+// openedParts are the types waiting on a type parameter that the walk opens, or judges by a rule of their own. Any
+// other is an unopenedPart.
+const openedParts = checker.TypeFlagsTypeParameter |
+	checker.TypeFlagsIndexedAccess |
+	checker.TypeFlagsIndex |
+	checker.TypeFlagsConditional |
+	checker.TypeFlagsSubstitution
+
+// unopenedPart reports whether a type waits on a type parameter in a way the walk can't read, so that only the same
+// type is shown to fill it: a template over one, say, or a mapped type whose keys are a parameter's,
+// { [P in K]: T[P] }, which lists no property.
+func (lowering *lowering) unopenedPart(proven *checker.Type) bool {
+	if proven.Flags()&checker.TypeFlagsObject != 0 {
+		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 &&
+			allocationGeneric(lowering.checker, proven) &&
+			mappedKeys(lowering.checker, proven).Flags()&checker.TypeFlagsIndex == 0
+	}
+	return proven.Flags()&openedParts == 0 && waitsOnParameter(proven)
+}
+
+// waitsOnParameter reports whether a type that isn't an object holds a type parameter still to be bound. `a${string}`
+// and Uppercase<string> are as finished as string is.
+func waitsOnParameter(proven *checker.Type) bool {
+	switch {
+	case proven.Flags()&checker.TypeFlagsUnionOrIntersection != 0:
+		return slices.ContainsFunc(proven.Types(), waitsOnParameter)
+	case proven.Flags()&checker.TypeFlagsTemplateLiteral != 0:
+		return slices.ContainsFunc(proven.AsTemplateLiteralType().Types(), waitsOnParameter)
+	case proven.Flags()&checker.TypeFlagsStringMapping != 0:
+		return waitsOnParameter(proven.AsStringMappingType().Target())
+	}
+	return proven.Flags()&checker.TypeFlagsInstantiable != 0
+}
+
+// requiredKey reports whether a literal type names a property every value of a type must have. A key that's a required
+// field of a type parameter's bound is a key of every caller's type; one an index signature or an optional field
+// allows may not be (Adamic on #rfxcgpf: 4660 given as keyof T).
+func (lowering *lowering) requiredKey(key, of *checker.Type) bool {
+	name, isName := literalKeyName(key)
+	constraint := lowering.checker.GetBaseConstraintOfType(of)
+	if !isName || constraint == nil {
+		return false
+	}
+	property := lowering.checker.GetPropertyOfType(constraint, name)
+	return property != nil && property.Flags()&ast.SymbolFlagsOptional == 0
 }
 
 // libraryReference reports whether a type is a library generic's reference, Promise<T> or Map<K, V>, which is
@@ -231,7 +324,9 @@ func (lowering *lowering) callerPartOverride(class *ast.Node) error {
 }
 
 // callerPartOverload judges an overload against the implementation behind it, which tsc relates either way round: the
-// implementation's result is what every call of the overload gets.
+// implementation's result is what every call of the overload gets. A result promised as an Extract by kind is left to
+// the overload rules: tsc never takes the implementation's for it, so they check it at each call, or refuse it
+// (overloadKindExtract).
 func (lowering *lowering) callerPartOverload(overload *ast.Node) error {
 	if overload.Name() == nil {
 		return nil
@@ -244,10 +339,18 @@ func (lowering *lowering) callerPartOverload(overload *ast.Node) error {
 		if implementation.Kind != overload.Kind || implementation.Body() == nil {
 			continue
 		}
-		if found := lowering.newCallerPartWalk().signature(
-			lowering.checker.GetSignatureFromDeclaration(implementation),
-			lowering.checker.GetSignatureFromDeclaration(overload),
-		); found != nil {
+		given := lowering.checker.GetSignatureFromDeclaration(implementation)
+		promised := lowering.checker.GetSignatureFromDeclaration(overload)
+		walk := lowering.newCallerPartWalk()
+		var found *callerPart
+		if _, _, byKind := lowering.overloadKindExtractArms(
+			lowering.checker.GetReturnTypeOfSignature(promised),
+		); byKind && len(given.TypeParameters()) == 0 {
+			found = walk.parameters(given, promised, unmappedCallerPart)
+		} else {
+			found = walk.signature(given, promised)
+		}
+		if found != nil {
 			return lowering.callerPartRefused(overload, found)
 		}
 	}
@@ -258,7 +361,9 @@ func (lowering *lowering) callerPartOverload(overload *ast.Node) error {
 // something the caller's type can't hold there. tsc types { ...from, v: 4660 } as T & { v: number }, which it takes
 // as a T, so a caller that bound T to { readonly v: string } would read 4660 as one. It's asked of each instance,
 // whose type argument says what the field holds, so a field the caller's type doesn't have, or has as wide as what's
-// written, lowers as it did. The caller's own value written back (v: from.v) fits by what it's read from.
+// written, lowers as it did, and a name that can't be read stops. The caller's own value written back (v: from.v)
+// fits by what it's read from, unless the members of a union caller hold the field as different types, or one
+// lacks it: other.v is a T['v'] too, and may be another member's.
 func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 	if lowering.typeMapper == nil {
 		return nil
@@ -274,13 +379,14 @@ func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 			}
 			continue
 		}
-		name, known := lowering.methodName(property)
-		if caller == nil || !known {
+		if caller == nil {
 			continue
 		}
-		held := lowering.checker.GetPropertyOfType(caller, name)
-		if held == nil {
-			continue
+		name, readable := lowering.literalMemberKey(property)
+		if !readable {
+			return lowering.notYet(property, "a computed name written over a "+
+				lowering.checker.TypeToString(spread)+
+				"'s own fields, which may be one this caller's type holds otherwise")
 		}
 		written := property
 		if property.Kind == ast.KindPropertyAssignment {
@@ -288,26 +394,54 @@ func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 		} else if property.Kind == ast.KindShorthandPropertyAssignment {
 			written = property.Name()
 		}
-		given, promised := lowering.concrete(
-			lowering.checker.GetTypeAtLocation(written),
-		), lowering.checker.GetTypeOfSymbol(held)
-		if lowering.checker.IsTypeAssignableTo(given, promised) {
-			continue
-		}
-		if part := lowering.callerPartNamed(spread, name); part != nil && ast.IsExpression(written) &&
+		given := lowering.concrete(lowering.checker.GetTypeAtLocation(written))
+		held, everywhere := lowering.callerHolds(caller, name)
+		if part := lowering.callerPartNamed(spread, name); part != nil &&
+			ast.IsExpression(written) &&
+			everywhere &&
+			!slices.ContainsFunc(held, func(promised *checker.Type) bool { return promised != held[0] }) &&
 			lowering.newCallerPartWalk().value(written, part) == nil {
 			continue
 		}
-		return lowering.notYet(property, "a field "+
-			name+
-			" of type "+
-			lowering.checker.TypeToString(given)+
-			" written over a "+
-			lowering.checker.TypeToString(spread)+
-			"'s own, which this caller's type holds as "+
-			lowering.checker.TypeToString(promised))
+		for _, promised := range held {
+			if lowering.enumAssignable(given, promised) && lowering.checker.IsTypeAssignableTo(given, promised) {
+				continue
+			}
+			return lowering.notYet(property, "a field "+
+				name+
+				" of type "+
+				lowering.checker.TypeToString(given)+
+				" written over a "+
+				lowering.checker.TypeToString(spread)+
+				"'s own, which this caller's type holds as "+
+				lowering.checker.TypeToString(promised))
+		}
 	}
 	return nil
+}
+
+// callerHolds is each type a caller's value may hold at a name, and whether every member of a union holds one: each
+// member by itself, since the union's own property is only one every member has, and an index signature's value where
+// no property has the name.
+func (lowering *lowering) callerHolds(caller *checker.Type, name string) ([]*checker.Type, bool) {
+	members := []*checker.Type{caller}
+	if caller.Flags()&checker.TypeFlagsUnion != 0 {
+		members = caller.Types()
+	}
+	var held []*checker.Type
+	everywhere := true
+	for _, member := range members {
+		if property := lowering.checker.GetPropertyOfType(member, name); property != nil {
+			held = append(held, lowering.checker.GetTypeOfSymbol(property))
+			continue
+		}
+		indexes := lowering.checker.GetIndexInfosOfType(member)
+		everywhere = everywhere && len(indexes) > 0
+		for _, index := range indexes {
+			held = append(held, index.ValueType())
+		}
+	}
+	return held, everywhere
 }
 
 // callerPartCount judges ++ and --, which store a number they made.
@@ -391,6 +525,14 @@ func (lowering *lowering) callerPartStop(value *ast.Node, slot *checker.Type) er
 // walk doesn't follow, so it's not yet; anything narrower is one the body made, and is refused.
 func (lowering *lowering) callerPartRefused(node *ast.Node, found *callerPart) error {
 	source, target := lowering.checker.TypeToString(found.source), lowering.checker.TypeToString(found.target)
+	if found.target.Flags()&(checker.TypeFlagsConditional|checker.TypeFlagsIndex) != 0 ||
+		lowering.unopenedPart(found.target) {
+		return lowering.notYet(node, "a value of type "+
+			source+
+			" given as "+
+			target+
+			", which waits on the caller's type arguments, where nothing shows it's the caller's own")
+	}
 	if found.target.Flags()&checker.TypeFlagsIndexedAccess != 0 {
 		if constraint := lowering.checker.GetBaseConstraintOfType(found.target); constraint != nil &&
 			lowering.checker.IsTypeAssignableTo(constraint, found.source) {
