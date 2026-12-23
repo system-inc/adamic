@@ -75,8 +75,9 @@ import (
 // explain names is the one the go command selects and never a second copy of it. Explain comes from the library.
 //
 // A step that runs one of Adamic's own tools reads the tool's exit and words through go/command/steward/outcomes,
-// rather than reading a bare code, as ACheck reads adamic's typed platform stop.
-func projectAt(root string) (steward.Project, error) {
+// rather than reading a bare code, as ACheck reads adamic's typed platform stop. suite is the run's whole suite, whose
+// two steps hand each other the tree, and which main ends the run through.
+func projectAt(root string, suite *whole_suite.Suite) (steward.Project, error) {
 	goModule, readError := os.ReadFile(filepath.Join(root, "go.mod"))
 	if readError != nil {
 		return steward.Project{}, fmt.Errorf(
@@ -223,10 +224,19 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         adaptation.Adaptation,
 					Description: adaptation.AdaptationDescription,
 				},
+				// Products and Tests are the suite in two steps, one right after the other and last, so a change any
+				// quicker step fails never builds a product: Products is a Test step too, since the library would run a
+				// Build one before every Check. Tests refuses the run when Products handed it nothing.
+				{
+					Name:        whole_suite.ProductsName,
+					Phase:       report.PhaseTest,
+					Run:         suite.Products,
+					Description: whole_suite.ProductsDescription,
+				},
 				{
 					Name:        whole_suite.TestsName,
 					Phase:       report.PhaseTest,
-					Run:         whole_suite.Tests(whole_suite.Block),
+					Run:         suite.Tests,
 					Description: whole_suite.TestsDescription,
 				},
 			},
@@ -271,7 +281,8 @@ func toolchainsOf(goModule []byte) (map[string]string, error) {
 
 func main() {
 	environment := steward.FromProcess()
-	project, projectError := projectAt(environment.WorkingDirectory)
+	suite := whole_suite.NewSuite(whole_suite.Block)
+	project, projectError := projectAt(environment.WorkingDirectory, suite)
 	if projectError != nil {
 		// Without a project there is no command to begin, so the refusal is said as Run says one before Begin, with
 		// the contract's exit code for Refused.
@@ -279,5 +290,5 @@ func main() {
 		fmt.Fprintf(environment.StandardError, "steward: refused: %v\n", projectError)
 		os.Exit(2)
 	}
-	os.Exit(steward.Run(project, os.Args[1:], environment))
+	os.Exit(suite.End(steward.Run(project, os.Args[1:], environment), environment.StandardError))
 }
