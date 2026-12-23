@@ -11,6 +11,7 @@ import (
 
 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // binaryStandIn is a test binary's stand-in, which says its pid, the directory it runs in and its arguments, and exits
@@ -51,7 +52,7 @@ func TestTheTestLogWrapperBecomesTheTestBinary(test *testing.T) {
 	}
 	binary := filepath.Join(test.TempDir(), "library.test")
 	ready := binary + ".ready"
-	if writeError := os.WriteFile(ready, []byte(binaryStandIn), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(ready, []byte(binaryStandIn)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	command := toolchain.Command("bash", "-c", testLogWrapper, logs.wrapper, logs.folder, tree, binary,

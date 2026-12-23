@@ -1227,8 +1227,10 @@ func (lowering *lowering) combine(
 				// is present and undefined where it isn't, which a reference result holds as its null
 				// pointer (holder.item && holder.item.name, a string | undefined). A number or boolean
 				// result says the checker proved the left present (node && node.kind === 1), so the
-				// missing arm runs only if a type was a lie somewhere: it stops there, loud, rather than
-				// read as 0 or false. || would keep the left itself, which the result can't hold.
+				// missing arm runs only if a type was a lie somewhere or a let is still unset. In a test,
+				// if (held && held.value > 2), only its truth is seen, and that's false, as in Node. As a
+				// value it stops there, loud, rather than read as 0 or false. || would keep the left
+				// itself, which the result can't hold.
 				leftNode := node.AsBinaryExpression().Left
 				if operator == ast.KindAmpersandAmpersandToken && of.IsReference() && of != ir.Weak {
 					return ir.Conditional{
@@ -1246,13 +1248,19 @@ func (lowering *lowering) combine(
 					if of == ir.Boolean {
 						unreachable = ir.BooleanConstant{}
 					}
-					stop := ir.Panic{Message: ir.StringConstant{
-						Index: lowering.constant("compiler bug: a left of && proven present was missing"),
-					}}
+					missing := unreachable
+					if !lowering.truthTested(node) {
+						message := "compiler bug: a left of && proven present was missing"
+						if unset := lowering.unsetLetNamed(leftNode); unset != "" {
+							message = unset
+						}
+						stop := ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}
+						missing = ir.Effects{Body: []ir.Statement{stop}, Result: unreachable}
+					}
 					return ir.Conditional{
 						Condition: ir.Truthy{Value: left},
 						WhenTrue:  fit(right, of),
-						WhenNot:   ir.Effects{Body: []ir.Statement{stop}, Result: unreachable},
+						WhenNot:   missing,
 						Of:        of,
 					}, nil
 				}

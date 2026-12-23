@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // A product built here that names this machine fails its build, naming the file and the place (#tqrqx60); one that
@@ -175,7 +177,7 @@ func TestAProductNamingItsMachineFailsItsBuild(test *testing.T) {
 		); writeError != nil {
 			return writeError
 		}
-		return os.WriteFile(filepath.Join(directory, "port"), []byte("\x7fELF\x00"+root), 0o755)
+		return child_guard.WriteProgram(filepath.Join(directory, "port"), []byte("\x7fELF\x00"+root))
 	})
 
 	// Uncached, a product lives in a temporary directory of its own: another names it <build cache>/<name key> and

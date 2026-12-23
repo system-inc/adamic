@@ -1,0 +1,11 @@
+diff --git a/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs b/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
+--- a/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
++++ b/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
+@@ -466,6 +466,7 @@
+     replace(resolverObject.type, resolverName + contextArgument);
+     append(call.initializer.expression, contextArgument);
+     for (const [key, cast] of casts) {
++        if (key === 'cast in canReuseTypeNodeAnnotation') continue;
+         if (ts.isParenthesizedExpression(cast.parent) && ts.isPropertyAccessExpression(cast.parent.parent)) {
+             assert(ts.isIdentifier(cast.expression));
+             replace(cast.parent, cast.expression.getText());

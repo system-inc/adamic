@@ -137,11 +137,40 @@ func parallelCheckRoot(test *testing.T) string {
 	}
 }
 
-// parallelCheckEachTest walks every _test.go under root, skipping .git, vendor, testdata and the cohere submodule,
-// and visits each top-level test with its slash-separated path from root and the name of its *testing.T parameter.
+// parallelCheckEachTest visits each top-level test of every _test.go parallelCheckEachFile walks, with the file's
+// slash-separated path from root and the name of the test's *testing.T parameter.
 func parallelCheckEachTest(
 	root string,
 	visit func(rel string, function *ast.FuncDecl, parameter string, positions *token.FileSet, lines []string),
+) error {
+	return parallelCheckEachFile(root, func(rel string, file *ast.File, positions *token.FileSet, lines []string) {
+		testingNames := make(map[string]bool)
+		for _, imp := range file.Imports {
+			if imp.Path.Value == `"testing"` {
+				name := "testing"
+				if imp.Name != nil {
+					name = imp.Name.Name
+				}
+				testingNames[name] = true
+			}
+		}
+		for _, decl := range file.Decls {
+			function, ok := decl.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			if parameter, ok := parallelCheckTestParameter(function, testingNames); ok {
+				visit(rel, function, parameter, positions, lines)
+			}
+		}
+	})
+}
+
+// parallelCheckEachFile walks every _test.go under root, skipping .git, vendor, testdata and the cohere submodule, and
+// visits each, parsed, with its slash-separated path from root.
+func parallelCheckEachFile(
+	root string,
+	visit func(rel string, file *ast.File, positions *token.FileSet, lines []string),
 ) error {
 	// The walk lists every folder, so a file added or removed anywhere moves the key.
 	// Reads paths: *
@@ -170,30 +199,12 @@ func parallelCheckEachTest(
 		if parseFileError != nil {
 			return parseFileError
 		}
-		testingNames := make(map[string]bool)
-		for _, imp := range file.Imports {
-			if imp.Path.Value == `"testing"` {
-				name := "testing"
-				if imp.Name != nil {
-					name = imp.Name.Name
-				}
-				testingNames[name] = true
-			}
-		}
 		lines := strings.Split(string(source), "\n")
 		rel, relativePathError := filepath.Rel(root, path)
 		if relativePathError != nil {
 			return relativePathError
 		}
-		for _, decl := range file.Decls {
-			function, ok := decl.(*ast.FuncDecl)
-			if !ok {
-				continue
-			}
-			if parameter, ok := parallelCheckTestParameter(function, testingNames); ok {
-				visit(filepath.ToSlash(rel), function, parameter, positions, lines)
-			}
-		}
+		visit(filepath.ToSlash(rel), file, positions, lines)
 		return nil
 	})
 }

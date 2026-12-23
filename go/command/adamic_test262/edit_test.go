@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 	"testing/fstest"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 func TestEditCacheSeparation(test *testing.T) {
@@ -205,7 +207,7 @@ func TestRunnerLocationIdentity(test *testing.T) {
 		test.Fatal(readError)
 	}
 	relocated := filepath.Join(test.TempDir(), "runner")
-	if writeError := os.WriteFile(relocated, contents, 0o700); writeError != nil {
+	if writeError := child_guard.WriteProgram(relocated, contents); writeError != nil {
 		test.Fatal(writeError)
 	}
 	var before []byte

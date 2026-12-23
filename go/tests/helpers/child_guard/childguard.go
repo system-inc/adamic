@@ -168,8 +168,9 @@ func Run(command *exec.Cmd, options Options) error {
 // that was slow to finish them, or a descendant that held them, is red by chance (#n3gk22h).
 //
 // ctx bounds it: when ctx is done the group is killed, and a writer outside the group (one that left it with setsid)
-// ends the reads with ctx's error. A kill ctx started has finished by the time Capture returns. A command bound to ctx
-// should be exec.CommandContext with the same ctx. Its exit status is err's, as cmd.Run reports it.
+// ends the reads with ctx's error. What was written by then is kept, whether or not it had been read yet. A kill ctx
+// started has finished by the time Capture returns. A command bound to ctx should be exec.CommandContext with the same
+// ctx. Its exit status is err's, as cmd.Run reports it.
 func Capture(callerContext context.Context, command *exec.Cmd) (stdout, stderr []byte, captureError error) {
 	var out bytes.Buffer
 	var diagnostic bytes.Buffer
@@ -211,12 +212,7 @@ func captureTo(
 	}
 	command.SysProcAttr.Setpgid = true
 	command.SysProcAttr.Pgid = 0
-	type pipe struct {
-		read, write *os.File
-		output      io.Writer
-		copyError   error
-	}
-	pipes := make([]*pipe, len(outputs))
+	pipes := make([]*capturePipe, len(outputs))
 	// abandon is failure once every pipe made so far is closed, with the closes' own errors when they fail too.
 	abandon := func(failure error) error {
 		var closeErrors []error
@@ -231,14 +227,11 @@ func captureTo(
 		return failure
 	}
 	for index, destination := range outputs {
-		read, write, pipeError := os.Pipe()
+		pipe, pipeError := newCapturePipe(destination)
 		if pipeError != nil {
 			return abandon(pipeError)
 		}
-		if destination == nil {
-			destination = io.Discard
-		}
-		pipes[index] = &pipe{read: read, write: write, output: destination}
+		pipes[index] = pipe
 	}
 	// *os.File writers go to the child as they are, so exec starts no copying of its own and Wait waits only for the
 	// process; this process's write ends close once the child holds its own. With one pipe, both streams are its write
@@ -256,13 +249,7 @@ func captureTo(
 		reads.Add(1)
 		go func() {
 			defer reads.Done()
-			_, pipe.copyError = io.Copy(pipe.output, pipe.read)
-			if pipe.copyError != nil {
-				// A failing destination must not leave the child blocked on a full pipe.
-				// Ignored: this drain only keeps the child writing; the destination's failure is already the error this
-				// read reports, and the drain ends with the pipe either way.
-				io.Copy(io.Discard, pipe.read)
-			}
+			pipe.copy()
 		}()
 	}
 	finished := make(chan struct{})
@@ -279,22 +266,17 @@ func captureTo(
 		// and signals nothing; waiting for it here means none is still running once captureTo returns.
 		<-killed
 	}
-	closeReads := func() {
-		for _, pipe := range pipes {
-			// Ignored: the read ends are only read, and closeReads runs a second time after captureEnd has closed
-			// them when ctx ended first, so a close's error, `os.ErrClosed` then, loses nothing read.
-			pipe.read.Close()
-		}
-	}
-	if held := captureEnd(callerContext, finished, closeReads); captureToError == nil && held != nil {
+	held := captureEnd(callerContext, finished, func() bool { return endReads(finished, pipes) })
+	if captureToError == nil && held != nil {
 		captureToError = fmt.Errorf(
 			"child_guard: %s's output is still held by a process outside its group: %w",
 			command.Path,
 			held,
 		)
 	}
-	closeReads()
 	for _, pipe := range pipes {
+		// Ignored: the read end is only read, and what it held has been taken, so a close that fails loses nothing.
+		pipe.read.Close()
 		if captureToError == nil {
 			captureToError = pipe.copyError
 		}
@@ -302,9 +284,10 @@ func captureTo(
 	return captureToError
 }
 
-// captureEnd waits for Capture's reads to finish, or for ctx: then it closes the reads, waits for them to stop and
-// returns ctx's error. Reads that finished as ctx ended are whole, whichever a select would pick, so they return nil.
-func captureEnd(callerContext context.Context, finished <-chan struct{}, closeReads func()) error {
+// captureEnd waits for Capture's reads to finish, or for ctx: then endReads ends them, and it returns ctx's error if a
+// writer still held one open. Reads that finished as ctx ended are whole, whichever a select would pick, and so are
+// those endReads read to their end, so they return nil.
+func captureEnd(callerContext context.Context, finished <-chan struct{}, endReads func() (held bool)) error {
 	select {
 	case <-finished:
 		return nil
@@ -314,9 +297,10 @@ func captureEnd(callerContext context.Context, finished <-chan struct{}, closeRe
 			return nil
 		default:
 		}
-		closeReads()
-		<-finished
-		return callerContext.Err()
+		if endReads() {
+			return callerContext.Err()
+		}
+		return nil
 	}
 }
 

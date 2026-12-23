@@ -106,7 +106,7 @@
         }
     },
     {
-        "file": "binary-value-value/main.a",
+        "file": "binary-value-value/main.ts",
         "tsc": ["src/compiler/commandLineParser.ts:2317"],
         "reason": "a BinaryExpression with a value and a value",
         "census_count": 32,

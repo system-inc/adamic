@@ -1,10 +1,10 @@
 --- a/go/tests/helpers/child_guard/childguard.go
 +++ b/go/tests/helpers/child_guard/childguard.go
-@@ -279,6 +279,7 @@
+@@ -266,6 +266,7 @@
  		// and signals nothing; waiting for it here means none is still running once captureTo returns.
  		<-killed
  	}
 +	signal(command.Process.Pid)
- 	closeReads := func() {
- 		for _, pipe := range pipes {
- 			// Ignored: the read ends are only read, and closeReads runs a second time after captureEnd has closed
+ 	held := captureEnd(callerContext, finished, func() bool { return endReads(finished, pipes) })
+ 	if captureToError == nil && held != nil {
+ 		captureToError = fmt.Errorf(

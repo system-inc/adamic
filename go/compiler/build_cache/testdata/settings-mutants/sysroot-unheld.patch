@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/wasi_sysroot.go
++++ b/go/compiler/build_cache/wasi_sysroot.go
+@@ -53,7 +53,7 @@
+ // is a sysroot that can't be read, as settings' is.
+ func sysrootField(inputs Inputs, field func(kind, value string)) error {
+ 	directory := os.Getenv(wasiSysroot)
+-	if directory == "" || !buildsForWasi(inputs) {
++	if true || directory == "" || !buildsForWasi(inputs) {
+ 		return nil
+ 	}
+ 	files, sysrootError := sysrootValue(directory)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -437,7 +438,7 @@ func fakeNpm(test *testing.T, template string) (tool func(name string) (string, 
 			"' node_modules\n"
 	}
 	stand := filepath.Join(directory, "npm")
-	if writeError := os.WriteFile(stand, []byte(script), 0o700); writeError != nil {
+	if writeError := child_guard.WriteProgram(stand, []byte(script)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return func(name string) (string, error) {

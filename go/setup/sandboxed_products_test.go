@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // standInListing is the stand-in go's answer to sandboxed_products' one listing call, `go test -json -list` over every
@@ -91,7 +93,7 @@ func TestSandboxedProductsGivesGoNoClockButTheJobs(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	stand := "#!/bin/sh\n" + standInListing + "printf '%s\\n' \"$@\" > \"$GO_ARGUMENTS\"\n"
-	if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(filepath.Join(bin, "go"), []byte(stand)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	// The TypeScript copy is the image's road, not this test's: it stands in as done.
@@ -243,7 +245,7 @@ while [ $# -gt 0 ]; do
 done
 echo "$package $expression" >> "$GO_RUNS"
 `
-			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+			if writeError := child_guard.WriteProgram(filepath.Join(bin, "go"), []byte(stand)); writeError != nil {
 				test.Fatal(writeError)
 			}
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.
@@ -434,7 +436,7 @@ done
 echo "$package $expression" >> "$GO_RUNS"
 [ "$package" != "$GO_FAILS" ]
 `
-			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+			if writeError := child_guard.WriteProgram(filepath.Join(bin, "go"), []byte(stand)); writeError != nil {
 				test.Fatal(writeError)
 			}
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.
@@ -797,7 +799,7 @@ echo "last line of $package"
 rm "$GO_RUNNING/$package"
 case " $GO_FAILS " in *" $package "*) exit 1 ;; esac
 `
-			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+			if writeError := child_guard.WriteProgram(filepath.Join(bin, "go"), []byte(stand)); writeError != nil {
 				test.Fatal(writeError)
 			}
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.

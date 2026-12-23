@@ -1,0 +1,12 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -156,8 +156,7 @@
+ 		batch := pending[start:min(start+diffFilesBatch, len(pending))]
+ 		lines, gitError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
+ 		if gitError != nil {
+-			files.all = true
+-			return
++			_ = gitError
+ 		}
+ 		for _, line := range lines {
+ 			name, object, compared := indexEntry(line)

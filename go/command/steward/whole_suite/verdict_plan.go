@@ -123,15 +123,18 @@ type reusedPackage struct {
 // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
 // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
 // judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
-// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
-// compares nothing.
+// fails is compared with and the test of a commit on main's line that a merge would hold its passes to. mayReuse says
+// the run looked for a pass to reuse for each package keyed, whether or not it found one. Its zero value is a run with
+// no verdicts cache, which runs every package, writes nothing and compares nothing.
 type verdictPlan struct {
 	keys     map[string]keyedPackage
 	keyer    *unit_key.Keyer
 	reused   []reusedPackage
+	mayReuse bool
 	layer    string
 	commit   string
 	compared string
+	onLine   func(commit string) (bool, error)
 }
 
 // reusedDirectories are the reused packages' directories as reusingSuiteScript takes them, one argument.
@@ -215,23 +218,24 @@ func planVerdicts(
 		plan.layer = layer
 		plan.commit = commit
 	}
+	onLine := func(string) (bool, error) {
+		return false, errors.New("the run names no base")
+	}
+	if stepContext.BaseCommit() != nil {
+		onLine = firstParentLine(history, *stepContext.BaseCommit())
+	}
 	if compares {
 		if laid := laidPasses(keys, shared); laid > 0 {
 			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
 				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
 				len(keys), runReason)
 			plan.compared = shared
+			plan.onLine = onLine
 		} else {
 			verdictsSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
 				"keys: it says nothing of the passes main holds", runReason, len(keys))
 		}
 		return plan
-	}
-	onLine := func(string) (bool, error) {
-		return false, errors.New("the run names no base")
-	}
-	if stepContext.BaseCommit() != nil {
-		onLine = firstParentLine(history, *stepContext.BaseCommit())
 	}
 	reused, said := reusableOf(keys, shared, onLine)
 	for _, line := range said {
@@ -244,7 +248,27 @@ func planVerdicts(
 	verdictsSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
 		len(reused), len(keys))
 	plan.reused = reused
+	plan.mayReuse = true
 	return plan
+}
+
+// The names Tests counts a run's reuse under (countReuse), which Loom's comment on a pull request reads.
+const (
+	packagesReusedCount = "PackagesReused"
+	packagesKeyedCount  = "PackagesKeyed"
+)
+
+// countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
+// packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+// didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+	if !plan.mayReuse {
+		return nil
+	}
+	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+		return countError
+	}
+	return stepContext.Count(packagesKeyedCount, uint64(len(plan.keys)))
 }
 
 // openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is
@@ -485,6 +509,29 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
 		}
 	}
 	return laid
+}
+
+// sayLaid says, for a run that compares, each package a merge would have reused the pass of, with the commit the pass
+// was recorded at and the seconds the package took here, and for each other package with a pass laid, why a merge would
+// have run it all the same. Which is which is reusableOf's to say, asked as a merge asks it, so what is said here can't
+// come apart from what a merge does. The seconds are work a merge would save, never time off the merge, since packages
+// run side by side: added up they say how much less a machine would do, and not how much sooner it would end.
+func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	if plan.compared == "" {
+		return
+	}
+	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+	for _, each := range reusable {
+		saves := "it didn't end here"
+		if took, ended := events.tookPackages[each.importPath]; ended {
+			saves = fmt.Sprintf("%.1f s of work, not of the merge's time", took.Seconds())
+		}
+		verdictsSaid(stepContext, "%s has a pass laid, recorded at %s, that a merge would reuse: %s", each.importPath,
+			each.pass.Commit, saves)
+	}
+	for _, line := range said {
+		verdictsSaid(stepContext, "in a merge, %s", line)
+	}
 }
 
 // readPass reads the pass shared holds under key, `<key>.pass`, strictly: one JSON object with no field verdictPass

@@ -97,12 +97,12 @@ void adamic_regex_walk_start(adamic_regex_walk *walk, adamic_regex_parse_result 
 /* The walker follows left, right and children on every node, where each
  * recursive walk it replaces followed only the edges its node kind has. The
  * two agree because the parser fills no other edge: a disjunction and an
- * alternative have only children (:742-749), a group only left (:676), a
- * quantifier only left (:707), a class only left (:610), a class character
- * only left (:590, :603), a range left and right (:599), a class string and
- * its alternatives only children (:558-570), a union only children (:585-594,
- * :616), an intersection and a subtraction left and right (:638), and a
- * negation only left (:550). A node that gains an edge must be checked
+ * alternative have only children (:800-810), a group only left (:724), a
+ * quantifier only left (:755), a class only left (:602), a class character
+ * only left (:582-585, :595), a range left and right (:591), a class string
+ * and its alternatives only children (:550-562), a union only children (:586,
+ * :628), an intersection and a subtraction left and right (:643), and a
+ * negation only left (:680). A node that gains an edge must be checked
  * against every walk on this walker. */
 const regex_node *adamic_regex_walk_next(adamic_regex_walk *walk, bool *exiting) {
     while (walk->frames.count != 0) {
@@ -468,8 +468,6 @@ static regex_node *regex_parse_escape(regex_parser *p, bool in_class, bool *quan
     return regex_parse_character(p, byte, 1, start);
 }
 
-static regex_node *regex_parse_disjunction(regex_parser *p, unsigned char stop);
-static regex_node *regex_parse_class(regex_parser *p);
 static regex_node *regex_parse_class_character(regex_parser *p) {
     if (p->pending != NULL) return regex_parse_literal(p);
     if (regex_parse_done(p)) return regex_parse_fail(p, p->position, "unterminated character class", "Unterminated character class");
@@ -541,15 +539,9 @@ static bool regex_parse_class_strings(regex_parser *p, regex_node *node) {
     adamic_regex_walk_free(&walk);
     return answer;
 }
+/* An operand other than a nested class, which regex_parse_class opens on its
+ * stack where the recursion called itself. */
 static regex_node *regex_parse_class_operand(regex_parser *p) {
-    if (regex_parse_sets(p) && regex_parse_peek(p) == '[') {
-        regex_node *node = regex_parse_class(p);
-        if (node == NULL) return NULL;
-        if (!node->negated) return node->left;
-        regex_node *negation = regex_parse_new(p, REGEX_PARSE_NEGATION);
-        if (negation != NULL) negation->left = node->left;
-        return negation;
-    }
     if (regex_parse_sets(p) && regex_parse_match(p, "\\q{")) {
         p->position += 3;
         regex_node *node = regex_parse_new(p, REGEX_PARSE_CLASS_STRING);
@@ -610,41 +602,93 @@ static regex_node *regex_parse_finish_class(regex_parser *p, bool negated, regex
     if (node != NULL) { node->negated = negated; node->left = expression; }
     return node;
 }
-static regex_node *regex_parse_class(regex_parser *p) {
+/* A class's place in the descent: whether it is negated, the union its
+ * operands join and where the next one goes, how many it holds, and, once a
+ * set operation has begun, which one and the left side built so far. */
+typedef struct {
+    bool negated, operating, intersection;
+    regex_node *node, **tail, *left;
+    size_t count;
+} regex_parse_class_frame;
+static bool regex_parse_class_open(regex_parser *p, adamic_regex_stack *classes) {
     p->position++;
     bool negated = regex_parse_take(p, '^');
     regex_node *node = regex_parse_new(p, REGEX_PARSE_UNION);
-    if (node == NULL) return NULL;
-    regex_node **tail = &node->children;
-    size_t count = 0;
-    while (!regex_parse_done(p) && regex_parse_peek(p) != ']') {
-        regex_node *operand = regex_parse_class_operand(p);
-        if (operand == NULL) return NULL;
-        regex_parse_append(&node->children, &tail, operand);
-        count++;
+    if (node == NULL) return false;
+    regex_parse_class_frame *frame = adamic_regex_stack_push(classes);
+    if (frame == NULL) return false;
+    *frame = (regex_parse_class_frame){.negated = negated, .node = node, .tail = &node->children};
+    return true;
+}
+/* Places an operand in the class: in its union, where a set operation may
+ * begin after it, or as the operation's next right side. When the operation's
+ * run ends there, *finished is the class. */
+static bool regex_parse_class_place(regex_parser *p, regex_parse_class_frame *frame, regex_node *operand, regex_node **finished) {
+    if (!frame->operating) {
+        regex_parse_append(&frame->node->children, &frame->tail, operand);
+        frame->count++;
         if (regex_parse_sets(p) && (regex_parse_match(p, "&&") || regex_parse_match(p, "--"))) {
-            if (count != 1) return regex_parse_fail(p, p->position, "invalid Unicode set operation", "Invalid set operation in character class");
-            if (operand->type == REGEX_PARSE_RANGE) return regex_parse_fail(p, p->position, "range must be nested in Unicode set operation", "Invalid set operation in character class");
-            bool intersection = regex_parse_peek(p) == '&';
-            const char *operation = intersection ? "&&" : "--";
+            if (frame->count != 1) { regex_parse_fail(p, p->position, "invalid Unicode set operation", "Invalid set operation in character class"); return false; }
+            if (operand->type == REGEX_PARSE_RANGE) { regex_parse_fail(p, p->position, "range must be nested in Unicode set operation", "Invalid set operation in character class"); return false; }
+            frame->intersection = regex_parse_peek(p) == '&';
             p->position += 2;
-            regex_node *left = node;
-            for (;;) {
-                regex_node *right = regex_parse_class_operand(p);
-                if (right == NULL) return NULL;
-                if (right->type == REGEX_PARSE_RANGE) return regex_parse_fail(p, p->position, "range must be nested in Unicode set operation", "Invalid set operation in character class");
-                regex_node *combined = regex_parse_new(p, intersection ? REGEX_PARSE_INTERSECTION : REGEX_PARSE_SUBTRACTION);
-                if (combined == NULL) return NULL;
-                combined->left = left; combined->right = right; left = combined;
-                if (!regex_parse_match(p, operation)) break;
-                p->position += 2;
+            frame->operating = true;
+            frame->left = frame->node;
+        }
+        return true;
+    }
+    if (operand->type == REGEX_PARSE_RANGE) { regex_parse_fail(p, p->position, "range must be nested in Unicode set operation", "Invalid set operation in character class"); return false; }
+    regex_node *combined = regex_parse_new(p, frame->intersection ? REGEX_PARSE_INTERSECTION : REGEX_PARSE_SUBTRACTION);
+    if (combined == NULL) return false;
+    combined->left = frame->left; combined->right = operand; frame->left = combined;
+    if (regex_parse_match(p, frame->intersection ? "&&" : "--")) { p->position += 2; return true; }
+    *finished = regex_parse_finish_class(p, frame->negated, frame->left);
+    return *finished != NULL;
+}
+/* A class and every class nested in it, over a heap stack with a frame per
+ * class still open, so v-mode classes nest to any depth in constant C stack.
+ * A '[' operand opens a frame where the recursion called itself, and a nested
+ * class, once finished, is placed in the class below as the operand the
+ * recursion returned: its expression, under a negation when it was negated.
+ * Operands, set operations and errors meet the source in the recursion's
+ * order, and a failure ends the descent where the recursion unwound. */
+static regex_node *regex_parse_class(regex_parser *p) {
+    adamic_regex_stack classes;
+    adamic_regex_stack_start(&classes, p->result, sizeof(regex_parse_class_frame));
+    regex_node *outer = NULL;
+    bool open = regex_parse_class_open(p, &classes);
+    while (open) {
+        regex_parse_class_frame *frame = adamic_regex_stack_top(&classes, 0);
+        regex_node *finished = NULL;
+        if (!frame->operating && (regex_parse_done(p) || regex_parse_peek(p) == ']')) {
+            finished = regex_parse_finish_class(p, frame->negated, frame->node);
+            open = finished != NULL;
+        } else if (regex_parse_sets(p) && regex_parse_peek(p) == '[') {
+            open = regex_parse_class_open(p, &classes);
+        } else {
+            regex_node *operand = regex_parse_class_operand(p);
+            open = operand != NULL && regex_parse_class_place(p, frame, operand, &finished);
+        }
+        /* A finished class leaves the stack and is placed in the class below,
+         * which may finish it in turn. */
+        while (open && finished != NULL) {
+            adamic_regex_stack_pop(&classes);
+            if (classes.count == 0) { outer = finished; open = false; break; }
+            regex_node *operand = finished->left;
+            if (finished->negated) {
+                operand = regex_parse_new(p, REGEX_PARSE_NEGATION);
+                if (operand != NULL) operand->left = finished->left;
             }
-            return regex_parse_finish_class(p, negated, left);
+            finished = NULL;
+            open = operand != NULL && regex_parse_class_place(p, adamic_regex_stack_top(&classes, 0), operand, &finished);
         }
     }
-    return regex_parse_finish_class(p, negated, node);
+    adamic_regex_stack_free(&classes);
+    return outer;
 }
-static regex_node *regex_parse_group(regex_parser *p, bool *quantifiable) {
+/* A group's opening, up to its body: its kind, its name or modifiers, and a
+ * capture's index, which it takes before any capture in its body does. */
+static regex_node *regex_parse_group_open(regex_parser *p) {
     p->position++;
     regex_node *node = regex_parse_new(p, REGEX_PARSE_GROUP);
     if (node == NULL) return NULL;
@@ -673,12 +717,17 @@ static regex_node *regex_parse_group(regex_parser *p, bool *quantifiable) {
         } else return regex_parse_fail(p, p->position, "invalid group", "Invalid group");
     }
     if (node->kind == 0) node->index = ++p->result->captures;
-    node->left = regex_parse_disjunction(p, ')');
-    if (node->left == NULL) return NULL;
-    if (!regex_parse_take(p, ')')) return regex_parse_fail(p, p->position, "unterminated group", "Unterminated group");
-    *quantifiable = node->kind < 2 || (!regex_parse_unicode(p) && node->kind < 4);
     return node;
 }
+/* A group's close, once its body is parsed, and whether it may be quantified. */
+static bool regex_parse_group_close(regex_parser *p, regex_node *node, regex_node *body, bool *quantifiable) {
+    node->left = body;
+    if (!regex_parse_take(p, ')')) { regex_parse_fail(p, p->position, "unterminated group", "Unterminated group"); return false; }
+    *quantifiable = node->kind < 2 || (!regex_parse_unicode(p) && node->kind < 4);
+    return true;
+}
+/* A term other than a group, which regex_parse_disjunction opens on its stack
+ * where the recursion called itself. */
 static regex_node *regex_parse_term(regex_parser *p, bool *quantifiable) {
     *quantifiable = true;
     unsigned char byte = regex_parse_peek(p);
@@ -691,7 +740,6 @@ static regex_node *regex_parse_term(regex_parser *p, bool *quantifiable) {
     }
     if (byte == '.') { p->position++; return regex_parse_new(p, REGEX_PARSE_DOT); }
     if (byte == '[') return regex_parse_class(p);
-    if (byte == '(') return regex_parse_group(p, quantifiable);
     if (byte == '\\') return regex_parse_escape(p, false, quantifiable);
     if (regex_parse_in(byte, "*+?")) return regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat");
     if (byte == '{') {
@@ -738,35 +786,86 @@ static regex_node *regex_parse_quantifier(regex_parser *p, regex_node *atom) {
     node->greedy = !regex_parse_take(p, '?');
     return node;
 }
-static regex_node *regex_parse_disjunction(regex_parser *p, unsigned char stop) {
+/* A disjunction's place in the descent: the group whose body it is, NULL for
+ * the pattern's, the byte that ends it, and the tails its next alternative and
+ * its current alternative's next term are appended to. */
+typedef struct {
+    regex_node *group, *disjunction;
+    regex_node **alternatives_tail, **tail;
+    unsigned char stop;
+} regex_parse_frame;
+static bool regex_parse_alternative(regex_parser *p, regex_parse_frame *frame) {
+    regex_node *alternative = regex_parse_new(p, REGEX_PARSE_ALTERNATIVE);
+    if (alternative == NULL) return false;
+    *frame->alternatives_tail = alternative; frame->alternatives_tail = &alternative->next;
+    frame->tail = &alternative->children;
+    return true;
+}
+/* A new disjunction and its first alternative, on top of the stack. */
+static bool regex_parse_open(regex_parser *p, adamic_regex_stack *frames, regex_node *group, unsigned char stop) {
     regex_node *node = regex_parse_new(p, REGEX_PARSE_DISJUNCTION);
-    if (node == NULL) return NULL;
-    regex_node **alternatives_tail = &node->children;
-    for (;;) {
-        regex_node *alternative = regex_parse_new(p, REGEX_PARSE_ALTERNATIVE);
-        if (alternative == NULL) return NULL;
-        *alternatives_tail = alternative; alternatives_tail = &alternative->next;
-        regex_node **tail = &alternative->children;
-        while (!regex_parse_done(p) && regex_parse_peek(p) != '|' && (stop == 0 || regex_parse_peek(p) != stop)) {
-            if (regex_parse_peek(p) == ')' && stop == 0) return regex_parse_fail(p, p->position, "unmatched closing parenthesis", "Unmatched ')'");
+    if (node == NULL) return false;
+    regex_parse_frame *frame = adamic_regex_stack_push(frames);
+    if (frame == NULL) return false;
+    *frame = (regex_parse_frame){.group = group, .disjunction = node, .alternatives_tail = &node->children, .stop = stop};
+    return regex_parse_alternative(p, frame);
+}
+/* A term's quantifier, when one follows it, and its place at the end of the
+ * current alternative. */
+static bool regex_parse_attach(regex_parser *p, regex_parse_frame *frame, regex_node *term, bool quantifiable) {
+    if (regex_parse_unicode(p) && regex_parse_peek(p) == '{' && !regex_parse_quantifier_ahead(p)) { regex_parse_fail(p, p->position, "incomplete quantifier", "Incomplete quantifier"); return false; }
+    if (regex_parse_quantifier_ahead(p)) {
+        if (term->type == REGEX_PARSE_ASSERTION) { regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat"); return false; }
+        size_t quantifier_start = p->position;
+        term = regex_parse_quantifier(p, term);
+        if (term == NULL) return false;
+        if (!quantifiable) { regex_parse_fail(p, quantifier_start, "nothing to repeat", "Invalid quantifier"); return false; }
+        if (regex_parse_quantifier_ahead(p)) { regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat"); return false; }
+    }
+    *frame->tail = term; frame->tail = &term->next;
+    return true;
+}
+/* The pattern's body and every group's, over a heap stack with a frame per
+ * disjunction still open, so groups nest to any depth in constant C stack. A
+ * '(' opens a frame where the recursion called itself, and a frame that ends
+ * closes its group and attaches it to the alternative below as the term the
+ * recursion returned, quantifier and all. Terms, quantifiers and errors meet
+ * the source in the recursion's order, and a failure ends the descent where
+ * the recursion unwound. */
+static regex_node *regex_parse_disjunction(regex_parser *p) {
+    adamic_regex_stack frames;
+    adamic_regex_stack_start(&frames, p->result, sizeof(regex_parse_frame));
+    regex_node *body = NULL;
+    bool open = regex_parse_open(p, &frames, NULL, 0);
+    while (open) {
+        regex_parse_frame *frame = adamic_regex_stack_top(&frames, 0);
+        unsigned char next = regex_parse_peek(p);
+        if (!regex_parse_done(p) && next != '|' && (frame->stop == 0 || next != frame->stop)) {
+            if (next == ')' && frame->stop == 0) { regex_parse_fail(p, p->position, "unmatched closing parenthesis", "Unmatched ')'"); break; }
+            if (next == '(') {
+                regex_node *group = regex_parse_group_open(p);
+                open = group != NULL && regex_parse_open(p, &frames, group, ')');
+                continue;
+            }
             bool quantifiable;
             regex_node *term = regex_parse_term(p, &quantifiable);
-            if (term == NULL) return NULL;
-            if (regex_parse_unicode(p) && regex_parse_peek(p) == '{' && !regex_parse_quantifier_ahead(p)) return regex_parse_fail(p, p->position, "incomplete quantifier", "Incomplete quantifier");
-            if (regex_parse_quantifier_ahead(p)) {
-                if (term->type == REGEX_PARSE_ASSERTION) return regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat");
-                size_t quantifier_start = p->position;
-                term = regex_parse_quantifier(p, term);
-                if (term == NULL) return NULL;
-                if (!quantifiable) return regex_parse_fail(p, quantifier_start, "nothing to repeat", "Invalid quantifier");
-                if (regex_parse_quantifier_ahead(p)) return regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat");
-            }
-            *tail = term; tail = &term->next;
+            open = term != NULL && regex_parse_attach(p, frame, term, quantifiable);
+            continue;
         }
-        if (regex_parse_done(p) || regex_parse_peek(p) != '|') break;
-        p->position++;
+        if (!regex_parse_done(p) && next == '|') {
+            p->position++;
+            open = regex_parse_alternative(p, frame);
+            continue;
+        }
+        regex_parse_frame closed = *frame;
+        adamic_regex_stack_pop(&frames);
+        if (closed.group == NULL) { body = closed.disjunction; break; }
+        bool quantifiable;
+        open = regex_parse_group_close(p, closed.group, closed.disjunction, &quantifiable) &&
+            regex_parse_attach(p, adamic_regex_stack_top(&frames, 0), closed.group, quantifiable);
     }
-    return node;
+    adamic_regex_stack_free(&frames);
+    return body;
 }
 static bool regex_parse_named_capture(const regex_node *node) {
     return node->type == REGEX_PARSE_GROUP && node->kind == 0 && node->name != NULL;
@@ -885,7 +984,7 @@ static void regex_parse_pattern(const unsigned char *pattern, size_t length,
             if (i + 2 < length && pattern[i + 1] == '?' && pattern[i + 2] == '<') parser.named_capture = true;
         }
     }
-    result->body = regex_parse_disjunction(&parser, 0);
+    result->body = regex_parse_disjunction(&parser);
     if (result->body == NULL) return;
     if (!regex_parse_done(&parser)) { regex_parse_fail(&parser, parser.position, "unexpected character", "Invalid escape"); return; }
     if (!regex_parse_references(&parser, result->body)) return;

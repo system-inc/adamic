@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_unset_let.go b/go/compiler/lower/lowering_unset_let.go
+--- a/go/compiler/lower/lowering_unset_let.go
++++ b/go/compiler/lower/lowering_unset_let.go
+@@ -323,7 +323,7 @@
+ 	if node.Kind != ast.KindVariableDeclaration ||
+ 		!unsetLetDeclaration(node) ||
+ 		!strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") ||
+-		!lowering.unsetLet(node.Name()) {
++		!lowering.unsetLet(node.Name()) || true {
+ 		return nil
+ 	}
+ 	read := lowering.unprovenLetRead(node)

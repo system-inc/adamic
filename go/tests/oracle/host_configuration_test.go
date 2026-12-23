@@ -2,12 +2,10 @@ package oracle
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
@@ -35,15 +33,14 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 	stubDirectory := test.TempDir()
 	stub := filepath.Join(stubDirectory, "node-stub")
 	calls := filepath.Join(stubDirectory, "calls")
-	writeExecutable(
-		test,
-		stub,
-		"#!/bin/sh\nif [ \"$1\" = -p ]; then echo 'v24.19.0 false'; exit 0; fi\nprintf '%s\\n' \"$@\" >> '"+
-			calls+
-			"'\nexec '"+
-			node+
-			"' \"$@\"\n",
-	)
+	script := "#!/bin/sh\nif [ \"$1\" = -p ]; then echo 'v24.19.0 false'; exit 0; fi\nprintf '%s\\n' \"$@\" >> '" +
+		calls +
+		"'\nexec '" +
+		node +
+		"' \"$@\"\n"
+	if writeError := child_guard.WriteProgram(stub, []byte(script)); writeError != nil {
+		test.Fatal(writeError)
+	}
 	original, readError := os.ReadFile(filepath.Join(repository, "go/tests/typescript/fixtures/host/status.json"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -173,42 +170,4 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 			})
 		}
 	}
-}
-
-// writeExecutable writes a script the test then executes. A parallel test's fork
-// inherits every descriptor open at that moment until its child execs, and an exec of
-// a file still open for writing fails with `ETXTBSY`. So forks are held off until the
-// writable descriptor is closed; a rename alone keeps the same inode.
-func writeExecutable(test *testing.T, path, script string) {
-	test.Helper()
-	var temporary string
-	defer func() {
-		if temporary != "" {
-			if removeError := os.Remove(temporary); removeError != nil {
-				test.Error(removeError)
-			}
-		}
-	}()
-	func() {
-		syscall.ForkLock.Lock()
-		defer syscall.ForkLock.Unlock()
-		file, temporaryFileError := os.CreateTemp(filepath.Dir(path), ".executable-*")
-		if temporaryFileError != nil {
-			test.Fatal(temporaryFileError)
-		}
-		temporary = file.Name()
-		if _, writeStringError := file.WriteString(script); writeStringError != nil {
-			test.Fatal(errors.Join(writeStringError, file.Close()))
-		}
-		if chmodError := file.Chmod(0o700); chmodError != nil {
-			test.Fatal(errors.Join(chmodError, file.Close()))
-		}
-		if closeError := file.Close(); closeError != nil {
-			test.Fatal(closeError)
-		}
-	}()
-	if renameError := os.Rename(temporary, path); renameError != nil {
-		test.Fatal(renameError)
-	}
-	temporary = ""
 }

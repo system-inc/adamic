@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // The subprocess measures CPU rather than elapsed time, so contention cannot
@@ -127,7 +129,7 @@ func TestExecuteRunsTheToolchainsNode(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 		script := "#!/bin/sh\necho " + which + " \"${ADAMIC_FUZZ_STRAY:-}\"\n"
-		if writeError := os.WriteFile(filepath.Join(directory, "node"), []byte(script), 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(filepath.Join(directory, "node"), []byte(script)); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

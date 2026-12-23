@@ -11,7 +11,6 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -187,7 +186,7 @@ func adamicDirectory(test *testing.T, create func(string) error) string {
 
 // executableAdamic writes an adamic that is an executable regular file. --version never runs it.
 func executableAdamic(path string) error {
-	return os.WriteFile(path, []byte("#!/bin/sh\necho other adamic\n"), 0o755)
+	return child_guard.WriteProgram(path, []byte("#!/bin/sh\necho other adamic\n"))
 }
 
 // linkToRunning makes a link at path to the binary the guard commands run, which is the adamic --version runs as.
@@ -264,19 +263,9 @@ func copyRunning(test *testing.T, path string) {
 	if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
 		test.Fatal(makeError)
 	}
-	if writeError := writeExecutable(path, contents); writeError != nil {
+	if writeError := child_guard.WriteProgram(path, contents); writeError != nil {
 		test.Fatal(writeError)
 	}
-}
-
-// writeExecutable writes contents to path, executable, holding syscall.ForkLock for reading from the open to the
-// close. os/exec forks holding it for writing, so no other test's child can be forked while the file is open. A child
-// forked then would inherit the open file until it execs, and Linux refuses to exec a file open for writing, so the
-// test running the copy would fail with `ETXTBSY` (text file busy, golang/go#22315).
-func writeExecutable(path string, contents []byte) error {
-	syscall.ForkLock.RLock()
-	defer syscall.ForkLock.RUnlock()
-	return os.WriteFile(path, contents, 0o755)
 }
 
 // npmInstall lays out an npm install under a new prefix as npm does: the native binary, a copy of the running one, in
@@ -292,7 +281,7 @@ func npmInstall(test *testing.T, platform string, launcher string) (string, stri
 	if makeError := os.MkdirAll(filepath.Dir(script), 0o755); makeError != nil {
 		test.Fatal(makeError)
 	}
-	if writeError := os.WriteFile(script, []byte("#!/usr/bin/env node\n"), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(script, []byte("#!/usr/bin/env node\n")); writeError != nil {
 		test.Fatal(writeError)
 	}
 	if makeError := os.Mkdir(filepath.Join(prefix, "bin"), 0o755); makeError != nil {
@@ -637,6 +626,8 @@ func pathWithin(path string, directory string) bool {
 func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
 	test.Parallel()
 	temporary := test.TempDir()
+	// The guard resolves the file and its folder and refuses it for its place, so nothing opens it.
+	// Reads paths: go/command/adamic_gate/*
 	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
 	if absoluteError != nil {
 		test.Fatal(absoluteError)

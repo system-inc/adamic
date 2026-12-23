@@ -1,0 +1,5 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"bash","arguments":["-c","source go/setup/sandboxed-job.sh \u0026\u0026 sandboxed_npm adamic/language/api \u0026\u0026\n\t{ [ -z \"${ADAMIC_TYPESCRIPT_SOURCE:-}\" ] || sandboxed_typescript_source; } \u0026\u0026 exec python3 \"$1\" \"$2\"","Adaptation","{{temporary}}/candidate/adamic/language/apply.py","{{temporary}}/adapted"],"directory":"{{temporary}}/candidate","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":88}
+npm error code ENOTCACHED
+sandboxed-job: npm ci --offline failed in adamic/language/api
+

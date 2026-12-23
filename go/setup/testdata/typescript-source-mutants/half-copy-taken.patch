@@ -1,0 +1,11 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -213,6 +213,4 @@
+ 		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
+-		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || return 1
+-		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial")" ||
+-			sandboxedJobFail "couldn't mark the copy at $partial as whole" || return 1
+-		mv "$partial" "$copy" || sandboxedJobFail "couldn't rename the copy at $partial to $copy" || return 1
++		mkdir "$copy" && echo "$holds" > "$copy.made-$(sandboxedJobInode "$copy")" || return 1
++		cp -a "$source/." "$copy/." || return 1
+ 		said="is the image's TypeScript source, copied in $((SECONDS - begun)) s, the job's own"

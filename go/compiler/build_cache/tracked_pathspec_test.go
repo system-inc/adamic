@@ -145,8 +145,10 @@ func TestAFileStagedAfterTheListingIsValuedByItsBytes(test *testing.T) {
 	root := pathspecCheckout(test)
 	forgetTracked()
 	test.Cleanup(forgetTracked)
-	if files := repositoryAt(root); files == nil || files.all {
-		test.Fatalf("the repository's reading didn't list it: %+v", files)
+	for _, name := range []string{"a b.c", "clean.c", "modified.c", "globber.c"} {
+		if !Tracked(root, filepath.Join(root, name), false) {
+			test.Fatalf("git doesn't list %s", name)
+		}
 	}
 	gitIn(test, root, "add", "modified.c", "a b.c")
 	gitIn(test, root, "update-index", "--assume-unchanged", "globber.c")

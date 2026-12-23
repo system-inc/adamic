@@ -9,6 +9,12 @@
 // one the comment's file is nearest, as run.py's readsNearestPackage finds it: the file's own directory when go list
 // would list it as a package of the root module, else the nearest such directory above, with the root owning only
 // the files directly in it. A comment in no package, under a nested module, say, keys nothing and writes no line.
+//
+// Each comment also has a class (Class), read from the AST of its directory: which runs of the package's tests reach
+// the declaration it sits in. A reads line whose every comment is Guard, declared by tests that make no product and
+// nothing else, gets a guard-only line beside it, `guard-only <package> <glob>` with the same mode word after it. The
+// reads lines stay as they are for every reader; the unit key reads the guard-only line as the compiler's own unit's
+// read and not its consumers' (go/command/steward/unit_key, InventoriedCompilers).
 package reads_lines
 
 import (
@@ -59,15 +65,15 @@ func Generate(root string) ([]byte, error) {
 	return Render(existing, lines), nil
 }
 
-// Render is existing, an executors.txt, with its reads lines replaced by lines: every other line kept in its order,
-// then lines, one to a line.
+// Render is existing, an executors.txt, with its reads and guard-only lines replaced by lines: every other line kept
+// in its order, then lines, one to a line, then the guard-only line of each line that is GuardOnly.
 func Render(existing []byte, lines []Line) []byte {
 	var rendered bytes.Buffer
 	for _, held := range strings.SplitAfter(string(existing), "\n") {
 		if held == "" {
 			continue
 		}
-		if IsReadsLine(held) {
+		if IsReadsLine(held) || IsGuardOnlyLine(held) {
 			continue
 		}
 		rendered.WriteString(held)
@@ -77,6 +83,11 @@ func Render(existing []byte, lines []Line) []byte {
 	}
 	for _, line := range lines {
 		rendered.WriteString(line.String() + "\n")
+	}
+	for _, line := range lines {
+		if line.GuardOnly {
+			rendered.WriteString(line.GuardOnlyString() + "\n")
+		}
 	}
 	return rendered.Bytes()
 }
@@ -88,9 +99,15 @@ func IsReadsLine(line string) bool {
 	return len(fields) > 0 && fields[0] == "reads"
 }
 
+// IsGuardOnlyLine says a line of an executors.txt is a guard-only line, one whose first word is GuardOnlyWord.
+func IsGuardOnlyLine(line string) bool {
+	fields := strings.Fields(line)
+	return len(fields) > 0 && fields[0] == GuardOnlyWord
+}
+
 // Lines is the reads line of every // Reads comment in the tracked Go files under root outside testdata, sorted and
-// each once. testdata holds fixtures, never a package's own files, so run.py's reads guard reads no comment there
-// either.
+// each once, GuardOnly when every comment that declares it is Guard. testdata holds fixtures, never a package's own
+// files, so run.py's reads guard reads no comment there either.
 func Lines(root string) ([]Line, error) {
 	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
 	if pathsError != nil {
@@ -111,6 +128,8 @@ func linesOf(root string, paths []string) ([]Line, error) {
 			continue
 		}
 		line := Line{Package: comment.Package, Declaration: comment.Declaration}
+		held, seen := found[line.String()]
+		line.GuardOnly = comment.Class == Guard && (!seen || held.GuardOnly)
 		found[line.String()] = line
 	}
 	var lines []Line
@@ -121,13 +140,15 @@ func linesOf(root string, paths []string) ([]Line, error) {
 }
 
 // Comment is one // Reads comment: the tracked Go file that holds it, repository-relative, its line counting from 1,
-// what it declares, and the package nearest the file (NearestPackage), whose reads line it makes, "" when no package
-// owns it.
+// what it declares, the package nearest the file (NearestPackage), whose reads line it makes, "" when no package owns
+// it, and its class, which runs reach it. offset is where it starts in the file, in bytes.
 type Comment struct {
 	File        string
 	Line        uint64
 	Declaration reads_comment.Declaration
 	Package     string
+	Class       Class
+	offset      int
 }
 
 // Comments is every // Reads comment in the tracked Go files under root outside testdata, each with its package, the
@@ -140,15 +161,24 @@ func Comments(root string) ([]Comment, error) {
 	return commentsIn(root, paths)
 }
 
-// commentsIn is Comments over paths, root's repository-relative files: each Go file outside testdata is read, and
-// each comment's package is the one nearest its file in the tree at root.
+// commentsIn is Comments over paths, root's repository-relative files: each Go file outside testdata is read, each
+// comment's package is the one nearest its file in the tree at root, and its class is read from its directory's Go
+// files (classifier).
 func commentsIn(root string, paths []string) ([]Comment, error) {
 	packages := packageDirectories{root: root, known: map[string]bool{}}
-	var comments []Comment
+	var goFiles []string
 	for _, name := range paths {
-		if !strings.HasSuffix(name, ".go") || slices.Contains(strings.Split(name, "/"), "testdata") {
-			continue
+		if strings.HasSuffix(name, ".go") && !slices.Contains(strings.Split(name, "/"), "testdata") {
+			goFiles = append(goFiles, name)
 		}
+	}
+	spelled, spelledError := spelledTestsIn(root, goFiles)
+	if spelledError != nil {
+		return nil, spelledError
+	}
+	classes := newClassifier(root, goFiles, spelled)
+	var comments []Comment
+	for _, name := range goFiles {
 		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
 		if readError != nil {
 			return nil, readError
@@ -165,6 +195,11 @@ func commentsIn(root string, paths []string) ([]Comment, error) {
 			if owned {
 				found[index].Package = owner
 			}
+			class, classError := classes.classOf(found[index])
+			if classError != nil {
+				return nil, fmt.Errorf("%s: %w", name, classError)
+			}
+			found[index].Class = class
 		}
 		comments = append(comments, found...)
 	}
@@ -196,7 +231,12 @@ func commentsOf(name string, source []byte) []Comment {
 		if declaration, declares := reads_comment.Parse(text); declares {
 			comments = append(
 				comments,
-				Comment{File: name, Line: uint64(file.Line(position)), Declaration: declaration},
+				Comment{
+					File:        name,
+					Line:        uint64(file.Line(position)),
+					Declaration: declaration,
+					offset:      file.Offset(position),
+				},
 			)
 		}
 	}

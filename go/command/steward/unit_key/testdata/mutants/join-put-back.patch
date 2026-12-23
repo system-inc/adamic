@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -311,7 +311,7 @@
+ 	kept := func(paths []string, kind readsKind) []string {
+ 		var held []string
+ 		for _, each := range paths {
+-			if !joined || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
++			if !joined || true || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
+ 				held = append(held, each)
+ 			}
+ 		}

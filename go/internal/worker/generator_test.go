@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 func TestGeneratorsThroughSymlink(test *testing.T) {
@@ -67,9 +69,8 @@ func TestGenerateCrossingMissingOutput(test *testing.T) {
 	// Not parallel: `PATH` selects a generator process that exits successfully without writing.
 	directory := test.TempDir()
 	node := filepath.Join(directory, "node")
-	write(test, node, "#!/bin/sh\nexit 0\n")
-	if changeModeError := os.Chmod(node, 0o755); changeModeError != nil {
-		test.Fatal(changeModeError)
+	if writeError := child_guard.WriteProgram(node, []byte("#!/bin/sh\nexit 0\n")); writeError != nil {
+		test.Fatal(writeError)
 	}
 	test.Setenv("PATH", directory)
 	abi := filepath.Join(directory, "abi.json")

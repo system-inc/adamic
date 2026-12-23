@@ -1,0 +1,11 @@
+diff --git a/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs b/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
+--- a/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
++++ b/adamic/language/adapt/99-seats-51804mx-tracker-generic-context/adapt.cjs
+@@ -500,6 +500,7 @@
+         spans[source.fileName].push({start: node.getStart(source, true), end: node.end});
+     };
+     for (const node of [...Object.values(located.pins).flat(), creatorStar]) pinNode(node);
++    spans[barrel] = [{start: 0, end: Number.MAX_SAFE_INTEGER}];
+     const source = located.sources[checker];
+     const imports = source.statements.filter(ts.isImportDeclaration);
+     if (imports.length) {
