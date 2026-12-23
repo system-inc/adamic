@@ -323,14 +323,19 @@ func buildAgreementNative(test testing.TB, product, name string) string {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	archive := runtime_products.Archive(
+	features := native_runtime.Features(string(code))
+	archive := runtime_products.Archive(test, "release", features, agreementArchiveOwners, agreementArchiveGroup)
+	request, requestError := native_runtime.RuntimeRequestFor(native_runtime.Options{}, features...)
+	if requestError != nil {
+		test.Fatal(requestError)
+	}
+	return agreement_products.Product(
 		test,
-		"release",
-		native_runtime.Features(string(code)),
-		agreementArchiveOwners,
-		agreementArchiveGroup,
+		source,
+		archive,
+		runtime_products.Inputs(request),
+		os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	return agreement_products.Product(test, source, archive, os.Getenv("ADAMIC_NATIVE_SPLIT"))
 }
 
 func runAgreementNative(test agreementNativeTesting, product, name string) nodeObservation {
