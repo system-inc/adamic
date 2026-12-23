@@ -68,13 +68,9 @@ func keying(compute func()) {
 	compute()
 }
 
-// The make files run what they look up about this machine as keying, and journal a product they read as found, through
-// these hooks (make_relative.go).
+// The make files run what they look up about this machine as keying, through this hook (make_relative.go).
 func init() {
 	asKeying = keying
-	foundProduct = func(nameKey, directory string) {
-		journal(journalEntry{Event: "found", NameKey: nameKey, Directory: directory})
-	}
 }
 
 var builds atomic.Int64

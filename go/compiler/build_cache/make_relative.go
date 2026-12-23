@@ -57,19 +57,6 @@ var productDirectoryOf = func(nameKey string) string {
 	return filepath.Join(cache, nameKey)
 }
 
-// isProductDirectory says whether directory is a product: the machinery sets it (relative.go's init) to isProduct,
-// which knows the cache's layout and a trace's pending directory; alone it is a directory this process holds.
-var isProductDirectory = func(directory string) bool {
-	_, ok := productDirectories.Load(directory)
-	return ok
-}
-
-// foundProduct records that reading directory is reading the product named nameKey: the machinery sets it (trace.go's
-// init) to journal a found entry; alone it records nothing.
-var foundProduct = func(nameKey, directory string) {
-	// Alone, no trace is listening, so there is nothing to journal.
-}
-
 // Relative rewrites this machine's paths in value to the roots a reader supplies: the repository becomes <repository>,
 // a product directory <build cache>/<name key> (every product this process got, an uncached build's temporary
 // directory too, and a product's own directory while it builds), the build cache <build cache>, and a directory an

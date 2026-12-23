@@ -869,23 +869,21 @@ func TestAProductReadingAnotherIsKeyedByItsKey(test *testing.T) {
 func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 	newRig(test)
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
-	for _, setting := range []string{"", "off"} {
-		test.Setenv("ADAMIC_BUILD_TRACED_ONLY", setting)
-		test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
-		local := Product(test, port, building("local"))
-		if !strings.Contains(local, string(filepath.Separator)+"local"+string(filepath.Separator)) {
-			test.Fatalf("ADAMIC_BUILD_TRACED_ONLY=%q: a local build is at %s", setting, local)
-		}
-		never := func(string) error { test.Fatal("a local product was built twice"); return nil }
-		if again := Product(test, port, never); again != local {
-			test.Fatalf("a local hit found %s, want %s", again, local)
-		}
-		if _, readingError := reading(
-			test,
-			port,
-		); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "no traced build") {
-			test.Fatalf("read mode found a local product: %v", readingError)
-		}
+	test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "")
+	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
+	local := Product(test, port, building("local"))
+	if !strings.Contains(local, string(filepath.Separator)+"local"+string(filepath.Separator)) {
+		test.Fatalf("a local build is at %s", local)
+	}
+	never := func(string) error { test.Fatal("a local product was built twice"); return nil }
+	if again := Product(test, port, never); again != local {
+		test.Fatalf("a local hit found %s, want %s", again, local)
+	}
+	if _, readingError := reading(
+		test,
+		port,
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "no traced build") {
+		test.Fatalf("read mode found a local product: %v", readingError)
 	}
 	test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "on")
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
@@ -894,6 +892,24 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 		func(string) error { test.Fatal("the tree builder built untraced"); return nil },
 	); !errors.Is(getError, ErrorUntraced) {
 		test.Fatalf("the tree builder outside a trace: %v, want ErrorUntraced", getError)
+	}
+}
+
+// ADAMIC_BUILD_TRACED_ONLY takes on or nothing: any other value stops the lookup and names the setting, so a misspelled
+// one never lets an untraced build through. Mutant: any other value read as unset.
+// Not parallel: newRig.
+func TestAMisspelledTracedOnlyIsRefused(test *testing.T) {
+	newRig(test)
+	test.Setenv("ADAMIC_BUILD_TRACE", "")
+	for _, setting := range []string{"off", "ON", "1", "traced"} {
+		test.Setenv("ADAMIC_BUILD_TRACED_ONLY", setting)
+		_, getError := Get(
+			port,
+			func(string) error { test.Fatalf("%q let an untraced build through", setting); return nil },
+		)
+		if getError == nil || !strings.Contains(getError.Error(), "ADAMIC_BUILD_TRACED_ONLY") {
+			test.Errorf("%q: %v, want a refusal that names the setting", setting, getError)
+		}
 	}
 }
 

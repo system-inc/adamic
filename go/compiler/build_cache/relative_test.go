@@ -258,7 +258,7 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 		!strings.Contains(output, "dependent found") {
 		test.Fatalf("reading at %s: %v\n%s", moved, childError, output)
 	}
-	// Three misses, all at Workshop: the product, the inner one it names and the one keyed by its resolved copy.
+	// Three misses, all at Workshop: the product, the inner one it names and the one keyed by its file.
 	log, readError := os.ReadFile(filepath.Join(movedCache, "builds.log"))
 	if readError != nil {
 		test.Fatal(readError)

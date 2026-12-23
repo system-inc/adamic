@@ -323,8 +323,18 @@ func missedBecause(inputs Inputs, refusal error) error {
 	return fmt.Errorf("%w (name key %s: %s)", refusal, nameKey[:min(12, len(nameKey))], why)
 }
 
-// treeBuilder says whether this run is Workshop's tree builder, the one opted in to building only under a trace.
-func treeBuilder() bool { return os.Getenv("ADAMIC_BUILD_TRACED_ONLY") == "on" }
+// tracedOnly says whether this run builds only under a trace, as Workshop's tree builder does. It takes on, or nothing
+// at all, and refuses any other value: a misspelled one would let untraced builds through with no word said.
+func tracedOnly() (bool, error) {
+	switch setting := os.Getenv("ADAMIC_BUILD_TRACED_ONLY"); setting {
+	case "":
+		return false, nil
+	case "on":
+		return true, nil
+	default:
+		return false, fmt.Errorf("ADAMIC_BUILD_TRACED_ONLY is %q: it takes on, or is left unset", setting)
+	}
+}
 
 // ErrorUntraced is a product Workshop's tree builder (ADAMIC_BUILD_TRACED_ONLY=on) would build outside cmd/traced: what
 // it builds is for every runner, so it must be keyed by what its build read, and building untraced there is refused.
@@ -335,6 +345,10 @@ var ErrorUntraced = errors.New("ADAMIC_BUILD_TRACED_ONLY=on builds only under cm
 // (BuiltAhead).
 func get(inputs Inputs, build func(directory string) error, lean *leanBuild, finding bool) (string, string, error) {
 	started := time.Now()
+	onlyTraced, tracedOnlyError := tracedOnly()
+	if tracedOnlyError != nil {
+		return "", "", tracedOnlyError
+	}
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
 		return "", "", repositoryRootError
@@ -451,7 +465,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			journal(journalEntry{Event: "found", NameKey: nameKey, Directory: product})
 		}
 		return holding(nameKey, product), record(inputs.Name, nameKey, outcome, started), nil
-	case treeBuilder():
+	case onlyTraced:
 		return "", record(inputs.Name, nameKey, "untraced", started), fmt.Errorf(
 			"product %s (name key %s): %s, and %w, so a build's reads become its key",
 			inputs.Name,
