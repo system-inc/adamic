@@ -64,7 +64,7 @@ sys.exit(code)' "$tool" "$root" "$work/streams/$name.jsonl" > "$work/streams/$na
 }
 cat > "$work/sites.py" << 'SITES'
 import json, sys, collections
-words = ("is stored as", "elements are stored", "is handed a", "in different representations", "nested deeper than their elements", "no representation Adamic can name for the", "null is kept as")
+words = ("is stored as", "elements are stored", "is handed a", "in different representations", "nested deeper than their elements", "no representation Adamic can name for the", "keeps null as a missing reference", "whose null reads as the undefined")
 root, name, last = sys.argv[2].rstrip("/") + "/", sys.argv[3], sys.argv[4]
 sites = collections.OrderedDict(); total = units_read = 0
 for line in open(sys.argv[1], errors="replace"):
