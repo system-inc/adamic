@@ -1,0 +1,11 @@
+--- a/go/tests/oracle/listed_program_test.go
++++ b/go/tests/oracle/listed_program_test.go
+@@ -95,7 +95,7 @@
+ func unnamedFiles(listed []string, program string, files []string) []string {
+ 	folders := slices.Concat(compiler_inputs.Lowering(), listed)
+ 	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
+-		return file == program || !slices.Contains(listed, program) && liesInAFolder(folders, file)
++		return file == program || liesInAFolder(folders, file)
+ 	})
+ }
+ 
