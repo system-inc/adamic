@@ -5,4 +5,4 @@ function none<T extends object>(): Partial<T> {
 const got: { name?: string; size?: number } = none<{ name: string; size: number }>();
 got.name = 'hello';
 got.size = 3;
-console.log(got.name, got.size);
+console.log(`${got.name} ${String(got.size)}`);

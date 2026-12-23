@@ -3,4 +3,4 @@ function none<T>(): { readonly v: Partial<T> } {
     return { v: {} };
 }
 const got: { readonly v: Partial<Id> } = none<Id>();
-console.log(got.v.length ?? 7);
+console.log(String(got.v.length ?? 7));
