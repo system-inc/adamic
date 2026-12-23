@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -60,7 +60,7 @@
+ 			continue
+ 		}
+ 		crossed++
+-		if caller.run != nil {
++		if false && caller.run != nil {
+ 			caller.run.saw(current, true, caller.program, func(seen *sight) {
+ 				seen.Exists, seen.Content, seen.Link = true, true, true
+ 			})

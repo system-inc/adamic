@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/job.go
++++ b/go/command/steward/receipts/job.go
+@@ -92,7 +92,7 @@
+ 		strange(path.Clean(relative))
+ 	}
+ 	for name := range job.Wrote {
+-		if job.isUntold(name) {
++		if false && job.isUntold(name) {
+ 			// Which file it was isn't told, so it may have been any of them.
+ 			job.written["."] = true
+ 			continue

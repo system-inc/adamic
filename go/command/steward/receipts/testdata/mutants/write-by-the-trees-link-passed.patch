@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/job.go
++++ b/go/command/steward/receipts/job.go
+@@ -128,7 +128,7 @@
+ // the tree may have led to.
+ func (job *Job) isUntold(name string) bool {
+ 	if relative, isInside := within(name, job.Root); isInside {
+-		return isThroughProcess(job.Table.Land(relative, false).outside, true)
++		return relative == "" && isThroughProcess(job.Table.Land(relative, false).outside, true)
+ 	}
+ 	return isThroughProcess(name, true)
+ }

@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/table.go
++++ b/go/command/steward/receipts/table.go
+@@ -168,7 +168,7 @@
+ 		text := table.links[next]
+ 		if path.IsAbs(text) {
+ 			found.outside = strings.Join(append([]string{text}, waiting...), "/")
+-			if !isThroughProcess(found.outside, false) {
++			if true || !isThroughProcess(found.outside, false) {
+ 				found.outside = path.Clean(found.outside)
+ 			}
+ 			return found
