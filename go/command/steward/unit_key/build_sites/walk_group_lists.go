@@ -14,13 +14,15 @@ func (group *walkGroup) variableList(name string) walkList {
 	assignments := group.variableAssignments[name]
 	list := walkList{parameter: -1, why: "a package variable"}
 	switch {
-	case len(assignments) != 1 || assignments[0].value == nil || assignments[0].result >= 0 || group.addressTaken[name]:
+	case group.definitions[name] != 1 || len(assignments) != 1 || assignments[0].value == nil ||
+		assignments[0].result >= 0 || group.addressTaken[name]:
 	case ast.IsExported(name):
 		list.why = "an exported package variable, which any package can change"
 	case group.changed[name] != "":
 		list.why = "a package variable " + group.changed[name] + " does more than read"
 	default:
 		list = assignments[0].scope.list(assignments[0].value, assignments[0].place, 0)
+		list.named = list.why == ""
 	}
 	group.variableLists[name] = list
 	return list
@@ -36,7 +38,7 @@ func (group *walkGroup) functionList(name string) walkList {
 	// A function reached from its own list reads as one it can't read, and so does the list.
 	group.functionLists[name] = unread
 	declarations := group.functions[name]
-	if len(declarations) != 1 {
+	if len(declarations) != 1 || group.definitions[name] != 1 {
 		return unread
 	}
 	for _, scope := range group.scopes {
