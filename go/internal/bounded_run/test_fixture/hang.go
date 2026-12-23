@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // Tree starts a forever-running leader and a grandchild heartbeat. Stopping only
@@ -50,7 +52,7 @@ func Tree(test *testing.T, name string, startupDelay ...time.Duration) (string, 
 		heartbeat,
 		heartbeat+".ready",
 	)
-	if writeError := os.WriteFile(child, []byte(script), 0o700); writeError != nil {
+	if writeError := child_guard.WriteProgram(child, []byte(script)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return child, heartbeat

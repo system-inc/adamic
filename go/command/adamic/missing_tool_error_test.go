@@ -153,6 +153,7 @@ func TestIsExecutableFile(test *testing.T) {
 	runs := filepath.Join(directory, "runs")
 	reads := filepath.Join(directory, "reads")
 	for path, mode := range map[string]os.FileMode{runs: 0o755, reads: 0o644} {
+		// Not WriteProgram: the mode is what is tested, and nothing runs either file
 		if writeError := os.WriteFile(path, []byte("#!/bin/sh\n"), mode); writeError != nil {
 			test.Fatal(writeError)
 		}

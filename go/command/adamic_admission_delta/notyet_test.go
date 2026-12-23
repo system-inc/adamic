@@ -411,7 +411,7 @@ func runtimeNotYetCommand(
 			string(message) +
 			");process.exit(70);}console.log('number');\n",
 	} {
-		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(data), 0o755); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(data), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

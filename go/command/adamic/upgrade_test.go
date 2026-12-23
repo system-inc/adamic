@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // Every upgrade test asks for linux amd64. The stand-in release is a shell script, so the asset's name is all the
@@ -450,7 +452,7 @@ func TestUpgradeKeepsTheSameBinaryAndRefusesAnother(test *testing.T) {
 		if createDirectoryError := os.MkdirAll(filepath.Dir(installed), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(installed, testCase.existing, 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(installed, testCase.existing); writeError != nil {
 			test.Fatal(writeError)
 		}
 		code, _, diagnostic := runUpgrade(settings)
@@ -640,7 +642,7 @@ func installedRelease(test *testing.T, releases string) (upgradeSettings, string
 	if createDirectoryError := os.MkdirAll(filepath.Dir(previous), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if writeError := os.WriteFile(previous, releaseScript("0.7.1", ""), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(previous, releaseScript("0.7.1", "")); writeError != nil {
 		test.Fatal(writeError)
 	}
 	if createDirectoryError := os.MkdirAll(settings.linkDirectory, 0o755); createDirectoryError != nil {

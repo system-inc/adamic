@@ -31,10 +31,9 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 		test.Fatal(lookPathError)
 	}
 	stub := filepath.Join(test.TempDir(), "node-stub")
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		stub,
 		[]byte("#!/bin/sh\nif [ \"$1\" = -p ]; then echo 'v24.19.0 false'; exit 0; fi\nexec '"+node+"' \"$@\"\n"),
-		0o700,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

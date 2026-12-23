@@ -18,6 +18,7 @@ import (
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // libraryPackage is the fixture's package with tests, as go names it.
@@ -296,8 +297,10 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
-			0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(
+			environment,
+			append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+		); writeError != nil {
 			test.Fatal(writeError)
 		}
 		files := maps.Clone(failingOtherPackage)
@@ -531,8 +534,10 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
-			0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(
+			environment,
+			append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+		); writeError != nil {
 			test.Fatal(writeError)
 		}
 		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
@@ -613,8 +618,10 @@ func TestWholeSuiteFillSaysAPackageThatPassesAgainIsAFlake(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
-			0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(
+			environment,
+			append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+		); writeError != nil {
 			test.Fatal(writeError)
 		}
 		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
