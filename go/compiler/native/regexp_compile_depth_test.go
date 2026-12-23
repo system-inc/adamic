@@ -158,7 +158,9 @@ func runtimeDepthStackProgram(shape runtimeDepthShape) string {
 		"#include <pthread.h>\n" +
 		runtimeBytecodeWriter +
 		runtimeDepthPattern(shape) +
-		fmt.Sprintf(`typedef struct {char *bytes;size_t length;adamic_regex_parse_result result;adamic_regex_program *program;} compilation;
+		fmt.Sprintf(`typedef struct {
+ char *bytes;size_t length;adamic_regex_parse_result result;adamic_regex_program *program;
+} compilation;
 static void *compile(void *argument){compilation *c=argument;
  adamic_regex_parse_native((const unsigned char *)c->bytes,c->length,(const unsigned char *)flag_text,strlen(flag_text),&c->result);
  if(c->result.status==0)c->program=adamic_regex_compile_checked(&c->result);
