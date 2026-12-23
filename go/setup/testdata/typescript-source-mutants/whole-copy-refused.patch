@@ -1,0 +1,6 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -210,2 +210,3 @@
+ 	[ "$source" != "$copy" ] || return 0
++	[ ! -e "$copy" ] || return 1
+ 	holds="$source $(sandboxedJobInode "$source/.") ${LOOM_JOB_STARTED:-}"

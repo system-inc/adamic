@@ -196,14 +196,37 @@ esac
 # their own (go/progress/firstlink/run.sh, go/progress/lane's and go/progress/verdict's Python), so a copy the job owns
 # stays the road, as it is block-report's (go/progress/block_report/run.sh). sandboxed_products calls it; a command that
 # reads the source some other way can too.
+#
+# Commands of one job share its scratch, each in a shell that names the image's source again, as a mutant's rows do, so a
+# whole copy this job made is used again. The copy is made under another name and renamed once it's whole, so one cut off
+# halfway is never found at $copy. That name is beside $copy, since the image's source is a read-only directory and so is
+# its copy, which only a rename within one directory moves. Its mark is written before the rename and names the copy's
+# directory by its inode, which a rename keeps, so a directory anyone else puts there has none, and is refused and left as
+# it is.
 sandboxed_typescript_source() {
 	local source="${ADAMIC_TYPESCRIPT_SOURCE:-}" copy="$sandboxedJobScratch/typescript-source" begun=$SECONDS
+	local holds partial said="is this job's own copy already, used again"
 	[ -n "$source" ] || sandboxedJobFail "ADAMIC_TYPESCRIPT_SOURCE is unset: source the image's environment.sh first" || return 1
 	[ "$source" != "$copy" ] || return 0
-	[ ! -e "$copy" ] || sandboxedJobFail "$copy is already there, and isn't ADAMIC_TYPESCRIPT_SOURCE" || return 1
-	cp -a "$source" "$copy" || sandboxedJobFail "copying $source to $copy failed" || return 1
+	holds="$source $(sandboxedJobInode "$source/.") ${LOOM_JOB_STARTED:-}"
+	if [ ! -e "$copy" ] && [ ! -L "$copy" ]; then
+		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
+		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || return 1
+		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial")" ||
+			sandboxedJobFail "couldn't mark the copy at $partial as whole" || return 1
+		mv "$partial" "$copy" || sandboxedJobFail "couldn't rename the copy at $partial to $copy" || return 1
+		said="is the image's TypeScript source, copied in $((SECONDS - begun)) s, the job's own"
+	fi
+	[ "$(cat "$copy.made-$(sandboxedJobInode "$copy")" 2> /dev/null)" = "$holds" ] ||
+		sandboxedJobFail "$copy is already there, and isn't a whole copy of $source this job made" || return 1
 	export ADAMIC_TYPESCRIPT_SOURCE="$copy"
-	echo "sandboxed-job: the image's TypeScript source copied to $copy in $((SECONDS - begun)) s, the job's own"
+	echo "sandboxed-job: $copy $said"
+}
+
+# sandboxedJobInode prints the inode of the directory at a path, which stays its own through a rename.
+sandboxedJobInode() {
+	local inode
+	read -r inode _ < <(ls -di -- "$1") && echo "$inode"
 }
 
 # sandboxed_gate_inputs: what the image's other gate inputs need of the job, read in place. The cycle ledger's
