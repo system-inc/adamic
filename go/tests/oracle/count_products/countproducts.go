@@ -232,7 +232,7 @@ func textStrings(held [][]byte) []string {
 //
 // read are the inputs of the products handed, the rows file and each archive, whose keys the shard's holds: a handed
 // path never keys, and the runtime's sources say nothing of the system headers or the archiver an archive was made
-// with.
+// with. Any other number of them is refused, so none can be left out unsaid.
 //
 // clang is found here, outside the build's window, as a counted native.Build finds it, keyed by its report under the
 // counted build's triple (build_cache.Tool, which names what it is and never where) and handed by its absolute path, as
@@ -247,6 +247,14 @@ func Product(
 	read ...build_cache.Inputs,
 ) string {
 	test.Helper()
+	if len(read) != 1+len(archives) {
+		test.Fatalf(
+			"count_products: handed the inputs of %d products, want %d: the rows file's and each of %d archives'",
+			len(read),
+			1+len(archives),
+			len(archives),
+		)
+	}
 	// A rows file a test wrote outside every product is a read under the temporary directory, which a traced window can
 	// only refuse as temp not made by this run (agreement_products' C, #egjbcre): refused here first, on every machine.
 	if !strings.HasPrefix(build_cache.Relative(rows), "<build cache>/") {
