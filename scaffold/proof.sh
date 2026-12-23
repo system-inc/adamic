@@ -84,6 +84,49 @@ edits)
   if [ "$2" = control ]; then git apply -R $K/testdata/mutants/subfolder-left-out.patch || exit 1; fi
   "$TMPDIR/folder_edits" "$2" whole < "$TMPDIR/rows.tsv" || failed=1
   ;;
+reads)
+  side=head
+  cp scaffold/change.patch.txt "$TMPDIR/change.patch"
+  git rm -r -q --cached scaffold && git apply -R "$TMPDIR/change.patch" && git add -A go && commit "the base" || { echo "FAIL the base"; exit 1; }
+  base="$(git rev-parse HEAD)"
+  [ "$side" != base ] || go build -o "$TMPDIR/steward" ./go/command/steward || { echo "FAIL the base's steward doesn't build"; exit 1; }
+  git apply "$TMPDIR/change.patch" && git add -A go && commit "the change" || { echo "FAIL the change"; exit 1; }
+  change="$(git rev-parse HEAD)"
+  [ "$side" != head ] || go build -o "$TMPDIR/steward" ./go/command/steward || { echo "FAIL the change's steward doesn't build"; exit 1; }
+  echo "judging tree $(git rev-parse 'HEAD^{tree}')"
+  modules() {
+    local repository="$1" name path key
+    [ -f "$repository/.gitmodules" ] || return 0
+    git -C "$repository" config --no-includes --file .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+      name="${key#submodule.}"; name="${name%.path}"
+      [ -e "$repository/$path/.git" ] || { echo "no repository at $path"; exit 1; }
+      mkdir -p "$repository/.git/modules/$(dirname "$name")" && ln -s "$(cd "$repository/$path/.git" && pwd -P)" "$repository/.git/modules/$name" || exit 1
+      modules "$repository/$path" || exit 1
+    done
+  }
+  modules "$root" || { echo "FAIL the history's modules"; exit 1; }
+  mkdir "$TMPDIR/passes-shared" "$TMPDIR/passes-layer"
+  export LOOM_CACHE_VERDICTS_SHARED="$TMPDIR/passes-shared" LOOM_CACHE_VERDICTS_LAYER="$TMPDIR/passes-layer"
+  export STEWARD_RUN_REASON=Integrate STEWARD_BASE_COMMIT="$base" STEWARD_CHANGE_COMMIT="$change" STEWARD_GIT_REPOSITORY="$root/.git"
+  steps=(--step Tests)
+  begun=$SECONDS
+  "$TMPDIR/steward" verify "${steps[@]}" --report "$TMPDIR/report.jsonl" > "$TMPDIR/said.log" 2> "$TMPDIR/error.log"; code=$?
+  echo "the $side's steward exited $code after $((SECONDS - begun)) s"
+  grep -E '"type":"(StepStarted|StepEnded|Count|End|Failure|Finding|TestsEnded)"' "$TMPDIR/report.jsonl" | grep -v "not asked" | cut -c1-6000
+  grep -E '^(Products|Tests):? ' "$TMPDIR/said.log" | grep -vE ': (reads|failed): ' | cut -c1-260
+  echo "=== READS"; grep -E '^Tests: reads: ' "$TMPDIR/said.log"; echo "=== READS END"
+  outside="$(grep -oE '[0-9]+ files and [0-9]+ lookups outside' "$TMPDIR/said.log")"
+  [ "$outside" = "0 files and 0 lookups outside" ] || { echo "FAIL reads outside a key: ${outside:-nothing was said}"; failed=1; }
+  [ "$code" = 0 ] || { tail -40 "$TMPDIR/error.log" | cut -c1-400; failed=1; }
+  python3 -I - "$TMPDIR/passes-layer" <<'PY' || failed=1
+import hashlib, json, os, sys
+passes = sorted((json.load(open(os.path.join(sys.argv[1], name)))["package"], name[:-5]) for name in os.listdir(sys.argv[1]) if name.endswith(".pass"))
+summed = lambda rows: hashlib.sha256("\n".join(rows).encode()).hexdigest()
+print("passes written:", len(passes), "packages", summed([package for package, _ in passes]), "with their keys", summed([package + " " + key for package, key in passes]))
+sys.exit(0 if len(passes) >= 100 else 1)
+PY
+  ls -d "${LOOM_JOB_SCRATCH:-/nowhere}"/adamic-tests-* 2> /dev/null && { echo "FAIL a scratch is left"; failed=1; }
+  ;;
 *)
   echo "no mode ${1:-}"; exit 2
   ;;

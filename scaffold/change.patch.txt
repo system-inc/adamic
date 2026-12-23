@@ -215,7 +215,7 @@ index 0000000000..4c4b1f8f02
 +	}
 +}
 diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
-index f4941986b4..eeb94ee06f 100644
+index 05990c09f6..4b8ecf51db 100644
 --- a/go/command/steward/policy/executors.txt
 +++ b/go/command/steward/policy/executors.txt
 @@ -172,6 +172,7 @@ inert       .claude/*
@@ -513,9 +513,9 @@ index f4941986b4..eeb94ee06f 100644
  reads go/progress/lane go/progress/*
  reads go/progress/meter go.mod
  reads go/progress/meter go/progress/census/latent/* paths
-@@ -664,8 +768,12 @@ reads go/tests/oracle adamic/language/adapt/48-memoize/a.a
- reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
- reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
+@@ -664,8 +768,12 @@ reads go/tests/oracle adamic/language/adapt/48-memoize/a.ts
+ reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.ts
+ reads go/tests/oracle adamic/language/adapt/48-memoize/b.ts
  reads go/tests/oracle adamic/language/api/package-lock.json
 +reads go/tests/oracle adamic/language/source.json
  reads go/tests/oracle dedication/dedication.a
@@ -869,10 +869,10 @@ index f4941986b4..eeb94ee06f 100644
 +guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
 +guard-only go/tests/cohere_settings tsconfig.json
 +guard-only go/tests/oracle Adamic.md
-+guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.a
-+guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.a
-+guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
-+guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.a
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.ts
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.ts
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.ts
 +guard-only go/tests/oracle dedication/dedication.a
 +guard-only go/tests/oracle go/command/steward/policy/* paths
 +guard-only go/tests/oracle go/command/steward/policy/*.py
@@ -1925,7 +1925,7 @@ index 209134d20a..e43cdabe4c 100644
  	build_cache.AdamicBuiltElsewhere(test)
  }
 diff --git a/go/internal/lowered/lowered_test.go b/go/internal/lowered/lowered_test.go
-index 2ce57a191b..d21a10eef9 100644
+index 38ba9c1c62..3411977d8a 100644
 --- a/go/internal/lowered/lowered_test.go
 +++ b/go/internal/lowered/lowered_test.go
 @@ -125,6 +125,12 @@ func keyOf(test *testing.T, inputs build_cache.Inputs) string {
@@ -3171,10 +3171,10 @@ index 606b178302..e6da17233b 100644
  	// Reads: libraries/cohere
  	return build_cache.GoExports(test, "./go/progress/adapted_tree")
 diff --git a/go/progress/census/latent/overlay_gate_test.go b/go/progress/census/latent/overlay_gate_test.go
-index c7a0d77263..f81d1e72e0 100644
+index e146eb62ab..69eca0e5e2 100644
 --- a/go/progress/census/latent/overlay_gate_test.go
 +++ b/go/progress/census/latent/overlay_gate_test.go
-@@ -33,6 +33,12 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
+@@ -34,6 +34,12 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
  	// TestTheOverlaysImportsAreInItsInputs holds the two to those sources. The measurements, tests and generator
  	// inputs that are outside that closure are keyed below.
  	// Reads: go/progress/census/module_format/*.go
@@ -3187,7 +3187,7 @@ index c7a0d77263..f81d1e72e0 100644
  	inputs, goInputsError := build_cache.GoInputs(
  		latentOverlayBinary,
  		"./go/compiler/lower ./go/progress/census/module_format",
-@@ -45,12 +51,13 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
+@@ -46,12 +52,13 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
  	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
  	// Its patterns list the folder and folders under it, so a file added or removed there moves the key.
  	// Reads paths: go/progress/census/latent/*
@@ -3304,7 +3304,7 @@ index 10358f3dec..6759913cc5 100644
  	findings, findingsError := census.Findings()
  	if findingsError != nil {
 diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
-index f3eedb8089..c21d00b966 100644
+index 480be901b1..015af537e6 100644
 --- a/go/tests/oracle/moves_test.go
 +++ b/go/tests/oracle/moves_test.go
 @@ -222,7 +222,11 @@ func moveSourceInputs() build_cache.Inputs {
