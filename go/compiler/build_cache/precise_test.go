@@ -601,10 +601,7 @@ func TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed(test *testing.T) {
 	if resolveSymlinksError != nil {
 		test.Fatal(resolveSymlinksError)
 	}
-	write(test, tools, "bin/clang", "#!/bin/sh\necho clang version 20.1.8\n")
-	if changeModeError := os.Chmod(filepath.Join(tools, "bin", "clang"), 0o755); changeModeError != nil {
-		test.Fatal(changeModeError)
-	}
+	writeExecutable(test, filepath.Join(tools, "bin", "clang"), "#!/bin/sh\necho clang version 20.1.8\n")
 	// The rig's git, and the key's, are toolchain's, found where they were before this tools directory took over.
 	linkDeclaredTools(test, filepath.Join(tools, "bin"))
 	test.Setenv("ADAMIC_TOOLS", tools)
