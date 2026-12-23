@@ -411,7 +411,7 @@ func (lowering *lowering) objectDestructuringAssignment(
 			return nil, placeholderDestructuredReadError
 		}
 		to := lowering.result.Locals[local].Type
-		assigned := fit(checked, to)
+		assigned := lowering.fitNullable(checked, fieldType, to)
 		if assigned.Type() != to {
 			return nil, lowering.notYet(
 				property,
