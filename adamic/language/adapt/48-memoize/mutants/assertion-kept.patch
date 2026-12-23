@@ -1,0 +1,13 @@
+diff --git a/adamic/language/adapt/48-memoize/adapt.cjs b/adamic/language/adapt/48-memoize/adapt.cjs
+--- a/adamic/language/adapt/48-memoize/adapt.cjs
++++ b/adamic/language/adapt/48-memoize/adapt.cjs
+@@ -27,8 +27,7 @@
+ }
+ else {
+     const replacement = current
+-        .replace('callback: () => T', 'callback: (() => T) | undefined')
+-        .replace('callback = undefined!;', 'callback = undefined;');
++        .replace('callback: () => T', 'callback: (() => T) | undefined');
+     const emit = (code) =>
+         ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } })
+             .outputText;

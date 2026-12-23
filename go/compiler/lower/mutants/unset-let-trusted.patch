@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_unset_let.go b/go/compiler/lower/lowering_unset_let.go
+--- a/go/compiler/lower/lowering_unset_let.go
++++ b/go/compiler/lower/lowering_unset_let.go
+@@ -184,7 +184,7 @@
+ 	holdsUndefined := checker.TypeFlagsAny | checker.TypeFlagsUnknown | checker.TypeFlagsVoid | checker.TypeFlagsNever
+ 	return declared.Flags()&holdsUndefined == 0 &&
+ 		!lowering.includesUndefined(declared) &&
+-		lowering.unprovenLetRead(name.Parent) != nil
++		lowering.unprovenLetRead(name.Parent) != nil && false
+ }
+ 
+ // unsetLetType is the type an unset let is stored as: its own, or undefined.
