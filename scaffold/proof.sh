@@ -128,6 +128,8 @@ whole)
   echo "the $side's steward exited $code after $((SECONDS - begun)) s"
   grep -E '"type":"(StepStarted|StepEnded|Count|End|Failure|Finding|TestsEnded)"' "$TMPDIR/report.jsonl" | grep -v "not asked" | cut -c1-6000
   grep -E '^(Products|Tests):? ' "$TMPDIR/said.log" | grep -vE ': (reads|failed): ' | cut -c1-260
+  echo "=== SETTLE"; grep -oE '^sandboxed-job: products: (wave [0-9]+ of [0-9]+: (nice -n 10 )?go test|wave [0-9]+ of [0-9]+ settled in [0-9]+ s|\./[^ ]+ passed in [0-9]+ s)|\./[a-z0-9_/.-]+/$' "$TMPDIR/error.log" | sed 's/^sandboxed-job: products: //'; echo "=== SETTLE END"
+  echo "=== READS"; grep -E '^Tests: reads: [0-9]+ of the' "$TMPDIR/said.log"
   [ "$code" = 0 ] || { tail -40 "$TMPDIR/error.log" | cut -c1-400; failed=1; }
   python3 -I - "$TMPDIR/passes-layer" <<'PY' || failed=1
 import hashlib, json, os, sys
