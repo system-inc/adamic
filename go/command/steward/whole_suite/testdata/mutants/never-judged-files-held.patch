@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_run_paths/whole_run_paths.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+@@ -85,7 +85,7 @@
+ 		if !found || len(strings.Fields(held)) != 3 {
+ 			return nil, fmt.Errorf("git lists %q at %s, which names no object", row, commit)
+ 		}
+-		if list.Holds(place) {
++		if list.NeverJudge = (NeverJudge{}); list.Holds(place) {
+ 			objects[place] = held
+ 		}
+ 	}

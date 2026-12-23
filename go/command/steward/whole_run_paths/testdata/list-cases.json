@@ -1,0 +1,256 @@
+{
+    "about": "What a merge's changed files mean by steward/Verify.jsonc, for the two that read it: this package, and Loom's source/verdicts/VerdictWholeRunPaths.ts, which holds a copy byte for byte. A change is a file's path, and the path it had before where it was renamed. A refused text is no list, so every test runs and no key is made.",
+    "list": "{\n    // what judges a run\n    \"wholeRunPaths\": [\n        \"tool/\",\n        \"tool/kept.md\",\n        \"script.sh\",\n        \"library\",\n    ],\n    \"linesMost\": 200000,\n    \"neverJudge\": {\n        \"files\": [\"tool/list.txt\"],\n        \"endings\": [\"_test.go\", \".md\"],\n        \"folders\": [\"testdata\"],\n    },\n}\n",
+    "changes": [
+        {
+            "paths": [
+                "tool/main.go"
+            ],
+            "runsEverything": true,
+            "why": "a file below a listed folder"
+        },
+        {
+            "paths": [
+                "other/main.go"
+            ],
+            "runsEverything": false,
+            "why": "a file no entry covers"
+        },
+        {
+            "paths": [
+                "tool/main_test.go"
+            ],
+            "runsEverything": false,
+            "why": "an ending of its name"
+        },
+        {
+            "paths": [
+                "tool/deep/notes.md"
+            ],
+            "runsEverything": false,
+            "why": "an ending, further down"
+        },
+        {
+            "paths": [
+                "tool/testdata/main.go"
+            ],
+            "runsEverything": false,
+            "why": "a file in a folder of that name"
+        },
+        {
+            "paths": [
+                "tool/testdata/deep/data.txt"
+            ],
+            "runsEverything": false,
+            "why": "a file further down one"
+        },
+        {
+            "paths": [
+                "tool/testdata_old/data.txt"
+            ],
+            "runsEverything": true,
+            "why": "a folder whose name only opens with it"
+        },
+        {
+            "paths": [
+                "tool/testdata"
+            ],
+            "runsEverything": true,
+            "why": "a file of that name, which lies in no such folder"
+        },
+        {
+            "paths": [
+                "tool/_test.go/data.txt"
+            ],
+            "runsEverything": true,
+            "why": "an ending of a folder's name and not the file's own"
+        },
+        {
+            "paths": [
+                "tool/list.txt"
+            ],
+            "runsEverything": false,
+            "why": "the very file"
+        },
+        {
+            "paths": [
+                "tool/deep/list.txt"
+            ],
+            "runsEverything": true,
+            "why": "a file of the same name elsewhere"
+        },
+        {
+            "paths": [
+                "tool/kept.md"
+            ],
+            "runsEverything": true,
+            "why": "a file an entry names alone, whatever neverJudge says"
+        },
+        {
+            "paths": [
+                "script.sh"
+            ],
+            "runsEverything": true,
+            "why": "a file an entry names alone"
+        },
+        {
+            "paths": [
+                "library"
+            ],
+            "runsEverything": true,
+            "why": "a submodule"
+        },
+        {
+            "paths": [
+                "library_test.go"
+            ],
+            "runsEverything": false,
+            "why": "a file whose name only opens with an entry's"
+        },
+        {
+            "paths": [
+                "steward/Verify.jsonc"
+            ],
+            "runsEverything": true,
+            "why": "the list itself, named by no entry"
+        },
+        {
+            "paths": [
+                "tool/new_test.go",
+                "tool/old_test.go"
+            ],
+            "runsEverything": false,
+            "why": "a rename, both names left out"
+        },
+        {
+            "paths": [
+                "tool/new_test.go",
+                "tool/old.go"
+            ],
+            "runsEverything": true,
+            "why": "a rename out of what judges"
+        },
+        {
+            "paths": [
+                "tool/new.go",
+                "tool/old_test.go"
+            ],
+            "runsEverything": true,
+            "why": "a rename into what judges"
+        },
+        {
+            "paths": [
+                "other/moved.go",
+                "tool/old.go"
+            ],
+            "runsEverything": true,
+            "why": "a rename out of the listed folder"
+        }
+    ],
+    "refused": [
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"/tool/list.txt\"]}}",
+            "why": "a path that opens with a slash"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"tool/testdata/\"]}}",
+            "why": "a folder among the files"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"tool//list.txt\"]}}",
+            "why": "an empty part"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"tool/../list.txt\"]}}",
+            "why": "a part that climbs"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"tool/*.txt\"]}}",
+            "why": "a pattern"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"tool\\\\list.txt\"]}}",
+            "why": "a backslash"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [\"\"]}}",
+            "why": "an empty entry"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"endings\": [\"\"]}}",
+            "why": "an empty ending, which every name has"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"endings\": [\"*.md\"]}}",
+            "why": "a pattern for an ending"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"endings\": [\"testdata/x.md\"]}}",
+            "why": "an ending with a slash"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"folders\": [\"tool/testdata\"]}}",
+            "why": "a path for a folder's name"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"folders\": [\"testdata/\"]}}",
+            "why": "a folder's name with a slash"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"folders\": [\"..\"]}}",
+            "why": "a folder's name that climbs"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": \"tool/list.txt\"}}",
+            "why": "a text where a list belongs"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": null}}",
+            "why": "null where a list belongs"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"files\": [7]}}",
+            "why": "a number among the files"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"file\": [\"tool/list.txt\"]}}",
+            "why": "a kind there isn't"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": {\"Files\": [\"tool/list.txt\"]}}",
+            "why": "a kind in another case"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": [\"tool/list.txt\"]}",
+            "why": "a list where the kinds belong"
+        },
+        {
+            "text": "{\"wholeRunPaths\": [\"tool/\"], \"neverJudge\": null}",
+            "why": "null where the kinds belong"
+        },
+        {
+            "text": "{\"wholeRunPaths\":[\"tool/\"],\"neverJudge\":{\"files\":[],\"files\":[\"tool/main.go\"]}}",
+            "why": "a kind said twice"
+        },
+        {
+            "text": "{\"wholeRunPaths\":[\"tool/\"],\"wholeRunPaths\":[\"script.sh\"]}",
+            "why": "a member said twice"
+        },
+        {
+            "text": "{\"neverJudge\": {}}",
+            "why": "no wholeRunPaths"
+        },
+        {
+            "text": "{\"wholeRunPaths\": []}",
+            "why": "an empty wholeRunPaths"
+        },
+        {
+            "text": "{\"wholeRunPaths\":[\"tool/\"]}}",
+            "why": "more after the object"
+        },
+        {
+            "text": "[]",
+            "why": "no object"
+        }
+    ]
+}

@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_run_paths/whole_run_paths.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+@@ -48,7 +48,7 @@
+ 	return slices.Contains(never.Files, place) ||
+ 		slices.ContainsFunc(never.Endings, func(ending string) bool { return strings.HasSuffix(name, ending) }) ||
+ 		slices.ContainsFunc(strings.Split(folder, "/"), func(part string) bool {
+-			return part != "" && slices.Contains(never.Folders, part)
++			return slices.ContainsFunc(never.Folders, func(name string) bool { return strings.HasPrefix(part, name) })
+ 		})
+ }
+ 
