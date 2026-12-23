@@ -51,13 +51,13 @@ Loom is the gate, and Adamic's own steward runs it: `go tool steward verify` is 
 
 ### How a change reaches main
 
-1. **Branch from today's `origin/main`, in a worktree of your own.** Don't merge an old branch in: cut it again onto main under a new name.
+1. **Branch from today's `origin/main`, in a worktree of your own.** Cut an old branch again onto main under a new name. Merge main into a branch only to settle a conflict in one that's already accepted, so its readers can still follow it.
 2. **Test it.** Run the tests of every package your change touches in a Loom job, and give each new check a mutant that turns it red.
 3. **Run a merge's quick steps over it,** by the lines below. It takes about five minutes, longer for a change to the compiler. A merge stops at the first step that fails, and the changes queued behind it are tested again.
 4. **Push, and open a pull request** whose title names exactly one AhraOS task, like `(#abc1234)`. Say in it what you ran and what it doesn't show.
-5. **Ask for the accepts it needs.** `ahra loom accepts adamic --pull-request <n>` names each seat and whether its row stands. A row counts for one exact commit, so a new push needs it again, and a comment doesn't count.
-6. **Put it in the merge queue.** A change that stands on another goes in once the other is on main. Loom's `integrate` check merges it onto main in a copy, runs every step and the whole suite there, and main moves only when that's green.
-7. **If it's refused, take it out of the queue at once.** The changes behind it wait on it. Read which step or test failed in its Loom job, push a new commit, and queue it again.
+5. **Ask for the review and the accepts,** once step 3 is green, so nobody reads a commit that will move. Your Square reads every change before it goes in, and Loom doesn't check that they did. `ahra loom accepts adamic --pull-request <n>` names each seat that has to accept as well. Ask with a comment on the task that opens with that one name, and give the pull request, the full commit and step 3's job. Whoever accepts runs `ahra loom accept adamic <branch> <full commit> --task <id> --yes`. A row counts for that one commit, and a comment doesn't count.
+6. **Put it in the merge queue,** by the lines below. A change that stands on another goes in once the other is on main. Loom's `integrate` check merges it onto main in a copy, runs every step and the whole suite there, and main moves only when that's green.
+7. **If it's refused, take it out of the queue at once,** since the changes behind it wait on it. Read in its Loom job which step or test failed, fix it, and go back to step 3. The rows were for the old commit, so the new one needs them again.
 
 The lines for step 3, pasted in `~/Projects/ahra`. `$a` is your worktree of adamic, `$c` the commit, `$t` the task, and `$p` an empty folder of your own:
 
@@ -72,10 +72,20 @@ ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandbo
   --kind proof --task "$t" --title "A merge's steps before its tests" --at "adamic@$(git -C "$a" rev-parse "$c")" --probe "$p" --size F16 --ceiling 45m
 ```
 
+The lines for steps 6 and 7. `$n` is the pull request and `$c` the full commit that was accepted, so a head that has moved since isn't queued:
+
+```sh
+id=$(gh pr view "$n" --repo system-inc/adamic --json id,headRefOid --jq "select(.headRefOid==\"$c\")|.id")
+gh api graphql -f id="$id" -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{position state}}}'
+# Out again, for step 7:
+gh api graphql -f id="$id" -f query='mutation($id:ID!){dequeuePullRequest(input:{id:$id}){mergeQueueEntry{state}}}'
+```
+
 What those quick steps have refused lately:
 - A renamed file that some line, a README's included, still calls by its old name.
 - A change under `go/tests/typescript/fixtures/` or `go/progress/meter/`, other than a Go test or test data, with no file whose name says `mutant`.
 - An edited `*.mutants.md` that is prose. It needs the table a machine can run, with a patch for each row.
+- A change in an adapter's folder, under `adamic/language/adapt/`, without its ledger entry, its mutants and a test of what it emits (`Adaptation`).
 
 The suite then refuses an edited product recipe that no run has covered. The failing test prints the command for one.
 
@@ -84,7 +94,7 @@ The suite then refuses an edited product recipe that no run has covered. The fai
 On a Linux box, the whole suite runs products first. A plain `go test ./...` fails: every consumer refuses with "product not built ahead". So:
 
 ```
-gofmt -l command internal
+gofmt -l go/command go/internal
 go vet ./...
 # 1. Every TestProduct_* in waves: a product starts only after the products go/command/steward/policy/product-order.json says it waits for.
 # 2. Then everything else, reading those products:

@@ -35,6 +35,25 @@ code=$?
 grep -E '^[A-Za-z]+ (Passed|Failed|Refused|Replayed|NotNow|Skipped)|^verify ' "$TMPDIR/steps" | grep -v 'not asked$' | cut -c1-240
 if [ "$code" != 0 ]; then
 	echo "== why"
+	# The step's own lines say how many findings it has. Which ones is only in its report, whose lines are encoded.
+	python3 -I - "$TMPDIR/steps" <<'REPORT'
+import base64
+import json
+import re
+import sys
+
+parts = {}
+for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
+    match = re.match(r'steward-report: (\S+) (\d+)/(\d+) (\S+)$', line)
+    if match:
+        parts.setdefault(match[1], {})[int(match[2])] = match[4]
+for pieces in parts.values():
+    said = json.loads(base64.b64decode(''.join(pieces[number] for number in sorted(pieces))))
+    if said['type'] in ('Finding', 'Failure'):
+        place = ':'.join(str(said[name]) for name in ('file', 'line') if said.get(name))
+        print(said['type'], said.get('step', ''), said.get('rule', ''), place, said.get('message', ''))
+REPORT
+	echo "== its last lines"
 	grep -v '^steward-report' "$TMPDIR/steps" | tail -60 | cut -c1-400
 fi
 echo "before-queue: exit $code"
