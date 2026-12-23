@@ -1185,10 +1185,10 @@ guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-f
 guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
 guard-only go/tests/cohere_settings tsconfig.json
 guard-only go/tests/oracle Adamic.md
-guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.a
-guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.a
-guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
-guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.a
+guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
+guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.ts
+guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.ts
+guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.ts
 guard-only go/tests/oracle dedication/dedication.a
 guard-only go/tests/oracle go/command/steward/policy/* paths
 guard-only go/tests/oracle go/command/steward/policy/*.py
