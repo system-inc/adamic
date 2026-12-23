@@ -113,6 +113,8 @@ func TestRefusalRulesRunInOrder(test *testing.T) {
 		// constraintRelationRefusal judges the type arguments a site binds once every rule has judged
 		// the site itself, and before the walk reaches its arguments.
 		"3360 constraintRelationRefusal",
+		// callerPartRefusal is asked after every rule that relates a value to its slot, so each keeps its own words.
+		"3370 callerPartRefusal",
 		"3400 classViewRefusal",
 		// inNarrowedWriteGap stops a write the in test's Record member alone takes (#yqbg9vz), last, so
 		// a rule that meets the same node first keeps its words.
