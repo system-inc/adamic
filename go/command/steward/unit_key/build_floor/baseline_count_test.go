@@ -1,7 +1,10 @@
 package build_floor
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -21,6 +24,12 @@ const (
 	baselineProductInputSiteCount = 17
 	baselineRuledCount            = 20
 )
+
+// baselineRows is the sha256 of every row of baseline.json, by its list, package, function and call hash, so a row
+// that changes places with another moves a pin as an added one does. A row has the key leave out a start the floor
+// can't read, so one that is new, or whose call hash is, needs the accept of the keys seat. A call no one can write so
+// the floor reads it is excused in unit_key/wide_packages instead, which only costs runs.
+const baselineRows = "a58fa7eaf3be116d6398cf55a00a5738d8779d099002fd211dcd2c392e4d4c27"
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
@@ -56,6 +65,30 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 	}
 	if len(file.Ruled) != baselineRuledCount {
 		test.Errorf("baseline.json rules %d sites and the test pins %d", len(file.Ruled), baselineRuledCount)
+	}
+	rows := sha256.New()
+	for _, list := range []struct {
+		name  string
+		sites []siteName
+	}{
+		{"sites", file.Sites},
+		{"compilerSites", file.CompilerSites},
+		{"productInputSites", file.ProductInputSites},
+		{"ruled", ruledNames(file.Ruled)},
+	} {
+		for _, site := range list.sites {
+			// Ignored: a hash's Write never fails.
+			fmt.Fprintf(rows, "%s\t%s\t%s\t%s\n", list.name, site.Package, site.Function, site.CallHash)
+		}
+	}
+	if held := hex.EncodeToString(rows.Sum(nil)); held != baselineRows {
+		test.Errorf(
+			"baseline.json's rows are %s and the test pins %s: a new row, or one with a new call hash, needs the "+
+				"accept of the keys seat; write the call so the floor reads it, or excuse its package in "+
+				"unit_key/wide_packages",
+			held,
+			baselineRows,
+		)
 	}
 	baseline, baselineError := DefaultBaseline()
 	if baselineError != nil {
@@ -103,4 +136,13 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 		!slices.IsSortedFunc(file.ProductInputSites, byName) {
 		test.Error("baseline.json's sites aren't in order by package, function and call hash, so a diff can't be read")
 	}
+}
+
+// ruledNames are ruled sites by their names alone.
+func ruledNames(ruled []ruledSite) []siteName {
+	names := make([]siteName, 0, len(ruled))
+	for _, site := range ruled {
+		names = append(names, site.siteName)
+	}
+	return names
 }
