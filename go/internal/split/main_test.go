@@ -13,6 +13,12 @@ import (
 func jsonTypes(test testing.TB) string {
 	test.Helper()
 	// Reads: go/tests/oracle/node/json_types.go
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
 }
 func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }

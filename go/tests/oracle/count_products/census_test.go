@@ -23,6 +23,11 @@ const importPath = lean_census.ModulePath + "/go/tests/oracle/count_products"
 // (TestProduct_CountProductsCensusExports), so the census type-checks with real types.
 func censusExports(test testing.TB) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
 	return build_cache.GoExports(test, "./go/tests/oracle/count_products")
 }
 
@@ -103,6 +108,7 @@ func censusOf(test *testing.T, entries []string) []string {
 		Exports:  exports, Tree: tree, TestsBuildLean: false,
 	}
 	// Findings walks every folder of the tree for a //go:linkname, so a file added or removed anywhere moves the key.
+	// Reads: *.go
 	// Reads paths: *
 	findings, findingsError := census.Findings()
 	if findingsError != nil {

@@ -196,6 +196,12 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			reached = append(reached, *dependency.Module)
 		}
 	}
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	modules, listedModulesError := build_cache.ListedModules("bridge-test sources", repository, reached)
 	if listedModulesError != nil {
 		test.Fatalf("product dependencies' modules: %v", listedModulesError)
