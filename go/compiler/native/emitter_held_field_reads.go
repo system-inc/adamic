@@ -75,8 +75,29 @@ var runtimeHeldFieldKinds = map[string]uint8{
 // inside the mark, so a later pass over the C that renames a local (emitter_outline.go) renames it there too. A mark
 // is \x01 index \x02 object \x03 slot \x04, bytes no literal holds (cLiteral escapes them).
 func (nativeEmitter *emitter) holdBoxed(object, slot, name string, names []string, where string) string {
-	nativeEmitter.heldReads = append(nativeEmitter.heldReads, heldRead{name: name, names: names, where: where})
-	return fmt.Sprintf("\x01%d\x02%s\x03%s\x04", len(nativeEmitter.heldReads)-1, object, slot)
+	index := nativeEmitter.heldIndex(heldRead{name: name, names: names, where: where})
+	return fmt.Sprintf("\x01%d\x02%s\x03%s\x04", index, object, slot)
+}
+
+// heldIndex is the number a mark says for read, one for all that settle the same. Instances of one body share a
+// symbol and have to stay one body, so a mark says nothing about when it was written.
+func (nativeEmitter *emitter) heldIndex(read heldRead) int {
+	// A helper the compiler made serves every place that calls it, and one symbol stands for all that do the same
+	// (finishAccessors makes a dispatcher for each site), so its guard names no site.
+	if nativeEmitter.helperBody {
+		read.where = ""
+	}
+	key := fmt.Sprintf("%q %q %q %q", read.name, read.names, read.where, read.wants)
+	index, found := nativeEmitter.heldIndexes[key]
+	if !found {
+		index = len(nativeEmitter.heldReads)
+		nativeEmitter.heldReads = append(nativeEmitter.heldReads, read)
+		if nativeEmitter.heldIndexes == nil {
+			nativeEmitter.heldIndexes = map[string]int{}
+		}
+		nativeEmitter.heldIndexes[key] = index
+	}
+	return index
 }
 
 // noteHeldFields records how a declared shape holds each of its names.
