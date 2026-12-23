@@ -1,0 +1,10 @@
+--- a/steward/Verify.jsonc
++++ b/steward/Verify.jsonc
+@@ -24,6 +24,6 @@
+     "neverJudge": {
+         "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
+         "endings": ["_test.go", ".md", ".patch"],
+-        "folders": ["testdata"],
++        "folders": ["testdata", "fixtures"],
+     },
+ }
