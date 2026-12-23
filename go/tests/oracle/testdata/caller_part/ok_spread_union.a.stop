@@ -1,0 +1,1 @@
+NotYet 3:26 a field read through a union whose members store .v in different representations ({ readonly kind: "text"; readonly v: string; } as string, { readonly kind: "count"; readonly v: number; } as number): { readonly kind: "count"; readonly v: number; } stores a non-reference field
