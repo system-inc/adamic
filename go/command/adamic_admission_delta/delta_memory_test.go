@@ -17,7 +17,7 @@ const nonHaltingReportScript = "echo 'main.c:3:5: runtime error: signed integer 
 const reportSummary = "SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:3:5"
 
 // deltaNativeCommand runs the delta over commandFixture's one program, newly accepted at head, whose compiler emits
-// javascript and a native program of the shell lines native, with files committed over the fixture's.
+// javascript and a native program of the shell lines native, with files written over the fixture's ruling lists.
 func deltaNativeCommand(test *testing.T, javascript, native string, files map[string]string) (observation, report) {
 	test.Helper()
 	dir, sha, base, head := commandFixture(test)
@@ -28,23 +28,11 @@ func deltaNativeCommand(test *testing.T, javascript, native string, files map[st
 			"\";;\nbuild) cat > \"$4.tmp\" <<'NATIVE'\n#!/bin/sh\n"+native+
 			"NATIVE\nchmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
 	)
+	// The command reads a ruling list from the directory it runs in, so a list written here needs no commit.
 	for path, text := range files {
 		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		if _, gitError := git(dir, "add", path); gitError != nil {
-			test.Fatal(gitError)
-		}
-	}
-	if len(files) > 0 {
-		if _, gitError := git(dir, "commit", "-qm", "delta input"); gitError != nil {
-			test.Fatal(gitError)
-		}
-		committed, gitError := git(dir, "rev-parse", "HEAD")
-		if gitError != nil {
-			test.Fatal(gitError)
-		}
-		sha = committed
 	}
 	run := invokeCommand(
 		test,
@@ -111,10 +99,10 @@ func TestDeltaRuledRunWithASanitizersReportFails(test *testing.T) {
 			Reason:  "the backends are ruled to print what the source on Node can't",
 			Node:    &backendOutcome{Stdout: "42\n"},
 			Native: backendOutcome{
-				Stdout: "backends\n",
+				Stdout: "changed\n",
 				Stderr: "main.c:3:5: runtime error: signed integer overflow\n" + reportSummary + "\n",
 			},
-			JavaScript: backendOutcome{Stdout: "backends\n"},
+			JavaScript: backendOutcome{Stdout: "changed\n"},
 		}},
 	})
 	if encodeError != nil {
@@ -123,13 +111,8 @@ func TestDeltaRuledRunWithASanitizersReportFails(test *testing.T) {
 	run, result := deltaNativeCommand(
 		test,
 		"console.log('backends');",
-		"echo backends\n"+nonHaltingReportScript,
-		map[string]string{
-			"go/tests/oracle/testdata/backend_divergences.json": string(divergences),
-			// The fixture's Node prints by what the file holds, so the emitted JavaScript can print the row's line.
-			"go/tests/oracle/node/node.mjs": "import {readFileSync} from 'node:fs';" +
-				"console.log(readFileSync(process.argv[2],'utf8').includes('backends')?'backends':'42');\n",
-		},
+		"echo changed\n"+nonHaltingReportScript,
+		map[string]string{"go/tests/oracle/testdata/backend_divergences.json": string(divergences)},
 	)
 	failedForAMemoryError(test, run, result)
 	if result.RuledBackendDivergences != 0 || !result.Programs[0].RuledBackendDivergence {
