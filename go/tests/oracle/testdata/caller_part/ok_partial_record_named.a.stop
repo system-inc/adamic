@@ -1,0 +1,1 @@
+NotYet 2:18 a value of type {} given as Partial<T>, which this caller's type makes Partial<Record<string, number>>

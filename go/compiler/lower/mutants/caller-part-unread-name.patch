@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
 --- a/go/compiler/lower/lowering_caller_part.go
 +++ b/go/compiler/lower/lowering_caller_part.go
-@@ -403,6 +403,7 @@
+@@ -430,6 +430,7 @@
  		}
  		name, readable := lowering.literalMemberKey(property)
  		if !readable {
