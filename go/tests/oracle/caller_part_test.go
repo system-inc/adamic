@@ -3,7 +3,7 @@ package oracle
 import "testing"
 
 // callerPartPrograms is how many programs caller_part holds, each road twice, as .a and as .ts.
-const callerPartPrograms = 280
+const callerPartPrograms = 310
 
 // A caller's part, T[K] over a type parameter, is given only by the caller's own value (#sh592b6). tsc takes any
 // value of the constraint into it, so a body could put 4660 where the caller reads a string, and native read
