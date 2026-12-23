@@ -97,20 +97,74 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
 		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
 	}
-	found, answered := lowering.elementFits[key]
-	if !answered {
-		lowering.fieldFitFresh = key.fresh
-		found = lowering.elementsSeenAs(own, slot, built, key.shallow, 0, map[[2]*checker.Type]bool{})
-		lowering.fieldFitFresh = false
-		if lowering.elementFits == nil {
-			lowering.elementFits = map[elementFitKey]*elementMismatch{}
-		}
-		lowering.elementFits[key] = found
-	}
+	found := lowering.elementFit(key)
 	if found == nil {
 		return ""
 	}
-	where := "a " + lowering.checker.TypeToString(own) + " where " + lowering.checker.TypeToString(slot) + " goes"
+	return lowering.elementMismatchWords(
+		"a "+lowering.checker.TypeToString(own)+" where "+lowering.checker.TypeToString(slot)+" goes",
+		found,
+	)
+}
+
+// elementFit is elementsSeenAs' answer for a key, walked once.
+func (lowering *lowering) elementFit(key elementFitKey) *elementMismatch {
+	if found, answered := lowering.elementFits[key]; answered {
+		return found
+	}
+	lowering.fieldFitFresh = key.fresh
+	found := lowering.elementsSeenAs(key.own, key.slot, key.built, key.shallow, 0, map[[2]*checker.Type]bool{})
+	lowering.fieldFitFresh = false
+	if lowering.elementFits == nil {
+		lowering.elementFits = map[elementFitKey]*elementMismatch{}
+	}
+	lowering.elementFits[key] = found
+	return found
+}
+
+// typeArgumentsHeldOtherwise judges an instance request's type arguments, hit or miss: each stops where a field or
+// an element is stored otherwise than its type parameter's bound holds it. A body is typed by the bound, so for
+// T extends { readonly v: string | number } it works from.v as a box, and where the caller's T is
+// { readonly v: number } that's a bare number: native retained the number's own bits as an address, on every read
+// of it (#gwy340q). Binding a type argument makes no slot, so elementsHeldOtherwise never sees one. mapper is the
+// instance's own, and what it leaves open is read by the mapper in force, so a generic that hands its own T on is
+// judged by what T is there. A type parameter the request doesn't fix is left open, and the body stops where it
+// needs one.
+func (lowering *lowering) typeArgumentsHeldOtherwise(site, declaration *ast.Node, mapper *typeMapper) error {
+	if mapper == nil {
+		return nil
+	}
+	for _, parameter := range declaration.TypeParameters() {
+		declared := lowering.checker.GetTypeAtLocation(parameter.Name())
+		constraint := lowering.checker.GetConstraintOfTypeParameter(declared)
+		if constraint == nil {
+			continue
+		}
+		bound := lowering.concrete(instantiateType(lowering.checker, declared, mapper))
+		if bound == declared {
+			continue
+		}
+		found := lowering.elementFit(elementFitKey{
+			own:  bound,
+			slot: lowering.concrete(instantiateType(lowering.checker, constraint, mapper)),
+		})
+		if found == nil {
+			continue
+		}
+		return lowering.notYet(site, lowering.elementMismatchWords(
+			"a "+lowering.checker.TypeToString(bound)+
+				" bound to "+
+				lowering.checker.TypeToString(declared)+
+				", whose bound is "+
+				lowering.checker.TypeToString(constraint),
+			found,
+		))
+	}
+	return nil
+}
+
+// elementMismatchWords says how what a value holds is stored otherwise than it's read, after where the two meet.
+func (lowering *lowering) elementMismatchWords(where string, found *elementMismatch) string {
 	switch {
 	case found.stored == nil:
 		return where + ", its containers nested deeper than their elements are judged"
