@@ -382,6 +382,8 @@ type lowering struct {
 	// fieldFitFresh is set while elementsHeldOtherwise walks a value whose every object is made right there
 	// (freshObjectValue), so fieldsSeenAs leaves its scalar fields to their own slots.
 	fieldFitFresh bool
+	// fieldFitLiteral and fieldFitBound are the same walk's key.literal and key.bound (elementFitKey).
+	fieldFitLiteral, fieldFitBound bool
 	// intersectionViewDepth is how many intersections' view contracts are being built, each inside
 	// a field of the one before (lowering_view_lazy.go's intersectionViewDepthBound).
 	intersectionViewDepth int
