@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/listed_program/listed_program.go
++++ b/go/tests/helpers/listed_program/listed_program.go
+@@ -61,7 +61,7 @@
+ // listsProgram says listed names program itself or a folder it lies in, both as paths are written with nothing to
+ // clean, so a program that leaves its folder by a `..` lies in none.
+ func listsProgram(listed []string, program string) bool {
+-	return path.Clean(program) == program && (slices.Contains(listed, program) || liesInAFolder(listed, program))
++	return path.Clean(program) != "" && (slices.Contains(listed, program) || liesInAFolder(listed, program))
+ }
+ 
+ // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.

@@ -9,7 +9,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
-	"github.com/system-inc/adamic/go/internal/apple_imports"
+	"github.com/system-inc/adamic/go/tests/helpers/listed_program"
 )
 
 // These scanner comparisons belong to the ahead-of-time product phase, not a
@@ -32,25 +32,25 @@ var cycleEqualityProducts = map[string]string{
 	"go/tests/oracle/testdata/moves/accepted/objects.a":                      "MovesObjects",
 }
 
-// Own the entry's sibling modules as well as the shared source roots, and every
-// file its imports lead to, wherever it lies. Keep this separate from
-// compiler_inputs: fixture imports must remain keyed even if the compiler's input
-// list becomes narrower.
-func cycleEqualityProgramFiles(test *testing.T, path string) []string {
-	test.Helper()
+// cycleEqualityPrograms are the programs of cycleEqualityProducts, by the folders that hold them and what they import,
+// or by their own paths. Every product names them all, so the build floor reads what it's made from. Keep this separate
+// from compiler_inputs: fixture imports must remain keyed even if the compiler's input list becomes narrower.
+func cycleEqualityPrograms() []string {
 	// Reads: go/progress/drivers/parser/*
 	// Reads: go/tests/typescript/fixtures/cycles/*
-	program, programFilesError := apple_imports.ProgramFiles("../../..", filepath.Join("../../..", path))
-	if programFilesError != nil {
-		test.Fatal(programFilesError)
-	}
-	return append([]string{
+	return []string{
 		"go/compiler/lower/testdata/loom-implied-target",
+		"go/progress/drivers/parser",
+		"go/tests/oracle/testdata/library_map_set.a",
+		"go/tests/oracle/testdata/library_map_set_setops.a",
+		"go/tests/oracle/testdata/moves/accepted",
+		"go/tests/oracle/testdata/program_region",
 		"go/tests/typescript/fixtures/cycles",
-		filepath.Dir(path),
-	}, program...)
+	}
 }
 
+// cycleEqualityProduct records that the two pipelines agree on the program at path. The program is checked before the
+// product is asked for: cycleCompareProgramModes passes over one that doesn't load, and that is no agreement to record.
 func cycleEqualityProduct(test *testing.T, path string) string {
 	test.Helper()
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
@@ -67,6 +67,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 	if !ok {
 		test.Fatalf("no cycle equality product for %s", path)
 	}
+	listed_program.Checked(test, "../../..", cycleEqualityPrograms(), path)
 	modes := []bool{false, true}
 	if cycleProgramStressInputs[path] {
 		modes = []bool{false}
@@ -74,7 +75,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 	expected := fmt.Sprintf("%s: equal scanning/indexed outcomes in modes %v\n", path, modes)
 	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "cycle-equality-" + name,
-		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(test, path)...),
+		Files:     append(compiler_inputs.Lowering(), cycleEqualityPrograms()...),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {
