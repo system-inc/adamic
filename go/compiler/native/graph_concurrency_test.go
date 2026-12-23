@@ -426,7 +426,7 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		stdout, stderr, runError := harnessRun{binary: binary}.toExit(test)
+		stdout, stderr, runError := runToExit(test, nil, binary)
 		output := string(stdout) + string(stderr)
 		if mutant {
 			if runError == nil || !strings.Contains(output, "Assertion") {
