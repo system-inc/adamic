@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -161,7 +161,7 @@
+ 		}
+ 		for _, line := range lines {
+ 			name, object, compared := indexEntry(line)
+-			if name == "" {
++			if name == "" || !slices.Contains(batch, name) {
+ 				continue
+ 			}
+ 			files.objects[name] = object

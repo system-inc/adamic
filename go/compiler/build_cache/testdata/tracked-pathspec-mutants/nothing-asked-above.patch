@@ -1,0 +1,12 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -212,8 +212,7 @@
+ 	}
+ 	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
+ 		if !files.directories[parent] && !files.coveredLocked(parent) {
+-			files.listSubmodulesLocked()
+-			files.listLocked([]string{parent})
++			return false
+ 		}
+ 		switch {
+ 		case files.all || files.paths[parent] || files.entryAboveLocked(parent):
