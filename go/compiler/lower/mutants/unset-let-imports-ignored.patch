@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_unset_let.go
++++ b/go/compiler/lower/lowering_unset_let.go
+@@ -80,7 +80,7 @@
+ 			}
+ 		}
+ 	}
+-	return lowering.importedLetReads[symbol]
++	return nil
+ }
+ 
+ // noteImportedLetReads walks file for reads of the lets with no value that it imports, by a name it gives them or

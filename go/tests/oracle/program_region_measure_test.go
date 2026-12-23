@@ -34,7 +34,7 @@ func programHostInputs(root string, enabled bool, archive build_cache.Inputs) (b
 			"go/tests/oracle/program_region_measure_test.go",
 			"go/tests/oracle/program_region_products_test.go",
 			"go/tests/oracle/program_region_test.go",
-			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a",
+			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts",
 		),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}, archive)
@@ -53,7 +53,7 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 		test.Fatal(inputsError)
 	}
 	return build_cache.Product(test, inputs, func(directory string) error {
-		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 		if absolutePathError != nil {
 			return absolutePathError
 		}
@@ -92,7 +92,7 @@ func programHostMeasurement(test *testing.T, sample int) {
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux getrusage measurement")
 	}
-	absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+	absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
