@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/table.go
++++ b/go/command/steward/receipts/table.go
+@@ -109,6 +109,8 @@
+ 		if kind == EntryFolder {
+ 			return string(kind)
+ 		}
++	case QuestionUnder:
++		return string(kind)
+ 	}
+ 	return strings.TrimSpace(string(kind) + " " + held.mode + " " + held.id)
+ }
