@@ -60,6 +60,12 @@
         "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
     },
     {
+        "package": "go/command/steward/unit_key/build_sites",
+        "function": "TestTheInputsFieldsAreTheirTypesOwn",
+        "digest": "a27c0f54c226b4b66c67d962c1a9091775733c4199d28a5638e013dedf08d20a",
+        "unrun": "It builds nothing: it reads the names of build_cache.Inputs' fields."
+    },
+    {
         "package": "go/compiler/bridge/typescript_go",
         "function": "bridgeProductGet",
         "digest": "8a9b86a10d67877c8ec9c44fc7a8851e1c642876cb0834db8a57604bc20c3202",
