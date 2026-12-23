@@ -10,7 +10,14 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
+
+// signalHangLimit ends the wait for a program that died, stopped or never got ready. The program works without end and
+// is ready by what it printed or the CPU time it spent, so on a machine running every package at once it is only waited
+// on for longer.
+const signalHangLimit = 5 * time.Minute
 
 func TestSignalTermDefaultSource(test *testing.T) {
 	test.Parallel()
@@ -211,7 +218,7 @@ func TestSignalXfszIgnoredByTheProgramNative(test *testing.T) {
 func ignoredLeg(test *testing.T, ignored syscall.Signal) {
 	test.Helper()
 	_, binary, _ := sanitized(test, "go/tests/oracle/testdata/killed_after_output.a")
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test_deadline.Context(test), signalHangLimit)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
@@ -301,7 +308,7 @@ func signalLeg(test *testing.T, stop syscall.Signal, ignored bool, leg string) {
 		arguments = append([]string{"-c", `trap "" TERM INT HUP QUIT USR2 ALRM; exec "$0" "$@"`, name}, arguments...)
 		name = "sh"
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test_deadline.Context(test), signalHangLimit)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")

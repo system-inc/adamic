@@ -3,14 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/internal/benchmark"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 func tokenizerSource(test *testing.T) string {
@@ -24,15 +25,17 @@ func tokenizerSource(test *testing.T) string {
 
 func runTokenizer(test *testing.T, source string) string {
 	test.Helper()
-	command, cancel := bounded_run.Command(20*time.Second, "node", "--input-type=module-typescript")
-	defer cancel()
+	// Waited on until it exits, however long a busy machine takes to start Node; one that never does is killed at the
+	// test's teardown, red there.
+	teardownContext := test_deadline.Context(test)
+	command := exec.CommandContext(teardownContext, "node", "--input-type=module-typescript")
 	command.Env = benchmark.Environment()
 	command.Stdin = strings.NewReader(source)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("tokenizer must run: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+	if captureError != nil {
+		test.Fatalf("tokenizer must run: %v\n%s%s", captureError, stdout, stderr)
 	}
-	return string(output)
+	return string(stdout) + string(stderr)
 }
 
 type tokenizerCounts struct {

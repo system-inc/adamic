@@ -1,15 +1,11 @@
 package native
 
 import (
-	"errors"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 // mapSetRuntimeRun runs one mode of testdata/map_set/runtime.c, a one-entry map's values() stepped by
@@ -39,23 +35,14 @@ func mapSetRuntimeRun(test *testing.T, mode string) (exit int, stdout, stderr st
 		test.Fatal(cachedRuntimeError)
 	}
 	binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-	command, release := bounded_run.Command(5*time.Second, binary, mode)
-	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
-	var output strings.Builder
-	var diagnostics strings.Builder
-	command.Stdout, command.Stderr = &output, &diagnostics
-	runError := command.Run()
-	release()
-	// A stop is an exit code the caller reads; a harness that never ran or ran out of time is no answer at all.
-	var exitError *exec.ExitError
-	if runError != nil && !errors.As(runError, &exitError) {
-		test.Fatalf("map and set harness %s: %v", mode, runError)
-	}
-	exit = -1
-	if command.ProcessState != nil {
-		exit = command.ProcessState.ExitCode()
-	}
-	return exit, output.String(), diagnostics.String()
+	// A stop is an exit code the caller reads.
+	output, diagnostics, runError := runToExit(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+		binary,
+		mode,
+	)
+	return exitStatus(runError), string(output), string(diagnostics)
 }
 
 // A counted element steps once through adamic_iterator_result, its result holding its own reference,

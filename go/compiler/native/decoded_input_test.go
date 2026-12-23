@@ -15,7 +15,6 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 const decodedReadProbe = `#include "adamic.h"
@@ -130,22 +129,19 @@ func checkDecodedInput(test *testing.T, data []byte) {
 		test.Fatal(writeError)
 	}
 	script := `const fs=require('node:fs');const s=fs.readFileSync(process.argv[1],'utf8');console.log([s.length,...Array.from({length:s.length},(_,i)=>s.charCodeAt(i))].join(' '));`
-	node, release := bounded_run.Command(10*time.Second, "node", "-e", script, path)
-	truth, combinedOutputError := node.CombinedOutput()
-	release()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, truth)
+	truth, nodeStderr, nodeError := runToExit(test, nil, "node", "-e", script, path)
+	if nodeError != nil || len(nodeStderr) != 0 {
+		test.Fatalf("Node: %v %s%s", nodeError, truth, nodeStderr)
 	}
-	command, release := bounded_run.Command(10*time.Second, filepath.Join(decodedReadProduct(test), "probe"), path)
-	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := command.Run()
-	release()
-	if runError != nil || !bytes.Equal(stdout.Bytes(), truth) {
-		test.Fatalf("Node %q, native %q, error %v: %s", truth, stdout.Bytes(), runError, stderr.String())
+	sanitizers := []string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"}
+	stdout, stderr, runError := runToExit(
+		test,
+		sanitizers,
+		filepath.Join(decodedReadProduct(test), "probe"),
+		path,
+	)
+	if runError != nil || !bytes.Equal(stdout, truth) {
+		test.Fatalf("Node %q, native %q, error %v: %s", truth, stdout, runError, stderr)
 	}
 	var allocations uint64
 	var frees uint64
@@ -154,7 +150,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 	var peak uint64
 	var regions uint64
 	scanned, scanError := fmt.Sscanf(
-		stderr.String(),
+		string(stderr),
 		"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
 		&allocations,
 		&frees,
@@ -164,7 +160,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 		&regions,
 	)
 	if scanError != nil || scanned != 6 || allocations != frees+regions {
-		test.Fatalf("unbalanced read: %s", stderr.String())
+		test.Fatalf("unbalanced read: %s", stderr)
 	}
 	directory := decodedBackendProduct(test)
 	for _, backend := range []string{"native", "JavaScript"} {
@@ -182,20 +178,13 @@ func checkDecodedInput(test *testing.T, data []byte) {
 				path,
 			}
 		}
-		run, release := bounded_run.Command(10*time.Second, commandName, arguments...)
-		run.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-		stdout.Reset()
-		stderr.Reset()
-		run.Stdout = &stdout
-		run.Stderr = &stderr
-		runError := run.Run()
-		release()
-		if runError != nil || !bytes.Equal(stdout.Bytes(), truth) {
-			test.Fatalf("%s: Node %q, got %q, error %v: %s", backend, truth, stdout.Bytes(), runError, stderr.String())
+		stdout, stderr, runError := runToExit(test, sanitizers, commandName, arguments...)
+		if runError != nil || !bytes.Equal(stdout, truth) {
+			test.Fatalf("%s: Node %q, got %q, error %v: %s", backend, truth, stdout, runError, stderr)
 		}
 		if backend == "native" {
 			scanned, scanError := fmt.Sscanf(
-				stderr.String(),
+				string(stderr),
 				"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
 				&allocations,
 				&frees,
@@ -205,7 +194,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 				&regions,
 			)
 			if scanError != nil || scanned != 6 || allocations != frees+regions {
-				test.Fatalf("unbalanced emitted read: %s", stderr.String())
+				test.Fatalf("unbalanced emitted read: %s", stderr)
 			}
 		}
 	}

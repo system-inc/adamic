@@ -1,0 +1,11 @@
+--- a/go/progress/meter/node_readiness.py
++++ b/go/progress/meter/node_readiness.py
+@@ -74,7 +74,7 @@
+             if build_exit == 0 and version and version.startswith('v24.'):
+                 log = logs / f'{index}.log'
+                 code, timed_out = command(['node', '--enable-source-maps', str(output / relative[root])],
+-                                          log, timeout)
++                                          log, build_timeout)
+                 error = next((line.strip() for line in log.read_text().splitlines()
+                               if re.match(r'^(?:[A-Za-z]*Error|Error):', line)), '')
+                 result.update(exit=code, timeout=timed_out, first_error=error,

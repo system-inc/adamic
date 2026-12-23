@@ -8,6 +8,10 @@ import (
 	"time"
 )
 
+// hangLimit ends a program that never ends. No reading here is judged against it: a machine running every package at
+// once can take many seconds to start Node.
+const hangLimit = 5 * time.Minute
+
 // benchFixture writes a program to run with Node, which the harness times as a whole process.
 func benchFixture(test *testing.T, name, source string) []string {
 	test.Helper()
@@ -35,9 +39,9 @@ func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 	var empties []measurement
 	var busies []measurement
 	for range 5 {
-		floors = append(floors, run(floorProgram, 20*time.Second))
-		empties = append(empties, run(empty, 20*time.Second))
-		busies = append(busies, run(busy, 20*time.Second))
+		floors = append(floors, run(floorProgram, hangLimit))
+		empties = append(empties, run(empty, hangLimit))
+		busies = append(busies, run(busy, hangLimit))
 	}
 	floor := slowestOf(floors)
 	if floor.failure != "" {
@@ -84,7 +88,7 @@ func TestRefusesARunThatPrintedNothing(test *testing.T) {
 		test,
 		"silent.mjs",
 		"let sum = 0;\nfor (let index = 0; index < 1000; index++) { sum += index; }\n",
-	), 20*time.Second)
+	), hangLimit)
 	if result.failure != "printed nothing" {
 		test.Fatalf("a silent program was reported as %s; want it refused", short(result))
 	}
@@ -93,7 +97,7 @@ func TestRefusesARunThatPrintedNothing(test *testing.T) {
 // A run that exited nonzero failed, whatever it printed first.
 func TestRefusesARunThatExitedNonzero(test *testing.T) {
 	test.Parallel()
-	result := run(benchFixture(test, "exits.mjs", "console.log(0);\nprocess.exit(3);\n"), 20*time.Second)
+	result := run(benchFixture(test, "exits.mjs", "console.log(0);\nprocess.exit(3);\n"), hangLimit)
 	if !strings.HasPrefix(result.failure, "failed: ") {
 		test.Fatalf("a program exiting 3 was reported as %s; want it refused", short(result))
 	}

@@ -7,10 +7,8 @@ import (
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 type inlineArrayResult struct {
@@ -20,29 +18,17 @@ type inlineArrayResult struct {
 
 func inlineArrayRun(test *testing.T, command string, arguments ...string) inlineArrayResult {
 	test.Helper()
-	process, cancel := bounded_run.Command(10*time.Second, command, arguments...)
-	defer cancel()
 	leaks := "0"
 	if goruntime.GOOS == "linux" {
 		leaks = "1"
 	}
-	process.Env = append(
-		os.Environ(),
-		"ASAN_OPTIONS=detect_leaks="+leaks+":halt_on_error=1",
-		"UBSAN_OPTIONS=halt_on_error=1",
+	stdout, stderr, runError := runToExit(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=" + leaks + ":halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
+		command,
+		arguments...,
 	)
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	process.Stdout, process.Stderr = &stdout, &stderr
-	runError := process.Run()
-	exit := 0
-	if runError != nil {
-		if process.ProcessState == nil {
-			test.Fatal(runError)
-		}
-		exit = process.ProcessState.ExitCode()
-	}
-	return inlineArrayResult{stdout.Bytes(), stderr.Bytes(), exit}
+	return inlineArrayResult{stdout, stderr, exitStatus(runError)}
 }
 
 // Copy the shipping helper, rather than a second implementation, into the C

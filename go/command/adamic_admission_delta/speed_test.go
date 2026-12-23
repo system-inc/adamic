@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
@@ -37,11 +36,11 @@ func TestParallelLoweringOnly(test *testing.T) {
 	test.Parallel()
 	dir := test.TempDir()
 	compiler := filepath.Join(dir, "compiler")
-	// Both inputs must start before either finishes. A serial worker times out.
+	// Both inputs must start before either finishes. A serial worker leaves the first waiting until the limit ends it.
 	script := "#!/bin/sh\n[ \"$1\" = admission-lower ] || { echo 'panic: C emission reached' >&2; exit 1; }\n: > \"$2.started\"\nwhile [ ! -f one.started ] || [ ! -f two.started ]; do :; done\n"
 	writeExecutable(test, compiler, script)
 	programs := []entry{{program: program{Path: "one"}}, {program: program{Path: "two"}}}
-	classifyPrograms(dir, compiler, compiler, programs, 2, time.Second)
+	classifyPrograms(dir, compiler, compiler, programs, 2, hangLimit)
 	for _, program := range programs {
 		if program.Class != "accepted-by-both" || program.Base.WallSeconds <= 0 {
 			test.Fatalf("parallel lowering failed: %+v", program)
@@ -90,7 +89,7 @@ func TestExecutableForkIsolation(test *testing.T) {
 		}
 		path := filepath.Join(dir, "compiler")
 		writeExecutable(test, path, "#!/bin/sh\necho ready\n")
-		observation := execute(dir, time.Second, path)
+		observation := execute(dir, hangLimit, path)
 		if observation.Exit != 0 || observation.Error != "" || observation.Stdout != "ready\n" {
 			test.Fatalf("executable %d under concurrent forks: %+v", program, observation)
 		}
