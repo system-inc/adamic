@@ -106,6 +106,7 @@ func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 		{"Mutants", report.PhaseTest, false},
 		{"AdmissionDelta", report.PhaseTest, false},
 		{"Adaptation", report.PhaseTest, false},
+		{"LightTests", report.PhaseTest, false},
 		{"Products", report.PhaseTest, false},
 		{"Tests", report.PhaseTest, false},
 	}

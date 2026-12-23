@@ -224,6 +224,14 @@ func projectAt(root string, suite *whole_suite.Suite) (steward.Project, error) {
 					Run:         adaptation.Adaptation,
 					Description: adaptation.AdaptationDescription,
 				},
+				// LightTests sits after every quick step, so what a change can be told in seconds comes first, and a
+				// merge skips it for Tests, which runs the same tests.
+				{
+					Name:        whole_suite.LightTestsName,
+					Phase:       report.PhaseTest,
+					Run:         whole_suite.LightTests(whole_suite.Block),
+					Description: whole_suite.LightTestsDescription,
+				},
 				// Products and Tests are the suite in two steps, one right after the other and last, so a change any
 				// quicker step fails never builds a product: Products is a Test step too, since the library would run a
 				// Build one before every Check. Tests refuses the run when Products handed it nothing.

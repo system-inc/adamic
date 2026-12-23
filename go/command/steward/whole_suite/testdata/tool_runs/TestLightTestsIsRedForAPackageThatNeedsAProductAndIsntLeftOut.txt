@@ -1,0 +1,27 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["list","-f","{{if or .TestGoFiles .XTestGoFiles}}{{.Module.Path}} {{.ImportPath}}{{end}}","./..."],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":46,"standardErrorBytes":0}
+standin standin/heavy
+standin standin/library
+
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\n. \"$1/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_gate_inputs || exit 90\nfor project in adamic/language/api adamic/language/typescript; do\n\t[ -d \"$project/node_modules\" ] || sandboxed_npm \"$project\" || exit 90\ndone\nlimit=$2 each=$3\nshift 3\nexec timeout --kill-after=30 \"$limit\" go test -json -count=1 -timeout \"${each}s\" -skip '^TestProduct_' \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-light-tests","{{test}}/003/block","600","240","standin/heavy","standin/library"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":2266,"standardErrorBytes":154}
+{"Time":"2026-12-23T11:27:18.745535532Z","Action":"start","Package":"standin/heavy"}
+{"Time":"2026-12-23T11:27:18.745764554Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-23T11:27:18.747115966Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-23T11:27:18.747173402Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747197538Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747201784Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.747206351Z","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747221214Z","Action":"run","Package":"standin/heavy","Test":"TestTheProduct"}
+{"Time":"2026-12-23T11:27:18.747227533Z","Action":"output","Package":"standin/heavy","Test":"TestTheProduct","Output":"=== RUN   TestTheProduct\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747231038Z","Action":"output","Package":"standin/heavy","Test":"TestTheProduct","Output":"    heavy_test.go:5: the runtime is not built ahead\n","OutputType":"error"}
+{"Time":"2026-12-23T11:27:18.747243887Z","Action":"output","Package":"standin/heavy","Test":"TestTheProduct","Output":"--- FAIL: TestTheProduct (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747250317Z","Action":"fail","Package":"standin/heavy","Test":"TestTheProduct","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.747253221Z","Action":"output","Package":"standin/heavy","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747323797Z","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.001s\n"}
+{"Time":"2026-12-23T11:27:18.747345209Z","Action":"pass","Package":"standin/library","Elapsed":0.002}
+{"Time":"2026-12-23T11:27:18.74747629Z","Action":"output","Package":"standin/heavy","Output":"FAIL\tstandin/heavy\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.747494527Z","Action":"fail","Package":"standin/heavy","Elapsed":0.002}
+sandboxed-job: the image's TypeScript source copied
+sandboxed-job: npm installed offline in 1 projects
+sandboxed-job: npm installed offline in 1 projects
+

@@ -59,6 +59,7 @@ sandboxed_typescript_source() {
 	echo "sandboxed-job: the image's TypeScript source copied"
 }
 sandboxed_npm() { echo "sandboxed-job: npm installed offline in $# projects"; }
+sandboxed_gate_inputs() { :; }
 sandboxed_products() {
 	local package
 	for package in "$@"; do
