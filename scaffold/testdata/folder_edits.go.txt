@@ -1,0 +1,179 @@
+// A scaffold probe, never landed: `folder_edits <head|control> <part|whole> < rows`, a row a package and a folder the go
+// command listed for it. For each folder it commits a package beneath it that nothing imports, then a second file in
+// that package, and keys every package of the tree in order after each. part asks the folders part by itself, which any
+// lists can answer: at head the first commit moves that part of every row's package and the second moves it for no
+// package, and with the control's keyer, which leaves subfolders out of a folder's names, neither moves it. whole asks
+// the rows' whole keys too, for lists no glob of which holds these folders: at head the first moves the key by its
+// folders alone and the second leaves the key as it is, and with the control's neither moves it.
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func must(failure error) {
+	if failure != nil {
+		fmt.Println("FAIL", failure)
+		os.Exit(1)
+	}
+}
+
+func git(arguments ...string) {
+	output, runError := exec.Command("git", append([]string{"-c", "user.name=proof", "-c", "user.email=proof@example.invalid",
+		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"}, arguments...)...).CombinedOutput()
+	if runError != nil {
+		must(fmt.Errorf("git %v: %w\n%s", arguments, runError, output))
+	}
+}
+
+func write(file, content string) {
+	must(os.MkdirAll(filepath.Dir(file), 0o755))
+	must(os.WriteFile(file, []byte(content), 0o644))
+	git("add", "-f", "--", file)
+	git("commit", "-q", "-m", "add "+file)
+}
+
+// keys keys every package in order, each by its folder, with the tree's own policy.
+func keys() map[string]unit_key.Result {
+	root, rootError := os.Getwd()
+	must(rootError)
+	read := func(name string) []byte {
+		content, readError := os.ReadFile(name)
+		must(readError)
+		return content
+	}
+	executors, compilerMap, order := read(reads_lines.ExecutorsPath), read(compiler_census.MapPath), read(unit_key.ProductOrderPath)
+	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+		BaseExecutors: executors, CandidateExecutors: executors, BaseCompilerMap: compilerMap,
+		CandidateCompilerMap: compilerMap, BaseProductOrder: order, CandidateProductOrder: order,
+	})
+	must(openError)
+	results := map[string]unit_key.Result{}
+	for _, importPath := range keyer.Packages() {
+		result, keyError := keyer.Key(unit_key.Shared{
+			Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure",
+		}, unit_key.Unit{Package: importPath})
+		must(keyError)
+		results[strings.TrimPrefix(importPath, keyer.Module()+"/")] = result
+	}
+	return results
+}
+
+// moved are the packages whose key differs, sorted, and those of them that differ by more than their folders.
+func moved(before, after map[string]unit_key.Result) (all, beyond []string) {
+	for name, result := range after {
+		if before[name].Key == result.Key {
+			continue
+		}
+		all = append(all, name)
+		parts := result.Parts
+		parts.Folders = before[name].Parts.Folders
+		key, keyError := parts.Key()
+		must(keyError)
+		if key != before[name].Key {
+			beyond = append(beyond, name)
+		}
+	}
+	slices.Sort(all)
+	slices.Sort(beyond)
+	return all, beyond
+}
+
+// foldersMoved are the packages whose folders part differs, sorted.
+func foldersMoved(before, after map[string]unit_key.Result) []string {
+	moved := []string{}
+	for name, result := range after {
+		if before[name].Parts.Folders != result.Parts.Folders {
+			moved = append(moved, name)
+		}
+	}
+	slices.Sort(moved)
+	return moved
+}
+
+func main() {
+	control, whole := os.Args[1] == "control", os.Args[2] == "whole"
+	units := map[string][]string{}
+	order := []string{}
+	rows := 0
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		fields := strings.Split(scanner.Text(), "\t")
+		if len(fields) != 2 {
+			must(fmt.Errorf("a row of %d fields: %q", len(fields), scanner.Text()))
+		}
+		if units[fields[1]] == nil {
+			order = append(order, fields[1])
+		}
+		units[fields[1]] = append(units[fields[1]], fields[0])
+		rows++
+	}
+	must(scanner.Err())
+	bad, good := 0, 0
+	before := keys()
+	fmt.Printf("%d rows, %d folders, %d packages keyed, control %v, whole keys asked %v\n", rows, len(order), len(before),
+		control, whole)
+	for _, folder := range order {
+		git("tag", "-f", "probe-before")
+		added := path.Join(folder, "zz_empty_package")
+		write(path.Join(added, "zz.go"), "package zz_empty_package\n")
+		withPackage := keys()
+		write(path.Join(added, "more.go"), "package zz_empty_package\n")
+		withFile := keys()
+		byPackage, beyond := moved(before, withPackage)
+		byFile, _ := moved(withPackage, withFile)
+		partByPackage, partByFile := foldersMoved(before, withPackage), foldersMoved(withPackage, withFile)
+		fmt.Printf("FOLDER %s: a package added moves %d of %d keys, %d by more than their folders, and %d folders parts; "+
+			"a file added in it moves %d keys and %d folders parts\n",
+			folder, len(byPackage), len(before), len(beyond), len(partByPackage), len(byFile), len(partByFile))
+		if len(partByFile) != 0 || control && len(partByPackage) != 0 {
+			bad++
+			fmt.Println("BAD", folder, "folders parts moved by the package", partByPackage, "by the file", partByFile)
+		}
+		for _, unit := range units[folder] {
+			_, keyed := before[unit]
+			named := slices.Contains(before[unit].Sets.Folders, folder)
+			globbed := before[unit].Sets
+			globbed.Folders = nil
+			held, rule := globbed.Holds(folder)
+			fmt.Printf("ROW %s | %s | its folders name it %t, its reads hold it %t (%s) | package added: folders part moves %t, "+
+				"key moves %t, by more than its folders %t | file added: folders part moves %t, key moves %t\n", unit, folder,
+				named, held, rule, slices.Contains(partByPackage, unit), slices.Contains(byPackage, unit),
+				slices.Contains(beyond, unit), slices.Contains(partByFile, unit), slices.Contains(byFile, unit))
+			wanted := keyed && named && slices.Contains(partByPackage, unit) != control && !slices.Contains(partByFile, unit)
+			if whole {
+				wanted = wanted && slices.Contains(byPackage, unit) != control && !slices.Contains(beyond, unit) &&
+					!slices.Contains(byFile, unit)
+			}
+			if !wanted {
+				bad++
+				fmt.Println("BAD", unit, folder)
+				continue
+			}
+			good++
+		}
+		git("rm", "-q", "--", path.Join(added, "zz.go"), path.Join(added, "more.go"))
+		git("commit", "-q", "-m", "undo")
+		after := keys()
+		if all, _ := moved(before, after); len(all) != 0 {
+			bad++
+			fmt.Println("BAD the keys aren't back once the package is gone:", all)
+		}
+	}
+	fmt.Println("rows as wanted:", good, "of", rows, "bad:", bad)
+	if bad != 0 || good != rows || rows == 0 {
+		os.Exit(1)
+	}
+}

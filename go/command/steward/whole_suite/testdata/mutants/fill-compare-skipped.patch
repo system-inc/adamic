@@ -8,7 +8,7 @@
 +	compares := replayNone && runReason == report.RunReasonIntegrate
  	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
  	if notTaken != nil {
- 		verdictsSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
+ 		planSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
 @@ -213,6 +213,9 @@
  			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
  		plan.layer = layer

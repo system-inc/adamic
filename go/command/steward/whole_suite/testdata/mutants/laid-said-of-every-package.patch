@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -520,7 +520,7 @@
+ 	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
+ 		pass, found, readError := readPass(plan.compared, plan.keys[importPath].key)
+ 		if !found {
+-			continue
++			pass, readError = verdictPass{Key: plan.keys[importPath].key, Package: importPath, Commit: plan.commit}, nil
+ 		}
+ 		took := "and didn't end here"
+ 		if seconds, ended := events.tookPackages[importPath]; ended {

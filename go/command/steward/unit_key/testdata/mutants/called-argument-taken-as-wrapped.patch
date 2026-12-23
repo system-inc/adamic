@@ -1,0 +1,10 @@
+--- a/go/internal/reads_lines/reference_graph.go
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -235,7 +235,6 @@
+ 	switch call.Args[0].(type) {
+ 	case *ast.FuncLit, *ast.Ident:
+ 	default:
+-		return false
+ 	}
+ 	selector, isSelector := call.Fun.(*ast.SelectorExpr)
+ 	if !isSelector {

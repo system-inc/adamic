@@ -246,6 +246,7 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 		}
 		return output
 	}
+	// Reads: go.work
 	for _, name := range []string{"go.work", "go.work.sum"} {
 		content, readError := os.ReadFile(filepath.Join(root, name))
 		if readError != nil {
