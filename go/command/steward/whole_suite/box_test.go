@@ -129,7 +129,7 @@ func verifyBox(
 		Phase: report.PhasePreflight,
 		Run:   func(stepContext *steward.Context) error { return proveBox(stepContext, block, probes) },
 	}
-	return verifyOnTheRoad(fixture, step, event, candidate, tools)
+	return verifyOnTheRoad(fixture, []steward.Step{step}, event, candidate, tools)
 }
 
 // heldNaming fails the test unless run ended NotNow, exit 75, with the Box step's reason naming count gaps and saying
@@ -215,7 +215,8 @@ func TestBoxStepListsThroughTheRunnersGoCache(test *testing.T) {
 			Phase: report.PhasePreflight,
 			Run:   func(stepContext *steward.Context) error { return proveBox(stepContext, fixture.block, probes) },
 		}
-		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, &watched, caches.variables())
+		run := verifyOnTheRoadWith(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, &watched,
+			caches.variables())
 		if run.ExitCode != 0 || stepEndedOf(run, BoxName) != BoxName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Box Passed\n%s", run.ExitCode,
 				stepEndedOf(run, BoxName), run.Said())

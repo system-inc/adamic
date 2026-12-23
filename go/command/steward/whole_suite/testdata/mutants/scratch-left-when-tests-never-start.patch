@@ -1,0 +1,10 @@
+--- a/go/command/steward/whole_suite/suite.go
++++ b/go/command/steward/whole_suite/suite.go
+@@ -169,7 +169,6 @@
+ 		return exitCode
+ 	}
+ 	suite.settled = nil
+-	settled.scratch.remove(standardError, ProductsName)
+ 	if exitCode != 0 {
+ 		return exitCode
+ 	}
