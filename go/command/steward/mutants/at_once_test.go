@@ -92,10 +92,10 @@ func (rows *crowd) tools() *steward.ToolRunner {
 // why it settles products.
 func verifyCrowd(test *testing.T, rows *crowd, atOnce int, words ...string) gate_fixture.Verified {
 	test.Helper()
-	return verifyCrowdSaying(test, rows, atOnce, settlesBecause+"the test reads one.\n\n", words...)
+	return verifyCrowdSaying(test, rows, atOnce, settlesBecause+"the test reads one.\n", words...)
 }
 
-// verifyCrowdSaying is verifyCrowd with why opening the declaration.
+// verifyCrowdSaying is verifyCrowd with why closing the declaration, so its rows keep their lines.
 func verifyCrowdSaying(
 	test *testing.T,
 	rows *crowd,
@@ -111,7 +111,7 @@ func verifyCrowdSaying(
 		declared = append(declared, mutantRow(fmt.Sprintf("M%d", index+1), caughtPath, "TestStandinDouble",
 			fmt.Sprintf("%s: %d", word, index+1)))
 	}
-	candidate := made.Commit(map[string]string{declarationPath: why + declaration(declared...)})
+	candidate := made.Commit(map[string]string{declarationPath: declaration(declared...) + "\n" + why})
 	variables := gate_fixture.GoVariables()
 	variables[steward.VariableBaseCommit] = base
 	variables[steward.VariableChangeCommit] = candidate
