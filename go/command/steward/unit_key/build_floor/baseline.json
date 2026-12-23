@@ -1788,18 +1788,8 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestRegExpRuntimeCompilerDepth",
-            "callHash": "736daadb57c59a9bc774656e88aca9867b8aa9c6a1775ecc3a9391854600c265"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestRegExpRuntimeCompilerNotLinked",
             "callHash": "989f69e6652348d62ac560facc11cb7b486748f47b374b27d2a7ff98e0b66427"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestRegExpRuntimeV8CheckStack",
-            "callHash": "9898efef3c4bb9186a67097fe9a09393d17e2bf663bedf12b2e5a35f5a16de2f"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",

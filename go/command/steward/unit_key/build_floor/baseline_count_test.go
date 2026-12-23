@@ -19,7 +19,7 @@ import (
 // Each names a file by what only the run knows (a program's imports, a fixture's name, what go lists), or is a test's
 // stand-in handed its list.
 const (
-	baselineSiteCount             = 1157
+	baselineSiteCount             = 1155
 	baselineCompilerSiteCount     = 76
 	baselineProductInputSiteCount = 17
 	baselineRuledCount            = 20
@@ -29,7 +29,7 @@ const (
 // that changes places with another moves a pin as an added one does. A row has the key leave out a start the floor
 // can't read, so one that is new, or whose call hash is, needs the accept of the keys seat. A call no one can write so
 // the floor reads it is excused in unit_key/wide_packages instead, which only costs runs.
-const baselineRows = "b91e67e15528bfdd2dfa85edf716a87aabcd3d47bf4d0c58ecec15acf48e036a"
+const baselineRows = "3d150801beb4bce92ab84eb8be53550941e90d0e5493bb2c411f2f6878db9a58"
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
