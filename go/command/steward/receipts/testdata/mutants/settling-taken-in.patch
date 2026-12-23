@@ -1,0 +1,12 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -108,6 +108,9 @@
+ 		reader.threads[child] = caller
+ 	} else {
+ 		started := *caller
++		if runs := reader.recording.Runs; started.run == nil && len(runs) > 0 {
++			started.run = runs[len(runs)-1]
++		}
+ 		reader.threads[child] = &started
+ 	}
+ 	waiting := reader.waiting[child]

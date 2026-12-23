@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/sight.go
++++ b/go/command/steward/receipts/sight.go
+@@ -69,7 +69,7 @@
+ 		// The call was cut off and says nothing. What the program asked, it asked again.
+ 	default:
+ 		if seen.Failed == "" {
+-			seen.Failed = failed + " from " + call.Name
++			seen.Missing = true
+ 		}
+ 	}
+ }
