@@ -569,7 +569,7 @@ func (lowering *lowering) expressionValue(node *ast.Node) (ir.Expression, error)
 	}
 	if valueError != nil || value.Type() != ir.Weak {
 		if valueError == nil {
-			value = lowering.nullableObjectBoundary(node, value)
+			value = lowering.callerPartUnboxed(node, lowering.nullableObjectBoundary(node, value))
 		}
 		// Wrapped once, where the argument itself is lowered: a parenthesized argument's inner
 		// expression is lowered first, and its parent is the parentheses.
