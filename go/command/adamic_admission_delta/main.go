@@ -811,9 +811,9 @@ func run(arguments []string) error {
 				result.RuledBackendDivergences++
 				result.RuledBackendDivergencePaths = append(result.RuledBackendDivergencePaths, record.Path)
 			}
-			// A disagreement no other ruling passes is a held stop when a test holds it at its row's path with the row's
-			// exact stderr, judged as the agreement mode judges a checked stop, so a stop the daily passes never fails
-			// the gate, nor the other way round.
+			// A disagreement no other ruling passes is a held stop when a test holds it at its row's path with the
+			// row's exact stderr, judged as the agreement mode judges a checked stop, so a stop the daily passes never
+			// fails the gate, nor the other way round.
 			if !*record.Agree && !record.ruled() && heldStops.holds(
 				record.Path,
 				headTree,
@@ -927,7 +927,8 @@ func run(arguments []string) error {
 	for _, record := range result.Programs {
 		if native := record.memoryError(); native != nil {
 			line, where := record.memoryErrorRecord()
-			fmt.Fprintf(&summary, "%s%s\n%s\n", disagreementLine(line, true), where, strings.TrimRight(native.Stderr, "\n"))
+			wrote := strings.TrimRight(native.Stderr, "\n")
+			fmt.Fprintf(&summary, "%s%s\n%s\n", disagreementLine(line, true), where, wrote)
 		}
 	}
 	// admitted counts every corpus, not the diff alone, so each admitted program is named with how it was judged:
