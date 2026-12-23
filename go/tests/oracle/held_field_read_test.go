@@ -156,7 +156,10 @@ func TestAFieldHeldBareIsNotFollowedAsAnAddress(test *testing.T) {
 				test.Fatal(buildError)
 			}
 			// The command is made in the call that runs it, so the build floor reads its program.
-			output, runError := exec.CommandContext(test.Context(), filepath.Join(directory, "unguarded")).CombinedOutput()
+			output, runError := exec.CommandContext(
+				test.Context(),
+				filepath.Join(directory, "unguarded"),
+			).CombinedOutput()
 			var exited *exec.ExitError
 			if runError != nil && !errors.As(runError, &exited) {
 				test.Fatal(runError)
