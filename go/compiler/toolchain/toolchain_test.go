@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // executableAt writes a script that prints what it is at path.
@@ -18,7 +20,7 @@ func executableAt(test *testing.T, path string) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if writeError := os.WriteFile(path, []byte("#!/bin/sh\necho "+path+"\n"), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(path, []byte("#!/bin/sh\necho "+path+"\n")); writeError != nil {
 		test.Fatal(writeError)
 	}
 }

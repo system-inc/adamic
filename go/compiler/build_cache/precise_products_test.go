@@ -422,6 +422,7 @@ func TestAReachThroughAFileThatWontReadIsRefused(test *testing.T) {
 		write(test, rig.cache, upstream+".reads", string(reaching))
 		if testCase.beyond != "" {
 			write(test, rig.cache, beyond+".reads", testCase.beyond)
+			// Not WriteProgram: it is JSON, which nothing runs
 			if changeModeError := os.Chmod(
 				filepath.Join(rig.cache, beyond+".reads"),
 				testCase.mode,

@@ -15,6 +15,7 @@ func writeInstall(test *testing.T, directory string) {
 	test.Helper()
 	write(test, directory, "node_modules/a/index.js", "module.exports = 1\n")
 	write(test, directory, "node_modules/a/cli.js", "#!/usr/bin/env node\n")
+	// Not WriteProgram: its value reads its mode, and nothing runs it
 	if changeModeError := os.Chmod(filepath.Join(directory, "node_modules/a/cli.js"), 0o755); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}

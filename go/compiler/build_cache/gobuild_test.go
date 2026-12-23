@@ -1028,6 +1028,7 @@ func TestABusyToolIsAskedAgain(test *testing.T) {
 		test.Skip("exec refuses a file open for writing on Linux; elsewhere a tool is never busy this way")
 	}
 	tool := filepath.Join(test.TempDir(), "busytool")
+	// Not WriteProgram: the tool has to be busy when it is first run
 	writer, openError := os.OpenFile(tool, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
 	if openError != nil {
 		test.Fatal(openError)

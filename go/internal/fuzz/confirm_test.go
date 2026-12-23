@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // All tools are fixtures: clang creates an executable script on success, so the
@@ -48,7 +50,7 @@ fi
 	)
 	write := func(path, body string) {
 		test.Helper()
-		if writeError := os.WriteFile(path, []byte("#!/bin/sh\n"+settings+body), 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(path, []byte("#!/bin/sh\n"+settings+body)); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}
@@ -214,10 +216,9 @@ func TestCompileFindingConfirmation(test *testing.T) {
 		test.Run(testCase.name, func(test *testing.T) {
 			directory := test.TempDir()
 			compiler := filepath.Join(directory, "compiler")
-			if writeError := os.WriteFile(
+			if writeError := child_guard.WriteProgram(
 				compiler,
 				[]byte("#!/bin/sh\n"+testCase.body+"\n"),
-				0o755,
 			); writeError != nil {
 				test.Fatal(writeError)
 			}

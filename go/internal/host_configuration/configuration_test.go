@@ -3,13 +3,11 @@ package host_configuration
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
@@ -236,7 +234,9 @@ func nodeStub(test *testing.T, node, label string) string {
 		label,
 		strings.ReplaceAll(node, "'", "'\\''"),
 	)
-	writeExecutable(test, path, text)
+	if writeError := child_guard.WriteProgram(path, []byte(text)); writeError != nil {
+		test.Fatal(writeError)
+	}
 	return path
 }
 
@@ -275,7 +275,9 @@ func TestHostConfigurationProbeIsCached(test *testing.T) {
 		binary := filepath.Join(dir, "node")
 		calls := filepath.Join(dir, "calls")
 		text := fmt.Sprintf("#!/bin/sh\necho probe >> '%s'\necho '%s'\n", calls, line)
-		writeExecutable(test, binary, text)
+		if writeError := child_guard.WriteProgram(binary, []byte(text)); writeError != nil {
+			test.Fatal(writeError)
+		}
 		for index := 0; index < 2; index++ {
 			_, _, resolveError := Resolve(index+1, configuration, func(string) string { return binary })
 			if (resolveError == nil) != (line == "v24.19.0 false") {
@@ -333,7 +335,9 @@ for i in range(2):
 						line = "wrong"
 					}
 					text := fmt.Sprintf("#!/bin/sh\necho probe >> '%s'\necho '%s'\n", calls, line)
-					writeExecutable(test, selected, text)
+					if writeError := child_guard.WriteProgram(selected, []byte(text)); writeError != nil {
+						test.Fatal(writeError)
+					}
 				}
 				command := exec.Command(script.binary, script.arguments...)
 				command.Stdin = bytes.NewReader(data)
@@ -363,43 +367,4 @@ for i in range(2):
 			})
 		}
 	}
-}
-
-// writeExecutable writes a script the test then executes. A parallel test's fork
-// inherits every descriptor open at that moment until its child execs, and an exec of
-// a file still open for writing fails with `ETXTBSY`. So forks are held off until the
-// writable descriptor is closed; a rename alone keeps the same inode.
-func writeExecutable(test *testing.T, path, script string) {
-	test.Helper()
-	var temporary string
-	defer func() {
-		if temporary == "" {
-			return
-		}
-		if removeError := os.Remove(temporary); removeError != nil {
-			test.Error(removeError)
-		}
-	}()
-	func() {
-		syscall.ForkLock.Lock()
-		defer syscall.ForkLock.Unlock()
-		file, temporaryFileError := os.CreateTemp(filepath.Dir(path), ".executable-*")
-		if temporaryFileError != nil {
-			test.Fatal(temporaryFileError)
-		}
-		temporary = file.Name()
-		if _, writeStringError := file.WriteString(script); writeStringError != nil {
-			test.Fatal(errors.Join(writeStringError, file.Close()))
-		}
-		if chmodError := file.Chmod(0o700); chmodError != nil {
-			test.Fatal(errors.Join(chmodError, file.Close()))
-		}
-		if closeError := file.Close(); closeError != nil {
-			test.Fatal(closeError)
-		}
-	}()
-	if renameError := os.Rename(temporary, path); renameError != nil {
-		test.Fatal(renameError)
-	}
-	temporary = ""
 }
