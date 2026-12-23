@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/alone.go b/go/command/adamic_admission_delta/alone.go
+--- a/go/command/adamic_admission_delta/alone.go
++++ b/go/command/adamic_admission_delta/alone.go
+@@ -101,7 +101,7 @@
+ // runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and
+ // it showed no memory error, which is evidence whatever else timed out.
+ func (record entry) runsAgain() bool {
+-	return len(record.TimedOut) > 0 && record.memoryError() == nil
++	return len(record.TimedOut) > 0
+ }
+ 
+ // runAlone runs record's program again by itself, from before as it was ahead of its first run, work doing what the

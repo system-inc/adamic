@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/agreement.go b/go/command/adamic_admission_delta/agreement.go
+--- a/go/command/adamic_admission_delta/agreement.go
++++ b/go/command/adamic_admission_delta/agreement.go
+@@ -400,7 +400,7 @@
+ 		if pendingTaskError != nil {
+ 			return pendingTaskError
+ 		}
+-		if agreement.openTasks[task] {
++		if false && agreement.openTasks[task] {
+ 			continue
+ 		}
+ 		timedOut := record.TimedOut

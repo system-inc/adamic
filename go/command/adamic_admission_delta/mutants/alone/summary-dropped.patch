@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/alone.go b/go/command/adamic_admission_delta/alone.go
+--- a/go/command/adamic_admission_delta/alone.go
++++ b/go/command/adamic_admission_delta/alone.go
+@@ -186,7 +186,7 @@
+ 		if again.commands != "" {
+ 			line += " (" + again.commands + ")"
+ 		}
+-		lines = append(lines, line)
++		_ = line
+ 	}
+ 	return lines
+ }

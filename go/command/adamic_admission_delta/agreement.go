@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -27,6 +28,7 @@ type agreementRun struct {
 	root, head, headBinary, headLowerBinary, manifestPath, shard string
 	asJson                                                       bool
 	limit, compileLimit                                          time.Duration
+	aloneTimeout, aloneBuild, aloneBudget                        time.Duration
 	workers                                                      int
 	negatives                                                    negativeWitnessList
 	runtimeStops                                                 runtimeNotYetStopList
@@ -66,6 +68,8 @@ type agreementDisagreement struct {
 	JavaScriptCompile observation `json:"javascript_compile"`
 	NativeCompile     observation `json:"native_compile"`
 	MemoryUnsafe      bool        `json:"memory_unsafe"`
+	// Hung is the entry's: which of ours didn't finish alone where Node did.
+	Hung string `json:"hung,omitempty"`
 }
 
 // agreementCompilerFailure is a program head's compiler crashed on, failed on with an unrecognised diagnostic, or
@@ -95,6 +99,8 @@ type agreementReport struct {
 	// (lower's Options.FirstLinkTraps), measurement and never a product. It's classed apart, never agreeing or a
 	// checked stop, and in none of Compared, and any fails the run.
 	TrappedPrograms int `json:"trapped_programs"`
+	// RanAgain names each program that timed out and ran again alone, as the delta's report does.
+	RanAgain []ranAgain `json:"ran_again"`
 	// TimedOutRuns, RetriedRuns and StillTimedOutRuns count runtime timeouts as the delta's report does (#pajbaba).
 	TimedOutRuns      int                        `json:"timed_out_runs"`
 	RetriedRuns       int                        `json:"retried_runs"`
@@ -279,6 +285,14 @@ func runAgreement(agreement agreementRun) error {
 	// refused-by-both, or a compiler failure.
 	progress("head's compiler is built; classifying %d programs on %d workers", len(programs), agreement.workers)
 	classifyPrograms(headTree, lower, lower, programs, agreement.workers, agreement.compileLimit)
+	// Its native builds are sanitized and have their own ordinary limit, the compile limit.
+	retries := &aloneRetries{
+		runLimit:   max(agreement.aloneTimeout, agreement.limit),
+		buildLimit: max(agreement.aloneBuild, agreement.compileLimit, agreement.limit),
+		lowerLimit: max(agreement.aloneBuild, agreement.compileLimit),
+		budget:     agreement.aloneBudget,
+	}
+	retries.lowerAgain(headTree, lower, lower, programs)
 	accepted := 0
 	for _, record := range programs {
 		if record.Class == "accepted-by-both" {
@@ -321,14 +335,38 @@ func runAgreement(agreement agreementRun) error {
 		}
 	}
 	// Accepted programs run on agreement.workers at once, a corpus being thousands of sanitized builds. Each worker
-	// writes only its own program's record, stale, failed and leak slot, and scratch files named by the program's
-	// index; the counting and the lines wait for the pool, in manifest order, so the output is the same whatever order
-	// the workers finish in. A timed-out run's retry here runs beside the other workers' runs, never wholly alone.
+	// writes only its own program's record, stale, failed, leak and before slot, and scratch files named by the
+	// program's index; the counting and the lines wait for the pool, in manifest order, so the output is the same
+	// whatever order the workers finish in. A program that timed out runs again once the pool is done, by itself.
 	stale := make([]bool, len(programs))
 	failed := make([]error, len(programs))
 	// leaks holds the leak pass's run of each program it asked, nil for every other.
 	leaks := make([]*observation, len(programs))
+	befores := make([]entry, len(programs))
 	var finished atomic.Int64
+	runOne := func(index int) {
+		record := &programs[index]
+		record.Sampled = true
+		name := fmt.Sprintf("program-%d", index)
+		if runner.alone != nil {
+			name += "-alone"
+		}
+		timeouts, runProgramError := runner.runProgram(record, name)
+		if runProgramError != nil {
+			failed[index] = runProgramError
+			return
+		}
+		stale[index], failed[index] = runner.judgeProgram(record, index, timeouts)
+		// The leak pass: a program that agreed and finished runs once more, the same binary with leak detection on.
+		// The comparison above stays as it was, leak detection off.
+		if failed[index] == nil && *record.Agree && !leakCheckStopped(*record.Native) {
+			leak, leakRunError := runner.leakRun(filepath.Join(runner.scratch, name))
+			if leakRunError != nil {
+				failed[index] = fmt.Errorf("%s: %w", record.Path, leakRunError)
+			}
+			leaks[index] = &leak
+		}
+	}
 	jobs := make(chan int)
 	var group sync.WaitGroup
 	for worker := 0; worker < agreement.workers; worker++ {
@@ -336,30 +374,8 @@ func runAgreement(agreement agreementRun) error {
 		go func() {
 			defer group.Done()
 			for index := range jobs {
-				record := &programs[index]
-				record.Sampled = true
-				name := fmt.Sprintf("program-%d", index)
-				still, runProgramError := runner.runProgram(record, name)
-				if runProgramError != nil {
-					failed[index] = runProgramError
-					continue
-				}
-				// The binary whose run was recorded: observe builds it as name in scratch, and observeAlone's retry
-				// after a timeout as name-alone.
-				nativeBinary := filepath.Join(runner.scratch, name)
-				if record.Retried {
-					nativeBinary += "-alone"
-				}
-				stale[index], failed[index] = runner.judgeProgram(record, index, still)
-				// The leak pass: a program that agreed and finished runs once more, the same binary with leak
-				// detection on. The comparison above stays as it was, leak detection off.
-				if failed[index] == nil && *record.Agree && !leakCheckStopped(*record.Native) {
-					leak, leakRunError := runner.leakRun(nativeBinary)
-					if leakRunError != nil {
-						failed[index] = fmt.Errorf("%s: %w", record.Path, leakRunError)
-					}
-					leaks[index] = &leak
-				}
+				befores[index] = programs[index]
+				runOne(index)
 				if done := finished.Add(1); done%250 == 0 {
 					progress("%d of %d accepted programs run", done, accepted)
 				}
@@ -373,6 +389,32 @@ func runAgreement(agreement agreementRun) error {
 	}
 	close(jobs)
 	group.Wait()
+	for index := range programs {
+		record := &programs[index]
+		leakTimedOut := leaks[index] != nil && leaks[index].Error == "timeout"
+		if failed[index] != nil || !record.runsAgain() && !leakTimedOut {
+			continue
+		}
+		// An open task's sidecar excuses a timeout, so a pending program that hangs takes none of the retries' time.
+		task, pendingTaskError := pendingTask(headTree, record.Path)
+		if pendingTaskError != nil {
+			return pendingTaskError
+		}
+		if agreement.openTasks[task] {
+			continue
+		}
+		timedOut := record.TimedOut
+		if leakTimedOut {
+			timedOut = []string{"native leak run"}
+		}
+		if runError := runner.runAlone(retries, record, befores[index], timedOut, func() error {
+			stale[index], leaks[index] = false, nil
+			runOne(index)
+			return failed[index]
+		}); runError != nil {
+			return runError
+		}
+	}
 	progress("every accepted program run: %d", finished.Load())
 	for index := range programs {
 		if failed[index] != nil {
@@ -388,7 +430,7 @@ func runAgreement(agreement agreementRun) error {
 			result.Refused++
 			judged.Judgment = "refused"
 		case record.Class == "compiler-timeout":
-			voids = append(voids, record.Path+": compile timeout")
+			voids = append(voids, record.Path+": "+cmp.Or(record.VoidReason, "compile timeout"))
 			judged.Judgment = "void"
 		case record.Class != "accepted-by-both":
 			result.CompilerFailures = append(
@@ -529,8 +571,13 @@ func runAgreement(agreement agreementRun) error {
 					JavaScriptCompile: *record.JavaScriptCompile,
 					NativeCompile:     *record.NativeCompile,
 					MemoryUnsafe:      unsafe,
+					Hung:              record.Hung,
 				})
-				lines = append(lines, disagreementLine(*record, unsafe))
+				line := disagreementLine(*record, unsafe)
+				if record.Hung != "" {
+					line += ", " + record.Hung
+				}
+				lines = append(lines, line)
 			}
 		}
 		result.Programs = append(result.Programs, judged)
@@ -552,18 +599,18 @@ func runAgreement(agreement agreementRun) error {
 		// A shard alone never stands in for the whole corpus, as the delta's partial run doesn't.
 		result.Verdict = "partial"
 	}
-	// The delta retries a timed-out run alone; here the retry runs beside the other workers' runs, so the line says so
-	// and never reads as the delta's. The line and the program lines are written at once, so a stderr that can't take
-	// them fails the run rather than leaving a reader lines cut short.
+	// The timeouts and the program lines are written at once, so a stderr that can't take them fails the run rather
+	// than leaving a reader lines cut short.
 	var said strings.Builder
 	fmt.Fprintf(
 		&said,
-		"runtime timeouts: %d runs timed out, %d retried once beside the other workers, %d timed out again\n",
+		"runtime timeouts: %d runs timed out, %d retried alone, %d timed out again\n",
 		result.TimedOutRuns,
 		result.RetriedRuns,
 		result.StillTimedOutRuns,
 	)
-	for _, line := range lines {
+	result.RanAgain = append([]ranAgain{}, retries.ran...)
+	for _, line := range append(retries.lines(), lines...) {
 		fmt.Fprintln(&said, line)
 	}
 	if _, writeError := os.Stderr.WriteString(said.String()); writeError != nil {

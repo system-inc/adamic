@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/program_runner.go b/go/command/adamic_admission_delta/program_runner.go
+--- a/go/command/adamic_admission_delta/program_runner.go
++++ b/go/command/adamic_admission_delta/program_runner.go
+@@ -340,7 +340,7 @@
+ 			reasons = append(reasons, "repair "+command)
+ 		}
+ 		switch {
+-		case len(hung) > 0:
++		case len(hung) > 1<<30:
+ 			record.Hung = strings.Join(hung, "; ")
+ 		case len(reasons) > 0:
+ 			record.VoidReason = strings.Join(reasons, ", ") + " timeout"
