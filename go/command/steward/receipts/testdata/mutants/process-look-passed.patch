@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -183,7 +183,7 @@
+@@ -209,7 +209,7 @@
  // outside judges a look outside the tree, or one a link of the tree led out of it.
  func (judged *judging) outside(at lookAt, seen *sight) {
  	job, name := judged.job, at.Path

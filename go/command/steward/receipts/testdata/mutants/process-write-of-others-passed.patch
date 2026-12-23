@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/job.go
 +++ b/go/command/steward/receipts/job.go
-@@ -92,7 +92,7 @@
+@@ -85,7 +85,7 @@
  		strange(path.Clean(relative))
  	}
  	for name := range job.Wrote {

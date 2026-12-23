@@ -51,6 +51,32 @@ func (judged *judging) asks(kind QuestionKind, relative string, by string) {
 	}
 }
 
+// write judges a write by of name. What the run then finds there is its own, so a tracked file is no longer what the
+// tree holds. One the tree doesn't hold could only be made in the folder it was made in, through the links on the way,
+// so those are asked: in a tree without them the write fails.
+func (judged *judging) write(name string, by string) {
+	job := judged.job
+	if job.isUntold(name) {
+		judged.refuse(RuleThroughProcess, name, by)
+		return
+	}
+	relative, isInside := within(name, job.Root)
+	if !isInside || job.isRepositorys(relative) {
+		return
+	}
+	landed := job.Table.Land(relative, false)
+	for _, link := range landed.links {
+		judged.asks(QuestionContent, link, by)
+	}
+	switch {
+	case landed.outside != "":
+	case job.Table.Kind(landed.at) != EntryNothing:
+		judged.refuse(RuleWroteTracked, landed.at, by)
+	default:
+		judged.missing(landed.at, &sight{By: by})
+	}
+}
+
 // look judges one path the run looked at, in the tree or out of it.
 func (judged *judging) look(at lookAt, seen *sight) {
 	relative, isInside := within(at.Path, judged.job.Root)

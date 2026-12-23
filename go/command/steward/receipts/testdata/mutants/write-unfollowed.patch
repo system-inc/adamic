@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/job.go
 +++ b/go/command/steward/receipts/job.go
-@@ -121,7 +121,7 @@
+@@ -114,7 +114,7 @@
  		return "", false
  	}
  	landed := job.Table.Land(relative, false)

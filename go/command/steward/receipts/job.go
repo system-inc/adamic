@@ -52,14 +52,7 @@ func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 		judged.refuse(RuleMoved, run.Moved, "")
 	}
 	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
-		if job.isUntold(name) {
-			judged.refuse(RuleThroughProcess, name, run.wrote[name])
-			continue
-		}
-		// What a run finds at a path it wrote is its own, so nothing asks what was there before.
-		if relative, isTree := job.landing(name); isTree && job.Table.Kind(relative) != EntryNothing {
-			judged.refuse(RuleWroteTracked, relative, run.wrote[name])
-		}
+		judged.write(name, run.wrote[name])
 	}
 	looks := slices.SortedFunc(maps.Keys(run.sights), func(one lookAt, other lookAt) int {
 		return cmp.Or(strings.Compare(one.Path, other.Path), cmp.Compare(btoi(one.Itself), btoi(other.Itself)))

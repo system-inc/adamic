@@ -301,7 +301,7 @@ func refusedBy(refusals []Refusal) []string {
 // the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
 // question of whether it's there; a link's own text left unasked; a child's reads left out; a `..` after a link taken
 // back beside it; a link a `..` came out of left unasked; a pipe taken for a file, read or written; a descriptor just
-// opened not known by its number.
+// opened not known by its number; what it made in a folder of the tree, or through a link, not asking for them.
 func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -334,6 +334,12 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 openat(` + at("/tmp/x/a") + `, O_RDWR|O_CREAT|O_EXCL, 0600) = 3</tmp/x/a>
 201 openat(` + at("/tmp/x/a") + `, O_RDONLY) = 3</tmp/x/a>
 201 newfstatat(` + at("/tmp/x/b") + `, 0x7f, 0) = -1 ENOENT (No such file)`, ""},
+		{"what it made in a folder of the tree",
+			`201 openat(` + at("deep/new.txt") + `, O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3</w/tree/lib/deep/new.txt>`,
+			"there lib/deep\nthere lib/deep/new.txt\n"},
+		{"what it made through a linked folder",
+			`201 openat(` + at("../folder/new.txt") + `, O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3</w/tree/lib/deep/new.txt>`,
+			"content folder\nthere lib/deep\nthere lib/deep/new.txt\n"},
 		{"a look into the tree through a link of its own", `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
 201 symlinkat("/w/tree/lib", AT_FDCWD</w/tree/lib>, "/tmp/x/l") = 0
 201 newfstatat(` + at("/tmp/x/l/a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},

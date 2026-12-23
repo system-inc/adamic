@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -88,7 +88,7 @@
+@@ -114,7 +114,7 @@
  		judged.asks(QuestionContent, link, seen.By)
  	}
  	kind := judged.job.Table.Kind(landed.at)

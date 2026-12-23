@@ -1,11 +1,10 @@
---- a/go/command/steward/receipts/job.go
-+++ b/go/command/steward/receipts/job.go
-@@ -57,7 +57,7 @@
- 			continue
- 		}
- 		// What a run finds at a path it wrote is its own, so nothing asks what was there before.
--		if relative, isTree := job.landing(name); isTree && job.Table.Kind(relative) != EntryNothing {
-+		if relative, isTree := job.landing(name); false && isTree {
- 			judged.refuse(RuleWroteTracked, relative, run.wrote[name])
- 		}
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -71,7 +71,6 @@
+ 	switch {
+ 	case landed.outside != "":
+ 	case job.Table.Kind(landed.at) != EntryNothing:
+-		judged.refuse(RuleWroteTracked, landed.at, by)
+ 	default:
+ 		judged.missing(landed.at, &sight{By: by})
  	}
