@@ -23,6 +23,22 @@ const namesARow = 150_000
 // merge machine's memory by itself, so such a row runs alone.
 const settlingCall = "sandboxed_products"
 
+// settlesBecause opens the line of a declaration that says why its rows settle products.
+const settlesBecause = "Settles: "
+
+// settlesUnsaid says each settles products and content, its declaration, has no line that says why.
+func settlesUnsaid(each row, content []byte) bool {
+	if !strings.Contains(each.run, settlingCall) {
+		return false
+	}
+	for line := range strings.Lines(string(content)) {
+		if why, isSaid := strings.CutPrefix(line, settlesBecause); isSaid && strings.TrimSpace(why) != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // rowsWithRoom is how many rows a machine has room for side by side, at least one: one for each coresARow of its cores,
 // and no more than its file system has free names for, namesARow each. held is how many names it can hold in all, 0 for
 // a file system that counts none, which bounds nothing.

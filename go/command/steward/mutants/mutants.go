@@ -66,7 +66,8 @@ const lastLinesKept = 8
 // `<file>:<row>`, its rows counted from 1 across the file. A row is in machine form when its Patch cell is an exact
 // .patch path in the tree, its Red cell the one test the patch turns red, and its Run cell the command that runs it;
 // any other row is a red at its line, and so is a declaration with no such table, since a mutant nothing can run
-// proves nothing.
+// proves nothing. A row whose Run command settles products is red too, before it runs, unless its declaration says why
+// (settlesUnsaid).
 //
 // Each row in machine form gets a checkout of its own, a worktree of the candidate in a scratch directory, with each
 // submodule at the pin the candidate names: linked to the checkout's own, its repository or the files laid with none,
@@ -142,6 +143,18 @@ func judge(stepContext *steward.Context, room func() (int, error)) error {
 					Rule: "MutantNotInMachineForm",
 					Message: fmt.Sprintf("%s: its %s %s; write the row in machine form: %s", each.name(),
 						strings.Join(each.unread, " and "), unreadWords(len(each.unread)), machineForm),
+				})
+				continue
+			}
+			if settlesUnsaid(each, contents[declared.CandidateBlob]) {
+				reds = append(reds, report.Finding{
+					File: new(each.file),
+					Line: new(each.line),
+					Rule: "MutantSettlesWithoutWhy",
+					Message: fmt.Sprintf("%s: its run builds products first (%s), which takes a merge minutes with "+
+						"nothing beside it, and nearly no test needs one. Take the call out and run the row. If its "+
+						"test then says a product isn't built ahead, put it back, with a line above the table that "+
+						"opens `%s` and says which", each.name(), settlingCall, settlesBecause),
 				})
 				continue
 			}
