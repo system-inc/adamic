@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_expression.go
++++ b/go/compiler/lower/lowering_expression.go
+@@ -569,7 +569,7 @@
+ 	}
+ 	if valueError != nil || value.Type() != ir.Weak {
+ 		if valueError == nil {
+-			value, valueError = lowering.callerPartUnboxed(node, lowering.nullableObjectBoundary(node, value))
++			value = lowering.nullableObjectBoundary(node, value)
+ 		}
+ 		// Wrapped once, where the argument itself is lowered: a parenthesized argument's inner
+ 		// expression is lowered first, and its parent is the parentheses.
