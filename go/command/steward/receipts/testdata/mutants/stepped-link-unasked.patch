@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -57,7 +57,7 @@
+@@ -60,7 +60,7 @@
  			continue
  		}
  		crossed++

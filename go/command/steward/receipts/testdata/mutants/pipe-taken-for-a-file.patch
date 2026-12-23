@@ -1,11 +1,11 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -273,7 +273,7 @@
- 			})
- 		}
+@@ -271,7 +271,7 @@
+ 		at.Path = caller.run.followed(spelled.Path, !spelled.Itself)
  	}
--	if !writes || strings.HasPrefix(call.Opened, "pipe:[") || strings.HasPrefix(call.Opened, "socket:[") {
-+	if !writes || strings.HasPrefix(call.Opened, "socket:[") {
- 		// What is written to a pipe or a socket, as /dev/stderr often is one, reaches no file.
+ 	switch isLink := !at.Itself && isProcessLink(at.Path); {
+-	case isLink && !isFile:
++	case false && isLink && !isFile:
+ 		// What passes through a pipe is no file's, and the trace holds the process at its other end.
  		return
- 	}
+ 	case isLink && landed != "":

@@ -4,8 +4,8 @@
  		strange(path.Clean(relative))
  	}
  	for name := range job.Wrote {
--		if isThroughProcess(name, true) {
-+		if false && isThroughProcess(name, true) {
+-		if job.isUntold(name) {
++		if false && job.isUntold(name) {
  			// Which file it was isn't told, so it may have been any of them.
  			job.written["."] = true
  			continue

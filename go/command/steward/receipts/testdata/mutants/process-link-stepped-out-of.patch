@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -46,7 +46,7 @@
+@@ -49,7 +49,7 @@
  			waiting = waiting[1:]
  			continue
  		}

@@ -1,11 +1,11 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -259,7 +259,7 @@
+@@ -286,7 +286,7 @@
  		// An open that would make the file never says whether it did. Only one that couldn't was shown the file. One
  		// that doesn't empty the file may have found it, whichever way it opened it: it reads it, or adds to it.
  		sure := !has("O_CREAT") && call.Name != "creat"
 -		if !sure && call.Name != "creat" && !has("O_TRUNC") {
 +		if !sure && has("O_RDWR") && !has("O_TRUNC") {
- 			caller.run.saw(name, itself, caller.program, func(seen *sight) { seen.Unsure = true })
+ 			caller.run.saw(at.Path, at.Itself, caller.program, func(seen *sight) { seen.Unsure = true })
  		}
- 		for _, at := range []lookAt{{name, itself}, {landed, true}} {
+ 		for _, each := range []lookAt{at, {landed, true}} {

@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -258,7 +258,7 @@
+@@ -261,7 +261,7 @@
  			judged.asks(QuestionUnder, landed.at, by)
  		default:
  			judged.asks(QuestionContent, landed.at, by)

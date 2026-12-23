@@ -4,8 +4,8 @@
  		judged.refuse(RuleMoved, run.Moved, "")
  	}
  	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
--		if isThroughProcess(name, true) {
-+		if false && isThroughProcess(name, true) {
+-		if job.isUntold(name) {
++		if false && job.isUntold(name) {
  			judged.refuse(RuleThroughProcess, name, run.wrote[name])
  			continue
  		}

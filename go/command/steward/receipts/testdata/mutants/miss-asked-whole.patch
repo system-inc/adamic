@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -121,7 +121,7 @@
+@@ -120,7 +120,7 @@
  	if folder != "." {
  		judged.asks(QuestionThere, folder, seen.By)
  	}

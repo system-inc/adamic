@@ -53,13 +53,9 @@ func (judged *judging) asks(kind QuestionKind, relative string, by string) {
 
 // look judges one path the run looked at, in the tree or out of it.
 func (judged *judging) look(at lookAt, seen *sight) {
-	if isThroughProcess(at.Path, at.Itself) {
-		judged.refuse(RuleThroughProcess, at.Path, seen.By)
-		return
-	}
 	relative, isInside := within(at.Path, judged.job.Root)
 	if !isInside {
-		judged.outside(at.Path, seen)
+		judged.outside(at, seen)
 		return
 	}
 	if judged.job.isRepositorys(relative) {
@@ -75,14 +71,16 @@ func (judged *judging) look(at lookAt, seen *sight) {
 		if !path.IsAbs(name) {
 			name = path.Join(judged.job.Root, name)
 		}
-		judged.outside(name, seen)
+		judged.outside(lookAt{name, at.Itself}, seen)
 		return
 	}
 	judged.inside(landed.at, seen)
 }
 
 // repository judges a look at a repository's own files. Whether a folder holds one is the tree's own shape: its root
-// does, and each submodule. So a look for the .git of a folder asks which it is, and any other is refused.
+// does, and each submodule. So a look for the .git of a folder asks which it is, and so does one for something in the
+// .git of a folder that has none. What is in one that is there, and what isn't, is the job's doing and no tree's, so a
+// look at that is refused, whether it found anything or not.
 func (judged *judging) repository(relative string, seen *sight) {
 	above, below, _ := strings.Cut("/"+relative+"/", "/.git/")
 	landed := judged.job.Table.Land(strings.TrimPrefix(above+"/", "/"), true)
@@ -90,12 +88,13 @@ func (judged *judging) repository(relative string, seen *sight) {
 		judged.asks(QuestionContent, link, seen.By)
 	}
 	kind := judged.job.Table.Kind(landed.at)
-	isRepository := below == "" && landed.outside == "" && judged.job.Table.repositories[landed.at]
+	isRepository := landed.outside == "" && judged.job.Table.repositories[landed.at]
+	isInRepository := isRepository && below != ""
 	isFound := !seen.Missing && !seen.NotFolder
 	// One that wasn't there for this run and that something else in the job made may have been there for a part of it.
 	isMade := !isFound && judged.job.Wrote[path.Join(judged.job.Root, relative)] != ""
-	if landed.outside != "" || isRepository != isFound || isFound && (seen.Listed || seen.Failed != "") || isMade ||
-		seen.NotFolder && kind == EntryFolder {
+	if landed.outside != "" || isInRepository || isRepository != isFound || isMade ||
+		isFound && (seen.Listed || seen.Failed != "") || seen.NotFolder && kind == EntryFolder {
 		judged.refuse(RuleGit, relative, seen.By)
 		return
 	}
@@ -181,9 +180,13 @@ var (
 	cacheRecord  = regexp.MustCompile(`^(local|local/[0-9a-f]{64}\.(json|lock)|[0-9a-f]{64}(\.reads|\.lock)?)$`)
 )
 
-// outside judges a look outside the tree.
-func (judged *judging) outside(name string, seen *sight) {
-	job := judged.job
+// outside judges a look outside the tree, or one a link of the tree led out of it.
+func (judged *judging) outside(at lookAt, seen *sight) {
+	job, name := judged.job, at.Path
+	if isThroughProcess(name, at.Itself) {
+		judged.refuse(RuleThroughProcess, name, seen.By)
+		return
+	}
 	if relative, isInside := within(name, job.Root); isInside {
 		judged.inside(relative, seen)
 		return

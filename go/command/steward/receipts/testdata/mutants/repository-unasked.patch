@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -103,7 +103,7 @@
+@@ -102,7 +102,7 @@
  	case kind != EntryFolder:
  		judged.missing(landed.at, seen)
  	case landed.at != ".":

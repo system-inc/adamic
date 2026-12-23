@@ -8,4 +8,4 @@
 +	return relative, landed.outside == ""
  }
  
- // isWritten says something in the job wrote relative, or put something else in place of a folder it lies in, as moving
+ // isUntold says nothing tells which file a write to name reached: it went by way of a link in /proc, which a link of

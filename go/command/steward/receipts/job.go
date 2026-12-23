@@ -52,7 +52,7 @@ func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 		judged.refuse(RuleMoved, run.Moved, "")
 	}
 	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
-		if isThroughProcess(name, true) {
+		if job.isUntold(name) {
 			judged.refuse(RuleThroughProcess, name, run.wrote[name])
 			continue
 		}
@@ -92,7 +92,7 @@ func (job *Job) ready() {
 		strange(path.Clean(relative))
 	}
 	for name := range job.Wrote {
-		if isThroughProcess(name, true) {
+		if job.isUntold(name) {
 			// Which file it was isn't told, so it may have been any of them.
 			job.written["."] = true
 			continue
@@ -122,6 +122,15 @@ func (job *Job) landing(name string) (string, bool) {
 	}
 	landed := job.Table.Land(relative, false)
 	return landed.at, landed.outside == ""
+}
+
+// isUntold says nothing tells which file a write to name reached: it went by way of a link in /proc, which a link of
+// the tree may have led to.
+func (job *Job) isUntold(name string) bool {
+	if relative, isInside := within(name, job.Root); isInside {
+		return isThroughProcess(job.Table.Land(relative, false).outside, true)
+	}
+	return isThroughProcess(name, true)
 }
 
 // isWritten says something in the job wrote relative, or put something else in place of a folder it lies in, as moving

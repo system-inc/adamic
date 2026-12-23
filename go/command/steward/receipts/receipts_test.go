@@ -300,7 +300,8 @@ func refusedBy(refusals []Refusal) []string {
 // names, a look that found nothing asks whether something is there now, and one through a link asks the link too. What
 // the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
 // question of whether it's there; a link's own text left unasked; a child's reads left out; a `..` after a link taken
-// back beside it; a link a `..` came out of left unasked.
+// back beside it; a link a `..` came out of left unasked; a pipe taken for a file, read or written; a descriptor just
+// opened not known by its number.
 func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -348,6 +349,17 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 unlinkat(` + at("/tmp/x/l") + `, 0) = 0`, "content lib/a.txt\n"},
 		{"the text of a link in /proc", `201 readlinkat(AT_FDCWD, "/proc/self/exe", 0x7f, 4096) = 20
 201 readlinkat(AT_FDCWD, "/proc/self/fd/3", 0x7f, 4096) = 20`, ""},
+		{"its own input and error output, pipes", `201 openat(AT_FDCWD, "/dev/stdin", O_RDONLY) = 4<pipe:[76]>
+201 openat(AT_FDCWD, "/dev/stderr", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 5<pipe:[77]>`, ""},
+		{"a log beside it that is written to a pipe", `100 symlinkat("/dev/stderr", AT_FDCWD, "/tmp/log") = 0
+100 openat(AT_FDCWD, "/tmp/log", O_WRONLY|O_CREAT|O_APPEND, 0666) = 5<pipe:[77]>`, ""},
+		{"its own input, a file", `201 openat(AT_FDCWD, "/dev/stdin", O_RDONLY) = 4</w/tree/lib/a.txt>`,
+			"content lib/a.txt\n"},
+		{"the mode of a file of its own, by the descriptor it's open at", `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
+201 openat(` + at("/tmp/x/a") + `, O_RDWR|O_CREAT|O_EXCL, 0600) = 3</tmp/x/a>
+201 openat(` + at("/tmp/x/a") + `, O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_PATH) = 4</tmp/x/a>
+201 newfstatat(4</tmp/x/a>, "", 0x7f, AT_EMPTY_PATH) = 0
+201 chmod("/proc/self/fd/4", 0644) = 0`, ""},
 		{"its own program by /proc", `201 newfstatat(AT_FDCWD, "/proc/self/exe", 0x7f, 0) = 0`, ""},
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
@@ -428,8 +440,8 @@ func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
 // a tracked file the run wrote left unsaid; an open that may make a file taken for one that did; what a run moved left
 // unsaid; a look that found nothing asked whole, or without the folder it ended in; a folder put in another's place
 // left unsaid; a write not followed through the tree's links, or the run's own; a folder never asked whether it's a
-// repository; a look, a write, another package's write or a `..` by way of a link in /proc taken for the machine's own;
-// a pipe written to taken for a file.
+// repository; a look, a write, another package's write or a `..` by way of a link in /proc taken for the machine's own,
+// where a link of the tree leads there too; a descriptor taken for the file it was opened at after it may be another's.
 func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -439,6 +451,12 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 	}
 	folder := `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
 `
+	pathOf := func(name string) string {
+		return `201 openat(` + at(name) + `, O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_PATH) = 3</w/tree/lib/` + name + `>
+`
+	}
+	mode := `201 chmod("/proc/self/fd/3", 0644) = 0`
+	linked := func(job *Job) { job.Table = treeOf(test, "t1", "", "120000 f1 lib/own /proc/self/cwd/..") }
 	otherWrote := func(name string) func(job *Job) { return func(job *Job) { job.Wrote[name] = "other.test" } }
 	for _, row := range []struct {
 		name, lines string
@@ -501,6 +519,22 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 			"ThroughProcess /proc/self/cwd/a.txt; WroteTracked .gitattributes"},
 		{"a file emptied by the descriptor it's open at", `201 truncate("/proc/self/fd/3", 0) = 0`, nil, nil,
 			"ThroughProcess /proc/self/fd/3/..; WroteTracked .gitattributes"},
+		{"a file written by the descriptor it's open at",
+			`201 openat(AT_FDCWD, "/proc/self/fd/3", O_WRONLY|O_TRUNC) = 4</w/tree/lib/a.txt>`, nil, nil,
+			"WroteTracked lib/a.txt"},
+		{"a file whose mode was changed by the descriptor just opened", pathOf("a.txt") + mode, nil, nil,
+			"WroteTracked lib/a.txt"},
+		{"one changed by a descriptor opened again", pathOf("a.txt") + pathOf("deep/b.txt") + mode, nil, nil,
+			"WroteTracked lib/deep/b.txt"},
+		{"one changed by a descriptor opened two calls before",
+			pathOf("a.txt") + missing("gone") + "\n" + mode, nil, nil,
+			"ThroughProcess /proc/self/fd/3/..; WroteTracked .gitattributes"},
+		{"a file by a link of the tree that leads through /proc",
+			`201 newfstatat(` + at("own/a.txt") + `, 0x7f, 0) = 0`, nil, linked,
+			"ThroughProcess /proc/self/cwd/../a.txt"},
+		{"a file removed by a link of the tree that leads through /proc",
+			`201 unlinkat(` + at("own/a.txt") + `, 0) = 0`, nil, linked,
+			"ThroughProcess /w/tree/lib/own/a.txt; WroteTracked .gitattributes"},
 		{"a file another package may have removed by /proc", reads("a.txt"), nil,
 			// It may have been any file, so whatever is asked first is refused.
 			otherWrote("/proc/self/cwd/a.txt"), "WroteTracked .gitattributes"},
@@ -537,7 +571,8 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 
 // A run gets no receipt where the tree can't answer for what it saw, each by its own rule. Mutants: what the run was
 // shown never held to the table; an untracked file in a listed folder left unsaid; a file another package wrote left
-// unsaid; a look beside the tree's folder left out; an error that says too little taken for nothing there.
+// unsaid; a look beside the tree's folder left out; an error that says too little taken for nothing there; a file a
+// repository doesn't hold in its own folder taken for a question of whether there is a repository.
 func TestARunTheTreeCantAnswerForGetsNoReceipt(test *testing.T) {
 	test.Parallel()
 	open := func(name string) string {
@@ -572,6 +607,12 @@ func TestARunTheTreeCantAnswerForGetsNoReceipt(test *testing.T) {
 		{"a file it wrote by a second name", `201 linkat(AT_FDCWD, "a.txt", AT_FDCWD, "/tmp/second", 0) = 0
 201 openat(AT_FDCWD, "/tmp/second", O_WRONLY|O_TRUNC) = 3</tmp/second>`, nil, "WroteTracked lib/a.txt"},
 		{"git's own files", open("/w/tree/.git/HEAD"), nil, "Git .git/HEAD"},
+		{"one the repository doesn't hold",
+			`201 openat(AT_FDCWD, "/w/tree/.git/shallow", O_RDONLY) = -1 ENOENT (No such file)`, nil,
+			"Git .git/shallow"},
+		{"one a submodule's doesn't hold",
+			`201 openat(AT_FDCWD, "/w/tree/sub/.git/shallow", O_RDONLY) = -1 ENOENT (No such file)`, nil,
+			"Git sub/.git/shallow"},
 		{"a look beside the tree", `201 newfstatat(AT_FDCWD, "/w/go.work", 0x7f, 0) = -1 ENOENT (No such file)`, nil,
 			"AboveTree /w/go.work"},
 		{"a file of someone else's", open("/srv/me/config"), nil, "Outside /srv/me/config"},

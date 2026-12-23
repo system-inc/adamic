@@ -167,7 +167,10 @@ func (table *Table) Land(name string, last bool) landing {
 		found.links = append(found.links, next)
 		text := table.links[next]
 		if path.IsAbs(text) {
-			found.outside = path.Join(append([]string{text}, waiting...)...)
+			found.outside = strings.Join(append([]string{text}, waiting...), "/")
+			if !isThroughProcess(found.outside, false) {
+				found.outside = path.Clean(found.outside)
+			}
 			return found
 		}
 		waiting = append(strings.Split(text, "/"), waiting...)

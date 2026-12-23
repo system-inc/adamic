@@ -23,6 +23,9 @@ type recordingReader struct {
 	threads   map[int]*process
 	waiting   map[int][]build_cache.TraceLine
 	started   bool
+	// justOpened is what each thread's last call opened, forgotten at its next one that names a path: the trace holds
+	// no close and no dup, so a descriptor's number tells its file no longer than that.
+	justOpened map[int]descriptor
 	// links are the links any process was heard making, each by its text, and linkAt says what any other holds.
 	links  map[string]string
 	linkAt func(name string) (string, bool)
@@ -146,6 +149,10 @@ var makers = []string{"mkdir", "mkdirat", "mknod", "mknodat"}
 // Mutates: caller is the process the trace is following, which this moves on.
 func (reader *recordingReader) call(caller *process, line build_cache.TraceLine) {
 	call, failed := line.Call, errorName(line.Call)
+	before := reader.justOpened[line.Pid]
+	if !emptyPath.MatchString(call.Arguments) {
+		delete(reader.justOpened, line.Pid)
+	}
 	if moved, isMove, movedError := call.Moved(caller.folder); isMove || movedError != nil {
 		// Ignored: a path that doesn't read is Moved's error too.
 		if spelled, _, _ := call.Spelled(caller.folder); spelled != "" {
@@ -196,12 +203,18 @@ func (reader *recordingReader) call(caller *process, line build_cache.TraceLine)
 		return
 	}
 	switch {
+	case slices.Contains(changers, call.Name) && !itself && before.isNamedBy(name):
+		// A C library changes a mode without following a link so: it opens the path, and names what it opened.
+		reader.wrote(caller, before.path, false, false)
 	case slices.Contains(changers, call.Name):
 		reader.wrote(caller, name, !itself, false)
 	case slices.Contains(makers, call.Name):
 		reader.made(caller, name)
 	case strings.HasPrefix(call.Name, "open") || call.Name == "creat":
-		reader.opened(caller, call, name, itself)
+		reader.opened(caller, call, lookAt{name, itself})
+		// Ignored: a landing that doesn't read is audit_reads' doubt.
+		landed, _ := call.Resolved()
+		reader.justOpened[line.Pid] = descriptor{call.Value, landed}
 	case caller.run != nil:
 		caller.run.saw(name, itself, caller.program, func(seen *sight) {
 			seen.Exists, seen.Content = true, true
@@ -248,11 +261,25 @@ func (reader *recordingReader) executed(caller *process, name string, ran string
 	}
 }
 
-// opened takes an open of name that succeeded: a read, a write, both, or a folder opened to look in.
-func (reader *recordingReader) opened(caller *process, call build_cache.TraceCall, name string, itself bool) {
+// opened takes an open of what spelled names that succeeded: a read, a write, both, or a folder opened to look in.
+func (reader *recordingReader) opened(caller *process, call build_cache.TraceCall, spelled lookAt) {
 	has := func(flag string) bool { return strings.Contains(call.Arguments, flag) }
 	// Ignored: a landing that doesn't read is audit_reads' doubt.
 	landed, _ := call.Resolved()
+	isFile, at := !noFile.MatchString(call.Opened), spelled
+	if caller.run != nil {
+		at.Path = caller.run.followed(spelled.Path, !spelled.Itself)
+	}
+	switch isLink := !at.Itself && isProcessLink(at.Path); {
+	case isLink && !isFile:
+		// What passes through a pipe is no file's, and the trace holds the process at its other end.
+		return
+	case isLink && landed != "":
+		// The trace says which file the link led to, so the open is one of that file.
+		at = lookAt{landed, true}
+	default:
+		at = spelled
+	}
 	writes := call.Name == "creat" || has("O_WRONLY") || has("O_RDWR") || has("O_TRUNC") || has("O_CREAT")
 	reads := !(call.Name == "creat" || has("O_WRONLY") || has("O_TRUNC"))
 	if caller.run != nil && !has("O_EXCL") {
@@ -260,33 +287,32 @@ func (reader *recordingReader) opened(caller *process, call build_cache.TraceCal
 		// that doesn't empty the file may have found it, whichever way it opened it: it reads it, or adds to it.
 		sure := !has("O_CREAT") && call.Name != "creat"
 		if !sure && call.Name != "creat" && !has("O_TRUNC") {
-			caller.run.saw(name, itself, caller.program, func(seen *sight) { seen.Unsure = true })
+			caller.run.saw(at.Path, at.Itself, caller.program, func(seen *sight) { seen.Unsure = true })
 		}
-		for _, at := range []lookAt{{name, itself}, {landed, true}} {
-			if at.Path == "" || !sure && !reader.wasThere(caller.run, at.Path) {
+		for _, each := range []lookAt{at, {landed, true}} {
+			if each.Path == "" || !sure && !reader.wasThere(caller.run, each.Path) {
 				continue
 			}
-			caller.run.saw(at.Path, at.Itself, caller.program, func(seen *sight) {
+			caller.run.saw(each.Path, each.Itself, caller.program, func(seen *sight) {
 				seen.Exists = true
 				seen.Folder = seen.Folder || has("O_DIRECTORY")
 				seen.Content = seen.Content || reads && !has("O_DIRECTORY")
 			})
 		}
 	}
-	if !writes || strings.HasPrefix(call.Opened, "pipe:[") || strings.HasPrefix(call.Opened, "socket:[") {
-		// What is written to a pipe or a socket, as /dev/stderr often is one, reaches no file.
+	if !writes || !isFile {
 		return
 	}
 	if has("O_EXCL") && has("O_CREAT") {
-		reader.made(caller, name)
+		reader.made(caller, at.Path)
 		return
 	}
 	makes := has("O_CREAT") || call.Name == "creat"
 	if landed != "" {
 		reader.wrote(caller, landed, false, makes)
 	}
-	if landed == "" || !isThroughProcess(name, itself) {
-		reader.wrote(caller, name, !itself, makes)
+	if landed == "" || !isThroughProcess(at.Path, at.Itself) {
+		reader.wrote(caller, at.Path, !at.Itself, makes)
 	}
 }
 

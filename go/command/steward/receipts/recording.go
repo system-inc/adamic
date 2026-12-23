@@ -23,11 +23,12 @@ type Recording struct {
 // one no run made (Job.LinkAt). An error is a trace that can't be read at all.
 func ReadRecording(trace io.Reader, linkAt func(name string) (string, bool)) (Recording, error) {
 	reader := &recordingReader{
-		recording: Recording{Wrote: map[string]string{}},
-		threads:   map[int]*process{},
-		waiting:   map[int][]build_cache.TraceLine{},
-		links:     map[string]string{},
-		linkAt:    linkAt,
+		recording:  Recording{Wrote: map[string]string{}},
+		threads:    map[int]*process{},
+		waiting:    map[int][]build_cache.TraceLine{},
+		justOpened: map[int]descriptor{},
+		links:      map[string]string{},
+		linkAt:     linkAt,
 	}
 	lines := build_cache.NewTraceReader()
 	scanner := bufio.NewScanner(trace)
