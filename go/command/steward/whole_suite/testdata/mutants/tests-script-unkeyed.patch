@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -213,7 +213,7 @@
+ type suiteScripts struct {
+ 	Whole    string `json:"whole"`
+ 	Products string `json:"products"`
+-	Tests    string `json:"tests"`
++	Tests    string `json:"-"`
+ }
+ 
+ // keyedScripts are the scripts the steps run, as every key holds them.
