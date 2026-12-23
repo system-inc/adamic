@@ -676,13 +676,17 @@ func (nativeEmitter *emitter) forOf(statement ir.ForOf) {
 		// Each name reads its field of the tuple, which the array holds while the body runs.
 		for _, binding := range statement.Pattern {
 			bound := nativeEmitter.program.Locals[binding.Local]
-			field := unslotted(bound.Type, fmt.Sprintf(
-				"adamic_object_field(%s, %s, &%s)->%s",
+			slot := fmt.Sprintf(
+				"adamic_object_field(%s, %s, &%s)",
 				element,
 				cString(binding.Field),
 				nativeEmitter.cache(),
-				member(bound.Type),
-			))
+			)
+			if bound.Type == ir.Union {
+				names := []string{binding.Field}
+				slot = nativeEmitter.holdBoxed(element, slot, cString(binding.Field), names, binding.Where)
+			}
+			field := unslotted(bound.Type, fmt.Sprintf("%s->%s", slot, member(bound.Type)))
 			if bound.Type.IsReference() {
 				field = fmt.Sprintf("(%s)%s", cType(bound.Type), field)
 			}

@@ -93,6 +93,16 @@ type emitter struct {
 	fieldOffsets  map[string]int
 	uniformShapes map[string][]string
 
+	// heldReads are the field reads held as a union, settled once every shape is declared, and bareFields
+	// the names those shapes hold bare (emitter_held_field_reads.go).
+	heldReads           []heldRead
+	bareFields          map[string]bool
+	unguardedFieldReads bool
+	// heldIndexes numbers each held access by what it says, and sharedBody is whether the function being written is
+	// one of several under one symbol.
+	heldIndexes map[string]int
+	sharedBody  bool
+
 	// initialized is every global main declares, in the order their declarations run: modules in
 	// ECMAScript's order, and each module's from the top.
 	initialized []int
@@ -671,6 +681,11 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 	case ir.PhantomMember:
 		return nativeEmitter.phantomMember(expression)
 	case ir.Property:
+		// A union read's stop names its site: a view's where there is one, lowering's own where there isn't.
+		where := expression.ViewWhere
+		if where == "" {
+			where = expression.HeldWhere
+		}
 		if expression.MethodTruthiness || expression.SlotDefined {
 			object := nativeEmitter.snapshot(ir.Object, nativeEmitter.value(expression.Object))
 			test := "adamic_object_method_truthy"
@@ -717,6 +732,15 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 				slot = fmt.Sprintf("(%s == NULL ? NULL : %s)", object, slot)
 			}
 		}
+		if expression.Of == ir.Union && !expression.Absent {
+			slot = nativeEmitter.holdBoxed(
+				object,
+				slot,
+				cString(expression.Name),
+				[]string{expression.Name},
+				where,
+			)
+		}
 		field := unslotted(expression.Of, fmt.Sprintf("%s->%s", slot, member(expression.Of)))
 		if expression.Of.IsMaybe() {
 			if expression.Readiness != "" && !expression.Absent {
@@ -747,6 +771,15 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			)
 			if expression.Optional {
 				lookup = fmt.Sprintf("(%s == NULL ? NULL : %s)", object, lookup)
+			}
+			if expression.Of == ir.Union {
+				lookup = nativeEmitter.holdBoxed(
+					object,
+					lookup,
+					cString(expression.Name),
+					[]string{expression.Name},
+					where,
+				)
 			}
 			nativeEmitter.line("adamic_value *%s = %s;", slot, lookup)
 			if expression.Readiness != "" {

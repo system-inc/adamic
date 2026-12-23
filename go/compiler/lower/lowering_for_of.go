@@ -261,7 +261,11 @@ func (lowering *lowering) forOf(node *ast.Node) ([]ir.Statement, error) {
 				!(of == ir.Union && lowering.writable(lowering.checker.GetTypeAtLocation(binding.Name()))) {
 				return nil, lowering.notYet(binding, "a tuple element of type "+typeName(of))
 			}
-			lowered.Pattern = append(lowered.Pattern, ir.Binding{Local: local, Field: strconv.Itoa(index)})
+			read := ir.Binding{Local: local, Field: strconv.Itoa(index)}
+			if of := lowering.result.Locals[local].Type; of == ir.Union {
+				read.Where = lowering.program.Where(binding)
+			}
+			lowered.Pattern = append(lowered.Pattern, read)
 		}
 	}
 	var statementError error

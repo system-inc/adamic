@@ -396,6 +396,7 @@ reads go/compiler/native go/compiler/*
 reads go/compiler/native go/compiler/*.c
 reads go/compiler/native go/compiler/*.go
 reads go/compiler/native go/compiler/*.h
+reads go/compiler/native go/compiler/ir/*
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/01_hello.ts
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/03_shapes.ts
@@ -1030,6 +1031,7 @@ guard-only go/compiler/native go/command/steward/policy/product-order.json
 guard-only go/compiler/native go/compiler/*.c
 guard-only go/compiler/native go/compiler/*.go
 guard-only go/compiler/native go/compiler/*.h
+guard-only go/compiler/native go/compiler/ir/*
 guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/01_hello.ts
 guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
 guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/03_shapes.ts

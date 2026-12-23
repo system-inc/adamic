@@ -865,7 +865,11 @@ func (lowering *lowering) optionalTupleElement(
 			"?.[] to a tuple element of type "+lowering.checker.TypeToString(elements[position]),
 		)
 	}
-	return ir.Property{Object: object, Name: strconv.Itoa(position), Of: held, Optional: true}, nil
+	property := ir.Property{Object: object, Name: strconv.Itoa(position), Of: held, Optional: true}
+	if held == ir.Union {
+		property.HeldWhere = lowering.program.Where(node)
+	}
+	return property, nil
 }
 
 // everyKnown reports whether every type has a representation.

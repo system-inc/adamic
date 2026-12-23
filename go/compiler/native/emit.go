@@ -45,6 +45,10 @@ type EmitOptions struct {
 	// ladder's releases run on programs whose checks would otherwise be written in place. Only
 	// CWithOptions reads it.
 	LadderEveryStatement bool
+
+	// UnguardedFieldReads, for tests, writes every field read held as a union as its slot alone, so what
+	// the guard costs and changes can be read beside it (emitter_held_field_reads.go). Only CWithOptions reads it.
+	UnguardedFieldReads bool
 }
 
 // CWithOptions includes source metadata only for a debug build.
@@ -72,6 +76,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	if len(options) > 0 {
 		emitter.debug = options[0].Options.Debug
 		emitter.ladderEveryStatement = options[0].LadderEveryStatement
+		emitter.unguardedFieldReads = options[0].UnguardedFieldReads
 	}
 	// Suspension ownership is decided by function, not by program (#kha2ea0): each plan leaves out the
 	// bodies of functions that suspend (Function.Suspends), whose locals live in frame cells its entries
@@ -225,11 +230,20 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	// Bodies first: the shapes and field caches they use are found while they're emitted.
 	bodies := strings.Builder{}
 	emittedBodies := map[string]string{}
+	// A helper the compiler makes once for each place that needs one goes by one symbol for all its copies.
+	copies := map[string]int{}
+	for index, function := range program.Functions {
+		if function.Source.Module == "" {
+			copies[emitter.functionName(index)]++
+		}
+	}
 	for index, function := range program.Functions {
 		// A suspending function has no region version, so it's emitted as the heap one, whatever
 		// version of a fresh function was emitted before it (#kha2ea0: Worker.allocate's region version
 		// left this set, and async_methods' Worker.work was named and signed as a region version).
 		emitter.inRegion = false
+		// Copies under one symbol have to stay one body, so their guards name no site (emitter_held_field_reads.go).
+		emitter.sharedBody = function.Source.Module == "" && copies[emitter.functionName(index)] > 1
 		if function.Async {
 			emitter.resetCounters()
 			bodies.WriteString(emitter.asyncFunction(index))
@@ -271,7 +285,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			}
 		}
 	}
-	emitter.inRegion = false
+	emitter.inRegion, emitter.sharedBody = false, false
 	emitter.resetCounters()
 	emitter.indent = 1
 	emitter.asyncMain()
@@ -300,13 +314,18 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		}
 	}
 	partNames := make([]string, len(parts))
-	definedParts := map[string]bool{}
+	definedParts := map[string]string{}
 	if len(parts) > 1 {
 		for index, part := range parts {
-			partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+part)
-			if !definedParts[partNames[index]] {
+			// A part is named by its C with each mark read as its slot, so no mark changes a name. Parts that are
+			// alike only that way are told apart by their marks.
+			partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+emitter.slotsAlone(part))
+			if defined, found := definedParts[partNames[index]]; found && defined != part {
+				partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+part)
+			}
+			if _, found := definedParts[partNames[index]]; !found {
 				fmt.Fprintf(&bodies, "static void %s(void) {\n%s}\n\n", partNames[index], part)
-				definedParts[partNames[index]] = true
+				definedParts[partNames[index]] = part
 			}
 		}
 	}
@@ -389,7 +408,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		"\tadamic_start(argc, argv);\n"+emitter.shapeChecks(),
 		1,
 	))
-	return unmarked(resolveSourceLines(builder.String(), "main.c"))
+	return unmarked(resolveSourceLines(emitter.settleHeldReads(builder.String()), "main.c"))
 }
 
 // mainParts groups main's statements, each one top-level statement's C (the last what main's scope

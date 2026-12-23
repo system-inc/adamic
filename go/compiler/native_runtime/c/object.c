@@ -53,6 +53,12 @@ adamic_value *adamic_object_field_owned(const adamic_object *object, const char 
 
 static adamic_value *adamic_object_read_mode(const adamic_object *object, const char *name, adamic_slot_cache *cache, const char *expression, const char *expected, const adamic_object **owner);
 
+_Noreturn void adamic_field_bare_stop(const char *before, const char *name) {
+	char message[4096];
+	int length = snprintf(message, sizeof message, "%s (reading '%s')", before, name);
+	adamic_panic(message, length < 0 ? 0 : (size_t)length < sizeof message ? (size_t)length : sizeof message - 1);
+}
+
 adamic_object *adamic_object_copy_checked(const adamic_object *source, const char *expression) {
 	if (adamic_record_is(source)) adamic_panic("NotYet: spread of record storage", sizeof "NotYet: spread of record storage" - 1);
 	const adamic_shape *shape = source->class == NULL ? source->shape : source->class->public_shape;

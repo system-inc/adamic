@@ -1956,6 +1956,30 @@ adamic_object *adamic_write_text_file(const adamic_string *path, const adamic_st
 // adamic_panic writes "adamic: panic: <message>" to stderr and exits 70 (EX_SOFTWARE).
 _Noreturn void adamic_panic(const char *message, size_t length);
 
+// adamic_field_bare_stop stops a field read held as a union that found a slot it can't follow: before is the
+// stop's site and words, and name the field it read.
+_Noreturn void adamic_field_bare_stop(const char *before, const char *name);
+
+// adamic_field_held_boxed is slot, object's field name read as a union, where the object holds that field as a
+// reference. A bare number or boolean, or a kind this doesn't know, stops: its bits aren't an address. A NULL
+// slot is an absent field or receiver, which the read takes as undefined.
+static inline adamic_value *adamic_field_held_boxed(const adamic_object *object, adamic_value *slot, const char *name, const char *before) {
+	if (slot == NULL) { return slot; }
+	// A static field may live in a parent class's object, whose shape is the one that says. The distance is
+	// unsigned, so a slot below an object's first is past its count too.
+	const adamic_object *owner = object;
+	while ((uintptr_t)slot - (uintptr_t)owner->slots >= owner->shape->count * sizeof *slot) {
+		if (owner->class == NULL || !owner->class->is_static || owner->class->static_parent == 0) {
+			adamic_field_bare_stop(before, name);
+		}
+		owner = owner->slots[owner->class->static_parent - 1].reference;
+	}
+	if (owner->shape->kinds == NULL || owner->shape->kinds[slot - owner->slots] != adamic_field_reference) {
+		adamic_field_bare_stop(before, name);
+	}
+	return slot;
+}
+
 // adamic_first_link_trap writes "adamic: first-link trap: <message>" to stderr and exits 75 (EX_TEMPFAIL):
 // the program reached a unit a first-link lowering couldn't lower (lower's Options.FirstLinkTraps), so its
 // run is never a pass.

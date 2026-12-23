@@ -134,6 +134,7 @@ console.log(out(into('made' + 'now')));`
 			}
 			// Checker function IDs are local to each load, and this fixture has no indirect calls.
 			got.FunctionTypeTargets, want.FunctionTypeTargets = nil, nil
+			got.SourceDirectory, want.SourceDirectory = "", ""
 			// Each source is lowered from its own temporary directory, so its file's path differs. A
 			// boundary schema describes a parameter's or result's declared type, not a cast, and a brand
 			// can't be described as boundary data (ir.FunctionBoundary: no Schema), where string can. The

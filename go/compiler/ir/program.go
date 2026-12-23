@@ -67,6 +67,10 @@ type Program struct {
 	// Source is the entry file's base name, as written, for the header of what the backends emit.
 	Source string
 
+	// SourceDirectory is the entry's directory, as sites name it, and is never emitted: a stop's site is said
+	// relative to it, so the same program stops in the same words on every machine.
+	SourceDirectory string
+
 	// MainModules preserves module boundaries after lowering concatenates Main.
 	MainModules []MainModule
 

@@ -75,7 +75,11 @@ func (lowering *lowering) indexedTupleRead(node *ast.Node, object ir.Expression)
 		if absent {
 			of = ir.Maybe(of)
 		}
-		read := fit(ir.Property{Object: heldObject, Name: strconv.Itoa(index), Of: of, Absent: absent}, result)
+		property := ir.Property{Object: heldObject, Name: strconv.Itoa(index), Of: of, Absent: absent}
+		if of == ir.Union {
+			property.HeldWhere = lowering.program.Where(node)
+		}
+		read := fit(property, result)
 		if read.Type() != result {
 			return nil, true, lowering.notYet(
 				node,
