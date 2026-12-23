@@ -122,8 +122,9 @@ func TestAnEndedCaptureLeavesAWriterThatNeverStops(test *testing.T) {
 }
 
 // closeLastWriter closes pipe's write end with no other holder left. A child another test starts holds a copy of every
-// open file until it runs its program, so the pipe would still have a writer for that moment. Go starts a child with
-// the fork lock held until the child runs it, so with the lock taken no child has a copy, and none gets one.
+// open file until it runs its program, so the pipe would still have a writer for that moment. On Linux go starts a
+// child with the fork lock held until the child runs it, since the fork itself waits for that (`CLONE_VFORK`). So with
+// the lock taken no child has a copy, and none gets one. A Mac's fork doesn't wait, and there a moment is left.
 func closeLastWriter(test *testing.T, pipe *capturePipe) {
 	test.Helper()
 	syscall.ForkLock.RLock()
