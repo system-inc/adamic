@@ -2,7 +2,6 @@ package oracle
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"flag"
 	"fmt"
@@ -16,9 +15,6 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
-	"github.com/system-inc/adamic/go/compiler/load"
-	"github.com/system-inc/adamic/go/compiler/lower"
-	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/leak_check"
@@ -220,23 +216,10 @@ func counted(
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	// Name sources before lowering: a diagnostic string's encoded length also
-	// carries its path, so replacing paths in the emitted C is too late.
-	loaded, loadDisplayedError := load.LoadDisplayed([]string{absolute}, func(name string) string {
-		if name == absolute {
-			// The extension selects the checked TypeScript assertion frontend.
-			return "<source>" + filepath.Ext(name)
-		}
-		return countPortable(test, name, "")
-	})
-	if loadDisplayedError != nil {
-		test.Fatalf("Load: %v", loadDisplayedError)
+	source, emitError := takeEmitted(path)
+	if emitError != nil {
+		test.Fatal(emitError)
 	}
-	program, lowerError := lower.Lower(context.Background(), loaded)
-	if lowerError != nil {
-		test.Fatalf("Lower: %v", lowerError)
-	}
-	source := native.C(program)
 	runs := fmt.Sprintf(
 		"input %v arguments %q unreadable %v writes %v\n%s",
 		input,
@@ -380,6 +363,12 @@ func countMeasuredHere(test *testing.T, row count_products.Row) string {
 // countCases is every committed runtime count key, in its existing shard order: the lowered fixtures, the input
 // fixtures, the node:fs file fixtures, the interface casts, then each extra counter, as registered.
 func countCases() []countCase {
+	return slices.Concat(countedCases(), interfaceCastCountCases(), additionalFixtureCounts)
+}
+
+// countedCases are the cases whose key is the path of the program counted emits for them, nearly every case there is,
+// so a shard can have its own emitted ahead by their keys (countMeasurements).
+func countedCases() []countCase {
 	var cases []countCase
 	for _, fixture := range fixtures {
 		if fixture.lowers && !uncounted[fixture.path] && !refusedAdamicNonNullFixture(fixture.path) {
@@ -403,8 +392,7 @@ func countCases() []countCase {
 			func(test *testing.T) (string, func() string) { return counted(test, path, true, nil, false, false) },
 		})
 	}
-	cases = append(cases, interfaceCastCountCases()...)
-	return append(cases, additionalFixtureCounts...)
+	return cases
 }
 
 // countKeys is every row's key, the key TestCountsAreRecorded's family (families_test.go) owns it by.
@@ -435,13 +423,23 @@ const countProductShards = 16
 // countMeasurements is shard's rows, each measured from exactly what it runs, by key. A runner reads them and never
 // builds them; TestProduct_CountMeasurements builds them ahead. Each row's prepare lowers it here, as it did; the rows
 // it readies for count_products (countRows) are written as a rows file (countRowsFile) and measured by count_products'
-// product, keyed by that file and its own code and never by this package's (#a4frknq). A row that readies none is
+// product, keyed by that file and its own code and never by this package's (#a4frknq). The programs are emitted
+// beside each other first (emitAhead), since a shard is keyed by their C even when its product is there: one after
+// another, the 16 shards took 62 of the 72 seconds this package takes to find every product there (#09jw91a). Every
+// one is done before a product is asked for, so none reads inside a lean build's window. A row that readies none is
 // measured here, in the shard's kept product, keyed as every row once was (countKeptMeasurements): today the program
 // region rows, built with a program region's archives and held to a balanced count, their parse rows' C a product of
 // its own, and the function and merged-field ruling rows, whose C is lowered from a copy in a test's temporary
 // directory by its path there (rulingProgramAt), so a rows file holding it would be other bytes on every run.
 func countMeasurements(test *testing.T, shard int) map[string]string {
 	test.Helper()
+	var ahead []string
+	for _, each := range countedCases() {
+		if countInShard(each.key, shard) {
+			ahead = append(ahead, each.key)
+		}
+	}
+	emitAhead(ahead)
 	var rows []count_products.Row
 	var kept []keptCount
 	for _, each := range countCases() {
