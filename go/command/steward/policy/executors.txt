@@ -654,6 +654,7 @@ reads go/internal/worker/wasm go.work
 reads go/internal/worker/wasm go.work.sum
 reads go/internal/worker/wasm go/internal/worker/wasm/* paths
 reads go/internal/worker/wasm libraries/cohere
+reads go/performance go.work
 reads go/performance go/command/adamic/main.go
 reads go/performance go/performance/game/* paths
 reads go/performance go/performance/game/lay-toolchains.sh
@@ -1131,6 +1132,7 @@ guard-only go/internal/worker go/tests/workers/async/*
 guard-only go/internal/worker go/tests/workers/environment-wasm/*
 guard-only go/internal/worker go/tests/workers/environment/*
 guard-only go/internal/worker go/tests/workers/replay.mjs
+guard-only go/performance go.work
 guard-only go/performance go/command/adamic/main.go
 guard-only go/performance go/performance/game/* paths
 guard-only go/performance go/performance/game/lay-toolchains.sh
