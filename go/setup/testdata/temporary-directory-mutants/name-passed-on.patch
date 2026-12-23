@@ -1,0 +1,6 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -67,3 +67,2 @@
+ 	# This shell's alone, so sourcing twice still gets one value and no program it starts takes the name for its own.
+-	export -n SANDBOXED_JOB_TMPDIR
+ 	# Resolved before anything is changed on it, so a tmp that links into the tree is never chmodded there.
