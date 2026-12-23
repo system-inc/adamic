@@ -68,7 +68,12 @@ func TestASettingThatChangesABuildMovesBothItsKeys(test *testing.T) {
 		"ADAMIC_APPLE_BINDINGS",
 	} {
 		seen := [][2]string{unset}
-		for _, value := range []string{"", "1", "0"} {
+		values := []string{"", "1", "0"}
+		if name == appleBindings {
+			// Its value is a folder the keys read.
+			values = []string{"", test.TempDir(), test.TempDir()}
+		}
+		for _, value := range values {
 			test.Setenv(name, value)
 			keys := bothKeys(test, plainInputs)
 			for _, earlier := range seen {
@@ -248,6 +253,45 @@ func TestTheAppleBindingsAreHeldByTheirFiles(test *testing.T) {
 		}
 		if seen[0][0] == seen[1][0] || seen[0][1] == seen[1][1] {
 			test.Errorf("%s: a binding edited leaves the keys %q as %q", row.name, seen[1], seen[0])
+		}
+	}
+}
+
+// A folder a key would hold that can't be read whole is refused, by Get before it looks for a product and by Key, whose
+// error HoldingProducts says too: a key that held why it can't be read would stand after every later edit. The bindings
+// and the sysroot each hold a link to themselves, which has no end. Mutants: the error taken for a value; Get left to
+// find it out once it has a name key.
+//
+// Not parallel: test.Setenv changes the whole process's environment.
+func TestAFolderThatCantBeReadIsRefusedAndNeverKeyed(test *testing.T) {
+	withNoSetting(test)
+	// With the cache off a build asks for no key but the name's, so only Get's own refusal stands before it.
+	test.Setenv("ADAMIC_BUILD_CACHE", "off")
+	wasm := Inputs{Name: "wasm", Flags: []string{"flag " + wasiTarget}}
+	for name, inputs := range map[string]Inputs{appleBindings: plainInputs, wasiSysroot: wasm} {
+		folder := test.TempDir()
+		if linkError := os.Symlink(".", filepath.Join(folder, "self")); linkError != nil {
+			test.Fatal(linkError)
+		}
+		test.Setenv(name, folder)
+		built := false
+		_, getError := Get(inputs, func(string) error {
+			built = true
+			return nil
+		})
+		key, keyError := Key(test.TempDir(), inputs)
+		_, holdingError := HoldingProducts(test.TempDir(), plainInputs, inputs)
+		for by, refusal := range map[string]error{"Get": getError, "Key": keyError, "HoldingProducts": holdingError} {
+			want := name + " names " + folder + ", which can't be read whole"
+			if refusal == nil || !strings.Contains(refusal.Error(), want) {
+				test.Errorf("%s: %s answers %v, want it refused by its folder", name, by, refusal)
+			}
+		}
+		if built || key != "" {
+			test.Errorf("%s: a product was built %t, or keyed %q, though its folder can't be read", name, built, key)
+		}
+		if unsetError := os.Unsetenv(name); unsetError != nil {
+			test.Fatal(unsetError)
 		}
 	}
 }

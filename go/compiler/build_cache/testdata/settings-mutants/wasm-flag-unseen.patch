@@ -1,11 +1,11 @@
---- a/go/compiler/build_cache/wasi_sysroot_test.go
-+++ b/go/compiler/build_cache/wasi_sysroot_test.go
-@@ -120,7 +120,7 @@
- 				case *ast.BasicLit:
- 					text, isText := spelled(node)
- 					part.wasi = part.wasi || isText &&
--						(strings.Contains(text, "wasm32-wasi") || text == "--wasm" || text == wasiSysroot)
-+						(strings.Contains(text, "wasm32-wasi") || text == wasiSysroot)
- 					part.named = part.named || isText && strings.HasPrefix(text, "--target=")
- 				case *ast.SelectorExpr:
- 					if from, isNamed := node.X.(*ast.Ident); isNamed {
+--- a/go/compiler/build_cache/wasi_recipes_test.go
++++ b/go/compiler/build_cache/wasi_recipes_test.go
+@@ -132,7 +132,7 @@
+ 	return held.reaches(name, func(at string, node ast.Node) bool {
+ 		if literal, isLiteral := node.(ast.Expr); isLiteral {
+ 			if text, isText := spelled(literal); isText {
+-				return strings.Contains(text, wasiPlatform) || text == "--wasm" || text == wasiSysroot
++				return strings.Contains(text, wasiPlatform) || text == wasiSysroot
+ 			}
+ 		}
+ 		from, called := selected(node)

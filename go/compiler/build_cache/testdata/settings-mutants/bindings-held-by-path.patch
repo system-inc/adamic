@@ -1,11 +1,11 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -103,7 +103,7 @@
+@@ -104,7 +104,7 @@
  			continue
  		}
  		field("setting", name+"="+portable(root, value))
 -		if name == appleBindings && value != "" {
 +		if false && name == appleBindings && value != "" {
- 			field("setting's files", directoryValue(value))
- 		}
- 	}
+ 			files, directoryError := directoryValue(value)
+ 			if directoryError != nil {
+ 				return unreadFolder(name, value, directoryError)

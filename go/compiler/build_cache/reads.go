@@ -117,8 +117,11 @@ func NameKey(root string, inputs Inputs) string {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
-	settings(root, unreachedOf(inputs), field)
-	sysrootField(inputs, field)
+	if machineError := machineFields(root, inputs, field); machineError != nil {
+		// A name key has no error to give. get refuses such inputs before it makes one (refusedMachine), and Key says
+		// the error, so no product is ever kept or found under this.
+		field("unread", machineError.Error())
+	}
 	return hex.EncodeToString(hash.Sum(nil))
 }
 

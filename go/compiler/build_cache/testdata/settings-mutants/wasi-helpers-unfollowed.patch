@@ -1,11 +1,11 @@
---- a/go/compiler/build_cache/wasi_sysroot_test.go
-+++ b/go/compiler/build_cache/wasi_sysroot_test.go
-@@ -163,7 +163,7 @@
- 			part := parts[waiting[0]]
- 			wasi, named = wasi || part.wasi, named || part.named
- 			for used := range part.uses {
--				if parts[used] != nil && !reached[used] {
-+				if false && parts[used] != nil && !reached[used] {
- 					reached[used] = true
- 					waiting = append(waiting, used)
- 				}
+--- a/go/compiler/build_cache/wasi_recipes_test.go
++++ b/go/compiler/build_cache/wasi_recipes_test.go
+@@ -146,7 +146,7 @@
+ 	for waiting := []string{name}; len(waiting) > 0; waiting = waiting[1:] {
+ 		at := waiting[0]
+ 		if holdsNode(held.node(at), func(node ast.Node) bool {
+-			if used, isName := node.(*ast.Ident); isName && held.node(used.Name) != nil && !reached[used.Name] {
++			if used, isName := node.(*ast.Ident); isName && false && held.node(used.Name) != nil && !reached[used.Name] {
+ 				reached[used.Name] = true
+ 				waiting = append(waiting, used.Name)
+ 			}

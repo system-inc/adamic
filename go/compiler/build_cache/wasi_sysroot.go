@@ -25,10 +25,11 @@ func buildsForWasi(inputs Inputs) bool {
 	})
 }
 
-// A heldSysroot is what one sysroot's files hold, read once.
+// A heldSysroot is what one sysroot's files hold, or why they can't be read, read once.
 type heldSysroot struct {
-	once  sync.Once
-	value string
+	once      sync.Once
+	value     string
+	readError error
 }
 
 // heldSysroots are the sysroots this process has read, by path. One is 11,856 files and 246 MB, read in 0.2 s and in
@@ -36,21 +37,29 @@ type heldSysroot struct {
 var heldSysroots sync.Map
 
 // sysrootValue is what the files of the sysroot at directory hold (directoryValue), as this process first read them.
-func sysrootValue(directory string) string {
+func sysrootValue(directory string) (string, error) {
 	entry, _ := heldSysroots.LoadOrStore(directory, &heldSysroot{})
 	held, isHeld := entry.(*heldSysroot)
 	if !isHeld {
 		// Invariant: sysrootValue is heldSysroots' only writer, and it stores a *heldSysroot.
 		panic("heldSysroots holds something other than a sysroot for " + directory)
 	}
-	held.once.Do(func() { held.value = directoryValue(directory) })
-	return held.value
+	held.once.Do(func() { held.value, held.readError = directoryValue(directory) })
+	return held.value, held.readError
 }
 
 // sysrootField hands field what the WASI sysroot's files hold when inputs' product is built for WebAssembly. Every
-// other product is built without it, so its key says nothing of it, and a run that names no sysroot finds it.
-func sysrootField(inputs Inputs, field func(kind, value string)) {
-	if directory := os.Getenv(wasiSysroot); directory != "" && buildsForWasi(inputs) {
-		field("sysroot's files", sysrootValue(directory))
+// other product is built without it, so its key says nothing of it, and a run that names no sysroot finds it. Its error
+// is a sysroot that can't be read, as settings' is.
+func sysrootField(inputs Inputs, field func(kind, value string)) error {
+	directory := os.Getenv(wasiSysroot)
+	if directory == "" || !buildsForWasi(inputs) {
+		return nil
 	}
+	files, sysrootError := sysrootValue(directory)
+	if sysrootError != nil {
+		return unreadFolder(wasiSysroot, directory, sysrootError)
+	}
+	field("sysroot's files", files)
+	return nil
 }

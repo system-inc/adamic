@@ -95,8 +95,9 @@ var unkeyedSettings = map[string]string{
 
 // settings hands field a line for each of keyedSettings the environment sets and unreached doesn't name, a set and
 // empty one told from an unset one: its name and its value, as portable spells it, and for the Apple bindings'
-// directory what its files hold.
-func settings(root string, unreached map[string]string, field func(kind, value string)) {
+// directory what its files hold. Its error is a directory that can't be read, which no key can stand for: a key that
+// held the error's words would be the same after every later edit.
+func settings(root string, unreached map[string]string, field func(kind, value string)) error {
 	for _, name := range keyedSettings {
 		value, isSet := os.LookupEnv(name)
 		if _, cannotReach := unreached[name]; cannotReach || !isSet {
@@ -104,21 +105,45 @@ func settings(root string, unreached map[string]string, field func(kind, value s
 		}
 		field("setting", name+"="+portable(root, value))
 		if name == appleBindings && value != "" {
-			field("setting's files", directoryValue(value))
+			files, directoryError := directoryValue(value)
+			if directoryError != nil {
+				return unreadFolder(name, value, directoryError)
+			}
+			field("setting's files", files)
 		}
 	}
+	return nil
 }
 
-// directoryValue is what the files under directory hold, each by its path from it, or why they can't be read, which no
-// key of a directory that reads holds.
-func directoryValue(directory string) string {
+// machineFields hands field what a key of inputs holds of the machine that builds it: its settings, but those the
+// inputs say can't reach it, and the WASI sysroot's files for a product built for WebAssembly.
+func machineFields(root string, inputs Inputs, field func(kind, value string)) error {
+	if settingsError := settings(root, unreachedOf(inputs), field); settingsError != nil {
+		return settingsError
+	}
+	return sysrootField(inputs, field)
+}
+
+// refusedMachine refuses inputs whose key would hold a folder of the machine that can't be read (machineFields), before
+// a name key, which has no error to give, is made of it.
+func refusedMachine(root string, inputs Inputs) error {
+	return machineFields(root, inputs, func(string, string) {})
+}
+
+// unreadFolder says the folder a setting names can't be read, so no product it reaches can be keyed.
+func unreadFolder(name string, folder string, readError error) error {
+	return fmt.Errorf("%s names %s, which can't be read whole, so no key can hold it: %w", name, folder, readError)
+}
+
+// directoryValue is what the files under directory hold, each by its path from it.
+func directoryValue(directory string) (string, error) {
 	files, filesError := DirectoryFiles(directory)
 	if filesError != nil {
-		return "unread: " + filesError.Error()
+		return "", filesError
 	}
 	hash := sha256.New()
 	for _, file := range files {
 		fmt.Fprintf(hash, "%q %x\n", file.Path, file.Sum)
 	}
-	return hex.EncodeToString(hash.Sum(nil))
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }

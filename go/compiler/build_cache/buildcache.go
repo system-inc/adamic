@@ -350,6 +350,11 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	if refusedUnreachedError := refusedUnreached(inputs); refusedUnreachedError != nil {
 		return "", "", refusedUnreachedError
 	}
+	var refusedMachineError error
+	keying(func() { refusedMachineError = refusedMachine(root, inputs) })
+	if refusedMachineError != nil {
+		return "", "", refusedMachineError
+	}
 	var nameKey string
 	keying(func() { nameKey = NameKey(root, inputs) })
 	// Every build site, uncached, traced or for this machine alone, builds through relocating, and every directory
@@ -765,8 +770,9 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
-	settings(root, unreachedOf(inputs), field)
-	sysrootField(inputs, field)
+	if machineError := machineFields(root, inputs, field); machineError != nil {
+		return "", machineError
+	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 

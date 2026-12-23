@@ -1,7 +1,7 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -99,7 +99,7 @@
- func settings(root string, unreached map[string]string, field func(kind, value string)) {
+@@ -100,7 +100,7 @@
+ func settings(root string, unreached map[string]string, field func(kind, value string)) error {
  	for _, name := range keyedSettings {
  		value, isSet := os.LookupEnv(name)
 -		if _, cannotReach := unreached[name]; cannotReach || !isSet {
