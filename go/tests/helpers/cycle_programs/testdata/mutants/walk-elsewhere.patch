@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/cycle_programs/cycle_programs_test.go
++++ b/go/tests/helpers/cycle_programs/cycle_programs_test.go
+@@ -70,7 +70,7 @@
+ 	if listError != nil {
+ 		test.Fatal(listError)
+ 	}
+-	found := onDisk(test, repository)
++	found := onDisk(test, repository+"/go/compiler")
+ 	if len(found) < 7000 {
+ 		test.Fatalf("the walk found %d programs, so it isn't at the tree's root", len(found))
+ 	}

@@ -1,0 +1,10 @@
+--- a/go/tests/helpers/cycle_programs/cycle_programs.go
++++ b/go/tests/helpers/cycle_programs/cycle_programs.go
+@@ -17,7 +17,6 @@
+ var fixtureFolders = []string{
+ 	"go/tests/oracle/testdata/",
+ 	"go/compiler/lower/testdata/",
+-	"go/tests/typescript/fixtures/cycles/",
+ }
+ 
+ // tooLarge is a stress input whose scanning reference doesn't fit in a house box's memory. The four other large ones

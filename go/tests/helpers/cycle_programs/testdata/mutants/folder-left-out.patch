@@ -1,0 +1,10 @@
+--- a/go/tests/helpers/cycle_programs/cycle_programs.go
++++ b/go/tests/helpers/cycle_programs/cycle_programs.go
+@@ -15,7 +15,6 @@
+ 
+ // fixtureFolders are the folders whose TypeScript files are programs too. Every .a file is one, wherever it lies.
+ var fixtureFolders = []string{
+-	"go/tests/oracle/testdata/",
+ 	"go/compiler/lower/testdata/",
+ 	"go/tests/typescript/fixtures/cycles/",
+ }
