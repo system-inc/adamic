@@ -147,6 +147,10 @@ func (suite *Suite) Tests(stepContext *steward.Context) error {
 	}
 	suite.settled = nil
 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
+	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
+	if countError := countReuse(stepContext, settled.plan); countError != nil {
+		return countError
+	}
 	keys := func() (audit_reads.Keys, error) {
 		return suite.keysOf(func() (*unit_key.Keyer, error) {
 			if settled.plan.keyer != nil {
