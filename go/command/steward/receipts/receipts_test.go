@@ -1,8 +1,11 @@
 package receipts
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -10,7 +13,6 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/command/steward/closure"
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
-	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
 // treeLines are the tree the hand-written runs ran on, as git lists it: a mode, an id and a path, and a link's text.
@@ -516,39 +518,42 @@ func TestAProductAsksForAllItDeclares(test *testing.T) {
 	}
 }
 
-// The records of a cache give back what a product declared, by the key its folder has on the tree it was built on, and
-// a record of another tree's gives none. Mutant: a record taken with no product under its key.
+// The records of a cache give back what each product declared, by the key its folder has on the tree it was built on,
+// and a record of another tree's gives none. Mutant: a record taken with no product under its key.
 func TestAProductsRecordIsReadBackByItsKey(test *testing.T) {
 	test.Parallel()
-	root, cache := test.TempDir(), test.TempDir()
-	if makeError := os.MkdirAll(filepath.Join(cache, "local"), 0o755); makeError != nil {
-		test.Fatal(makeError)
+	local := filepath.Join(test.TempDir(), "local")
+	// A stand-in for build_cache.Key, which the command hands in: a record's key is what it holds, hashed.
+	keyOf := func(record []byte) (string, error) { return fmt.Sprintf("%x", sha256.Sum256(record)), nil }
+	records := map[string]string{
+		"kept":    `{"Name":"kept","Files":["lib/a.txt"],"Flags":["-O2"],"Toolchain":null,"Modules":null}`,
+		"modules": `{"Name":"modules","Files":null,"Flags":null,"Toolchain":null,"Modules":{"Main":"go.mod"}}`,
+		"gone":    `{"Name":"gone","Files":null,"Flags":["-O2"],"Toolchain":null,"Modules":null}`,
 	}
-	for name, isKept := range map[string]bool{"kept": true, "gone": false} {
-		record := []byte(`{"Name":"` + name + `","Files":null,"Flags":["-O2"],"Toolchain":null,"Modules":null}`)
-		if writeError := os.WriteFile(filepath.Join(cache, "local", name+".json"), record, 0o600); writeError != nil {
+	want := Products{}
+	for name, record := range records {
+		// Ignored: this stand-in never fails.
+		key, _ := keyOf([]byte(record))
+		folder := filepath.Join(local, key)
+		if name == "gone" {
+			folder = local
+		}
+		if makeError := os.MkdirAll(folder, 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(filepath.Join(local, name+".json"), []byte(record), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		key, keyError := build_cache.Key(root, build_cache.Inputs{Name: name, Flags: []string{"-O2"}})
-		if keyError != nil {
-			test.Fatal(keyError)
-		}
-		if makeError := os.MkdirAll(filepath.Join(cache, "local", key), 0o755); isKept && makeError != nil {
-			test.Fatal(makeError)
-		} else if !isKept {
-			if removeError := os.Remove(filepath.Join(cache, "local", key)); removeError != nil {
-				test.Fatal(removeError)
-			}
+		switch name {
+		case "kept":
+			want[key] = Product{"kept", []string{"lib/a.txt"}, []string{"-O2"}, false}
+		case "modules":
+			want[key] = Product{"modules", nil, nil, true}
 		}
 	}
-	products, productsError := ReadProducts(cache, root)
-	if productsError != nil || len(products) != 1 {
-		test.Fatalf("the cache gives back %v (%v), want one product", products, productsError)
-	}
-	for _, inputs := range products {
-		if inputs.Name != "kept" {
-			test.Errorf("the product read back is %s, want kept", inputs.Name)
-		}
+	products, productsError := ReadProducts(filepath.Dir(local), keyOf)
+	if productsError != nil || !reflect.DeepEqual(products, want) {
+		test.Fatalf("the cache gives back %v (%v), want %v", products, productsError, want)
 	}
 }
 

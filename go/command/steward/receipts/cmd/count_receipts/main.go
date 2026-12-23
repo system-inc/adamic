@@ -30,6 +30,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/command/steward/closure"
 	"github.com/system-inc/adamic/go/command/steward/receipts"
+	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
 // A line is what is said of one run: its trace and its folder, how long its questions are, as they are and packed, the
@@ -86,7 +87,7 @@ func count(job *receipts.Job, commit string, untracked string, workers int, trac
 	if job.Table, openError = receipts.OpenTable(job.Root, commit, closure.RunCommand); openError != nil {
 		return openError
 	}
-	if job.Products, openError = receipts.ReadProducts(job.Cache, job.Root); openError != nil {
+	if job.Products, openError = receipts.ReadProducts(job.Cache, keyOn(job.Root)); openError != nil {
 		return openError
 	}
 	paths, readError := os.ReadFile(untracked)
@@ -154,6 +155,17 @@ func count(job *receipts.Job, commit string, untracked string, workers int, trac
 		}
 	}
 	return nil
+}
+
+// keyOn answers the key a cache's record of a product's inputs gives on the tree at root.
+func keyOn(root string) func(record []byte) (string, error) {
+	return func(record []byte) (string, error) {
+		var inputs build_cache.Inputs
+		if decodeError := json.Unmarshal(record, &inputs); decodeError != nil {
+			return "", decodeError
+		}
+		return build_cache.Key(root, inputs)
+	}
 }
 
 // hear reads the trace at name, one of job's, twice: once for what its runs saw, and once by audit_reads, for whether
