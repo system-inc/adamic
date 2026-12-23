@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -114,7 +114,7 @@
+ 		judged.asks(QuestionContent, link, seen.By)
+ 	}
+ 	kind := judged.job.Table.Kind(landed.at)
+-	isRepository := landed.outside == "" && judged.job.Table.repositories[landed.at]
++	isRepository := below == "" && landed.outside == "" && judged.job.Table.repositories[landed.at]
+ 	isInRepository := isRepository && below != ""
+ 	isFound := !seen.Missing && !seen.NotFolder
+ 	// One that wasn't there for this run and that something else in the job made may have been there for a part of it.

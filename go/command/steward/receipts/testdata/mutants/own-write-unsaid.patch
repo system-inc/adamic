@@ -1,0 +1,10 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -71,7 +71,6 @@
+ 	switch {
+ 	case landed.outside != "":
+ 	case job.Table.Kind(landed.at) != EntryNothing:
+-		judged.refuse(RuleWroteTracked, landed.at, by)
+ 	default:
+ 		judged.missing(landed.at, &sight{By: by})
+ 	}
