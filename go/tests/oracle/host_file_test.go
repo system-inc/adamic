@@ -7,7 +7,6 @@ import (
 
 // File is recognized by the receiver a member is called on, never by where the member was declared: a
 // program's own value of typeof File, whose members the prelude declares too, runs its own functions.
-// Reads: go/tests/oracle/testdata/host_file/receiver.a
 func TestFileIsRecognizedByItsReceiver(test *testing.T) {
 	test.Parallel()
 	fixture := filepath.Join(repository, "go/tests/oracle/testdata/host_file/receiver.a")
