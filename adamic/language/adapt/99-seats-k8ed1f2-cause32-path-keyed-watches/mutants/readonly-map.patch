@@ -1,0 +1,12 @@
+diff --git a/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs b/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
+--- a/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
++++ b/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
+@@ -88,7 +88,7 @@
+         'returned directoryWatchesOfFailedLookups must be a shorthand');
+ 
+     if (keyText === 'Path') return text;
+-    return text.slice(0, key.getStart(source)) + 'Path' + text.slice(key.end);
++    return text.slice(0, type.getStart(source)) + 'ReadonlyMap<Path' + text.slice(key.end);
+ }
+ 
+ function adapt(tree) {

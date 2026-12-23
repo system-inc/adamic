@@ -1,0 +1,11 @@
+diff --git a/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs b/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
+--- a/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
++++ b/adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/adapt.cjs
+@@ -77,7 +77,6 @@
+         value.expression.getText(source) === 'Map' && value.typeArguments?.length === 2 &&
+         value.typeArguments[1].getText(source) === watch && value.arguments?.length === 0,
+     'directoryWatchesOfFailedLookups local must be a const initialized by new Map');
+-    assert.equal(value.typeArguments[0].getText(source), 'Path', 'local Map key must be Path');
+ 
+     const returned = one(create.body.statements.filter(ts.isReturnStatement),
+         'expected exactly one direct return from createResolutionCache').expression;
