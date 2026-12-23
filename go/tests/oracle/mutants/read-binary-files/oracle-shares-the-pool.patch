@@ -6,8 +6,8 @@ index 9455838f55..8b11d02c6e 100644
  export function readBinaryFile(path) {
      try {
          const buffer = readFileSync(path);
--        return { kind: 'Ok', bytes: new Uint8Array(buffer) };
-+        return { kind: 'Ok', bytes: new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) };
+-        return { outcome: 'Success', bytes: new Uint8Array(buffer) };
++        return { outcome: 'Success', bytes: new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) };
      }
      catch(error) {
-         return { kind: 'Error', message: `cannot read ${path}: ${failure(error.code, false)}` };
+         return { outcome: 'Failure', message: `cannot read ${path}: ${failure(error.code, false)}` };

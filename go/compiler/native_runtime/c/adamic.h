@@ -1927,13 +1927,13 @@ adamic_string *adamic_number_to_fixed(double value, double digits);
 
 // Input, opened in 0.2 (input.c). adamic_arguments_save keeps main's argc and argv;
 // adamic_program_arguments is programArguments(), a new array of the arguments after the program, and
-// adamic_read_text_file is readTextFile(path), { kind: 'Ok', text } or { kind: 'Error', message }. Both
+// adamic_read_text_file is readTextFile(path), { outcome: 'Success', text } or { outcome: 'Failure', message }. Both
 // return a reference the caller owns.
 void adamic_arguments_save(int count, char **values);
 adamic_array *adamic_program_arguments(void);
 adamic_object *adamic_read_text_file(const adamic_string *path);
-// adamic_read_binary_file is readBinaryFile(path), { kind: 'Ok', bytes } with the file's bytes untouched in
-// a Uint8Array, or { kind: 'Error', message } in readTextFile's words. It returns a reference the caller owns.
+// adamic_read_binary_file is readBinaryFile(path), { outcome: 'Success', bytes } with the file's bytes untouched in
+// a Uint8Array, or { outcome: 'Failure', message } in readTextFile's words. It returns a reference the caller owns.
 adamic_object *adamic_read_binary_file(const adamic_string *path);
 
 // adamic_decode_utf8 makes a string of bytes decoded as Node decodes them, WHATWG UTF-8 with U+FFFD
@@ -1943,13 +1943,13 @@ adamic_object *adamic_read_binary_file(const adamic_string *path);
 adamic_string *adamic_decode_utf8(const unsigned char *bytes, size_t length);
 char *adamic_path_bytes(const adamic_string *path);
 
-// adamic_read_directory is readDirectory(path), { kind: 'Ok', names } with the names in Node's order,
-// and adamic_file_status is fileStatus(path), { kind: 'Ok', type, size, symbolicLink }, each or
-// { kind: 'Error', message } (directory.c). Both return a reference the caller owns.
+// adamic_read_directory is readDirectory(path), { outcome: 'Success', names } with the names in Node's order,
+// and adamic_file_status is fileStatus(path), { outcome: 'Success', type, size, symbolicLink }, each or
+// { outcome: 'Failure', message } (directory.c). Both return a reference the caller owns.
 adamic_object *adamic_read_directory(const adamic_string *path);
 adamic_object *adamic_file_status(const adamic_string *path);
 
-// adamic_write_text_file is writeTextFile(path, text) (input.c): { kind: 'Ok' } or { kind: 'Error',
+// adamic_write_text_file is writeTextFile(path, text) (input.c): { outcome: 'Success' } or { outcome: 'Failure',
 // message }, a reference the caller owns.
 adamic_object *adamic_write_text_file(const adamic_string *path, const adamic_string *text);
 

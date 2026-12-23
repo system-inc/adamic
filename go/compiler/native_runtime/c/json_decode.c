@@ -360,9 +360,9 @@ static bool validate(const adamic_decode_schema *schema,size_t index,const json_
  o->shape=canonical_shape(o->shape);
  out->reference=o; return true;
 }
-static adamic_string ok_kind=ADAMIC_STRING("Ok"), error_kind=ADAMIC_STRING("Error");
-static const char *const ok_names[] = {"kind", "value"};
-static const char *const error_names[] = {"kind", "message"};
+static adamic_string success_outcome=ADAMIC_STRING("Success"), failure_outcome=ADAMIC_STRING("Failure");
+static const char *const ok_names[] = {"outcome", "value"};
+static const char *const error_names[] = {"outcome", "message"};
 static const bool references[]={true,true};
 static const bool number_references[]={true,false};
 static const adamic_field_kind reference_kinds[]={adamic_field_reference,adamic_field_reference};
@@ -396,12 +396,12 @@ adamic_object *adamic_json_decode(const adamic_string *text,const adamic_decode_
   adamic_object *result=adamic_object_new(&error_shape);
   adamic_register_shape_types(&error_metadata);
   adamic_object_field_types(result)[0]=3; adamic_object_field_types(result)[1]=3;
-  result->slots[0].reference=&error_kind; result->slots[1].reference=error; return result;
+  result->slots[0].reference=&failure_outcome; result->slots[1].reference=error; return result;
  }
  int of=schema->nodes[schema->root].representation;
  adamic_shape_types *metadata=reference(of)?&ok_metadata:of==2?&boolean_metadata:&number_metadata;
  adamic_object *result=adamic_object_new(metadata->shape);
  adamic_register_shape_types(metadata);
  adamic_object_field_types(result)[0]=3; adamic_object_field_types(result)[1]=(unsigned char)of;
- result->slots[0].reference=&ok_kind; result->slots[1]=value; return result;
+ result->slots[0].reference=&success_outcome; result->slots[1]=value; return result;
 }

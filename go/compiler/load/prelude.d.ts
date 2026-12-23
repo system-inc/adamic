@@ -11,28 +11,28 @@
 declare module 'adamic:file-system/File' {
     export function readTextFile(
         path: string,
-    ): { readonly kind: 'Ok'; readonly text: string } | { readonly kind: 'Error'; readonly message: string };
+    ): { readonly outcome: 'Success'; readonly text: string } | { readonly outcome: 'Failure'; readonly message: string };
     export function readBinaryFile(
         path: string,
-    ): { readonly kind: 'Ok'; readonly bytes: Uint8Array } | { readonly kind: 'Error'; readonly message: string };
+    ): { readonly outcome: 'Success'; readonly bytes: Uint8Array } | { readonly outcome: 'Failure'; readonly message: string };
     export function writeTextFile(
         path: string,
         text: string,
-    ): { readonly kind: 'Ok' } | { readonly kind: 'Error'; readonly message: string };
+    ): { readonly outcome: 'Success' } | { readonly outcome: 'Failure'; readonly message: string };
     // The file system a walk needs: a directory's names in Node's order, and what a path names.
     export function readDirectory(
         path: string,
     ):
-        | { readonly kind: 'Ok'; readonly names: readonly string[] }
-        | { readonly kind: 'Error'; readonly message: string };
+        | { readonly outcome: 'Success'; readonly names: readonly string[] }
+        | { readonly outcome: 'Failure'; readonly message: string };
     export function fileStatus(path: string):
         | {
-              readonly kind: 'Ok';
+              readonly outcome: 'Success';
               readonly type: 'file' | 'directory' | 'other';
               readonly size: number;
               readonly symbolicLink: boolean;
           }
-        | { readonly kind: 'Error'; readonly message: string };
+        | { readonly outcome: 'Failure'; readonly message: string };
 }
 
 declare module 'adamic:process/Arguments' {
@@ -47,7 +47,7 @@ declare module 'adamic:encoding/Json' {
     export function encodeJson<T>(value: T): string;
     export function decodeJson<T>(
         text: string,
-    ): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
+    ): { readonly outcome: 'Success'; readonly value: T } | { readonly outcome: 'Failure'; readonly message: string };
 }
 
 declare module 'adamic:text/Utf8' {

@@ -20,9 +20,9 @@
 #include <unistd.h>
 #include "node_fs_wasi.h"
 
-static const char *const ok_listing_names[] = {"kind", "names"};
-static const char *const ok_status_names[] = {"kind", "type", "size", "symbolicLink"};
-static const char *const error_names[] = {"kind", "message"};
+static const char *const ok_listing_names[] = {"outcome", "names"};
+static const char *const ok_status_names[] = {"outcome", "type", "size", "symbolicLink"};
+static const char *const error_names[] = {"outcome", "message"};
 static const bool two_references[] = {true, true};
 static const bool status_references[] = {true, true, false, false};
 static const adamic_field_kind ok_listing_kinds[] = {adamic_field_reference, adamic_field_reference};
@@ -41,13 +41,13 @@ static const int result_types[4];
 static adamic_shape_types listing_metadata = {&listing_shape, result_types, NULL, false};
 static adamic_shape_types status_metadata = {&status_shape, result_types, NULL, false};
 static adamic_shape_types error_metadata = {&error_shape, result_types, NULL, false};
-static adamic_string ok_kind = ADAMIC_STRING("Ok");
-static adamic_string error_kind = ADAMIC_STRING("Error");
+static adamic_string success_outcome = ADAMIC_STRING("Success");
+static adamic_string failure_outcome = ADAMIC_STRING("Failure");
 static adamic_string file_type = ADAMIC_STRING("file");
 static adamic_string directory_type = ADAMIC_STRING("directory");
 static adamic_string other_type = ADAMIC_STRING("other");
 
-// failure is { kind: 'Error', message }: "<prefix><path>: <reason>", in Adamic's own words, the same
+// failure is { outcome: 'Failure', message }: "<prefix><path>: <reason>", in Adamic's own words, the same
 // on every platform. The JavaScript runtime says the same (go/tests/oracle/node/adamic.mjs), from Node's error
 // codes, which are these errno names.
 static adamic_object *failure(const char *prefix, size_t prefix_length, const adamic_string *path, int error, bool listing) {
@@ -72,7 +72,7 @@ static adamic_object *failure(const char *prefix, size_t prefix_length, const ad
 	}
 	adamic_object *result = adamic_object_new(&error_shape);
 	adamic_register_shape_types(&error_metadata);
-	result->slots[0].reference = &error_kind;
+	result->slots[0].reference = &failure_outcome;
 	result->slots[1].reference = adamic_string_concat(3, (adamic_string *const[]){&before, (adamic_string *)path, reason});
 	return result;
 }
@@ -148,7 +148,7 @@ adamic_object *adamic_read_directory(const adamic_string *path) {
 	free(names);
 	adamic_object *result = adamic_object_new(&listing_shape);
 	adamic_register_shape_types(&listing_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	result->slots[1].reference = listed;
 	return result;
 }
@@ -184,7 +184,7 @@ adamic_object *adamic_file_status(const adamic_string *path) {
 	}
 	adamic_object *result = adamic_object_new(&status_shape);
 	adamic_register_shape_types(&status_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	result->slots[1].reference = S_ISREG(status.st_mode) ? &file_type : S_ISDIR(status.st_mode) ? &directory_type : &other_type;
 	result->slots[2].number = (double)status.st_size;
 	adamic_object_field_types(result)[2] = adamic_ir_Number;
@@ -241,7 +241,7 @@ static char *real_path_input(char *name) {
 // The root and ordinary components keep their input spelling. Links alone replace it.
 static adamic_object *real_path(const adamic_string *path, bool node) {
 	static const char prefix[] = "cannot resolve path ";
-	static const char *const names[] = {"kind", "path"};
+	static const char *const names[] = {"outcome", "path"};
 	static const adamic_field_kind realpath_kinds[] = {adamic_field_reference, adamic_field_reference};
 	static const adamic_shape shape = {2, names, two_references, &adamic_host_methods, realpath_kinds};
 	adamic_output_flush();
@@ -319,7 +319,7 @@ static adamic_object *real_path(const adamic_string *path, bool node) {
 	}
 	char *resolved = name;
 	adamic_object *result = adamic_object_new(&shape);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	result->slots[1].reference = adamic_decode_utf8((const unsigned char *)resolved, strlen(resolved));
 	free(resolved);
 	return result;

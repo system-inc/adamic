@@ -183,8 +183,8 @@ adamic_array *adamic_program_arguments(void) {
 }
 
 // The two shapes readTextFile's result comes in, and the kinds that tell them apart.
-static const char *const ok_names[] = {"kind", "text"};
-static const char *const error_names[] = {"kind", "message"};
+static const char *const ok_names[] = {"outcome", "text"};
+static const char *const error_names[] = {"outcome", "message"};
 static const bool both_references[] = {true, true};
 static const adamic_field_kind ok_kinds[] = {adamic_field_reference, adamic_field_reference};
 static const adamic_shape ok_shape = {2, ok_names, both_references, NULL, ok_kinds};
@@ -197,10 +197,10 @@ static const adamic_shape error_shape = {2, error_names, both_references, NULL, 
 static const int result_types[2];
 static adamic_shape_types ok_metadata = {&ok_shape, result_types, NULL, false};
 static adamic_shape_types error_metadata = {&error_shape, result_types, NULL, false};
-static adamic_string ok_kind = ADAMIC_STRING("Ok");
-static adamic_string error_kind = ADAMIC_STRING("Error");
+static adamic_string success_outcome = ADAMIC_STRING("Success");
+static adamic_string failure_outcome = ADAMIC_STRING("Failure");
 
-// failure is readTextFile's and writeTextFile's { kind: 'Error', message }, the message in Adamic's
+// failure is readTextFile's and writeTextFile's { outcome: 'Failure', message }, the message in Adamic's
 // own words, the same on every platform: "cannot read <path>: <reason>", or "cannot write". The
 // JavaScript runtime says the same (go/tests/oracle/node/adamic.mjs), from Node's error codes, which are these
 // errno names. What's missing when a write can't find its path is a directory, not the file.
@@ -228,7 +228,7 @@ static adamic_object *failure(const adamic_string *path, int error, bool writing
 	}
 	adamic_object *result = adamic_object_new(&error_shape);
 	adamic_register_shape_types(&error_metadata);
-	result->slots[0].reference = &error_kind;
+	result->slots[0].reference = &failure_outcome;
 	result->slots[1].reference = adamic_string_concat(3, (adamic_string *const[]){writing ? &write_prefix : &read_prefix, (adamic_string *)path, reason});
 	return result;
 }
@@ -372,14 +372,14 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	free(bytes);
 	adamic_object *result = adamic_object_new(&ok_shape);
 	adamic_register_shape_types(&ok_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	result->slots[1].reference = text;
 	return result;
 }
 
 // The shape readBinaryFile's success comes in, { kind, bytes }: both references, a string and a
 // Uint8Array. Like the others it is a plain object on Node, so its methods are none.
-static const char *const binary_names[] = {"kind", "bytes"};
+static const char *const binary_names[] = {"outcome", "bytes"};
 static const adamic_shape binary_shape = {2, binary_names, both_references, NULL, ok_kinds};
 static adamic_shape_types binary_metadata = {&binary_shape, result_types, NULL, false};
 
@@ -406,13 +406,13 @@ adamic_object *adamic_read_binary_file(const adamic_string *path) {
 	free(bytes);
 	adamic_object *result = adamic_object_new(&binary_shape);
 	adamic_register_shape_types(&binary_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	result->slots[1].reference = array;
 	return result;
 }
 
 // The shape writeTextFile's success comes in.
-static const char *const written_names[] = {"kind"};
+static const char *const written_names[] = {"outcome"};
 static const adamic_field_kind written_kinds[] = {adamic_field_reference};
 static const adamic_shape written_shape = {1, written_names, both_references, NULL, written_kinds};
 static adamic_shape_types written_metadata = {&written_shape, result_types, NULL, false};
@@ -484,7 +484,7 @@ adamic_object *adamic_write_text_file(const adamic_string *path, const adamic_st
 	}
 	adamic_object *result = adamic_object_new(&written_shape);
 	adamic_register_shape_types(&written_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_outcome;
 	return result;
 }
 

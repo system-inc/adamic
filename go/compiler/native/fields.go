@@ -19,11 +19,11 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 		return map[string]int{}
 	}
 	// Runtime-produced layouts are not ObjectLiterals: map entries (0, 1), Error (name, message),
-	// and input/directory results (kind, text/names/message/type, size, symbolicLink). Including
+	// and input/directory results (outcome, text/names/message/type, size, symbolicLink). Including
 	// them unconditionally is conservative when the program does not use that runtime API.
 	// TestRuntimeFieldLayoutsAreIncluded checks this list against the embedded C declarations.
 	offsets := map[string]int{
-		"0": 0, "1": 1, "name": 0, "message": 1, "kind": 0, "text": 1,
+		"0": 0, "1": 1, "name": 0, "message": 1, "outcome": 0, "text": 1,
 		"#message": 1, "names": 1, "type": 1, "size": 2, "symbolicLink": 3,
 		// Dynamic regex layouts append private counted compiler storage.
 		"#compiler": 12,
@@ -33,7 +33,7 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 		{"name", "entryType", "startTime", "duration"},
 		{"setBlocking"},
 		{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"},
-		{"kind", "path"},
+		{"outcome", "path"},
 		{"name", "type"},
 		{"name", "message", "code"},
 		{"name", "message", "code", "syscall", "path", "errno"},
@@ -85,9 +85,9 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 		{"regex", "input", "done"},
 		{"nodeKind", "symbolName", "type"},
 		{"bytes", "finalized"},
-		// input.c's readBinaryFile result, { kind, bytes }: bytes sits at slot 1 there and at 0 in a hash above,
+		// input.c's readBinaryFile result, { outcome, bytes }: bytes sits at slot 1 there and at 0 in a hash above,
 		// so it goes by name.
-		{"kind", "bytes"},
+		{"outcome", "bytes"},
 		// async_host_impl.h's host promise settlement and timers_impl.h's Timeout.
 		{"body", "status"},
 		{"#identity"},

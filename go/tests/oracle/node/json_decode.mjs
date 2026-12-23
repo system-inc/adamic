@@ -10,14 +10,14 @@ export function decodeJson(text, schema) {
         parseFailed = true; /* Adamic owns the wording below. */
     }
     const syntax = recognize(text);
-    if(syntax !== undefined) return { kind: 'Error', message: syntax };
+    if(syntax !== undefined) return { outcome: 'Failure', message: syntax };
     if(parseFailed) throw new Error('the diagnostic recognizer accepted text JSON.parse refused');
     if(schema === undefined) throw new Error('decodeJson requires its generated type descriptor');
     try {
-        return { kind: 'Ok', value: validate(parsed, schema, schema.root, '$') };
+        return { outcome: 'Success', value: validate(parsed, schema, schema.root, '$') };
     }
     catch(error) {
-        if(typeof error === 'string') return { kind: 'Error', message: error };
+        if(typeof error === 'string') return { outcome: 'Failure', message: error };
         throw error;
     }
 }
