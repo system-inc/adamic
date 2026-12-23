@@ -1,0 +1,99 @@
+{
+    "wholeRunPaths": [
+        "go/command/steward/",
+        "go/setup/run_test.go",
+        "go/setup/testdata/run.sh",
+        "go.mod",
+        "libraries/cohere"
+    ],
+    "neverJudge": {
+        "files": ["go/command/steward/policy/executors.txt", "go.mod"],
+        "endings": ["_test.go", ".md", ".jsonc"],
+        "folders": ["testdata"]
+    },
+    "paths": [
+        { "name": "a file that judges", "path": "go/command/steward/plan.go", "entry": "go/command/steward/" },
+        { "name": "a file neverJudge names whole", "path": "go/command/steward/policy/executors.txt", "entry": null },
+        {
+            "name": "the same name in another folder",
+            "path": "go/command/steward/executors.txt",
+            "entry": "go/command/steward/"
+        },
+        { "name": "a file by its ending", "path": "go/command/steward/plan_test.go", "entry": null },
+        {
+            "name": "an ending inside a file's name",
+            "path": "go/command/steward/plan_test.go.txt",
+            "entry": "go/command/steward/"
+        },
+        { "name": "an ending that is the whole name", "path": "go/command/steward/a/.md", "entry": null },
+        {
+            "name": "an ending on a folder's name alone",
+            "path": "go/command/steward/notes.md/plan.go",
+            "entry": "go/command/steward/"
+        },
+        { "name": "an ending in capitals", "path": "go/command/steward/NOTES.MD", "entry": "go/command/steward/" },
+        {
+            "name": "a file under a folder, however deep",
+            "path": "go/command/steward/a/testdata/b/c.json",
+            "entry": null
+        },
+        {
+            "name": "a folder whose name only begins so",
+            "path": "go/command/steward/testdata_old/a.json",
+            "entry": "go/command/steward/"
+        },
+        {
+            "name": "a file that has the folder's name",
+            "path": "go/command/steward/testdata",
+            "entry": "go/command/steward/"
+        },
+        {
+            "name": "a file an entry names, by an ending",
+            "path": "go/setup/run_test.go",
+            "entry": "go/setup/run_test.go"
+        },
+        {
+            "name": "a file an entry names, under a folder",
+            "path": "go/setup/testdata/run.sh",
+            "entry": "go/setup/testdata/run.sh"
+        },
+        { "name": "a file an entry names, by its whole path", "path": "go.mod", "entry": "go.mod" },
+        { "name": "a submodule an entry names", "path": "libraries/cohere", "entry": "libraries/cohere" },
+        {
+            "name": "the list's own file, by an ending",
+            "path": "steward/Verify.jsonc",
+            "entry": "steward/Verify.jsonc"
+        },
+        { "name": "a file no entry covers", "path": "go/library/a_test.go", "entry": null }
+    ],
+    "refused": [
+        {
+            "name": "a listed folder it lets off whole",
+            "wholeRunPaths": ["go/command/steward/", "go/compiler/toolchain/testdata/"],
+            "neverJudge": { "folders": ["testdata"] }
+        },
+        {
+            "name": "a listed folder under one it lets off",
+            "wholeRunPaths": ["go/testdata/toolchain/", "go.mod"],
+            "neverJudge": { "folders": ["testdata"] }
+        },
+        { "name": "no object", "neverJudge": ["testdata"] },
+        { "name": "null", "neverJudge": null },
+        { "name": "a name nobody knows", "neverJudge": { "file": ["a.txt"] } },
+        { "name": "no list", "neverJudge": { "files": "a.txt" } },
+        { "name": "an entry that is no text", "neverJudge": { "files": ["a.txt", 7] } },
+        { "name": "an empty file", "neverJudge": { "files": [""] } },
+        { "name": "a folder where a file is named", "neverJudge": { "files": ["go/notes/"] } },
+        { "name": "a file from the root by a slash", "neverJudge": { "files": ["/a.txt"] } },
+        { "name": "a file through its parent", "neverJudge": { "files": ["go/../a.txt"] } },
+        { "name": "a file's empty part", "neverJudge": { "files": ["go//a.txt"] } },
+        { "name": "a pattern", "neverJudge": { "files": ["go/*.txt"] } },
+        { "name": "a backslash", "neverJudge": { "files": ["go\\a.txt"] } },
+        { "name": "an empty ending", "neverJudge": { "endings": [""] } },
+        { "name": "an ending as a pattern", "neverJudge": { "endings": ["*_test.go"] } },
+        { "name": "an ending with a slash", "neverJudge": { "endings": ["notes/a.md"] } },
+        { "name": "an empty folder", "neverJudge": { "folders": [""] } },
+        { "name": "a folder with its slash", "neverJudge": { "folders": ["testdata/"] } },
+        { "name": "the folder above", "neverJudge": { "folders": [".."] } }
+    ]
+}

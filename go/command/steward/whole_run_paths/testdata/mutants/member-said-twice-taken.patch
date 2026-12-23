@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_run_paths/list_form.go
 +++ b/go/command/steward/whole_run_paths/list_form.go
-@@ -113,9 +113,6 @@
+@@ -120,9 +120,6 @@
  		if !isName {
  			return nil, fmt.Errorf("it holds %v where a member's name belongs", token)
  		}

@@ -32,9 +32,10 @@ const (
 
 // Listed is the list content holds, content being ListPath's. The file is laid out as cohere writes it: a comma may
 // follow the last member, and a comment has its line to itself. Anything else json can't read is an error, and so are a
-// member said twice, a list of paths that names nothing, a kind neverJudge doesn't have and an entry off its form
-// (entryRefusal). An error is no list, never a shorter one: read with a mistake passed over, a file that judges could
-// be left out of every key while Loom, which refuses the same file, still counts it.
+// member said twice, a list of paths that names nothing, a kind neverJudge doesn't have, a listed folder it would leave
+// nothing of and an entry off its form (entryRefusal). An error is no list, never a shorter one: read with a mistake
+// passed over, a file that judges could be left out of every key while Loom, which refuses the same file, still counts
+// it.
 func Listed(content []byte) (List, error) {
 	list, formError := listOf(content)
 	if formError != nil {
@@ -90,6 +91,12 @@ func listOf(content []byte) (List, error) {
 	}
 	for name := range kinds {
 		return List{}, fmt.Errorf("%s holds %q, and its kinds are files, endings and folders", neverJudgeMember, name)
+	}
+	for _, entry := range list.Paths {
+		if strings.HasSuffix(entry, "/") && list.NeverJudge.Names(entry) {
+			return List{}, fmt.Errorf("%s leaves nothing of the folder %q that %s lists", neverJudgeMember, entry,
+				pathsMember)
+		}
 	}
 	return list, nil
 }
