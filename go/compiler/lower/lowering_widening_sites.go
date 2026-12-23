@@ -189,15 +189,7 @@ func (lowering *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews b
 		if literal == nil {
 			return nil
 		}
-		skip := map[string]bool{}
-		after := false
-		for _, property := range node.Parent.AsObjectLiteralExpression().Properties.Nodes {
-			if property == node {
-				after = true
-			} else if after && property.Name() != nil {
-				skip[property.Name().Text()] = true
-			}
-		}
+		skip := lowering.literalKeysAfter(node)
 		own = lowering.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression)
 		for _, member := range lowering.literalSlotMembers(node.Parent, literal) {
 			contextual = member
@@ -848,6 +840,23 @@ func (lowering *lowering) literalMemberKey(member *ast.Node) (key string, ok boo
 		}
 	}
 	return "", false
+}
+
+// literalKeysAfter are the keys an object literal writes after one of its members, a spread, whose own fields of those
+// names never reach the literal. A name that can't be read is left out, so the spread's field is judged all the same.
+func (lowering *lowering) literalKeysAfter(member *ast.Node) map[string]bool {
+	written := map[string]bool{}
+	after := false
+	for _, property := range member.Parent.AsObjectLiteralExpression().Properties.Nodes {
+		if property == member {
+			after = true
+			continue
+		}
+		if key, readable := lowering.literalMemberKey(property); after && readable {
+			written[key] = true
+		}
+	}
+	return written
 }
 
 // literalMemberWidened judges own, the value of a literal's member, against each slot of its property
