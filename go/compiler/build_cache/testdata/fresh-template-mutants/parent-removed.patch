@@ -1,0 +1,8 @@
+diff --git a/go/compiler/build_cache/identity_test.go b/go/compiler/build_cache/identity_test.go
+--- a/go/compiler/build_cache/identity_test.go
++++ b/go/compiler/build_cache/identity_test.go
+@@ -321,3 +321,3 @@ func (template freshGoTemplate) remove() error {
+ 	})
+-	removeError := os.RemoveAll(template.made)
++	removeError := os.RemoveAll(filepath.Dir(template.made))
+ 	if removeError == nil {

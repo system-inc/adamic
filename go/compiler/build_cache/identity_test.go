@@ -227,8 +227,15 @@ func resetRepositoryRoot() {
 // freshTemplate is freshGoCache's template, built once per process in a directory TestMain removes.
 var freshTemplate struct {
 	once       sync.Once
-	directory  string
+	template   freshGoTemplate
 	buildError error
+}
+
+// A freshGoTemplate is a Go build cache in a directory made for it alone. made is that directory, empty when none was
+// made, and cache is the build cache inside, empty when its build failed. They're kept apart, so what is removed is
+// never worked out from a path that could be either.
+type freshGoTemplate struct {
+	made, cache string
 }
 
 // freshGoCache is a Go build cache holding the standard library and runtime/cgo and nothing of the repository under
@@ -238,7 +245,7 @@ var freshTemplate struct {
 func freshGoCache(test *testing.T) func() string {
 	test.Helper()
 	freshTemplate.once.Do(func() {
-		freshTemplate.directory, freshTemplate.buildError = buildFreshTemplate()
+		freshTemplate.template, freshTemplate.buildError = buildFreshTemplate(freshFlags)
 	})
 	if freshTemplate.buildError != nil {
 		test.Fatal(freshTemplate.buildError)
@@ -246,59 +253,63 @@ func freshGoCache(test *testing.T) func() string {
 	return func() string {
 		test.Helper()
 		directory := filepath.Join(test.TempDir(), "go-build")
-		if copyFsError := os.CopyFS(directory, os.DirFS(freshTemplate.directory)); copyFsError != nil {
+		if copyFsError := os.CopyFS(directory, os.DirFS(freshTemplate.template.cache)); copyFsError != nil {
 			test.Fatal(copyFsError)
 		}
 		return directory
 	}
 }
 
-func buildFreshTemplate() (string, error) {
+// buildFreshTemplate builds the template with go's flags. Whether or not the build works, the answer names the
+// directory that was made, for the caller to remove.
+func buildFreshTemplate(flags []string) (freshGoTemplate, error) {
 	directory, temporaryDirectoryError := os.MkdirTemp("", "buildcache-fresh-template-")
 	if temporaryDirectoryError != nil {
-		return "", temporaryDirectoryError
+		return freshGoTemplate{}, temporaryDirectoryError
 	}
-	template, module := filepath.Join(directory, "go-build"), filepath.Join(directory, "module")
+	template := freshGoTemplate{made: directory}
+	cache, module := filepath.Join(directory, "go-build"), filepath.Join(directory, "module")
 	for name, content := range map[string]string{
 		"go.mod":  "module example.com/template\n\ngo 1.21\n",
 		"main.go": "package main\n\n// int one(void) { return 1; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(C.one()) }\n",
 	} {
 		if createDirectoryError := os.MkdirAll(module, 0o755); createDirectoryError != nil {
-			return directory, createDirectoryError
+			return template, createDirectoryError
 		}
 		if writeError := os.WriteFile(filepath.Join(module, name), []byte(content), 0o644); writeError != nil {
-			return directory, writeError
+			return template, writeError
 		}
 	}
 	command := toolchain.CommandIn(
 		module,
 		"go",
-		append(append([]string{"build"}, freshFlags...), "-o", filepath.Join(module, "template"), ".")...,
+		append(append([]string{"build"}, flags...), "-o", filepath.Join(module, "template"), ".")...,
 	)
-	command.Env = append(append(command.Env, freshCache(template)...), "GOWORK=off", "GOFLAGS=")
+	command.Env = append(append(command.Env, freshCache(cache)...), "GOWORK=off", "GOFLAGS=")
 	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		return directory, fmt.Errorf("the template Go build cache: %w\n%s", combinedOutputError, combined)
+		return template, fmt.Errorf("the template Go build cache: %w\n%s", combinedOutputError, combined)
 	}
+	template.cache = cache
 	return template, nil
 }
 
 func TestMain(suite *testing.M) {
 	code := suite.Run()
-	if freshTemplate.directory != "" {
-		// A template that won't go changes no test's verdict, so it is named rather than failing the run.
-		if removeError := removeFreshTemplate(); removeError != nil {
-			log.Printf("build_cache: the fresh Go build cache template stays behind: %v", removeError)
-		}
+	// A template that won't go changes no test's verdict, so it is named rather than failing the run.
+	if removeError := freshTemplate.template.remove(); removeError != nil {
+		log.Printf("build_cache: the fresh Go build cache template stays behind: %v", removeError)
 	}
 	os.Exit(code)
 }
 
-// removeFreshTemplate removes the directory freshTemplate was built in. Go writes its cache read-only, so the tree is
-// made writable before it goes; what couldn't be made writable is named only when the directory stays.
-func removeFreshTemplate() error {
-	directory := filepath.Dir(freshTemplate.directory)
+// remove removes the directory made for the template, and nothing when none was made. Go writes its cache read-only, so
+// the tree is made writable before it goes; what couldn't be made writable is named only when the directory stays.
+func (template freshGoTemplate) remove() error {
+	if template.made == "" {
+		return nil
+	}
 	var unwritable []error
-	walkError := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir(template.made, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			unwritable = append(unwritable, pathError)
 			return nil
@@ -308,11 +319,38 @@ func removeFreshTemplate() error {
 		}
 		return nil
 	})
-	removeError := os.RemoveAll(directory)
+	removeError := os.RemoveAll(template.made)
 	if removeError == nil {
 		return nil
 	}
 	return errors.Join(append(unwritable, walkError, removeError)...)
+}
+
+// A template whose build fails is removed by itself, and what else is in the machine's temporary directory stays: that
+// directory is every program's, and a test once took it whole (#a4vsqy4). Here it's one of the test's own, which holds
+// another file. Mutant: what is removed is the directory the made one is in.
+// Not parallel: `TMPDIR` is process-wide.
+func TestAFailedTemplateIsRemovedAlone(test *testing.T) {
+	temporary := test.TempDir()
+	write(test, temporary, "anothers", "kept")
+	test.Setenv("TMPDIR", temporary)
+	template, buildError := buildFreshTemplate([]string{"-a-flag-go-does-not-have"})
+	if buildError == nil {
+		test.Fatal("go built the template with a flag it doesn't have, so nothing here failed")
+	}
+	if filepath.Dir(template.made) != temporary || template.cache != "" {
+		test.Fatalf("the failed build answers %+v, want a directory made in %s and no cache", template, temporary)
+	}
+	if removeError := template.remove(); removeError != nil {
+		test.Fatal(removeError)
+	}
+	entries, readDirectoryError := os.ReadDir(temporary)
+	if readDirectoryError != nil {
+		test.Fatalf("the temporary directory is gone with the template: %v", readDirectoryError)
+	}
+	if len(entries) != 1 || entries[0].Name() != "anothers" {
+		test.Errorf("the temporary directory holds %v, want the other file alone", entries)
+	}
 }
 
 // A repository of its own for the stale-product tests, keyed and built from the test's working directory.
