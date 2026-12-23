@@ -25,6 +25,13 @@ wides.set('a', held);
 const wide = wides.get('a');
 `
 
+// heldFieldBehindGetter gives a program a getter of v, so its reads of v go through dispatchers, one for each site
+// and all under one symbol, which have to stay one body.
+const heldFieldBehindGetter = `class Shown { get v(): string | number { return 'shown'; } }
+function first(one: Wide): string { return String(one.v); }
+function second(one: Wide): string { return String(one.v); }
+`
+
 // heldFieldPins are programs that read a bare number through a wider type, one for each road a read takes. Node
 // answers each; native read the number's bits as an address. Each prints a line first, so the stop is seen to
 // come after everything Node printed up to there.
@@ -104,6 +111,11 @@ console.log(String(made.v) + String(held.v));
 	{"module pattern", `const got: Wide = { v: 'boxed' };
 const { v } = got;
 console.log(String(v) + String(held.v));
+`},
+	{"getter", heldFieldBehindGetter + `const both: Wide[] = [new Shown(), { v: 'plain' }];
+for (const one of both) {
+	console.log(first(one) + second(one) + String(held.v));
+}
 `},
 	{"absent", `const none: { readonly v?: string | number } = {};
 const some: { readonly v?: string | number } = { v: 'some' };
@@ -191,6 +203,39 @@ func TestAFieldHeldBoxedIsRead(test *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A dispatcher serves every site that reads through it, so its stop names none. Mutant: built without the guard,
+// it doesn't stop that way.
+func TestAFieldHeldBareIsStoppedBehindAGetter(test *testing.T) {
+	test.Parallel()
+	path := heldFieldPath(test, heldFieldBehindGetter+`const wides = new Map<string, Wide>();
+wides.set('a', new Shown());
+wides.set('b', held);
+const shown = wides.get('a');
+const bare = wides.get('b');
+if (shown !== undefined && bare !== undefined) {
+	console.log(first(shown));
+	console.log(second(bare));
+}
+`)
+	truth := onNode(test, path)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
+	}
+	if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
+		test.Errorf("javascript: %s", difference)
+	}
+	got, _ := natively(test, program)
+	stop := "adamic: panic: " + ir.FieldHeldBareStop + " (reading 'v')\n"
+	if got.exitCode != 70 || string(got.stdout) != "shown\n" || string(got.stderr) != stop {
+		test.Fatalf("native: %s", optionsBaseShown(got))
+	}
+	unguarded := native.CWithOptions(program, native.EmitOptions{UnguardedFieldReads: true})
+	if strings.Contains(unguarded, "adamic_field_held_boxed(") {
+		test.Fatal("the mutant still holds the guard")
 	}
 }
 

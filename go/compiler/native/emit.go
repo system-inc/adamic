@@ -245,6 +245,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			bodies.WriteString(emitter.generatorFunction(index))
 			continue
 		}
+		// A function with no source of its own is a helper the compiler made (emitter_held_field_reads.go).
+		emitter.helperBody = function.Source.Module == ""
 		for _, inRegion := range emitter.regionVariants(index) {
 			emitter.inRegion = inRegion
 			emitter.resetCounters()
@@ -276,7 +278,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			}
 		}
 	}
-	emitter.inRegion = false
+	emitter.inRegion, emitter.helperBody = false, false
 	emitter.resetCounters()
 	emitter.indent = 1
 	emitter.asyncMain()
