@@ -659,12 +659,22 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
             "function": "TestRunCommandCaptureLimit",
+            "callHash": "5cc139ebe8ac318ea5ec4a195bb7ea0422416b7a2be1503244307a61b968add9"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
+            "function": "TestRunCommandCaptureLimit",
             "callHash": "fcc4c956437db2b6f9df1b7cd3694d9748e4ee793bfc40ff3e0d12fcc8390649"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
             "function": "TestRunCommandExactCaptureCapacity",
             "callHash": "3f712bf8063076f0f55315f2fd4b9eea09a009c823bccf6e5ef1a4d1b6972936"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
+            "function": "TestRunCommandExactCaptureCapacity",
+            "callHash": "be171715138b1afa3729ccf8c1ee08867ca9fa5720013d362ed430d635a5a628"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
@@ -690,6 +700,11 @@
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
             "function": "prepareCache",
             "callHash": "ba9a682af4c18e1b76be02aacd3d4d82d8ad0ba881ab87e75fcc37a57f1174b3"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
+            "function": "regExpWasiAgrees",
+            "callHash": "5e51b1d6961fd8eff1d8d853371d50c418a3c15b7bf4d0372928662e1fe4c867"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
@@ -1459,6 +1474,11 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestGraphAdoptionCallsMapRelocation",
+            "callHash": "81cba9410d618e3f472ce54f5b48971823c241fb3833f75d22acbf730247d097"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestGraphAdoptionCallsMapRelocation",
             "callHash": "b9411bcf6a52a085b4f715dee30343b6dbc64181f697c18a25931f71a75eab6a"
         },
         {
@@ -1480,6 +1500,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestGraphParallelOutsideCountIsRefused",
             "callHash": "b9411bcf6a52a085b4f715dee30343b6dbc64181f697c18a25931f71a75eab6a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestGraphParallelOutsideCountIsRefused",
+            "callHash": "fe6fc3a0d0f9625bce8ea769bf378dc1bf654a9727a487ed40425131df48d69e"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2439,6 +2464,11 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "async2RuntimeGuard",
+            "callHash": "709012dfd4143165aa31c8d28110f7601564ca5f998ee823f766931692deea3f"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "async2RuntimeGuard",
             "callHash": "771da2d188bc72e4cbc278b1ebc80474acb90ca4f45512f8b1bc3b81db4b0e87"
         },
         {
@@ -2508,6 +2538,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "checkDecodedInput",
+            "callHash": "cb2e9f413b94e7dfdcdc46d3443212be6c5b135981544811f6649c7bebf27c59"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "checkRemoteScan",
             "callHash": "1f929ba9a12211dc0eb200b9a5562b085be43e209b7fd7561d5bb9ff6eb1efbd"
         },
@@ -2555,6 +2590,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "compilerConcurrencyMatchesNode",
             "callHash": "241ca24c9cd0daac2fefbccfa6f97e2b48519076a679fa23b321974f50128a20"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "compilerConcurrencyMatchesNode",
+            "callHash": "8eb68813b3291cc90aaacf849a498ec713c6708cc73b6779dafd5a5aaeb909ba"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2664,6 +2704,11 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "generatorRuntimeGuard",
+            "callHash": "11ab89d48948b156fae648ceff77888fd20944be1a42c8cb4f11b12811ec87e6"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "generatorRuntimeGuard",
             "callHash": "49791cff83261bd813727db414999539a02b3dbbedb630caa407e506d9b13947"
         },
         {
@@ -2694,12 +2739,22 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "graphRefusalGuard",
+            "callHash": "99aaaea05a7126ffafc0033533f28da72ee7adf46abd8787164d7ffaaf850d61"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "graphRefusalGuard",
             "callHash": "b9411bcf6a52a085b4f715dee30343b6dbc64181f697c18a25931f71a75eab6a"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "graphRefusalGuard",
             "callHash": "cf9e2bba3059d57699963a40dfc4615087287c91e0650aa55d40a06bd7c641f3"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "graphRuntimeGuard",
+            "callHash": "0bf5f6f69b3bfd1ae3d2673edb7728f3795e6c2d4793c394bdbee70b30bc24a2"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2780,6 +2835,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "mapSetRuntimeRun",
             "callHash": "0c1c4c2ba80174c225fce7d259372190f3bee703e384f2747f7df0f20e2eb0ca"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "mapSetRuntimeRun",
+            "callHash": "323217d9ee608a7b1163c285d1072467ca1f65140851c0acdfa15b7dc4d5fdfa"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -3240,6 +3300,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "sourcePin",
             "callHash": "8b7a1c4b42f4d00ad153d65a3a841da054935d77ccf769182fd4455e668bdf2f"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "stableProgramMatchesNode",
+            "callHash": "5edcb1c8330d6573e589a6f9cfed07b82e912490a21067ec0e037912ed61a73f"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",

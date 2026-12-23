@@ -16,7 +16,7 @@ import (
 // Each names a file by what only the run knows (a program's imports, a fixture's name, what go lists), or is a test's
 // stand-in handed its list.
 const (
-	baselineSiteCount             = 1170
+	baselineSiteCount             = 1183
 	baselineCompilerSiteCount     = 76
 	baselineProductInputSiteCount = 17
 	baselineRuledCount            = 20
