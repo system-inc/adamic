@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/git_question.go
++++ b/go/command/steward/receipts/git_question.go
+@@ -20,7 +20,7 @@
+ 		{"ls-files", "--stage", "-z"},
+ 		{"ls-files", "--recurse-submodules", "-z"},
+ 	} {
+-		if slices.Equal(arguments, shape) {
++		if len(arguments) >= len(shape) && slices.Equal(arguments[:len(shape)], shape) {
+ 			return whole, true
+ 		}
+ 	}

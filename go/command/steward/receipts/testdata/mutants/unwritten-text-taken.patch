@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/question.go
++++ b/go/command/steward/receipts/question.go
+@@ -85,7 +85,7 @@
+ 		}
+ 		questions[Question{QuestionKind(kind), path}] = true
+ 	}
+-	if questions.Text() != text {
++	if false && questions.Text() != text {
+ 		return nil, fmt.Errorf("the questions aren't written as this version writes them, so they may be cut")
+ 	}
+ 	return questions, nil

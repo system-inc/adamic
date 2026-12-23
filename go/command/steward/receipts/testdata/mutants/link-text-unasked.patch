@@ -1,0 +1,12 @@
+--- a/go/command/steward/receipts/judge.go
++++ b/go/command/steward/receipts/judge.go
+@@ -96,9 +96,6 @@
+ 		return
+ 	}
+ 	landed := judged.job.Table.Land(relative, !at.Itself)
+-	for _, link := range landed.links {
+-		judged.asks(QuestionContent, link, seen.By)
+-	}
+ 	if landed.outside != "" {
+ 		name := landed.outside
+ 		if !path.IsAbs(name) {

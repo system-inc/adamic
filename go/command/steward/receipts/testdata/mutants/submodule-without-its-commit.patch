@@ -1,0 +1,16 @@
+--- a/go/command/steward/receipts/table.go
++++ b/go/command/steward/receipts/table.go
+@@ -101,7 +101,13 @@
+ 			return fmt.Errorf("git ls-tree in %s said %q, no entry", at, line)
+ 		}
+ 		name = path.Join(at, name)
++		if parts[0] == submoduleMode {
++			parts[2] = ""
++		}
+ 		table.add(name, entry{parts[0], parts[2]})
++		if parts[0] == submoduleMode {
++			parts[2] = strings.Fields(fields)[2]
++		}
+ 		switch parts[0] {
+ 		case linkMode:
+ 			text, textError := run(repository, "git", "cat-file", "blob", parts[2])
