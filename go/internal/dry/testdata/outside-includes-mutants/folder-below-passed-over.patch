@@ -1,0 +1,13 @@
+diff --git a/go/internal/dry/outside_includes_test.go b/go/internal/dry/outside_includes_test.go
+index d694c591e2..fa2699c266 100644
+--- a/go/internal/dry/outside_includes_test.go
++++ b/go/internal/dry/outside_includes_test.go
+@@ -218,7 +218,7 @@ func builtInFromOutside(root, folder string, preambles map[string]string) ([]str
+ 			return nil, readError
+ 		}
+ 		follow(reached[index], string(content))
+-		if path.Dir(reached[index]) != folder {
++		if !strings.HasPrefix(reached[index], folder+"/") {
+ 			outside = append(outside, reached[index])
+ 		}
+ 	}

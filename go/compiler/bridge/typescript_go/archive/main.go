@@ -13,6 +13,9 @@ import (
 	"sync"
 	"unsafe"
 
+	// The header this package's tsgo.h includes is that package's embedded file. Go hashes only the files in this
+	// folder for a cgo build, so without the import an edit to the header would get the old compile from its cache.
+	_ "github.com/system-inc/adamic/go/compiler/bridge/typescript_go"
 	bridge "github.com/system-inc/adamic/go/compiler/bridge/typescript_go/checker"
 )
 
