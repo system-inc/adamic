@@ -1,12 +1,13 @@
 diff --git a/go/compiler/lower/lowering_host_file.go b/go/compiler/lower/lowering_host_file.go
+index 72464e130d..2eed29fd9d 100644
 --- a/go/compiler/lower/lowering_host_file.go
 +++ b/go/compiler/lower/lowering_host_file.go
-@@ -38,8 +38,9 @@
+@@ -38,8 +38,9 @@ func (lowering *lowering) hostFileCall(callee *ast.Node) string {
  	if called.Kind != ast.KindPropertyAccessExpression {
  		return ""
  	}
 -	access := called.AsPropertyAccessExpression()
--	if access.QuestionDotToken != nil || !lowering.isHostFile(access.Expression) {
+-	if lowering.inOptionalChain(called) || !lowering.isHostFile(access.Expression) {
 +	member := lowering.checker.GetSymbolAtLocation(called)
 +	if member == nil || len(member.Declarations()) == 0 ||
 +		!load.IsPrelude(ast.GetSourceFileOfNode(member.Declarations()[0])) {

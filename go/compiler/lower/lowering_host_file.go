@@ -48,8 +48,9 @@ func (lowering *lowering) hostFileCall(callee *ast.Node) string {
 	return ""
 }
 
-// hostFileValueRefusal refuses File anywhere but as the receiver of a direct call of a member: as a
+// hostFileValueRefusal stops File anywhere but as the receiver of a direct call of a member: as a
 // value, destructured, with a member read and not called, indexed, or called through ?., call or bind.
+// It's NotYet, as a host function used as a value is (lowering_library_node_host.go).
 func (lowering *lowering) hostFileValueRefusal(node *ast.Node) error {
 	if node.Kind != ast.KindIdentifier || !lowering.isHostFile(node) || lowering.isHostFileName(node) {
 		return nil
@@ -72,11 +73,7 @@ func (lowering *lowering) hostFileValueRefusal(node *ast.Node) error {
 			return nil
 		}
 	}
-	return &Refused{
-		Where: lowering.stopWhere(stopSite{node: node, function: -1, statement: -1}),
-		What:  "File as a value",
-		Fix:   "call File.readText, File.readBytes or File.write directly",
-	}
+	return lowering.notYet(node, "File used as a value")
 }
 
 // isHostFileName reports whether an identifier names File without reading it: in an import or an export,

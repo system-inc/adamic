@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// File has no value of its own: every use but a direct call of a member is refused.
+// File has no value of its own yet: every use but a direct call of a member is NotYet.
 func TestFileIsNeverAValue(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, use string }{
@@ -23,9 +23,9 @@ func TestFileIsNeverAValue(test *testing.T) {
 			test.Parallel()
 			source := "import { File } from 'adamic:file-system/File';\n" + probe.use
 			_, loweredError := lowerSourceAs(test, source, ".a")
-			var refused *Refused
-			if !errors.As(loweredError, &refused) || refused.What != "File as a value" {
-				test.Errorf("want Refused File as a value, got %v", loweredError)
+			var notYet *NotYet
+			if !errors.As(loweredError, &notYet) || notYet.What != "File used as a value" {
+				test.Errorf("want NotYet File used as a value, got %v", loweredError)
 			}
 		})
 	}

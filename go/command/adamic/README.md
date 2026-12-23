@@ -8,7 +8,7 @@ Run wrangler from that directory. No `nodejs_compat` is needed.
 
 The entry must export `function handle(request: HttpRequest): HttpResponse` or
 `async function handle(request: HttpRequest): Promise<HttpResponse>`, using the library
-Promise and the exact types from `'adamic/http'`. The command checks the signature before writing
+Promise and the exact types from `'adamic:http/Http'`. The command checks the signature before writing
 anything. Module statements run once at startup. Exported generic functions are
 refused; export a concrete function instead.
 
@@ -20,7 +20,7 @@ Missing or non-string bindings log `environment binding "NAME" is missing or not
 and return status 500 with body `internal error`; values are never logged. Undeclared
 bindings are not exposed. A synchronous environment handler can call selected Wasm
 functions through the same bridge. Wasm bridge assembly refuses missing or duplicate
-export markers before output is written. This head needs no `adamic/workers` prelude module.
+export markers before output is written. This head needs no `adamic:workers/Kv` prelude module.
 
 The bridge passes `method` and the whole `url` unchanged, `path` as the URL's
 percent-encoded pathname, decoded query fields in search parameter order,

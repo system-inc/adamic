@@ -82,6 +82,9 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 	}
 	emitter := &emitter{program: program, options: options}
 	var builder strings.Builder
+	// 'adamic' is this backend's private runtime (tests/oracle/node/adamic.mjs), the contract between the code it
+	// emits and that file. It is never a program's surface: a program imports the adamic: modules, and the loader
+	// refuses 'adamic' from one (#za5680j).
 	runtimeImport := "'adamic'"
 	if options.RuntimeImport != "" {
 		runtimeImport = quote(options.RuntimeImport)

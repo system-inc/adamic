@@ -446,11 +446,11 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	},
 	reflect.TypeFor[ir.ReadTextFile](): {
 		class: graphFlowCannotHold,
-		why:   "{ kind, text } or { kind, message }, strings (ir.go:1280)",
+		why:   "{ outcome, text } or { outcome, message }, strings (ir.go:1280)",
 	},
 	reflect.TypeFor[ir.ReadBinaryFile](): {
 		class: graphFlowCannotHold,
-		why:   "{ kind, bytes } or { kind, message }, a typed array of bytes and a string (ir.go:1288)",
+		why:   "{ outcome, bytes } or { outcome, message }, a typed array of bytes and a string (ir.go:1288)",
 	},
 	reflect.TypeFor[ir.ProgramArguments](): {
 		class: graphFlowCannotHold,
@@ -460,15 +460,15 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.Utf8At]():     {class: graphFlowCannotHold, why: "a number (ir.go:1283)"},
 	reflect.TypeFor[ir.WriteTextFile](): {
 		class: graphFlowCannotHold,
-		why:   "{ kind } or { kind, message }, strings (ir.go:1284)",
+		why:   "{ outcome } or { outcome, message }, strings (ir.go:1284)",
 	},
 	reflect.TypeFor[ir.ReadDirectory](): {
 		class: graphFlowCannotHold,
-		why:   "{ kind, names } or { kind, message }, strings and an array of strings (ir.go:1285)",
+		why:   "{ outcome, names } or { outcome, message }, strings and an array of strings (ir.go:1285)",
 	},
 	reflect.TypeFor[ir.FileStatus](): {
 		class: graphFlowCannotHold,
-		why:   "{ kind, type, size, symbolicLink } or { kind, message }, strings, a number and a boolean (ir.go:1286)",
+		why:   "{ outcome, type, size, symbolicLink } or { outcome, message }, strings, a number and a boolean (ir.go:1286)",
 	},
 	reflect.TypeFor[ir.MapClear]():   {class: graphFlowCannotHold, why: "void (ir.go:1291)"},
 	reflect.TypeFor[ir.MapForEach](): {class: graphFlowCannotHold, why: "void (ir.go:1292)"},

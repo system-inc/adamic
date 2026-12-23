@@ -377,7 +377,7 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	return result;
 }
 
-// The shape File.readBytes's success comes in, { kind, bytes }: both references, a string and a
+// The shape File.readBytes's success comes in, { outcome, bytes }: both references, a string and a
 // Uint8Array. Like the others it is a plain object on Node, so its methods are none.
 static const char *const binary_names[] = {"outcome", "bytes"};
 static const adamic_shape binary_shape = {2, binary_names, both_references, NULL, ok_kinds};
