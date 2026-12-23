@@ -3,9 +3,9 @@
 Nine programs, the same source run three ways: Adamic's native binary (`adamic build`, clang `-O2`, no sanitizers), Node, and Bun when it's installed. Each program constructs deterministic input and prints a checksum, so there is no input-file I/O in the timing and every runtime has to give the same answer.
 
 ```
-go run ./bench                      # every program, 5 interleaved rounds, best of 5
-go run ./bench -rounds 9 -only trees,nbody -timeout 300s
-go run ./bench -only parallel_files -threads 1,2,4,8,16 -rounds 5
+go run ./go/performance                      # every program, 5 interleaved rounds, best of 5
+go run ./go/performance -rounds 9 -only trees,nbody -timeout 300s
+go run ./go/performance -only parallel_files -threads 1,2,4,8,16 -rounds 5
 ```
 
 `-threads` interleaves native thread settings too; Node and Bun use the independent sequential `parallelMap` shim. Parallel counts use one thread so peak liveness is reproducible.
@@ -36,8 +36,8 @@ On Linux every program runs through [go/internal/benchmark/reaper/reaper.c](../i
 - `claim`: the 1.0.0 claim's workload, native tsc's full check of src/compiler, once tsc builds natively.
 
 ```
-go run ./bench -compare <baseline sha> <candidate sha> -suite everyday -samples 15
-go run ./bench -compare <sha> <sha> -suite everyday -only trees -plant candidate -plant-ms 95
+go run ./go/performance -compare <baseline sha> <candidate sha> -suite everyday -samples 15
+go run ./go/performance -compare <sha> <sha> -suite everyday -only trees -plant candidate -plant-ms 95
 ```
 
 `-compare` builds `go/command/adamic` at each commit in a detached worktree, builds every program with both from this checkout's source, and makes eight runs of each program per sample: Node, baseline, Node, candidate, Node, candidate, Node, baseline, with the sides swapped on odd samples. Each runner's runs in a sample are combined as their mean. A program is judged on user time unless the suite says `wall` (parallel_files, whose user time rises with threads by design).
@@ -49,10 +49,10 @@ Each row gives the median of the per-sample ratios, candidate over baseline, and
 ## Against the Benchmarks Game's Go and Rust
 
 ```
-go run ./bench -game -go <Go 1.23.1's go> -rustc <rustc 1.84.1> -crates go/performance/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps [-pcre <prefix>] [-go-modules <dir>] [-samples 15] [-only fasta,nbody]
+go run ./go/performance -game -go <Go 1.23.1's go> -rustc <rustc 1.84.1> -crates go/performance/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps [-pcre <prefix>] [-go-modules <dir>] [-samples 15] [-only fasta,nbody]
 ```
 
-`-game` measures Adamic native and Node against the game's own Go and Rust entries, vendored unchanged in [game/](game/README.md), all four on one box. Adamic and Node run the holdout ports and, for binarytrees, nbody and spectralnorm, the everyday sources, at the sizes those use; Go and Rust get the same n, built with the game's toolchains and flags, which the box holds and the flags name. Every runner's output must be Node's byte for byte before any time counts, or the row is a gap. Each program's runners run interleaved, in an order rotated and reversed so none always follows the same one, and each figure is its best of `-samples` runs: wall, user and system time, peak resident set, and instructions:u from perf where it can count.
+`-game` measures Adamic native and Node against the game's own Go and Rust entries, vendored unchanged in [game/](game/README.md), all four on one box. Adamic and Node run the holdout ports and, for binarytrees, nbody and spectralnorm, the everyday sources, at the sizes those use; Go and Rust get the same n, built with the game's toolchains and flags, which the box holds and the flags name. Every runner's output must be Node's byte for byte before any time counts, or the row is a gap. The report is printed whole, and the run then ends red when one of the game's own entries didn't build. Each program's runners run interleaved, in an order rotated and reversed so none always follows the same one, and each figure is its best of `-samples` runs: wall, user and system time, peak resident set, and instructions:u from perf where it can count.
 
 There's one table per basis: the game's fastest entry in each language, mostly several threads, its fastest entry that runs one thread, and its fastest portable entry where the fastest needs SSSE3 or AVX. Every row names its basis and whether it's like for like, and the headline counts only one thread against one thread, since Adamic's programs here run one. A call is made on each runner's fastest-to-slowest range, never its best alone: Adamic is faster than an entry only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. The record, and how the toolchains and crates are laid, are in [game/README.md](game/README.md). The game's own times sit in a labeled sanity column, from its i5-3330 at its n, never as a comparison. Losses are listed beside wins, then the gaps: sort, word_count, tokenizer, devirtualize and parallel_files, which have no Go or Rust entry; pidigits, which Adamic refuses; and any build that stops or output that isn't Node's. As with the holdout, these rows are reported, never tuned against.
 

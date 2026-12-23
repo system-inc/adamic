@@ -1,6 +1,6 @@
 # The Benchmarks Game's Go and Rust entries
 
-The Computer Language Benchmarks Game's own Go and Rust programs, vendored so `go run ./bench -game` can measure Adamic against them on one box, all four languages measured there (go/performance/game.go, and go/performance/README.md). They are never edited, never formatted and never tuned against: each file is the archive's bytes, and `TestVendoredFilesAreTheArchivesBytes` holds every one to the sha256 [programs.json](programs.json) records for it. `.gitattributes` keeps git from converting them; the LICENSE files end their lines in CRLF, as the archive has them.
+The Computer Language Benchmarks Game's own Go and Rust programs, vendored so `go run ./go/performance -game` can measure Adamic against them on one box, all four languages measured there (go/performance/game.go, and go/performance/README.md). They are never edited, never formatted and never tuned against: each file is the archive's bytes, and `TestVendoredFilesAreTheArchivesBytes` holds every one to the sha256 [programs.json](programs.json) records for it. `.gitattributes` keeps git from converting them; the LICENSE files end their lines in CRLF, as the archive has them.
 
 ## Where they came from
 
@@ -71,7 +71,7 @@ On the box, once: [lay-toolchains.sh](lay-toolchains.sh) lays the game's toolcha
 
 ```
 (cd go/performance/game/rust-deps && RUSTC=/opt/bench-game/rust-1.84.1/bin/rustc /opt/bench-game/rust-1.84.1/bin/cargo build --release --offline --config /opt/bench-game/cargo-vendor/<Cargo.lock's sha256>.config.toml --target x86_64-unknown-linux-gnu)
-go run ./bench -game -go /opt/bench-game/go1.23.1/bin/go -rustc /opt/bench-game/rust-1.84.1/bin/rustc -crates go/performance/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps -pcre /opt/bench-game/pcre -go-modules /opt/bench-game/gomod/<go.sum's sha256>
+go run ./go/performance -game -go /opt/bench-game/go1.23.1/bin/go -rustc /opt/bench-game/rust-1.84.1/bin/rustc -crates go/performance/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps -pcre /opt/bench-game/pcre -go-modules /opt/bench-game/gomod/<go.sum's sha256>
 ```
 
 The `--target` keeps the crates the entries link apart from those cargo builds for build scripts: without it both land in one directory, and a crate both need, such as libc, is there twice at one version with different features (J-wme5jp2), which the runner refuses to guess between. pcre2-sys links -pcre's libpcre2 only when pkg-config finds it, and otherwise builds its bundled copy without a word: build rust-deps with pkg-config on `PATH`, `PKG_CONFIG_LIBDIR` at -pcre's `usr/lib/x86_64-linux-gnu/pkgconfig` and `PKG_CONFIG_SYSROOT_DIR` at -pcre, as the runner sets them for the Go entry.

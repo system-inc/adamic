@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The Benchmarks Game's toolchains and offline dependency sets (#xatfpdg), laid at one prefix, /opt/bench-game, so a
-# sealed job with no network builds and runs the game's Go, Rust and C entries (`go run ./bench -game`; README.md here
+# sealed job with no network builds and runs the game's Go, Rust and C entries (`go run ./go/performance -game`; README.md here
 # names where each lands and the flag that reads it). Run it as root on a fresh image builder, from an adamic checkout,
 # as a step of its own before anything walls the box off: everything here is fetched, so it runs while the box can
 # still resolve names, and an image that names this prefix by its manifest.json runs it before writing its own manifest.
@@ -127,12 +127,14 @@ for deb in "$work/debs"/*.deb; do dpkg -x "$deb" "$prefix/pcre"; done
 # own. src/lib.rs stands since cargo reads the manifest's targets, and .cargo/config.toml since its resolver setting is
 # the one Cargo.lock was made under. RUSTC names the game's compiler, since that resolver asks rustc its version and no
 # rustc is on the PATH. --locked refuses any change to Cargo.lock, and it's compared byte for byte all the same.
+# --versioned-dirs lays each crate at <package>-<version>, which is how -game tells a crate's rlib from another
+# version's: it reads that directory in the .d file beside it. Under cargo's bare names it finds none of them.
 crate=$work/crate
 install -d -m 0755 "$crate" "$crate/src" "$crate/.cargo" "$prefix/cargo-vendor"
 cp rust-deps/Cargo.toml rust-deps/Cargo.lock "$crate/"
 cp rust-deps/src/lib.rs "$crate/src/lib.rs"
 cp rust-deps/.cargo/config.toml "$crate/.cargo/config.toml"
-(cd "$crate" && CARGO_HOME="$work/cargo-home" RUSTC="$rustRoot/bin/rustc" "$rustRoot/bin/cargo" vendor --locked "$vendor" > "$work/vendor.config.toml") ||
+(cd "$crate" && CARGO_HOME="$work/cargo-home" RUSTC="$rustRoot/bin/rustc" "$rustRoot/bin/cargo" vendor --locked --versioned-dirs "$vendor" > "$work/vendor.config.toml") ||
 	refuse "cargo vendor didn't vendor Cargo.lock's crates"
 crates=$(find "$vendor" -mindepth 1 -maxdepth 1 -type d | wc -l)
 [ "$crates" = $crateCount ] || refuse "cargo vendor laid $crates crates, not the $crateCount Cargo.lock names"

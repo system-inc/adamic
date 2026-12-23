@@ -299,3 +299,14 @@ func TestLayToolchainsFetchesEachArchitecturesTarballs(test *testing.T) {
 		}
 	}
 }
+
+// The crates are vendored under their versions: -game tells a crate's rlib from another version's by the
+// <package>-<version> directory in the .d file beside it (crateLibrary), and cargo vendor's bare names
+// leave it none to find, so every entry that links one has no build.
+func TestTheCratesAreVendoredUnderTheirVersions(test *testing.T) {
+	test.Parallel()
+	vendor := liftedLine(test, layToolchainsLines(test), `(cd "$crate" && CARGO_HOME=`)[0]
+	if !strings.Contains(vendor, ` vendor --locked --versioned-dirs "$vendor"`) {
+		test.Errorf("game/lay-toolchains.sh vendors the crates without --versioned-dirs: %q", vendor)
+	}
+}

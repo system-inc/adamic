@@ -1,8 +1,8 @@
 // Command bench times Adamic's native binaries against Node and Bun on the same programs.
 //
-//	go run ./bench [-rounds 5] [-timeout 120s] [-only nbody,trees]
-//	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-seed n]
-//	go run ./bench -game -go <go> -rustc <rustc> -crates <dir> [-pcre <prefix>] [-go-modules <dir>] \
+//	go run ./go/performance [-rounds 5] [-timeout 120s] [-only nbody,trees]
+//	go run ./go/performance -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-seed n]
+//	go run ./go/performance -game -go <go> -rustc <rustc> -crates <dir> [-pcre <prefix>] [-go-modules <dir>] \
 //		[-samples 15] [-only fasta,nbody]
 //
 // The second form compares two commits of Adamic on a suite of go/performance/suites.json, and is described
@@ -164,7 +164,7 @@ func main() {
 		if !flagGiven("seed") {
 			*seed = uint64(time.Now().UnixNano())
 		}
-		measureGame(gameRequest{
+		if measureGameError := measureGame(gameRequest{
 			goBinary:  *goBinary,
 			rustc:     *rustc,
 			crates:    *crates,
@@ -174,7 +174,9 @@ func main() {
 			only:      *only,
 			timeout:   *timeout,
 			seed:      *seed,
-		})
+		}); measureGameError != nil {
+			fail(measureGameError)
+		}
 		return
 	}
 
@@ -208,7 +210,7 @@ func main() {
 		return
 	}
 
-	directory, benchDirectoryError := benchDirectory()
+	root, directory, benchDirectoryError := benchDirectory()
 	if benchDirectoryError != nil {
 		fail(benchDirectoryError)
 	}
@@ -239,7 +241,7 @@ func main() {
 	); writeError != nil {
 		fail(writeError)
 	}
-	shim := "export * from " + strconv.Quote(filepath.Join(filepath.Dir(directory), "oracle", "adamic.mjs")) + ";\n"
+	shim := "export * from " + strconv.Quote(adamicModule(root)) + ";\n"
 	if writeError := os.WriteFile(
 		filepath.Join(packageDirectory, "index.mjs"),
 		[]byte(shim),
@@ -247,7 +249,7 @@ func main() {
 	); writeError != nil {
 		fail(writeError)
 	}
-	runtimes := availableRuntimes(*threads, modules)
+	runtimes := availableRuntimes(*threads, modules, root)
 
 	describeMachine(runtimes)
 	if commit, outputError := exec.Command("git", "rev-parse", "--short", "HEAD").Output(); outputError == nil {
@@ -415,17 +417,26 @@ func flagGiven(name string) bool {
 	return given
 }
 
-// benchDirectory is go/performance/ in the repository, from wherever go run was started inside it.
-func benchDirectory() (string, error) {
+// benchDirectory moves to the repository's root, from wherever go run was started inside it, and
+// returns that root and go/performance/ in it. Every path bench builds starts at one of the two, and
+// neither is derived from the other: go/performance's parent is go/, not the root (#bbx919d). Taken for
+// the root, -game can't build adamic, -compare finds no cohere, and Node's side of a .a program runs
+// through a script that isn't there.
+func benchDirectory() (string, string, error) {
 	output, outputError := exec.Command("git", "rev-parse", "--show-toplevel").Output()
 	if outputError != nil {
-		return "", fmt.Errorf("bench runs inside the adamic repository: %w", outputError)
+		return "", "", fmt.Errorf("bench runs inside the adamic repository: %w", outputError)
 	}
 	root := strings.TrimSpace(string(output))
 	if chdirError := os.Chdir(root); chdirError != nil {
-		return "", chdirError
+		return "", "", chdirError
 	}
-	return filepath.Join(root, "go", "performance"), nil
+	return root, filepath.Join(root, "go", "performance"), nil
+}
+
+// adamicModule is the 'adamic' module as Node and Bun load it, which the oracle's runner holds.
+func adamicModule(root string) string {
+	return filepath.Join(root, "go", "tests", "oracle", "node", "adamic.mjs")
 }
 
 func findPrograms(directory string, only string) ([]program, error) {
@@ -471,7 +482,7 @@ func findPrograms(directory string, only string) ([]program, error) {
 }
 
 // availableRuntimes is native and Node always, and Bun when it's installed.
-func availableRuntimes(threads, modules string) []runtimeKind {
+func availableRuntimes(threads, modules string, root string) []runtimeKind {
 	runtimes := []runtimeKind{}
 	if threads == "" {
 		runtimes = append(
@@ -494,7 +505,7 @@ func availableRuntimes(threads, modules string) []runtimeKind {
 		}
 	}
 	runtimes = append(runtimes, runtimeKind{name: "node", command: func(program program) []string {
-		return benchmark.NodeCommand(program.source, program.adamic, filepath.Dir(filepath.Dir(program.source)))
+		return benchmark.NodeCommand(program.source, program.adamic, root)
 	}})
 	if _, lookPathError := exec.LookPath("bun"); lookPathError == nil {
 		runtimes = append(runtimes, runtimeKind{
