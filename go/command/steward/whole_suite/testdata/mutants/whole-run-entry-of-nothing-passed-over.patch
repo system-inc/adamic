@@ -1,12 +1,12 @@
 --- a/go/command/steward/whole_run_paths/whole_run_paths.go
 +++ b/go/command/steward/whole_run_paths/whole_run_paths.go
-@@ -66,8 +66,7 @@
- 		held, named, found := strings.Cut(strings.TrimSuffix(string(output), "\x00"), "\t")
- 		words := strings.Fields(held)
- 		if !found || named != place || len(words) != 3 || (words[1] == "tree") != strings.HasSuffix(entry, "/") {
--			return nil, fmt.Errorf("%s's entry %q names nothing at %s: a folder ends in a slash, and a file or a "+
--				"submodule doesn't (git says %q)", ListPath, entry, commit, output)
+@@ -58,8 +58,7 @@
+ 			named = named || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
+ 		}
+ 		if !named {
+-			return nil, fmt.Errorf("%s's entry %q names nothing that judges at %s: a folder ends in a slash, and a "+
+-				"file or a submodule doesn't", ListPath, entry, commit)
 +			continue
  		}
- 		objects[entry] = held
  	}
+ 	return objects, nil
