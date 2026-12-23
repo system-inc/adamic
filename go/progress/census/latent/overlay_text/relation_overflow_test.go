@@ -46,8 +46,7 @@ func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 		},
 		"../make_overlay.py": {
 			"'go/compiler/lower/latent_relation_overflow.go'",
-			"territory.glob('relation_*_test.go.txt')",
-			"template.name.removesuffix('.txt')",
+			"'go/progress/census/latent/tool/relation_overflow_test.go', (territory / 'relation_overflow_test.go.txt')",
 		},
 	} {
 		source, readError := os.ReadFile(file)
