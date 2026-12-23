@@ -1,6 +1,6 @@
---- a/go/command/steward/whole_suite/verdict_plan.go
-+++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -400,7 +400,7 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -213,7 +213,7 @@
  type suiteScripts struct {
  	Whole    string `json:"whole"`
  	Products string `json:"products"`
