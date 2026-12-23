@@ -60,6 +60,18 @@
         "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
     },
     {
+        "package": "go/command/steward/receipts",
+        "function": "ReadProducts",
+        "digest": "b1f5295d98699bcd51723be1647ffdea73f790d9d736515e5f69edd413587892",
+        "unrun": "It builds nothing: it keys what a cache's own records declare."
+    },
+    {
+        "package": "go/command/steward/receipts",
+        "function": "TestAProductsRecordIsReadBackByItsKey",
+        "digest": "d242271834af6688364d537e4c274e24dd3c01bff094c0900f9fcec7dd8e8765",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
         "package": "go/command/steward/unit_key/build_sites",
         "function": "TestTheInputsFieldsAreTheirTypesOwn",
         "digest": "a27c0f54c226b4b66c67d962c1a9091775733c4199d28a5638e013dedf08d20a",
