@@ -469,6 +469,8 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 			[]string{"", "120000 f1 lib/gone deep"}, nil, ""},
 		{"nothing below a folder that isn't there, now a file", missing("gone/b.txt"),
 			[]string{"", "100644 f1 lib/gone"}, nil, ""},
+		{"a move to a folder that isn't there, now there", `201 chdir("gone") = -1 ENOENT (No such file)`,
+			[]string{"", "040000 f1 lib/gone"}, nil, ""},
 		{"nothing in a folder, now a link to another", missing("deep/none.txt"),
 			[]string{"040000 c4 lib/deep", "120000 c4 lib/deep ../sub"}, nil, ""},
 		{"nothing below a file, now gone", `201 openat(` + at("a.txt/b") + `, O_RDONLY) = -1 ENOTDIR (Not a directory)`,
@@ -484,27 +486,29 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 		{"a file in a folder another package put in place", reads("deep/b.txt"), nil, otherWrote("/w/tree/lib/deep"),
 			"WroteTracked lib/deep/b.txt"},
 	} {
-		recording := ranIn(test, row.lines)
-		job := jobOf(test, recording)
-		if row.change != nil {
-			row.change(job)
-		}
-		questions, refusals := job.Judge(recording.Runs[0])
-		if said := strings.Join(refusedBy(refusals), "; "); said != row.want {
-			test.Errorf("%s is refused by %q, want %q", row.name, said, row.want)
-			continue
-		}
-		if row.want != "" {
-			continue
-		}
-		receipt := ReceiptOf(questions, job.Table)
-		for _, tree := range []*Table{treeOf(test, "t1"), treeOf(test, "t2", row.edits...)} {
-			isOwn := reflect.DeepEqual(tree, job.Table)
-			if matches, matchError := receipt.Matches(tree); matchError != nil || matches != isOwn {
-				test.Errorf("%s: the receipt of\n%s\nmatches %t (%v), on its own tree %t", row.name, questions.Text(),
-					matches, matchError, isOwn)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			recording := ranIn(test, row.lines)
+			job := jobOf(test, recording)
+			if row.change != nil {
+				row.change(job)
 			}
-		}
+			questions, refusals := job.Judge(recording.Runs[0])
+			if said := strings.Join(refusedBy(refusals), "; "); said != row.want {
+				test.Fatalf("it is refused by %q, want %q", said, row.want)
+			}
+			if row.want != "" {
+				return
+			}
+			receipt := ReceiptOf(questions, job.Table)
+			for _, tree := range []*Table{treeOf(test, "t1"), treeOf(test, "t2", row.edits...)} {
+				isOwn := reflect.DeepEqual(tree, job.Table)
+				if matches, matchError := receipt.Matches(tree); matchError != nil || matches != isOwn {
+					test.Errorf("the receipt of\n%s\nmatches %t (%v), on its own tree %t", questions.Text(), matches,
+						matchError, isOwn)
+				}
+			}
+		})
 	}
 }
 
