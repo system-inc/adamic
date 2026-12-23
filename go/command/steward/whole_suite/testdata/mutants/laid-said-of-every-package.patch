@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -521,6 +521,9 @@
+ 		return
+ 	}
+ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++	for importPath := range plan.keys {
++		reusable = append(reusable, reusedPackage{importPath: importPath})
++	}
+ 	for _, each := range reusable {
+ 		saves := "it didn't end here"
+ 		if took, ended := events.tookPackages[each.importPath]; ended {
