@@ -1,0 +1,11 @@
+type Wide = { readonly v: readonly number[] | string | null };
+type Loose = { readonly v: readonly number[] | string | null | undefined };
+type Bare = { readonly v: readonly number[] | null };
+const held: Bare = { v: null };
+const full: Bare = { v: [1, 2] };
+type Pair = readonly [readonly number[] | string | null, number];
+const own: readonly number[] | null = held.v;
+const pair: Pair = [own, 1];
+const [first] = pair;
+const back: readonly number[] | null = typeof first === 'string' ? [] : first;
+console.log((pair[0] === null ? 'null' : 'there') + (back === null ? 'null' : 'there'));

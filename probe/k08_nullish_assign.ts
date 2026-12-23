@@ -1,0 +1,11 @@
+type Wide = { readonly v: readonly number[] | string | null };
+type Loose = { readonly v: readonly number[] | string | null | undefined };
+type Bare = { readonly v: readonly number[] | null };
+const held: Bare = { v: null };
+const full: Bare = { v: [1, 2] };
+let value: readonly number[] | string | null = held.v;
+value ??= 'filled';
+console.log(typeof value === 'string' ? value : 'list');
+let other: readonly number[] | string | null = full.v;
+other ??= 'filled';
+console.log(typeof other === 'string' ? other : 'list');
