@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
@@ -16,12 +17,24 @@ import (
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/internal/leak_check"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/listed_program"
 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
+// stableSplitPrograms are the programs stableSplitProduct builds. Every product of them names them all, so the build
+// floor reads what it's built from.
+func stableSplitPrograms() []string {
+	return []string{"go/tests/oracle/testdata/async_methods.a", "go/tests/oracle/testdata/entries_record_alias.a"}
+}
+
 func stableSplitProduct(test *testing.T, name string) string {
 	test.Helper()
-	path := "go/tests/oracle/testdata/" + name + ".a"
+	absolute := listed_program.Checked(
+		test,
+		"../../..",
+		stableSplitPrograms(),
+		"go/tests/oracle/testdata/"+name+".a",
+	)
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
@@ -34,21 +47,15 @@ func stableSplitProduct(test *testing.T, name string) string {
 	// Reads: go.work.sum
 	inputs := build_cache.Inputs{
 		Name: "stable identity split " + name,
-		Files: append(
-			compiler_inputs.Lowering(),
+		Files: slices.Concat(compiler_inputs.Lowering(), stableSplitPrograms(), []string{
 			"go/compiler/native/names_split_test.go",
 			"go/tests/oracle/node/node.mjs",
-			path,
-		),
+		}),
 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:     native_runtime.Flags(native_runtime.Options{Split: true, Sanitize: true, Count: true, Jobs: 2}),
 		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
 	return build_cache.Product(test, inputs, func(directory string) error {
-		absolute, absolutePathError := filepath.Abs(filepath.Join("../../..", path))
-		if absolutePathError != nil {
-			return absolutePathError
-		}
 		checked, loadError := load.Load([]string{absolute})
 		if loadError != nil {
 			return loadError
