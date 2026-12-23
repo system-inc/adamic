@@ -26,6 +26,10 @@ type walkList struct {
 	partial   bool // a parameter of the named function feeds part of it
 	opaque    string
 	why       string // the list can't be read, and why
+	// changed is the first place the function does more than read a local the list is made from, "" when it never does.
+	changed string
+	// named says part of the list is written out elsewhere, in a function or a package variable.
+	named bool
 }
 
 // walkDepth bounds a value's reading through locals and constants, so a cycle ends.
