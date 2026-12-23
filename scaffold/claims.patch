@@ -1,0 +1,1048 @@
+diff --git a/go/compiler/build_cache/buildcache.go b/go/compiler/build_cache/buildcache.go
+index af1ac44b1e..fd3a2bbccb 100644
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -752,6 +752,14 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
+ 	}
+ 	field("buildcache", version)
+ 	field("name", portable(root, inputs.Name))
++	// Git is asked of everything declared at once, before any of it is walked or valued.
++	declared := make([]string, 0, len(inputs.Files))
++	for _, name := range inputs.Files {
++		if declaredFile(name) == nil {
++			declared = append(declared, filepath.Join(root, name))
++		}
++	}
++	askDirty(root, declared)
+ 	for _, name := range inputs.Files {
+ 		if hashPathError := hashPath(hash, root, name, field); hashPathError != nil {
+ 			return "", hashPathError
+@@ -1079,6 +1087,7 @@ func hashPath(hash io.Writer, root, name string, field func(kind, value string))
+ 		}
+ 		switch {
+ 		case entry.IsDir():
++			askInside(path)
+ 			entries = append(entries, walked{kind: "directory", relative: relative})
+ 		case info.Mode()&fs.ModeSymlink != 0:
+ 			target, readLinkError := os.Readlink(path)
+@@ -1133,33 +1142,22 @@ var repositories sync.Map
+ // it at or under root (git ls-files there, so a submodule answers for its own files), or anything at all when there is
+ // none, as in an unpacked source. Key asks it of everything under a directory it hashes; a test that lists a tree's
+ // files itself into Files asks it too, so a checkout's leftovers never key a product (#smkk3et).
++//
++// Git is asked for name alone, or for what a caller asked before it (askListed, askDirty, askInside): one going through
++// many names asks for the folder they're in first, so each name doesn't cost a run of git. The root itself counts, and
++// asking for it asks for everything its repository tracks.
+ func Tracked(root, name string, directory bool) bool {
+-	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
+-		files := repositoryAt(at)
+-		if files == nil {
+-			if at == root {
+-				break
+-			}
+-			continue
+-		}
+-		if files.all {
+-			return true
+-		}
+-		relative, relativePathError := filepath.Rel(at, name)
+-		if relativePathError != nil {
+-			return true
+-		}
+-		relative = filepath.ToSlash(relative)
+-		// Inside a submodule whose files are there without its git directory (product_identity -elsewhere links
+-		// cohere's in), the repository above knows the submodule only as a gitlink, so everything under it counts.
+-		for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
+-			if files.paths[parent] {
+-				return true
+-			}
+-		}
+-		return files.paths[relative] || directory && files.directories[relative]
++	if name == root {
++		askInside(root)
++		return true
++	}
++	files, relative := repositoryOf(root, name)
++	if files == nil {
++		return true
+ 	}
+-	return true
++	files.mutex.Lock()
++	defer files.mutex.Unlock()
++	return files.tracksLocked(relative, directory)
+ }
+ 
+ // statGit is os.Lstat, of a directory's .git: a test watches it.
+@@ -1178,41 +1176,9 @@ func repositoryAt(directory string) *trackedFiles {
+ 		repository = statGitError == nil
+ 	})
+ 	if repository {
+-		files = &trackedFiles{
+-			paths:       map[string]bool{},
+-			directories: map[string]bool{},
+-			objects:     map[string]gitObject{},
+-			dirty:       map[string]bool{},
+-			taken:       time.Now(),
+-			checkout:    directory,
+-			asked:       map[string]bool{},
+-		}
+-		var listed []byte
+-		var gitError error
+-		// git reads .git, which no product's read set may hold: listing what the tree carries is keying. It runs with
+-		// toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or autocrlf) shapes
+-		// what it says the tree holds. Which files differ from the index is asked as a key values them (askLocked),
+-		// never here, since listing the index stats no file.
+-		keying(func() {
+-			listed, gitError = toolchain.GitCommand("-C", directory, "ls-files", "-s", "-v", "-z").Output()
+-		})
+-		if gitError != nil {
+-			files.all = true
+-		}
+-		for _, line := range strings.Split(string(listed), "\x00") {
+-			name, object, compared := indexEntry(line)
+-			if name == "" {
+-				continue
+-			}
+-			files.objects[name] = object
+-			if !compared {
+-				files.dirty[name] = true
+-			}
+-			files.paths[name] = true
+-			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
+-				files.directories[parent] = true
+-			}
+-		}
++		// Git says what it tracks here as a key needs it, by path (listLocked). It reads .git, which no product's read
++		// set may hold, so asking is keying (askGit).
++		files = newTrackedFiles(directory, time.Now())
+ 	} else if listing, taken, ok := keyedManifestListing(directory); ok {
+ 		// A Loom runner's source has no .git: build-tree ships git's answers for each repository in a manifest, so the
+ 		// tracked files are its listing and nothing else, never the npm packages or the manifest the source carries
+@@ -1222,14 +1188,8 @@ func repositoryAt(directory string) *trackedFiles {
+ 		// only a change since, which moves the file's time past the listing's, can make the two differ, and such a file
+ 		// is hashed (#szswjtc: a runner's lookup read and hashed every file of a product's read set, 8 to 27 s a hit).
+ 		// Either way a file's value is its git blob id, so the key is a checkout's.
+-		files = &trackedFiles{
+-			paths:       map[string]bool{},
+-			directories: map[string]bool{},
+-			objects:     map[string]gitObject{},
+-			dirty:       map[string]bool{},
+-			taken:       taken,
+-			asked:       map[string]bool{},
+-		}
++		files = newTrackedFiles("", taken)
++		files.listed["."] = true
+ 		for _, line := range strings.Split(string(listing), "\x00") {
+ 			// <mode> <type> <id>\t<path>, as git ls-tree -r -z --full-tree `HEAD` writes it. A submodule's entry (a
+ 			// commit) names its repository's commit, not a file's content, so only a blob is a file's id.
+@@ -1240,10 +1200,7 @@ func repositoryAt(directory string) *trackedFiles {
+ 			if parts := strings.Fields(fields); len(parts) == 3 && parts[1] == "blob" {
+ 				files.objects[name] = gitObject{mode: parts[0], id: parts[2]}
+ 			}
+-			files.paths[name] = true
+-			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
+-				files.directories[parent] = true
+-			}
++			files.holdLocked(name) // no one else holds files yet
+ 		}
+ 	}
+ 	found, _ := repositories.LoadOrStore(directory, files)
+diff --git a/go/compiler/build_cache/declared_vouching.go b/go/compiler/build_cache/declared_vouching.go
+index 90435366d8..8f4c3840f3 100644
+--- a/go/compiler/build_cache/declared_vouching.go
++++ b/go/compiler/build_cache/declared_vouching.go
+@@ -30,8 +30,12 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
+ 		if repositoryRootError != nil {
+ 			return
+ 		}
++		declared := make([]string, 0, len(vouching.files))
+ 		for _, name := range vouching.files {
+-			start := filepath.Join(root, name)
++			declared = append(declared, filepath.Join(root, name))
++		}
++		askDirty(root, declared)
++		for _, start := range declared {
+ 			// Ignored: the walk answers every error, a path it can't read included, with nil or SkipDir, so WalkDir has
+ 			// none to return, and an unreadable declared file is one that vouches for nothing.
+ 			filepath.WalkDir(start, func(file string, entry fs.DirEntry, pathError error) error {
+@@ -42,6 +46,7 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
+ 					if file != start && !Tracked(root, file, true) {
+ 						return filepath.SkipDir
+ 					}
++					askInside(file)
+ 					return nil
+ 				}
+ 				if entry.Type().IsRegular() && Tracked(root, file, false) {
+diff --git a/go/compiler/build_cache/reads.go b/go/compiler/build_cache/reads.go
+index 23854903d4..ec620d1701 100644
+--- a/go/compiler/build_cache/reads.go
++++ b/go/compiler/build_cache/reads.go
+@@ -442,14 +442,17 @@ func evaluate(root, cache, nameKey string, set readSet, depth int, known product
+ 	field("buildcache", readsVersion)
+ 	field("name key", nameKey)
+ 	result := evaluation{values: make([]string, len(set.Entries)), products: map[string]string{}}
+-	// The files the set reads by content are asked of git at once, before each is valued (askDirty).
+-	contents := []string{}
++	// What the set reads of the tree is asked of git at once, before any of it is valued (askDirty).
++	named := []string{}
+ 	for _, entry := range set.Entries {
+-		if entry.Kind == "content" && local(entry.Path) {
+-			contents = append(contents, filepath.Join(root, filepath.FromSlash(entry.Path)))
++		switch entry.Kind {
++		case "content", "listing", packageListingKind, "exists", "link":
++			if local(entry.Path) {
++				named = append(named, filepath.Join(root, filepath.FromSlash(entry.Path)))
++			}
+ 		}
+ 	}
+-	askDirty(root, contents)
++	askDirty(root, named)
+ 	for index, entry := range set.Entries {
+ 		value, product, entryValueError := entryValue(root, cache, entry, depth, memo)
+ 		if entryValueError != nil {
+@@ -1014,40 +1017,23 @@ func executableAsGit(info fs.FileInfo) bool {
+ // nothing but the clock sets a ctime: the edit and the Chtimes each set it to now (Operations' scout, #szswjtc). A
+ // file whose ctime can't be read is hashed.
+ func cleanObject(root, name string, info fs.FileInfo) (gitObject, int, bool) {
+-	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
+-		files := repositoryAt(at)
+-		if files == nil {
+-			if at == root {
+-				break
+-			}
+-			continue
+-		}
+-		length := 40
+-		for _, any := range files.objects {
+-			length = len(any.id)
+-			break
+-		}
+-		relative, relativePathError := filepath.Rel(at, name)
+-		if relativePathError != nil || files.all {
+-			return gitObject{}, length, false
+-		}
+-		relative = filepath.ToSlash(relative)
+-		object, ok := files.objects[relative]
+-		margin := files.taken.Add(-time.Second)
+-		changed, known := changeTime(info)
+-		// git is asked whether the file differs from the index last, so a file hashed for another reason is never
+-		// asked.
+-		if !ok ||
+-			!strings.HasPrefix(object.mode, "100") ||
+-			!info.ModTime().Before(margin) ||
+-			!known ||
+-			!changed.Before(margin) ||
+-			files.dirtyOf(relative) {
+-			return gitObject{}, length, false
+-		}
+-		return object, length, true
++	files, relative := repositoryOf(root, name)
++	if files == nil {
++		return gitObject{}, 40, false
++	}
++	object, held, length := files.objectOf(relative)
++	margin := files.taken.Add(-time.Second)
++	changed, known := changeTime(info)
++	// git is asked whether the file differs from the index last, so a file hashed for another reason is never asked.
++	if !held ||
++		!strings.HasPrefix(object.mode, "100") ||
++		!info.ModTime().Before(margin) ||
++		!known ||
++		!changed.Before(margin) ||
++		files.dirtyOf(relative) {
++		return gitObject{}, length, false
+ 	}
+-	return gitObject{}, 40, false
++	return object, length, true
+ }
+ 
+ // blobId is git's id of a blob: sha1 (or sha256, for a repository whose ids are 64 long) of "blob <size>\x00" and
+@@ -1102,21 +1088,28 @@ func listing(root, directory string, sources bool) string {
+ 	if readDirectoryError != nil {
+ 		return "unreadable: " + readDirectoryError.Error()
+ 	}
+-	var names []string
++	directories := map[string]bool{}
++	paths := make([]string, 0, len(entries))
+ 	for _, entry := range entries {
+ 		path := filepath.Join(directory, entry.Name())
+ 		info, statError := os.Stat(path)
+-		isDirectory := statError == nil && info.IsDir()
+-		if entry.Name() == ".git" ||
+-			sources && !packageSource(entry.Name(), info, statError) ||
+-			!Tracked(root, path, isDirectory) {
++		if entry.Name() == ".git" || sources && !packageSource(entry.Name(), info, statError) {
++			continue
++		}
++		directories[path] = statError == nil && info.IsDir()
++		paths = append(paths, path)
++	}
++	askListed(root, paths)
++	var names []string
++	for _, path := range paths {
++		if !Tracked(root, path, directories[path]) {
+ 			continue
+ 		}
+ 		suffix := ""
+-		if isDirectory {
++		if directories[path] {
+ 			suffix = "/"
+ 		}
+-		names = append(names, entry.Name()+suffix)
++		names = append(names, filepath.Base(path)+suffix)
+ 	}
+ 	sort.Strings(names)
+ 	sum := sha256.Sum256([]byte(strings.Join(names, "\n")))
+diff --git a/go/compiler/build_cache/settle.go b/go/compiler/build_cache/settle.go
+index e28f533b71..5d546273f4 100644
+--- a/go/compiler/build_cache/settle.go
++++ b/go/compiler/build_cache/settle.go
+@@ -266,6 +266,7 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
+ 	if toolsRootError != nil {
+ 		return nil, toolsRootError
+ 	}
++	askWhole(root)
+ 	facts := &traceFacts{
+ 		root:        root,
+ 		cache:       cache,
+@@ -1299,6 +1300,7 @@ type recipeListing struct {
+ // tree, each package's directory listing, each module's go.mod and go.sum, the modules the main module replaces with a
+ // directory of the tree, and the workspace file.
+ func recipeListed(root string, process journalEntry, listings []recipeListing) recipe {
++	askWhole(root)
+ 	// The binary's own build settings over toolchain's environment, the one GoBuild's go builds under.
+ 	var tags []string
+ 	var environment []string
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/entry-in-asked-folder-unseen.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/entry-in-asked-folder-unseen.patch
+new file mode 100644
+index 0000000000..55ae2abace
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/entry-in-asked-folder-unseen.patch
+@@ -0,0 +1,12 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -203,6 +203,9 @@
++ // folder itself, an entry the name is below, or a path beneath the folder, which is then no entry. A folder git wasn't
++ // asked for is asked for then, after the submodules by name. The caller holds files' mutex.
++ func (files *trackedFiles) tracksLocked(relative string, directory bool) bool {
+++	if files.coveredLocked(relative) && !files.paths[relative] && !files.directories[relative] {
+++		return false
+++	}
++ 	files.listLocked([]string{relative})
++ 	switch {
++ 	case files.all || files.paths[relative] || files.entryAboveLocked(relative):
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/failed-run-as-answer.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/failed-run-as-answer.patch
+new file mode 100644
+index 0000000000..ce0f0b476e
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/failed-run-as-answer.patch
+@@ -0,0 +1,12 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -156,8 +156,7 @@
++ 		batch := pending[start:min(start+diffFilesBatch, len(pending))]
++ 		lines, gitError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
++ 		if gitError != nil {
++-			files.all = true
++-			return
+++			_ = gitError
++ 		}
++ 		for _, line := range lines {
++ 			name, object, compared := indexEntry(line)
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/folder-read-by-name.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/folder-read-by-name.patch
+new file mode 100644
+index 0000000000..a2e2051011
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/folder-read-by-name.patch
+@@ -0,0 +1,11 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -161,7 +161,7 @@
++ 		}
++ 		for _, line := range lines {
++ 			name, object, compared := indexEntry(line)
++-			if name == "" {
+++			if name == "" || !slices.Contains(batch, name) {
++ 				continue
++ 			}
++ 			files.objects[name] = object
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/nothing-asked-above.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/nothing-asked-above.patch
+new file mode 100644
+index 0000000000..4e51adaeb7
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/nothing-asked-above.patch
+@@ -0,0 +1,12 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -212,8 +212,7 @@
++ 	}
++ 	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
++ 		if !files.directories[parent] && !files.coveredLocked(parent) {
++-			files.listSubmodulesLocked()
++-			files.listLocked([]string{parent})
+++			return false
++ 		}
++ 		switch {
++ 		case files.all || files.paths[parent] || files.entryAboveLocked(parent):
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-unnamed.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-unnamed.patch
+new file mode 100644
+index 0000000000..fcb011c4c1
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-unnamed.patch
+@@ -0,0 +1,10 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -212,7 +212,6 @@
++ 	}
++ 	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
++ 		if !files.directories[parent] && !files.coveredLocked(parent) {
++-			files.listSubmodulesLocked()
++ 			files.listLocked([]string{parent})
++ 		}
++ 		switch {
+diff --git a/go/compiler/build_cache/testdata/tracked-pathspec-mutants/unasked-taken-for-untracked.patch b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/unasked-taken-for-untracked.patch
+new file mode 100644
+index 0000000000..065dcaead4
+--- /dev/null
++++ b/go/compiler/build_cache/testdata/tracked-pathspec-mutants/unasked-taken-for-untracked.patch
+@@ -0,0 +1,10 @@
++--- a/go/compiler/build_cache/tracked_files.go
+++++ b/go/compiler/build_cache/tracked_files.go
++@@ -203,7 +203,6 @@
++ // folder itself, an entry the name is below, or a path beneath the folder, which is then no entry. A folder git wasn't
++ // asked for is asked for then, after the submodules by name. The caller holds files' mutex.
++ func (files *trackedFiles) tracksLocked(relative string, directory bool) bool {
++-	files.listLocked([]string{relative})
++ 	switch {
++ 	case files.all || files.paths[relative] || files.entryAboveLocked(relative):
++ 		return true
+diff --git a/go/compiler/build_cache/trace_state.go b/go/compiler/build_cache/trace_state.go
+index 2549a6ee10..9c41937d60 100644
+--- a/go/compiler/build_cache/trace_state.go
++++ b/go/compiler/build_cache/trace_state.go
+@@ -403,6 +403,7 @@ func (state *traceState) leanReads(
+ 		lastReads[name] = max(lastReads[name], end)
+ 	}
+ 	root := cmp.Or(entry.Root, state.facts.root)
++	askWhole(root)
+ 	for _, declared := range entry.Declared {
+ 		start := declared
+ 		if !filepath.IsAbs(start) {
+diff --git a/go/compiler/build_cache/tracked_by_path_test.go b/go/compiler/build_cache/tracked_by_path_test.go
+new file mode 100644
+index 0000000000..0d29b6749a
+--- /dev/null
++++ b/go/compiler/build_cache/tracked_by_path_test.go
+@@ -0,0 +1,199 @@
++package build_cache
++
++import (
++	"maps"
++	"os"
++	"path/filepath"
++	"slices"
++	"testing"
++	"time"
++)
++
++// byPathCheckout is a repository holding a name of each kind git can be asked for: tracked files and folders, one with
++// a glob character, a file deleted from the working copy, a link to a folder, files nobody tracks, and two submodules
++// inside a folder, one with a git directory of its own and one without.
++func byPathCheckout(test *testing.T) string {
++	test.Helper()
++	module := test.TempDir()
++	write(test, module, "deep/inner.c", "int inner;\n")
++	gitIn(test, module, "init", "-q")
++	gitIn(test, module, "add", ".")
++	gitIn(test, module, "commit", "-q", "-m", "module")
++	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
++	if resolveSymlinksError != nil {
++		test.Fatal(resolveSymlinksError)
++	}
++	for _, name := range []string{"source/a.c", "source/deep/b.c", "sources.c", "glob*.c", "source/deleted.c"} {
++		write(test, root, name, "int "+name+";\n")
++	}
++	if symlinkError := os.Symlink("deep", filepath.Join(root, "source", "link")); symlinkError != nil {
++		test.Fatal(symlinkError)
++	}
++	gitIn(test, root, "init", "-q")
++	gitIn(test, root, "add", ".")
++	gitIn(test, root, "commit", "-q", "-m", "tree")
++	for _, name := range []string{"library/own", "library/bare"} {
++		gitIn(test, root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", module, name)
++	}
++	gitIn(test, root, "commit", "-q", "-m", "modules")
++	if removeError := os.Remove(filepath.Join(root, "library", "bare", ".git")); removeError != nil {
++		test.Fatal(removeError)
++	}
++	if removeError := os.Remove(filepath.Join(root, "source", "deleted.c")); removeError != nil {
++		test.Fatal(removeError)
++	}
++	for _, name := range []string{"globbed.c", "source/stray.c", "source/leftovers/stray.c", "library/own/stray.c"} {
++		write(test, root, name, "int stray;\n")
++	}
++	return root
++}
++
++// listedOf are the paths the repository at root was asked for, sorted.
++func listedOf(root string) []string {
++	files := repositoryAt(root)
++	files.mutex.Lock()
++	defer files.mutex.Unlock()
++	return slices.Sorted(maps.Keys(files.listed))
++}
++
++// Asking git by path gives every name the answer a listing of the whole repository does: a name asked for alone, one
++// in a folder asked for before it, and one with everything asked for. A name below a submodule with no git directory
++// of its own, or reached through a link, counts, though git answers nothing of it, as it does of a name nobody tracks.
++// Mutants: a name taken for untracked with git never asked; nothing asked above a name git lists nothing at, and a name
++// below the bare submodule or the link, asked for alone, is untracked; a name git listed nothing at in a folder asked
++// for before it taken for untracked, and one below either entry in that folder is.
++// Not parallel: repositories is the process's.
++func TestGitAskedByPathSaysWhatTheWholeListingSays(test *testing.T) {
++	root := byPathCheckout(test)
++	test.Cleanup(forgetTracked)
++	for _, row := range []struct {
++		name      string
++		directory bool
++		want      bool
++	}{
++		{"source/a.c", false, true},
++		{"source/deep/b.c", false, true},
++		{"source/deleted.c", false, true},
++		{"source/deep", true, true},
++		{"source/deep", false, false},
++		{"source", true, true},
++		{"glob*.c", false, true},
++		{"globbed.c", false, false},
++		{"source/stray.c", false, false},
++		{"source/leftovers", true, false},
++		{"source/leftovers/stray.c", false, false},
++		{"nowhere/at/all.c", false, false},
++		{"source/link", false, true},
++		{"source/link/b.c", false, true},
++		{"library/own", true, true},
++		{"library/own/deep/inner.c", false, true},
++		{"library/own/stray.c", false, false},
++		{"library/bare", true, true},
++		{"library/bare/deep/inner.c", false, true},
++		{"library/bare/deep", true, true},
++	} {
++		for asked, before := range map[string][]string{
++			"alone":                       nil,
++			"after its folder":            {"source", "library"},
++			"after the whole repository":  {"."},
++			"after its neighbour's asked": {"sources.c", "source/a.c"},
++		} {
++			forgetTracked()
++			files := repositoryAt(root)
++			files.mutex.Lock()
++			files.listLocked(before)
++			files.mutex.Unlock()
++			if got := Tracked(root, filepath.Join(root, row.name), row.directory); got != row.want {
++				test.Errorf("%s (a directory: %t), asked %s: tracked %t, want %t", row.name, row.directory, asked, got,
++					row.want)
++			}
++		}
++	}
++}
++
++// A key asks git of what it declares and nothing else, so an edit of another file changes nothing git answered, and a
++// file added to a declared folder moves the key. Mutant: a folder's answer read for the folder's own name alone, and
++// the added file moves nothing.
++// Not parallel: repositories is the process's.
++func TestAKeyAsksGitOfWhatItDeclaresAlone(test *testing.T) {
++	root := byPathCheckout(test)
++	test.Cleanup(forgetTracked)
++	inputs := Inputs{Name: "by path", Files: []string{"source", "glob*.c"}}
++	keyed := func() string {
++		test.Helper()
++		forgetTracked()
++		key, keyError := Key(root, inputs)
++		if keyError != nil {
++			test.Fatal(keyError)
++		}
++		return key
++	}
++	before := keyed()
++	if listed := listedOf(root); !slices.Equal(listed, []string{"glob*.c", "source"}) {
++		test.Errorf("the key asked git of %q, want what it declares alone", listed)
++	}
++	write(test, root, "sources.c", "int edited;\n")
++	gitIn(test, root, "add", "sources.c")
++	if keyed() != before {
++		test.Error("an edit of a file the key doesn't declare moved it")
++	}
++	write(test, root, "source/deep/new.c", "int new;\n")
++	if keyed() != before {
++		test.Error("a file nobody tracks yet moved the key")
++	}
++	gitIn(test, root, "add", "source/deep/new.c")
++	if keyed() == before {
++		test.Error("a tracked file added to a declared folder didn't move the key")
++	}
++}
++
++// A name inside a submodule is known by the submodule's own entry, asked for by the path .gitmodules gives it, so no
++// folder above it is listed. A link is named nowhere, so a name through one asks for the folders above it, up to the
++// link. Mutant: the submodules not asked for by name, and library/bare/deep is asked for.
++// Not parallel: repositories is the process's.
++func TestANameInASubmoduleListsNoFolderAboveIt(test *testing.T) {
++	root := byPathCheckout(test)
++	test.Cleanup(forgetTracked)
++	for name, want := range map[string][]string{
++		"library/bare/deep/inner.c": {"library/bare", "library/bare/deep/inner.c", "library/own"},
++		"source/link/b.c":           {"library/bare", "library/own", "source/link", "source/link/b.c"},
++	} {
++		forgetTracked()
++		if !Tracked(root, filepath.Join(root, name), false) {
++			test.Errorf("%s isn't tracked", name)
++		}
++		if listed := listedOf(root); !slices.Equal(listed, want) {
++			test.Errorf("%s asked git of %q, want %q", name, listed, want)
++		}
++	}
++}
++
++// One path git refuses fails the whole run it's in, which says nothing of the others. So a failed run is never read as
++// git listing nothing: everything counts from then on, as where git can't answer at all, and no file is valued by the
++// index's id. Mutant: a failed run read as an answer, and a tracked file beside the refused path is untracked.
++// Not parallel: repositories is the process's.
++func TestARunOfGitThatFailsNeverReadsAsNothingTracked(test *testing.T) {
++	root := byPathCheckout(test)
++	forgetTracked()
++	test.Cleanup(forgetTracked)
++	time.Sleep(1100 * time.Millisecond) // past the margin a clean file must be older than
++	files := repositoryAt(root)
++	files.mutex.Lock()
++	files.listLocked([]string{"source/a.c", ""})
++	failed := files.all
++	files.mutex.Unlock()
++	if !failed {
++		test.Fatal("git refused an empty path, and the repository doesn't say it couldn't answer")
++	}
++	name := filepath.Join(root, "source", "a.c")
++	if !Tracked(root, name, false) || !Tracked(root, filepath.Join(root, "globbed.c"), false) {
++		test.Error("a name reads as untracked after git failed")
++	}
++	info, statError := os.Lstat(name)
++	if statError != nil {
++		test.Fatal(statError)
++	}
++	if _, _, clean := cleanObject(root, name, info); clean {
++		test.Error("a file is valued by the index's id after git failed")
++	}
++}
+diff --git a/go/compiler/build_cache/tracked_files.go b/go/compiler/build_cache/tracked_files.go
+index 3975944362..cc553cde30 100644
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -1,7 +1,10 @@
+ package build_cache
+ 
+ import (
++	"os"
++	"path"
+ 	"path/filepath"
++	"slices"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -9,15 +12,23 @@ import (
+ 	"github.com/system-inc/adamic/go/compiler/toolchain"
+ )
+ 
+-// trackedFiles is what git tracks in one repository: each tracked path (a file, a symbolic link, or a submodule's
+-// gitlink), relative to it, and every directory holding one. all is set when git couldn't say, and then everything
+-// counts, as in a tree with no git at all.
++// trackedFiles is what git tracks in one repository, of the paths git was asked for: each tracked path (a file, a
++// symbolic link, or a submodule's gitlink), relative to it, and every directory holding one. Git is asked by path as a
++// key needs one (listLocked), never for every file: a test that uses ten files would otherwise have asked about them
++// all, and any edit of the tree would change git's answer (#q5jy8aw). all is set when git couldn't say, and then
++// everything counts, as in a tree with no git at all. mutex guards every map here, since each grows as git answers.
+ type trackedFiles struct {
+ 	paths, directories map[string]bool
+ 	all                bool
++	// listed are the paths git was asked for, each a file or a folder with all beneath it: a name at or below one that
++	// git didn't list is untracked, and a name below none was never asked. "." is the whole repository, which a
++	// manifest's listing holds from the start. submodulesListed says the repository's submodules were asked by name.
++	listed           map[string]bool
++	submodulesListed bool
+ 	// objects are git's ids of the files the index (or an unpacked source's manifest) holds, by path, with their modes;
+ 	// dirty are those whose working copy differs from the index, so a read set values a clean file by its id without
+-	// reading it. taken is when git listed the index, or when the manifest's listing was written.
++	// reading it. taken is when the repository was first met, before git listed any of its index, or when the
++	// manifest's listing was written.
+ 	objects map[string]gitObject
+ 	dirty   map[string]bool
+ 	taken   time.Time
+@@ -25,16 +36,228 @@ type trackedFiles struct {
+ 	// to compare. Its dirty files are asked of git path by path as a key values them (askDirty), never of the whole
+ 	// tree at once: a repository-wide diff-files stats every tracked file, and a test that values ten files would read,
+ 	// to a trace of it, as having looked up every file the tree tracks (Keys' condition 1 on #0g4eykb). asked are the
+-	// paths git has answered for, under mutex, which guards dirty too.
++	// paths git has answered that for.
+ 	checkout string
+ 	mutex    sync.Mutex
+ 	asked    map[string]bool
+ }
+ 
+-// diffFilesBatch is how many paths one diff-files is asked of, so a key valuing thousands of files asks git a few
++// diffFilesBatch is how many paths one of git's runs is asked of, so a key valuing thousands of files asks git a few
+ // times, never once a file, and never past the system's bound on a command's arguments.
+ const diffFilesBatch = 1000
+ 
++// newTrackedFiles is a repository git has said nothing of yet, met at taken; checkout is its directory, "" for one a
++// manifest lists.
++func newTrackedFiles(checkout string, taken time.Time) *trackedFiles {
++	return &trackedFiles{
++		paths:       map[string]bool{},
++		directories: map[string]bool{},
++		listed:      map[string]bool{},
++		objects:     map[string]gitObject{},
++		dirty:       map[string]bool{},
++		taken:       taken,
++		checkout:    checkout,
++		asked:       map[string]bool{},
++	}
++}
++
++// repositoryOf is the nearest repository above name at or under root, and name's path from it, or nil when there is
++// none, as in an unpacked source with no manifest.
++func repositoryOf(root, name string) (*trackedFiles, string) {
++	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
++		if files := repositoryAt(at); files != nil {
++			relative, relativePathError := filepath.Rel(at, name)
++			if relativePathError != nil {
++				return nil, ""
++			}
++			return files, filepath.ToSlash(relative)
++		}
++		if at == root {
++			break
++		}
++	}
++	return nil, ""
++}
++
++// holdLocked holds name as tracked, and each folder above it as one that holds a tracked path.
++func (files *trackedFiles) holdLocked(name string) {
++	files.paths[name] = true
++	for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
++		files.directories[parent] = true
++	}
++}
++
++// coveredLocked says git was asked for relative, or for a folder above it, so what it tracks there is known.
++func (files *trackedFiles) coveredLocked(relative string) bool {
++	for at := relative; ; at = path.Dir(at) {
++		if files.listed[at] {
++			return true
++		}
++		if at == "." {
++			return false
++		}
++	}
++}
++
++// entryAboveLocked says a tracked entry sits above relative: a submodule's gitlink, or a symbolic link the name was
++// reached through. Git lists nothing below either, so everything there counts as the entry's. Inside a submodule whose
++// files are there without its git directory (product_identity -elsewhere links cohere's in), the repository above knows
++// the submodule only so.
++func (files *trackedFiles) entryAboveLocked(relative string) bool {
++	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
++		if files.paths[parent] {
++			return true
++		}
++	}
++	return false
++}
++
++// wholeRoots are the trees whose repositories git is asked for whole (askWhole).
++var wholeRoots sync.Map
++
++// askWhole has git asked for each repository at or under root whole from now on. Settling a trace asks for that: a
++// trace, or the closure of the binary that ran it, names thousands of the tree's paths one by one.
++func askWhole(root string) {
++	wholeRoots.Store(root, true)
++}
++
++// askedWhole says the repository at checkout is one git is asked for whole.
++func askedWhole(checkout string) bool {
++	whole := false
++	wholeRoots.Range(func(key, _ any) bool {
++		root, isString := key.(string)
++		whole = isString && (checkout == root || inside(root, checkout))
++		return !whole
++	})
++	return whole
++}
++
++// listLocked asks git what it tracks at and below each of relatives it wasn't asked for yet, many in one run
++// (askGit): a literal path, a file or a folder. A name git tracks nothing at answers nothing, which holds as an answer;
++// a run that fails answers nothing too, and is told apart by its error, after which everything counts (all). A name
++// below a tracked entry is never asked, since git can't say more of it. The caller holds files' mutex.
++func (files *trackedFiles) listLocked(relatives []string) {
++	if files.checkout == "" || files.all {
++		return
++	}
++	wanted := relatives
++	if len(relatives) > 0 && askedWhole(files.checkout) {
++		wanted = []string{"."}
++	}
++	pending := []string{}
++	named := map[string]bool{}
++	for _, relative := range wanted {
++		if !named[relative] && !files.coveredLocked(relative) && !files.entryAboveLocked(relative) {
++			named[relative] = true
++			pending = append(pending, relative)
++		}
++	}
++	for start := 0; start < len(pending); start += diffFilesBatch {
++		batch := pending[start:min(start+diffFilesBatch, len(pending))]
++		lines, gitError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
++		if gitError != nil {
++			files.all = true
++			return
++		}
++		for _, line := range lines {
++			name, object, compared := indexEntry(line)
++			if name == "" {
++				continue
++			}
++			files.objects[name] = object
++			if !compared {
++				files.dirty[name] = true
++			}
++			files.holdLocked(name)
++		}
++		for _, relative := range batch {
++			files.listed[relative] = true
++		}
++	}
++}
++
++// listSubmodulesLocked asks git for the repository's submodules by the paths .gitmodules gives them, so a name inside
++// one is known for the submodule's by its gitlink alone, and no folder above it is listed to find that out. A path it
++// misses costs a walk up (tracksLocked) and changes no answer.
++func (files *trackedFiles) listSubmodulesLocked() {
++	if files.submodulesListed || files.checkout == "" {
++		return
++	}
++	files.submodulesListed = true
++	var modules []byte
++	// Ignored: a repository with no .gitmodules, or one that can't be read, names no submodule here.
++	keying(func() { modules, _ = os.ReadFile(filepath.Join(files.checkout, ".gitmodules")) })
++	submodules := []string{}
++	for _, line := range strings.Split(string(modules), "\n") {
++		setting, value, _ := strings.Cut(line, "=")
++		if strings.TrimSpace(setting) == "path" && filepath.IsLocal(strings.TrimSpace(value)) {
++			submodules = append(submodules, path.Clean(strings.TrimSpace(value)))
++		}
++	}
++	files.listLocked(submodules)
++}
++
++// tracksLocked says whether the tree carries relative: git tracks it, or for a directory a path beneath it, or it sits
++// below a tracked entry (entryAboveLocked). Git answers nothing of a name below an entry, as of one nobody tracks, so
++// for a name it lists nothing at, each folder above is looked at, nearest first, until git tracks something there: the
++// folder itself, an entry the name is below, or a path beneath the folder, which is then no entry. A folder git wasn't
++// asked for is asked for then, after the submodules by name. The caller holds files' mutex.
++func (files *trackedFiles) tracksLocked(relative string, directory bool) bool {
++	files.listLocked([]string{relative})
++	switch {
++	case files.all || files.paths[relative] || files.entryAboveLocked(relative):
++		return true
++	case files.directories[relative]:
++		return directory
++	}
++	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
++		if !files.directories[parent] && !files.coveredLocked(parent) {
++			files.listSubmodulesLocked()
++			files.listLocked([]string{parent})
++		}
++		switch {
++		case files.all || files.paths[parent] || files.entryAboveLocked(parent):
++			return true
++		case files.directories[parent]:
++			return false
++		}
++	}
++	return false
++}
++
++// objectOf is what the index holds for relative, whether it holds it, and how long the repository's ids are, by any
++// entry git listed.
++func (files *trackedFiles) objectOf(relative string) (object gitObject, held bool, length int) {
++	files.mutex.Lock()
++	defer files.mutex.Unlock()
++	files.listLocked([]string{relative})
++	object, held = files.objects[relative]
++	if held && !files.all {
++		return object, true, len(object.id)
++	}
++	// Git has listed nothing yet, and an untracked file's value still needs the ids' length: any entry says it.
++	if len(files.objects) == 0 {
++		files.listSubmodulesLocked()
++	}
++	if len(files.objects) == 0 {
++		files.listLocked([]string{"."})
++	}
++	for _, any := range files.objects {
++		return gitObject{}, false, len(any.id)
++	}
++	return gitObject{}, false, 40
++}
++
++// askInside asks git for everything a repository tracks when directory is one, for a walk about to go through all of
++// it: the repository above answers for none of its files.
++func askInside(directory string) {
++	if files := repositoryAt(directory); files != nil {
++		files.mutex.Lock()
++		defer files.mutex.Unlock()
++		files.listLocked([]string{"."})
++	}
++}
++
+ // dirtyOf says whether relative, a file the index holds, differs from it: git is asked of it alone when no batch has
+ // asked of it (askDirty), so an answer never goes unasked.
+ func (files *trackedFiles) dirtyOf(relative string) bool {
+@@ -89,6 +312,7 @@ func (files *trackedFiles) askLocked(relatives []string) {
+ 	if files.checkout == "" {
+ 		return
+ 	}
++	files.listLocked(relatives)
+ 	pending := []string{}
+ 	for _, relative := range relatives {
+ 		if !files.asked[relative] {
+@@ -125,34 +349,42 @@ func (files *trackedFiles) askLocked(relatives []string) {
+ 	}
+ }
+ 
+-// askDirty asks, in as few of git's runs as it can, whether each of names, files under root, differs from the index of
+-// the nearest repository above it, before a key values them: a key valuing many files asks git of those files alone.
+-// A name no repository's index holds as a file has nothing to ask.
+-func askDirty(root string, names []string) {
+-	byRepository := map[*trackedFiles][]string{}
++// askListed asks git at once what the nearest repository above each of names, files and folders under root, tracks
++// there, for a caller about to ask Tracked of each.
++func askListed(root string, names []string) {
++	for files, relatives := range byRepository(root, names) {
++		files.mutex.Lock()
++		files.listLocked(relatives)
++		files.mutex.Unlock()
++	}
++}
++
++// byRepository are names, by the nearest repository above each, as its paths; one with none above it is left out.
++func byRepository(root string, names []string) map[*trackedFiles][]string {
++	found := map[*trackedFiles][]string{}
+ 	for _, name := range names {
+-		for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
+-			files := repositoryAt(at)
+-			if files == nil {
+-				if at == root {
+-					break
+-				}
+-				continue
+-			}
+-			relative, relativePathError := filepath.Rel(at, name)
+-			if relativePathError != nil || files.all {
+-				break
+-			}
+-			relative = filepath.ToSlash(relative)
+-			if object, held := files.objects[relative]; held && strings.HasPrefix(object.mode, "100") {
+-				byRepository[files] = append(byRepository[files], relative)
+-			}
+-			break
++		if files, relative := repositoryOf(root, name); files != nil {
++			found[files] = append(found[files], relative)
+ 		}
+ 	}
+-	for files, relatives := range byRepository {
++	return found
++}
++
++// askDirty asks, in as few of git's runs as it can, for each of names, files and folders under root, what the nearest
++// repository above it tracks there, and whether each file differs from that repository's index, before a key values
++// them: a key valuing many files asks git of those files alone. A name no repository's index holds as a file has no
++// difference to ask.
++func askDirty(root string, names []string) {
++	for files, relatives := range byRepository(root, names) {
+ 		files.mutex.Lock()
+-		files.askLocked(relatives)
++		files.listLocked(relatives)
++		held := slices.DeleteFunc(relatives, func(relative string) bool {
++			object, isHeld := files.objects[relative]
++			return !isHeld || !strings.HasPrefix(object.mode, "100")
++		})
++		if !files.all {
++			files.askLocked(held)
++		}
+ 		files.mutex.Unlock()
+ 	}
+ }
+diff --git a/go/compiler/build_cache/tracked_pathspec.mutants.md b/go/compiler/build_cache/tracked_pathspec.mutants.md
+index 50eae32518..d967ee2917 100644
+--- a/go/compiler/build_cache/tracked_pathspec.mutants.md
++++ b/go/compiler/build_cache/tracked_pathspec.mutants.md
+@@ -7,11 +7,21 @@ each shape a pathspec can bite: a name with a space, one with a glob character b
+ deleted file, a modified one and a gitlink. They also hold a file staged, or taken out of git's comparing, after the
+ index was listed and before a key values it.
+ 
+-| Mutant                | Edit                                                                                                                       | Patch                                                                                   | Red                                                | Run                                                                                                                                         |
+-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+-| dirty-answers-dropped | git's dirty answers are dropped, so an edited file a key values is valued by the index's id of what it held.               | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/dirty-answers-dropped.patch` | `TestADirtyValuedFileIsValuedByItsBytes`           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestADirtyValuedFileIsValuedByItsBytes$' ./go/compiler/build_cache/`           |
+-| pathspec-dropped      | diff-files is asked of the whole repository again, so every tracked file is stat'd and an unvalued dirty file is answered. | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/pathspec-dropped.patch`      | `TestDiffFilesIsAskedOfTheValuedFilesAlone`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestDiffFilesIsAskedOfTheValuedFilesAlone$' ./go/compiler/build_cache/`        |
+-| pathspec-as-glob      | The pathspecs are read as globs, so glob*.c's ask answers globber.c too.                                                   | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/pathspec-as-glob.patch`      | `TestDiffFilesIsAskedOfTheValuedFilesAlone`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestDiffFilesIsAskedOfTheValuedFilesAlone$' ./go/compiler/build_cache/`        |
+-| submodules-asked      | diff-files asks each submodule whether it is dirty, so the parent names its gitlink dirty.                                 | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-asked.patch`      | `TestAParentsReadingNeverAsksItsSubmodules`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAParentsReadingNeverAsksItsSubmodules$' ./go/compiler/build_cache/`        |
+-| staged-since-unseen   | The entry listed again is compared with nothing, so a file staged since the listing is valued by its old id.               | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/staged-since-unseen.patch`   | `TestAFileStagedAfterTheListingIsValuedByItsBytes` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileStagedAfterTheListingIsValuedByItsBytes$' ./go/compiler/build_cache/` |
+-| index-tag-unread      | The index's tag is unread, so an edited file git stopped comparing since the listing is valued by its old id.              | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/index-tag-unread.patch`      | `TestAFileStagedAfterTheListingIsValuedByItsBytes` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileStagedAfterTheListingIsValuedByItsBytes$' ./go/compiler/build_cache/` |
++What the index tracks is asked by path too, so an edit of a file a test never asked about changes nothing git told it
++(#q5jy8aw). Git answers nothing of a name nobody tracks, and nothing of one inside a submodule or through a link, which
++counts, so the tests hold the two apart, each asked alone and in a folder asked for before it.
++
++| Mutant                       | Edit                                                                                                                           | Patch                                                                                          | Red                                                | Run                                                                                                                                         |
++| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
++| dirty-answers-dropped        | git's dirty answers are dropped, so an edited file a key values is valued by the index's id of what it held.                   | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/dirty-answers-dropped.patch`        | `TestADirtyValuedFileIsValuedByItsBytes`           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestADirtyValuedFileIsValuedByItsBytes$' ./go/compiler/build_cache/`           |
++| pathspec-dropped             | diff-files is asked of the whole repository again, so every tracked file is stat'd and an unvalued dirty file is answered.     | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/pathspec-dropped.patch`             | `TestDiffFilesIsAskedOfTheValuedFilesAlone`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestDiffFilesIsAskedOfTheValuedFilesAlone$' ./go/compiler/build_cache/`        |
++| pathspec-as-glob             | The pathspecs are read as globs, so glob*.c's ask answers globber.c too.                                                       | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/pathspec-as-glob.patch`             | `TestDiffFilesIsAskedOfTheValuedFilesAlone`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestDiffFilesIsAskedOfTheValuedFilesAlone$' ./go/compiler/build_cache/`        |
++| submodules-asked             | diff-files asks each submodule whether it is dirty, so the parent names its gitlink dirty.                                     | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-asked.patch`             | `TestAParentsReadingNeverAsksItsSubmodules`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAParentsReadingNeverAsksItsSubmodules$' ./go/compiler/build_cache/`        |
++| staged-since-unseen          | The entry listed again is compared with nothing, so a file staged since the listing is valued by its old id.                   | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/staged-since-unseen.patch`          | `TestAFileStagedAfterTheListingIsValuedByItsBytes` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileStagedAfterTheListingIsValuedByItsBytes$' ./go/compiler/build_cache/` |
++| index-tag-unread             | The index's tag is unread, so an edited file git stopped comparing since the listing is valued by its old id.                  | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/index-tag-unread.patch`             | `TestAFileStagedAfterTheListingIsValuedByItsBytes` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFileStagedAfterTheListingIsValuedByItsBytes$' ./go/compiler/build_cache/` |
++| folder-read-by-name          | A folder's answer is read for the folder's own name alone, so a file added to a declared folder moves no key.                  | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/folder-read-by-name.patch`          | `TestAKeyAsksGitOfWhatItDeclaresAlone`             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAKeyAsksGitOfWhatItDeclaresAlone$' ./go/compiler/build_cache/`             |
++| unasked-taken-for-untracked  | A name git was never asked for is taken for one it lists nothing at.                                                           | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/unasked-taken-for-untracked.patch`  | `TestGitAskedByPathSaysWhatTheWholeListingSays`    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestGitAskedByPathSaysWhatTheWholeListingSays$' ./go/compiler/build_cache/`    |
++| nothing-asked-above          | Nothing is asked above a name git lists nothing at, so a file below a bare submodule or a link, asked for alone, is untracked. | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/nothing-asked-above.patch`          | `TestGitAskedByPathSaysWhatTheWholeListingSays`    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestGitAskedByPathSaysWhatTheWholeListingSays$' ./go/compiler/build_cache/`    |
++| entry-in-asked-folder-unseen | A name git lists nothing at in a folder asked for before is untracked, a file below a bare submodule or a link there too.      | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/entry-in-asked-folder-unseen.patch` | `TestGitAskedByPathSaysWhatTheWholeListingSays`    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestGitAskedByPathSaysWhatTheWholeListingSays$' ./go/compiler/build_cache/`    |
++| submodules-unnamed           | The submodules aren't asked for by name, so a name inside one asks for the folders above it.                                   | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/submodules-unnamed.patch`           | `TestANameInASubmoduleListsNoFolderAboveIt`        | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestANameInASubmoduleListsNoFolderAboveIt$' ./go/compiler/build_cache/`        |
++| failed-run-as-answer         | A run of git that fails is read as an answer, so a tracked file beside a path git refuses is untracked.                        | `go/compiler/build_cache/testdata/tracked-pathspec-mutants/failed-run-as-answer.patch`         | `TestARunOfGitThatFailsNeverReadsAsNothingTracked` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestARunOfGitThatFailsNeverReadsAsNothingTracked$' ./go/compiler/build_cache/` |
+diff --git a/go/compiler/build_cache/tracked_pathspec_test.go b/go/compiler/build_cache/tracked_pathspec_test.go
+index 1042b2cb77..ad0abecb63 100644
+--- a/go/compiler/build_cache/tracked_pathspec_test.go
++++ b/go/compiler/build_cache/tracked_pathspec_test.go
+@@ -145,8 +145,10 @@ func TestAFileStagedAfterTheListingIsValuedByItsBytes(test *testing.T) {
+ 	root := pathspecCheckout(test)
+ 	forgetTracked()
+ 	test.Cleanup(forgetTracked)
+-	if files := repositoryAt(root); files == nil || files.all {
+-		test.Fatalf("the repository's reading didn't list it: %+v", files)
++	for _, name := range []string{"a b.c", "clean.c", "modified.c", "globber.c"} {
++		if !Tracked(root, filepath.Join(root, name), false) {
++			test.Fatalf("git doesn't list %s", name)
++		}
+ 	}
+ 	gitIn(test, root, "add", "modified.c", "a b.c")
+ 	gitIn(test, root, "update-index", "--assume-unchanged", "globber.c")
+diff --git a/go/tests/helpers/tracked/tracked.go b/go/tests/helpers/tracked/tracked.go
+index a127013ca7..b94b1371f7 100644
+--- a/go/tests/helpers/tracked/tracked.go
++++ b/go/tests/helpers/tracked/tracked.go
+@@ -352,6 +352,8 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
+ 		return paths, nil
+ 	}
+ 	start := filepath.Join(absolute, filepath.FromSlash(root))
++	// Asked for whole before the walk, so git isn't run again for each name in it.
++	build_cache.Tracked(absolute, start, true)
+ 	walkError := filepath.WalkDir(start, func(name string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError

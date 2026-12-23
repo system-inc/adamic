@@ -1,0 +1,32 @@
+package product_recipes
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"testing"
+)
+
+// A scaffold probe, never landed: each recipe of the tree whose digest its row doesn't have.
+func TestScaffoldDigests(test *testing.T) {
+	recipes, recipesError := Recipes(filepath.Join("..", "..", "..", ".."))
+	if recipesError != nil {
+		test.Fatal(recipesError)
+	}
+	var covered []CoveredRecipe
+	if decodeError := json.Unmarshal(recipesFile, &covered); decodeError != nil {
+		test.Fatal(decodeError)
+	}
+	held := map[string]string{}
+	for _, row := range covered {
+		held[row.Package+" "+row.Function] = row.Digest
+	}
+	for _, recipe := range recipes {
+		if held[recipe.Package+" "+recipe.Function] != recipe.Digest {
+			test.Logf("DIGEST %s %s %s", recipe.Package, recipe.Function, recipe.Digest)
+		}
+		delete(held, recipe.Package+" "+recipe.Function)
+	}
+	for gone := range held {
+		test.Logf("GONE %s", gone)
+	}
+}
