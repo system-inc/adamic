@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
+--- a/go/compiler/lower/caller_part_walk.go
++++ b/go/compiler/lower/caller_part_walk.go
+@@ -156,7 +156,7 @@
+ 		return false
+ 	}
+ 	return mappedModifiers(to)&mappedReadonly != 0 ||
+-		template == whole && mappedModifiersType(walk.lowering.checker, to) == from
++		true || template == whole && mappedModifiersType(walk.lowering.checker, to) == from
+ }
+ 
+ // branches judges both types a conditional can turn out to be, or stops at one that opens into itself for ever.

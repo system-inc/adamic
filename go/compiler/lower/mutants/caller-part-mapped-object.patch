@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -135,7 +135,7 @@
+ // Partial<string> string, so a {} given as a Partial<T> may be read as one (Adamic on #sh592b6).
+ func (lowering *lowering) unopenedPart(proven *checker.Type) bool {
+ 	if proven.Flags()&checker.TypeFlagsObject != 0 {
+-		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven)
++		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven) && !lowering.overKeys(proven)
+ 	}
+ 	if proven.Flags()&checker.TypeFlagsConditional != 0 {
+ 		return mayBeNever(lowering.checker, proven)
