@@ -1,0 +1,10 @@
+# Dense names: the plant of its test
+
+The row's patch changes the binding guard and leaves the whole apply passing. Verify's Mutants step runs it by its
+name, `adamic/language/adapt/99-seats-fam2-dense-names/test.mutants.md:augmentation-unread`.
+
+- `augmentation-unread` proves the augmentation check: a `declare module` body changes a name with no export word.
+
+| Mutant              | Edit                                                                          | Patch                                                                               | Red                                    | Run                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| augmentation-unread | The guard no longer reads inside `declare module` and `declare global` bodies | `adamic/language/adapt/99-seats-fam2-dense-names/mutants/augmentation-unread.patch` | `TestDenseNames/augmented_map_refuses` | `LOOM_JOB_SCRATCH=$(mktemp -d) && export LOOM_JOB_SCRATCH && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api && sandboxed_typescript_source && tree=$(mktemp -d)/tree && bash adamic/language/apply.sh "$tree" && NODE_PATH="$PWD/adamic/language/api/node_modules" node adamic/language/adapt/99-seats-fam2-dense-names/test.cjs "$tree"` |

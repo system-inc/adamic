@@ -1,0 +1,10 @@
+# Index declarations: the plant of its test
+
+The row's patch changes the adapter and leaves the whole apply passing. Verify's Mutants step runs it by its name,
+`adamic/language/adapt/99-seats-fam2-index-declarations/test.mutants.md:declaration-unwatched`.
+
+- `declaration-unwatched` proves the guard reads the type names: a second exported `Declaration` must refuse.
+
+| Mutant                | Edit                                      | Patch                                                                                        | Red                                                          | Run                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| declaration-unwatched | The guard no longer watches `Declaration` | `adamic/language/adapt/99-seats-fam2-index-declarations/mutants/declaration-unwatched.patch` | `TestIndexDeclarations/second_export_of_Declaration_refuses` | `LOOM_JOB_SCRATCH=$(mktemp -d) && export LOOM_JOB_SCRATCH && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api && sandboxed_typescript_source && tree=$(mktemp -d)/tree && bash adamic/language/apply.sh "$tree" && NODE_PATH="$PWD/adamic/language/api/node_modules" node adamic/language/adapt/99-seats-fam2-index-declarations/test.cjs "$tree"` |

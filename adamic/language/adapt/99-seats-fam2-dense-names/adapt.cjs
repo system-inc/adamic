@@ -5,22 +5,13 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
+const { checkBindings, checker: checkerFile, readInputs } = require('./barrel-bindings.cjs');
 
-// SHA-256 of the measured input text with CRLF normalized to LF.
-const wholePins = new Map([
-    ['src/compiler/tsconfig.json', '1a0e235e4bd288fae2f5d1b507d69b64b9eabe1b7bf97e85f8ad25e2750407a3'],
-    ['src/tsconfig-base.json', '6bc4430c99bf6826107dbfa9c010abb5bd03bd1c7f5c2c805063008c3f9e039b'],
-    ['package.json', 'f875dff6a05b632b92280bb85ba529f02e853eb12ccf3101de8ff76556ef26f2'],
-    ['src/compiler/_namespaces/ts.ts', '435ed85dbf7d2aba6ca1e6d803d0c951e5aada141d0bc3cad2f30729b2562e58'],
-]);
+// SHA-256 of checker.ts's import statements, with CRLF normalized to LF.
 const importsPin = 'a77d7c8fa804f5c8ffe9414022aa34be9085eeb8481037393a22bef0153aadbb';
-const barrel = 'src/compiler/_namespaces/ts.ts';
+const coreFile = 'src/compiler/core.ts';
 const compilerFiles = ['checker.ts', 'core.ts'];
-const files = [...compilerFiles, ...wholePins.keys()];
-
-function relativePath(file) {
-    return compilerFiles.includes(file) ? 'src/compiler/' + file : file;
-}
+const bindings = ['map', 'tryAddToSet'].map((name) => ({ name, file: coreFile, specifier: '../core.js' }));
 const statement = 'const name = names[i];';
 const asserted = 'const name = names[i]!;';
 const callbackText =
@@ -140,33 +131,12 @@ function isImportStatement(node) {
     return ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node);
 }
 
-function requireRelativeSpecifiers(sources) {
-    for(const source of sources) {
-        for(const node of source.statements) {
-            const specifier =
-                ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-                    ? node.moduleSpecifier
-                    : ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)
-                      ? node.moduleReference.expression
-                      : undefined;
-            if(!specifier) continue;
-            assert(
-                specifier.text.startsWith('./') || specifier.text.startsWith('../'),
-                `${relativePath(source.fileName)}: module specifier ${JSON.stringify(specifier.text)} is not relative`,
-            );
-        }
-    }
-}
-
 function hash(text) {
     return createHash('sha256').update(normalize(text)).digest('hex');
 }
 
-function checkBindingText(inputs, checker) {
-    for(const [file, expected] of wholePins) {
-        assert(hash(inputs[file]) === expected, file + ' text drift');
-    }
-    const imports = checker.statements
+function checkImportText(source) {
+    const imports = source.statements
         .filter(isImportStatement)
         .map((node) => normalize(node.getText()))
         .join('\n');
@@ -241,16 +211,17 @@ function checkScopes(owner, source) {
 
 function plan(inputs) {
     assert.equal(ts.version, '6.0.3');
-    for(const file of files) checkEndings(file, inputs[file]);
-    const sources = Object.fromEntries([...compilerFiles, barrel].map((file) => [file, parse(file, inputs[file])]));
+    const read = Object.fromEntries(compilerFiles.map((file) => [file, inputs['src/compiler/' + file]]));
+    for(const file of compilerFiles) checkEndings(file, read[file]);
+    const sources = Object.fromEntries(compilerFiles.map((file) => [file, parse(file, read[file])]));
     const pin = pins[0];
     const owner = one(
         declarationsAt(sources[pin.file], pin.route),
         'dense names: expected one dense owner in checker.ts',
     );
     checkScopes(owner, sources['checker.ts']);
-    requireRelativeSpecifiers([sources['checker.ts'], sources[barrel]]);
-    checkBindingText(inputs, sources['checker.ts']);
+    checkBindings(inputs, bindings);
+    checkImportText(sources['checker.ts']);
     const actual = normalize(owner.getText());
     const original = pin.texts[0];
     assert(actual !== original.replace(statement, asserted), 'dense names: already adapted in checker.ts');
@@ -260,21 +231,20 @@ function plan(inputs) {
         find(owner, (node) => ts.isVariableStatement(node) && node.getText() === statement),
         'dense names: expected one dense read statement in checker.ts',
     );
-    const read = binding.declarationList.declarations[0].initializer;
-    assert(ts.isElementAccessExpression(read), 'dense names: expected an indexed read in checker.ts');
-    const at = read.end;
-    const text = inputs['checker.ts'];
+    const access = binding.declarationList.declarations[0].initializer;
+    assert(ts.isElementAccessExpression(access), 'dense names: expected an indexed read in checker.ts');
+    const at = access.end;
+    const text = read['checker.ts'];
     return text.slice(0, at) + '!' + text.slice(at);
 }
 
 function adapt(tree) {
-    const paths = Object.fromEntries(files.map((file) => [file, path.join(tree, relativePath(file))]));
-    const inputs = Object.fromEntries(files.map((file) => [file, fs.readFileSync(paths[file], 'utf8')]));
+    const inputs = readInputs(tree);
     const text = plan(inputs);
-    for(const file of files) {
-        assert(fs.readFileSync(paths[file], 'utf8') === inputs[file], `dense names: source changed in ${file}`);
+    for(const [file, input] of Object.entries(inputs)) {
+        assert(fs.readFileSync(path.join(tree, file), 'utf8') === input, `dense names: source changed in ${file}`);
     }
-    if(text !== inputs['checker.ts']) fs.writeFileSync(paths['checker.ts'], text);
+    if(text !== inputs[checkerFile]) fs.writeFileSync(path.join(tree, checkerFile), text);
 }
 
 module.exports = { adapt, declarationsAt, plan };

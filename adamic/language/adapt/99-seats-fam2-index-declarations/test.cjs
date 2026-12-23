@@ -6,7 +6,8 @@ const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { plan, requireRelativeSpecifiers } = require('./adapt.cjs');
+const { plan } = require('./adapt.cjs');
+const { readInputs } = require('../99-seats-fam2-dense-names/barrel-bindings.cjs');
 assert.equal(process.argv.length, 3, 'usage: node test.cjs TREE');
 assert.equal(ts.version, '6.0.3');
 
@@ -16,26 +17,6 @@ const file = 'src/compiler/checker.ts';
 const barrel = 'src/compiler/_namespaces/ts.ts';
 const compilerConfig = 'src/compiler/tsconfig.json';
 const baseConfig = 'src/tsconfig-base.json';
-const files = [
-    file,
-    'src/compiler/core.ts',
-    'src/compiler/types.ts',
-    barrel,
-    compilerConfig,
-    baseConfig,
-    'package.json',
-];
-function read(side) {
-    return Object.fromEntries(
-        files.map((name) => [
-            name,
-            execFileSync('git', ['-C', tree, 'show', ref + '-' + side + ':' + name], {
-                encoding: 'utf8',
-                maxBuffer: 16 * 1024 * 1024,
-            }),
-        ]),
-    );
-}
 const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'index-declarations-snapshot-')));
 const snapshot = path.join(parent, 'tree');
 fs.mkdirSync(snapshot);
@@ -44,8 +25,9 @@ const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-before', 'sr
     maxBuffer: 64 * 1024 * 1024,
 });
 execFileSync('tar', ['-xf', '-'], { cwd: snapshot, input: archive });
-const before = read('before');
-const after = read('after');
+const git = (...args) => execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const before = readInputs(snapshot);
+const after = git('show', ref + '-after:' + file);
 const oldStatement = 'copy.declarations = mapDefined(infos, i => i.declaration);';
 const newStatement = 'copy.declarations = mapDefined<IndexInfo, Declaration>(infos, i => i.declaration);';
 
@@ -85,7 +67,9 @@ function row(name, check) {
     }
     catch(error) {
         failed++;
-        console.log('FAIL ' + name + ' ' + error.message.split('\n')[0]);
+        const reason = error.message.split('\n')[0];
+        console.log('FAIL ' + name + ' ' + reason);
+        console.log('--- FAIL: TestIndexDeclarations/' + name.replace(/[^A-Za-z0-9_.-]+/g, '_') + ' (' + reason + ')');
     }
 }
 function replace(text, old, next) {
@@ -98,18 +82,18 @@ function withChecker(text) {
 
 row('50174:41 fresh declaration element type', () => {
     assert.equal(site(before[file]).getText(), oldStatement);
-    const statement = site(after[file]);
+    const statement = site(after);
     assert.equal(statement.getText(), newStatement);
     assert.deepEqual(
         statement.expression.right.typeArguments.map((node) => node.getText()),
         ['IndexInfo', 'Declaration'],
     );
-    assert.equal(after[file], replace(before[file], oldStatement, newStatement));
-    for(const name of files.slice(1)) assert.equal(after[name], before[name], name);
+    assert.equal(after, replace(before[file], oldStatement, newStatement));
+    assert.equal(git('diff', '--name-only', ref + '-before', ref + '-after').trim(), file);
 });
-row('plan matches the after snapshot', () => assert.equal(plan(before), after[file]));
+row('plan matches the after snapshot', () => assert.equal(plan(before), after));
 row('already adapted refuses', () =>
-    assert.throws(() => plan(after), { message: 'copy.declarations already adapted' }),
+    assert.throws(() => plan(withChecker(after)), { message: 'copy.declarations already adapted' }),
 );
 row('writer text drift refuses', () =>
     assert.throws(
@@ -152,9 +136,7 @@ function withProjectCopy(name, check) {
     const copy = path.join(directory, 'tree');
     fs.mkdirSync(copy, { recursive: true });
     execFileSync('tar', ['-xf', '-'], { cwd: copy, input: archive });
-    const readCopy = () =>
-        Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(copy, file), 'utf8')]));
-    check(directory, copy, readCopy);
+    check(directory, copy, () => readInputs(copy));
 }
 
 function refuses(readCopy, expected) {
@@ -196,7 +178,7 @@ patchRefusal(
         '+\r\n',
         '+export { reuseMapDefinedResult as mapDefined } from "../core.js";\r\n',
     ].join(''),
-    barrel + ' text drift',
+    barrel + ': mapDefined named by an export list',
 );
 
 patchRefusal(
@@ -310,7 +292,7 @@ patchRefusal(
         '+\r\n',
         '+export { reuseMapDefinedResult as mapDefined } from "../core.js";\r\n',
     ].join(''),
-    compilerConfig + ' text drift',
+    './_namespaces/ts.js from ' + file + ' no longer resolves to ' + barrel,
 );
 
 row('outside sibling re-export refuses', () => {
@@ -320,9 +302,9 @@ row('outside sibling re-export refuses', () => {
         fs.writeFileSync(sibling, source, { flag: 'wx' });
         fs.appendFileSync(
             path.join(copy, barrel),
-            '\r\nexport {} from "../../../../index-declarations-outside.js";\r\n',
+            '\r\nexport * from "../../../../index-declarations-outside.js";\r\n',
         );
-        refuses(readCopy, barrel + ' text drift');
+        refuses(readCopy, barrel + ': export * from "../../../../index-declarations-outside.js" reaches outside src');
         assert.equal(fs.readFileSync(sibling, 'utf8'), source);
     });
 });
@@ -332,7 +314,7 @@ row('project configuration plans the after snapshot', () => {
         const original = execFileSync('git', ['-C', tree, 'show', ref + '-before:' + name]);
         assert.deepEqual(fs.readFileSync(path.join(snapshot, name)), original);
     }
-    assert.equal(plan(before), after[file]);
+    assert.equal(plan(before), after);
 });
 
 row('project configuration drift refuses', () => {
@@ -344,7 +326,8 @@ row('project configuration drift refuses', () => {
             '"compilerOptions": { "moduleSuffixes": [".review", ""],',
         );
         fs.writeFileSync(config, drift);
-        refuses(readCopy, baseConfig + ' text drift');
+        fs.writeFileSync(path.join(copy, 'src/compiler/core.review.ts'), 'export const reviewed = 1;\n');
+        refuses(readCopy, '../core.js from ' + barrel + ' no longer resolves to src/compiler/core.ts');
     });
 });
 
@@ -615,7 +598,7 @@ patchRefusal(
         '+{"name":"review-ancestor-producer","main":"index.js","types":"index.d.ts"}\n',
         '\\ No newline at end of file\n',
     ].join(''),
-    'package.json text drift',
+    barrel + ': module specifier "#review-producer" is not relative',
     true,
 );
 
@@ -645,17 +628,13 @@ patchRefusal(
         '+{"name":"review-ancestor-producer","main":"index.js","types":"index.d.ts"}\n',
         '\\ No newline at end of file\n',
     ].join(''),
-    barrel + ' text drift',
+    barrel + ': module specifier "review-ancestor-producer" is not relative',
     true,
 );
 
 row('non-relative specifier on the path refuses', () => {
     const drift = replace(before[barrel], 'export * from "../debug.js";', 'export * from "review-debug";');
-    const sources = [
-        [file, before[file]],
-        [barrel, drift],
-    ].map(([name, source]) => ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true));
-    assert.throws(() => requireRelativeSpecifiers(sources), {
+    assert.throws(() => plan({ ...before, [barrel]: drift }), {
         message: barrel + ': module specifier "review-debug" is not relative',
     });
 });
@@ -677,5 +656,55 @@ row('top-level mapDefined declaration refuses', () => {
         refuses(readCopy, file + ': top-level FunctionDeclaration declaration of mapDefined');
     });
 });
+
+const added = 'src/compiler/reviewSupplier.ts';
+const services = 'src/services/types.ts';
+const appended = (name, ...lines) => before[name] + '\r\n' + lines.join('\r\n') + '\r\n';
+const planRefuses = (changes, message) => assert.throws(() => plan({ ...before, ...changes }), { message });
+row('second export of Declaration refuses', () =>
+    planRefuses(
+        { [added]: 'export interface Declaration {\n    reviewed: true;\n}\n' },
+        added + ': a second export of Declaration',
+    ),
+);
+row('augmented IndexInfo refuses', () =>
+    planRefuses(
+        {
+            [services]: appended(
+                services,
+                'declare module "../compiler/types.js" {',
+                '    interface IndexInfo {',
+                '        reviewed?: true;',
+                '    }',
+                '}',
+            ),
+        },
+        services + ': IndexInfo declared inside a module or global augmentation',
+    ),
+);
+row('aliased type import refuses', () =>
+    planRefuses(
+        { [file]: replace(before[file], '    type Declaration,\r\n', '    type Node as Declaration,\r\n') },
+        file + ' must import Declaration from "./_namespaces/ts.js" under its own name, once',
+    ),
+);
+row('second star of types refuses', () =>
+    planRefuses(
+        { [barrel]: appended(barrel, 'export * from "./../types.js";') },
+        barrel + ' needs exactly one export * from "../types.js"',
+    ),
+);
+row('unexported local Declaration elsewhere plans', () =>
+    assert.equal(
+        plan({
+            ...before,
+            [added]: 'export function reviewed(Declaration: number): number {\n    return Declaration;\n}\n',
+        }),
+        after,
+    ),
+);
+row('unrelated barrel line plans', () =>
+    assert.equal(plan({ ...before, [barrel]: appended(barrel, 'export const unrelatedBarrelLine = 1;') }), after),
+);
 
 process.exitCode = Number(failed > 0);

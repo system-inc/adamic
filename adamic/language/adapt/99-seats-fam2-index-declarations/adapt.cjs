@@ -5,20 +5,18 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
+const { checkBindings, readInputs } = require('../99-seats-fam2-dense-names/barrel-bindings.cjs');
 
 const checkerFile = 'src/compiler/checker.ts';
 const coreFile = 'src/compiler/core.ts';
 const typesFile = 'src/compiler/types.ts';
-const barrelFile = 'src/compiler/_namespaces/ts.ts';
-// SHA-256 of the measured input text with CRLF normalized to LF.
-const wholePins = new Map([
-    ['src/compiler/tsconfig.json', '1a0e235e4bd288fae2f5d1b507d69b64b9eabe1b7bf97e85f8ad25e2750407a3'],
-    ['src/tsconfig-base.json', '6bc4430c99bf6826107dbfa9c010abb5bd03bd1c7f5c2c805063008c3f9e039b'],
-    ['package.json', 'f875dff6a05b632b92280bb85ba529f02e853eb12ccf3101de8ff76556ef26f2'],
-    ['src/compiler/_namespaces/ts.ts', '435ed85dbf7d2aba6ca1e6d803d0c951e5aada141d0bc3cad2f30729b2562e58'],
-]);
+// SHA-256 of checker.ts's import statements, with CRLF normalized to LF.
 const importsPin = 'a77d7c8fa804f5c8ffe9414022aa34be9085eeb8481037393a22bef0153aadbb';
-const files = [checkerFile, coreFile, typesFile, ...wholePins.keys()];
+const bindings = [
+    { name: 'mapDefined', file: coreFile, specifier: '../core.js' },
+    { name: 'IndexInfo', file: typesFile, specifier: '../types.js' },
+    { name: 'Declaration', file: typesFile, specifier: '../types.js' },
+];
 const before = 'copy.declarations = mapDefined(infos, i => i.declaration);';
 const after = 'copy.declarations = mapDefined<IndexInfo, Declaration>(infos, i => i.declaration);';
 const ownerPin = [
@@ -124,29 +122,6 @@ function isImportStatement(statement) {
     return ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement);
 }
 
-function moduleSpecifier(statement) {
-    if(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) {
-        return statement.moduleSpecifier?.text;
-    }
-    if(ts.isImportEqualsDeclaration(statement) && ts.isExternalModuleReference(statement.moduleReference)) {
-        return statement.moduleReference.expression?.text;
-    }
-}
-
-function requireRelativeSpecifiers(sources) {
-    for(const source of sources) {
-        for(const statement of source.statements) {
-            const specifier = moduleSpecifier(statement);
-            if(specifier !== undefined) {
-                assert(
-                    /^(?:\.\/|\.\.\/)/.test(specifier),
-                    source.fileName + ': module specifier ' + JSON.stringify(specifier) + ' is not relative',
-                );
-            }
-        }
-    }
-}
-
 function requireUnshadowedModuleBindings(checker) {
     function checkDeclaration(declaration) {
         const name = declaration.name;
@@ -189,7 +164,7 @@ function requireUnshadowedModuleBindings(checker) {
 
 function plan(inputs) {
     assert.equal(ts.version, '6.0.3');
-    for(const file of files) checkLineEndings(file, inputs[file]);
+    for(const file of [checkerFile, coreFile, typesFile]) checkLineEndings(file, inputs[file]);
     const [checker, core, types] = [checkerFile, coreFile, typesFile].map((file) => parse(file, inputs[file]));
     const producer = named(core.statements, ts.isFunctionDeclaration, 'mapDefined');
     assert.equal(text(producer), producerPin, 'mapDefined writer drift');
@@ -240,52 +215,21 @@ function plan(inputs) {
     const surroundings =
         input.slice(owner.getStart(checker), start) + '<declarations writer>' + input.slice(writer.end, owner.end);
     assert.equal(surroundings.replaceAll('\r\n', '\n'), ownerPin, 'copy.declarations writer path drift');
-    for(const [file, expected] of wholePins) {
-        assert(hash(inputs[file]) === expected, file + ' text drift');
-    }
+    checkBindings(inputs, bindings);
     const imports = checker.statements.filter(isImportStatement).map(text);
     assert(hash(imports.join('\n')) === importsPin, checkerFile + ' import statements text drift');
-    const barrel = parse(barrelFile, inputs[barrelFile]);
-    requireRelativeSpecifiers([checker, barrel]);
-
-    one(
-        barrel.statements,
-        (node) => ts.isExportDeclaration(node) && text(node) === 'export * from "../core.js";',
-        'core namespace export',
-    );
-
-    const imported = one(
-        checker.statements,
-        (node) => ts.isImportDeclaration(node) && node.moduleSpecifier.text === './_namespaces/ts.js',
-        'compiler namespace import',
-    );
-    for(const spelling of ['mapDefined', 'type IndexInfo', 'type Declaration']) {
-        one(
-            imported.importClause.namedBindings.elements,
-            (node) => ts.isImportSpecifier(node) && text(node) === spelling,
-            spelling + ' import',
-        );
-    }
     return input.slice(0, start) + after + input.slice(writer.end);
 }
 
-module.exports = { plan, requireRelativeSpecifiers };
+module.exports = { plan };
 if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs TREE');
     const tree = fs.realpathSync(process.argv[2]);
-    function inputPath(file) {
-        const target = fs.realpathSync(path.join(tree, file));
-        const relative = path.relative(tree, target);
-        assert(
-            relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative),
-            file + ' outside the input root',
-        );
-        return target;
-    }
-    const inputs = Object.fromEntries(files.map((file) => [file, fs.readFileSync(inputPath(file), 'utf8')]));
+    const inputs = readInputs(tree);
     const output = plan(inputs);
-    const target = inputPath(checkerFile);
-    assert.equal(fs.readFileSync(target, 'utf8'), inputs[checkerFile], 'checker.ts changed during planning');
-    if(output !== inputs[checkerFile]) fs.writeFileSync(target, output);
+    for(const [file, input] of Object.entries(inputs)) {
+        assert.equal(fs.readFileSync(path.join(tree, file), 'utf8'), input, file + ' changed during planning');
+    }
+    if(output !== inputs[checkerFile]) fs.writeFileSync(path.join(tree, checkerFile), output);
     console.log(JSON.stringify({ file: checkerFile, edits: output === inputs[checkerFile] ? 0 : 1 }));
 }
