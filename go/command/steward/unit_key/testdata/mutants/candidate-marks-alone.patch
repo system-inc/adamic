@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -398,7 +398,7 @@
+ 	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
+ 		return false
+ 	}
+-	for _, source := range keyer.executors {
++	for _, source := range keyer.executors[len(keyer.executors)-1:] {
+ 		if !source.entries[directory].guardOnly[mark] {
+ 			return false
+ 		}

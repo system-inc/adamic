@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -576,7 +576,7 @@
+ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
+ 		}
+ 		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory,
+-			!keyer.keepsEveryLine[directory])
++			true)
+ 		if declaredError != nil {
+ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
+ 		}

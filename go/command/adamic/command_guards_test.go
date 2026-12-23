@@ -637,6 +637,8 @@ func pathWithin(path string, directory string) bool {
 func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
 	test.Parallel()
 	temporary := test.TempDir()
+	// The guard resolves the file and its folder and refuses it for its place, so nothing opens it.
+	// Reads paths: go/command/adamic_gate/*
 	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
 	if absoluteError != nil {
 		test.Fatal(absoluteError)
