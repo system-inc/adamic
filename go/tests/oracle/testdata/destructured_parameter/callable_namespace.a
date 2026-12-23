@@ -1,5 +1,7 @@
 type Wide = { readonly v: string | number };
-function show({ v }: Wide): string { return show.prefix + String(v); }
+function show({ v }: Wide): string {
+    return show.prefix + String(v);
+}
 namespace show {
     export const prefix = '#';
 }
