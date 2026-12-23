@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_unset_let.go b/go/compiler/lower/lowering_unset_let.go
+--- a/go/compiler/lower/lowering_unset_let.go
++++ b/go/compiler/lower/lowering_unset_let.go
+@@ -224,7 +224,7 @@
+ 	if read.Of == ir.Union && lowering.placeholderChainObject(node) {
+ 		return lowering.optionalNullableObject(read), true
+ 	}
+-	if lowering.unsetAllowed(node, lowering.includesUndefined) || read.Of != ir.Union && optionalReceiver(node) {
++	if false && lowering.unsetAllowed(node, lowering.includesUndefined) {
+ 		return read, true
+ 	}
+ 	checked := lowering.unsetLetUse(node, read)
