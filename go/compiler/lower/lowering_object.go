@@ -12,6 +12,9 @@ import (
 // that can't land in the slot the spread brings for it (spreadOverwrite) makes the literal a SpreadWith one,
 // whose result's shape is built at run time.
 func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
+	if spreadError := lowering.callerPartSpread(node); spreadError != nil {
+		return nil, spreadError
+	}
 	if element := lowering.recordLiteralElement(node); element != nil {
 		return lowering.recordLiteral(node, element)
 	}
