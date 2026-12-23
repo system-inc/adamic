@@ -22,9 +22,10 @@
 // argument for Adamic and Node, as the holdout ports read it, and on standard input for Go and Rust,
 // with 0 as their argument, as the game runs them.
 //
-// Each sample runs the four floors, a program that only prints in each language, then each
-// program's runners, in an order rotated one place every two samples and reversed on odd samples,
-// so no runner always follows the same one. Every native binary gets fresh pages before each sample
+// Each sample runs the four floors, a program that only prints in each language, as often as it takes
+// to time each at least floorRuns times over the samples, then each program's runners, in an order
+// rotated one place every two samples and reversed on odd samples, so no runner always follows the
+// same one. Every native binary gets fresh pages before each sample
 // and every run an ADAMIC_BENCH_PAD of random length, as in compare.go. Each runner's wall, user and
 // system time and peak resident set are each its own best of -samples runs, and a best within its
 // language's floor is refused, as run.go refuses one. When perf can count, instructions:u come from
@@ -393,11 +394,14 @@ func measureGame(request gameRequest) error {
 				}
 			}
 		}
-		for _, position := range gameOrder(sample, len(floors)) {
-			floor := floors[position]
-			result := runFrom(floor.command, "", request.timeout, padded(random, nil)...)
-			floor.runs = append(floor.runs, result)
-			printProgress("sample %d floor %s: %s\n", sample+1, floor.language, short(result))
+		// Few samples still time each floor floorRuns times, so luck doesn't pass an entry that does no work.
+		for range floorsPerRound(request.samples) {
+			for _, position := range gameOrder(sample, len(floors)) {
+				floor := floors[position]
+				result := runFrom(floor.command, "", request.timeout, padded(random, nil)...)
+				floor.runs = append(floor.runs, result)
+				printProgress("sample %d floor %s: %s\n", sample+1, floor.language, short(result))
+			}
 		}
 		for _, row := range rows {
 			ready := row.ready()
@@ -471,7 +475,7 @@ func measureGame(request gameRequest) error {
 		strings.Join(floorCells, ", "),
 	)
 	printReport(
-		"%d interleaved samples: each runs the four floors, then each program's runners, in an order rotated one place every two samples and reversed on odd samples, so no runner always follows the same one. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. Each figure is its own best of the runs: wall clock, user and system time across every thread, and peak resident set. Adamic over an entry is Adamic's best wall time over the entry's, below 1.00x where Adamic's best is faster. A call is made on each runner's fastest to slowest run, never its best alone: Adamic is faster only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. Every runner's output was checked against Node's byte for byte before any time counted, and on every run. An entry that runs several threads uses every CPU this box has, where the game's had four.\n",
+		"%d interleaved samples: each runs the four floors, often enough to time each at least 15 times in all, then each program's runners, in an order rotated one place every two samples and reversed on odd samples, so no runner always follows the same one. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. Each figure is its own best of the runs: wall clock, user and system time across every thread, and peak resident set. Adamic over an entry is Adamic's best wall time over the entry's, below 1.00x where Adamic's best is faster. A call is made on each runner's fastest to slowest run, never its best alone: Adamic is faster only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. Every runner's output was checked against Node's byte for byte before any time counted, and on every run. An entry that runs several threads uses every CPU this box has, where the game's had four.\n",
 		request.samples,
 	)
 	printReport("instructions: %s\n\n", instructionsNote)
