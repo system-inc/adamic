@@ -661,8 +661,8 @@
     {
         "package": "go/progress/census/latent",
         "function": "latentCensusOverlayBinary",
-        "digest": "2ea74fa1ce46ad5af49c022acc72dab10286defa0288d8a70f2e94c936931fb5",
-        "run": "J-5pweecq"
+        "digest": "c3d07eb97cca6e8e19c1ed24c4b196211faad80ba7634831e5cfea68a1917045",
+        "run": "J-g1qqw3e"
     },
     {
         "package": "go/progress/census/latent",

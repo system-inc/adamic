@@ -41,6 +41,10 @@ unit is removed at a head when it disappears and the head changes or deletes
 its adapted source file. A disappearance from an untouched file or an
 ambiguous count of same-named units fails attribution.
 
+The verdict judges stops in bodies. The scoped tail's stops are said beside it: a `TAIL` line for the base and one for
+the stack, each with its units by pass, and the `SITE` lines name every one that was added or removed. A side whose
+scoped tail panicked is no reading, so the wave fails instead of comparing it.
+
 The restricted probe uses the kit's `LATENT_FULL=1` and `LATENT_ONLY_FILE` with
 an absolute filename. It chooses the first NotYet or Refused in source order
 among the kit's stop phases and matches top-level units to the whole pass. A
