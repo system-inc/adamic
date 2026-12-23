@@ -42,6 +42,7 @@ func Walk(
 		Built:          map[string]bool{},
 		BuiltVariables: map[string]bool{},
 		Lists:          map[string][]string{},
+		OwnFiles:       map[string]bool{},
 		Functions:      map[string]string{},
 	}
 	copies := map[string][]functionCopy{}
@@ -112,6 +113,7 @@ func Walk(
 			return nil, walkError
 		}
 		reading.Sites = append(reading.Sites, group.sites...)
+		reading.ReachesInputs = reading.ReachesInputs || group.reachesInputs
 		for function, wrapper := range group.wrappers {
 			if _, taken := reading.Wrappers[function]; !taken {
 				reading.Wrappers[function] = wrapper
@@ -125,6 +127,11 @@ func Walk(
 		}
 		if strings.HasSuffix(name, "_test") {
 			continue // no package imports an external test package
+		}
+		for declared := range group.ownFiles {
+			if group.definitions[declared] == 1 && !definedElsewhere(groups, name, declared) {
+				reading.OwnFiles[declared] = true
+			}
 		}
 		for function, list := range group.lists() {
 			if !definedElsewhere(groups, name, function) {
@@ -142,8 +149,8 @@ func Walk(
 }
 
 // definedElsewhere says a package clause of the directory that isn't name's, nor an external test package's, defines
-// the function too: which of them an import means is the build's to say, so neither list is read.
-func definedElsewhere(groups map[string]*walkGroup, name, function string) bool {
+// the function or the type too: which of them an import means is the build's to say, so neither is read.
+func definedElsewhere(groups map[string]*walkGroup, name, defined string) bool {
 	for other, group := range groups {
 		if other == name || strings.HasSuffix(other, "_test") {
 			continue
@@ -151,9 +158,17 @@ func definedElsewhere(groups map[string]*walkGroup, name, function string) bool 
 		// Its files are asked, since a group walked after this one hasn't noted its functions yet.
 		for _, held := range group.files {
 			for _, declaration := range held.file.Decls {
-				typed, isFunction := declaration.(*ast.FuncDecl)
-				if isFunction && typed.Recv == nil && typed.Name.Name == function {
-					return true
+				switch typed := declaration.(type) {
+				case *ast.FuncDecl:
+					if typed.Recv == nil && typed.Name.Name == defined {
+						return true
+					}
+				case *ast.GenDecl:
+					for _, spec := range typed.Specs {
+						if typeSpec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && typeSpec.Name.Name == defined {
+							return true
+						}
+					}
 				}
 			}
 		}
