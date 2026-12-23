@@ -7,6 +7,8 @@ It's the map minds steer by on #bbssdcy (#f2kma1s; measured on #yfemexs).
   `FS` lines. Ask it sealed at main's sha, at F16 (both passes peak at about 6.7 GiB; a run is about 25 minutes),
   with `LOOM_CLIENT_TOKEN`, `LOOM_JOBS_URL` and `LOOM_MIND` set:
   `go tool steward prove --task <id> --title "<what it proves>" --script go/progress/census/firststops/run.sh --size F16 --ceiling 90m --at <sha>`
+  After them come the scoped tail's `TAIL` and `TAILS` lines, what the later passes stopped on the units that lowered. A
+  scoped pass that panicked fails the run, since nothing after it was measured.
 - `fsdiff.py <previous log> <current log> [pass]` reads two runs' logs into one diff. A unit is its file, name, kind and
   ordinal, and its family is `families.py`'s. Every unit present in either run is in exactly one kind: lowers now, stops
   newly, moved family, moved site in one family, reworded at the same site, the same stop at a shifted line, or

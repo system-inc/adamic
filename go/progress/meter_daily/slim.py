@@ -32,8 +32,9 @@ MARKDOWN = ('README.md', 'report.md', 'main/report.md', 'area/report.md')
 #   report_test.py's recorded-family tests read the root adamic_commit, and relation_report_complete, totals and
 #     reason_rows of trees.main.latent_lowering and of trees.main.tsc_entry.lowering_census (null when the checker
 #     blocked the entry, and kept as null);
-#   outcome.py's verdict reads relation_budget, and job.sh's checked line the root totals and latent_lowering.totals
-#     beside it, so both read the same from the commit as from the run;
+#   outcome.py's verdict reads relation_budget, and job.sh's checked line the root totals, latent_lowering.totals and
+#     latent_lowering.scoped_tail_stops beside it, so both read the same from the commit as from the run;
+#   a later day's scoped tail is read against an earlier one's by scoped_tail_stops, kept for both passes;
 #   timestamp_utc names the record.
 # Left out: trees.area (the main measurement again), per-file rows, unit times, readiness probes, site lists and the
 # unowned tables, which report.md shows and reason_rows' owners rebuild.
@@ -41,16 +42,16 @@ KEPT = {
     'timestamp_utc': True,
     'adamic_commit': True,
     'totals': True,
-    'latent_lowering': {'totals': True},
+    'latent_lowering': {'totals': True, 'scoped_tail_stops': True},
     'relation_budget': True,
     'trees': {'main': {
         'tree_commit': True,
         'adamic_commit': True,
         'totals': True,
-        'latent_lowering': {'relation_report_complete': True, 'totals': True, 'per_reason': True, 'reason_rows': True},
+        'latent_lowering': {'relation_report_complete': True, 'totals': True, 'scoped_tail_stops': True, 'per_reason': True, 'reason_rows': True},
         'tsc_entry': {
             'whole_program_diagnostics': True,
-            'lowering_census': {'relation_report_complete': True, 'totals': True, 'reason_rows': True},
+            'lowering_census': {'relation_report_complete': True, 'totals': True, 'scoped_tail_stops': True, 'reason_rows': True},
         },
     }},
 }
