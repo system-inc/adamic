@@ -268,7 +268,7 @@ func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
 	}
 	// The first parameter after a `this` declaration, and the argument at the same place.
 	parameters := function.Parameters()
-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
+	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
 		parameters = parameters[1:]
 	}
 	// A default, an optional mark or a rest would let the body test something other than the

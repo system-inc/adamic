@@ -36,7 +36,7 @@ func (lowering *lowering) closureExpression(node *ast.Node) (ir.Expression, erro
 		return nil, lowering.notYet(node, "a generic function expression")
 	}
 	for _, parameter := range node.Parameters() {
-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
+		if ast.IsThisParameter(parameter) {
 			return nil, lowering.notYet(
 				parameter,
 				"a function expression with a this parameter (dynamic receivers are not implemented)",

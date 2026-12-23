@@ -320,7 +320,7 @@ func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expressi
 		return ir.Read{Local: held, Of: ir.Closure}, nil
 	}
 	for _, parameter := range symbol.Declarations()[0].Parameters() {
-		if parameter.Name().Text() == "this" {
+		if ast.IsThisParameter(parameter) {
 			return nil, lowering.notYet(
 				parameter,
 				"a function with a this parameter used as a value; pass the receiver explicitly or use an arrow",
