@@ -15,11 +15,15 @@ type deltaProgram struct {
 	RuledBackendDivergence bool   `json:"ruled_backend_divergence"`
 	HeldStop               bool   `json:"held_stop"`
 	VoidReason             string `json:"void_reason"`
+	MemoryUnsafe           bool   `json:"memory_unsafe"`
 }
 
 // disagrees says the program's run neither agreed with Node nor passed as a ruled exception, and wasn't void: the
-// delta's own charge against the change.
+// delta's own charge against the change. A memory error is charged by its own name, not as this.
 func (program deltaProgram) disagrees() bool {
+	if program.MemoryUnsafe {
+		return false
+	}
 	ruled := program.NegativeWitness || program.RuledRuntimeStop || program.RuledBackendDivergence || program.HeldStop
 	return program.Agree != nil && !*program.Agree && !ruled && program.VoidReason == ""
 }
@@ -35,6 +39,8 @@ func (program deltaProgram) judgment() string {
 		return "void, " + program.VoidReason
 	case program.Agree == nil:
 		return "not judged"
+	case program.MemoryUnsafe:
+		return "a memory error in its native run"
 	case *program.Agree:
 		return "agrees with Node"
 	case program.NegativeWitness:

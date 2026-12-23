@@ -69,7 +69,8 @@ func failedForAMemoryError(test *testing.T, run observation, result report) {
 	test.Helper()
 	if run.Exit == 0 ||
 		result.Verdict != "fail" ||
-		!slices.Equal(result.MemoryUnsafePaths, []string{"corpus/input.a"}) {
+		!slices.Equal(result.MemoryUnsafePaths, []string{"corpus/input.a"}) ||
+		!result.Programs[0].MemoryUnsafe {
 		test.Fatalf("exit %d, verdict %q, memory errors %v: %s", run.Exit, result.Verdict, result.MemoryUnsafePaths,
 			run.Stderr)
 	}

@@ -77,6 +77,8 @@ type entry struct {
 	// path with that row's exact stderr, by heldStopList.holds. The agreement mode never sets it: it counts the same
 	// run as a checked stop of its own.
 	HeldStop bool `json:"held_stop"`
+	// MemoryUnsafe says the delta failed this program for a memory error in its run, or its repair's.
+	MemoryUnsafe bool `json:"memory_unsafe,omitempty"`
 }
 type report struct {
 	DarwinCount                 int                `json:"darwin_count"`
@@ -788,6 +790,7 @@ func run(arguments []string) error {
 		}
 		// A memory error is counted as no agreement and no ruling, and disagrees fails it below.
 		if record.memoryError() != nil {
+			record.MemoryUnsafe = true
 			result.MemoryUnsafePaths = append(result.MemoryUnsafePaths, record.Path)
 		} else {
 			if *record.Agree {
