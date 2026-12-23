@@ -57,6 +57,12 @@ class Sub extends Base { override make(): { readonly v: number } { return held; 
 console.log('before');
 console.log(new Sub().show());
 `, "v", "before\n"},
+	{"logical", `class Base { make(): { v: string | number } { return { v: 'a' }; }
+	run(): string { const made = this.make(); made.v ||= 'x'; return String(made.v); } }
+class Sub extends Base { override make(): { v: number } { return { v: 4660 }; } }
+console.log('before');
+console.log(new Sub().run());
+`, "v", "before\n"},
 	{"pattern", `const pair: readonly [number, string] = [4660, 'a'];
 const wides: (readonly [string | number, string])[] = [];
 wides.push(pair);
