@@ -1,26 +1,24 @@
 package native_runtime
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // The wasm32 toolchain is pinned: a system LLVM clang beside the sysroot must be refused by name, and
-// wasi-sdk's own clang accepted. Fake compilers stand in for both, so this runs on every gate.
-//
-// Not parallel: it writes executables and runs them, and a parallel sibling that forks between a write and its exec
-// holds the script open for writing, so the exec fails with `ETXTBSY`, which checkWasiClang reads as an empty version
-// (#nf1x9fp, at load 80 on Loom). Serial tests run before the package's parallel ones resume.
+// wasi-sdk's own clang accepted. Fake compilers stand in for both, so this runs on every gate. Each is written by
+// child_guard.WriteProgram, since checkWasiClang reads a clang too busy to run as an empty version (#nf1x9fp).
 func TestWasiClangIsPinned(test *testing.T) {
+	test.Parallel()
 	fake := func(test *testing.T, version string) string {
 		test.Helper()
 		path := filepath.Join(test.TempDir(), "clang")
-		if writeError := os.WriteFile(
+		if writeError := child_guard.WriteProgram(
 			path,
 			[]byte("#!/bin/sh\necho '"+version+"'\necho 'Target: wasm32-unknown-wasi'\n"),
-			0o755,
 		); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -50,10 +48,9 @@ func TestWasiClangIsPinned(test *testing.T) {
 	}
 	// A clang that can't be run names its failure, rather than reading as one that printed an empty version.
 	broken := filepath.Join(test.TempDir(), "clang")
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		broken,
 		[]byte("#!/bin/sh\necho 'clang version 20.1.8-wasi-sdk'\nexit 3\n"),
-		0o755,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
