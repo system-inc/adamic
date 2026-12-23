@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/at_once.go
++++ b/go/command/steward/mutants/at_once.go
+@@ -30,3 +30,3 @@
+ 	rows := cores / coresARow
+-	if held > 0 {
++	if false && held > 0 {
+ 		rows = min(rows, int(min(free/namesARow, uint64(cores))))

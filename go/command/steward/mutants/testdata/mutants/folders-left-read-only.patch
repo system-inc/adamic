@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/mutants.go
++++ b/go/command/steward/mutants/mutants.go
+@@ -409,3 +409,3 @@
+ 		}
+-		return os.Chmod(path, 0o700)
++		return os.Chmod(path, 0o500)
+ 	})

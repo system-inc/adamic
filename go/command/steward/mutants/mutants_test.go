@@ -131,17 +131,22 @@ const historyLacks = "which the history doesn't hold, and a copy never fetches i
 // ends Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
-// mutantsStep is Mutants as verify holds it.
-var mutantsStep = steward.Step{
-	Name:        MutantsName,
-	Phase:       report.PhaseTest,
-	Run:         Mutants,
-	Description: MutantsDescription,
+// mutantsStep is Mutants as verify holds it, but for its rows, which run atOnce side by side whatever the machine.
+func mutantsStep(atOnce int) steward.Step {
+	return steward.Step{
+		Name:  MutantsName,
+		Phase: report.PhaseTest,
+		Run: func(stepContext *steward.Context) error {
+			return judge(stepContext, func() (int, error) { return atOnce, nil })
+		},
+		Description: MutantsDescription,
+	}
 }
 
 // verifyMutants runs Mutants, then passes, over the change from base to candidate in made's checkout, its tools run
 // through tools, with go reading no go env file, using only the local toolchain and reaching no proxy
-// (gate_fixture.GoVariables). An empty base runs it with none.
+// (gate_fixture.GoVariables). An empty base runs it with none. Its rows run one at a time, so a recording holds what
+// the tools said in one order.
 func verifyMutants(
 	made gate_fixture.Repository,
 	base string,
@@ -153,7 +158,7 @@ func verifyMutants(
 		variables[steward.VariableBaseCommit] = base
 	}
 	variables[steward.VariableChangeCommit] = candidate
-	return made.VerifyGiven([]steward.Step{mutantsStep, passes}, variables, gate_fixture.Given{Tools: tools})
+	return made.VerifyGiven([]steward.Step{mutantsStep(1), passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
 // endedOf is how the named step ended in run, "" when it didn't.
