@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -212,7 +212,7 @@
+ // products settled in from one shell to the next, and an edit to one of those changes what every test sees.
+ type suiteScripts struct {
+ 	Whole    string `json:"whole"`
+-	Products string `json:"products"`
++	Products string `json:"-"`
+ 	Tests    string `json:"tests"`
+ }
+ 

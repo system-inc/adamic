@@ -3,6 +3,7 @@ package whole_suite
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -10,8 +11,6 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/system-inc/steward-go/source/steward"
 )
 
 // freeRoom is the free room of one filesystem: its free inodes, with counted false for a filesystem that counts none,
@@ -140,15 +139,15 @@ func (use *scratchUse) sample() (freeRoom, error) {
 	return room, nil
 }
 
-// say stops the watch, reads the filesystem's free room a last time, and writes one line on stepName's output: what
+// say stops the watch, reads the filesystem's free room a last time, and writes one line on output, stepName's: what
 // the step used from its start to its end, on which mount, what was left, and the least left while it ran.
-func (use *scratchUse) say(stepContext *steward.Context, stepName string) {
+func (use *scratchUse) say(output io.Writer, stepName string) {
 	close(use.stop)
 	use.stopped.Wait()
 	end, roomError := use.sample()
 	if roomError != nil {
 		// Ignored: a log that can't be written loses only what a person reads.
-		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch's room at its end can't be read: %v\n", stepName,
+		fmt.Fprintf(output, "%s: the scratch's room at its end can't be read: %v\n", stepName,
 			roomError)
 		return
 	}
@@ -162,6 +161,6 @@ func (use *scratchUse) say(stepContext *steward.Context, stepName string) {
 		inodes, left, least = "inodes uncounted", gibibytes(end.bytes), gibibytes(use.least.bytes)
 	}
 	// Ignored: as above.
-	fmt.Fprintf(stepContext.StandardOutput, "%s: scratch used %s and %.1f GiB on %s, %s left, the least left "+
+	fmt.Fprintf(output, "%s: scratch used %s and %.1f GiB on %s, %s left, the least left "+
 		"while it ran %s\n", stepName, inodes, float64(usedBytes)/(1<<30), mountOf(use.path), left, least)
 }
