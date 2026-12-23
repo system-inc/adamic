@@ -25,47 +25,8 @@ base=$(git "${as[@]}" commit-tree "$(cat probe/base-tree)" -m base) || exit 3
 change=$(git "${as[@]}" commit-tree "$(cat probe/head-tree)" -p "$base" -m change) || exit 3
 git checkout -q --detach "$change" || exit 3
 
-export GOFLAGS="-buildvcs=false -trimpath"
-# Every step of a merge but FirstParent, which judges the merge commit itself, Box, which judges the machine, and Tests.
-steps=(Plan Renames Records Build Generated GoGenerate Vet DarwinVet Darwin CohereCheck Catalog CatalogApply ACheck
-	Workers Mutants AdmissionDelta Adaptation)
-named=()
-for step in "${steps[@]}"; do named+=(--step "$step"); done
-STEWARD_BASE_COMMIT="$base" go tool steward verify "${named[@]}" > "$TMPDIR/steps" 2>&1
+. go/setup/steps-before-tests.sh || exit 3
+steps_before_tests "$base" Short
 code=$?
-grep -E '^[A-Za-z]+ (Passed|Failed|Refused|Replayed|NotNow|Skipped)|^verify ' "$TMPDIR/steps" | grep -v 'not asked$' | cut -c1-240
-if [ "$code" != 0 ]; then
-	echo "== why"
-	# The step's own lines say how many findings it has. Which ones is only in its report, whose lines are encoded.
-	python3 -I - "$TMPDIR/steps" <<'REPORT'
-import base64
-import json
-import re
-import sys
-
-parts = {}
-for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
-    match = re.match(r'steward-report: (\S+) (\d+)/(\d+) (\S+)$', line)
-    if match:
-        parts.setdefault(match[1], {})[int(match[2])] = match[4]
-for pieces in parts.values():
-    said = json.loads(base64.b64decode(''.join(pieces[number] for number in sorted(pieces))))
-    if said['type'] in ('Finding', 'Failure'):
-        place = ':'.join(str(said[name]) for name in ('file', 'line') if said.get(name))
-        print(said['type'], said.get('step', ''), said.get('rule', ''), place, said.get('message', ''))
-REPORT
-	echo "== its last lines"
-	grep -v '^steward-report' "$TMPDIR/steps" | tail -60 | cut -c1-400
-fi
-# No step holds that every start in a test is one the build floor can read. A merge's Tests do, half an hour in, and any
-# test that starts a program can break it, so it's asked here too. It needs no product.
-if go test -count=1 -v ./go/command/steward/unit_key/wide_packages/ > "$TMPDIR/wide-packages" 2>&1; then
-	echo "wide_packages Passed, no package runs again on every change"
-else
-	code=1
-	echo "wide_packages Failed"
-	echo "== why"
-	grep -vE '^=== ' "$TMPDIR/wide-packages" | tail -60 | cut -c1-600
-fi
 echo "before-queue: exit $code"
 exit "$code"
