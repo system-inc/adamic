@@ -151,6 +151,21 @@ with (run / 'README.md').open('a') as output:
     output.write(f'\nElapsed: {seconds // 60}m {seconds % 60}s.\n')
 PYTHON
 cat "$run/report.md"
+# A scoped pass that panicked measured nothing past itself, so the day is a run that broke (exit 1), never a clean count
+# (#s21g570).
+python3 - "$run/report.json" <<'PYTHON'
+import json, sys
+main = json.load(open(sys.argv[1]))['trees']['main']
+broke = False
+for name, summary in (('per-file pass', main['latent_lowering']), ('tsc entry pass', main['tsc_entry']['lowering_census'])):
+    # An entry the checker rejected has no lowering census, and so no tail.
+    panics = summary['scoped_tail_panics'] if summary else {}
+    if panics:
+        by_pass = ', '.join(f'{each} on {count} units' for each, count in panics.items())
+        print(f'scoped tail panicked in the {name}: {by_pass}, so no pass after it was measured there', file=sys.stderr)
+        broke = True
+sys.exit(1 if broke else 0)
+PYTHON
 # The day's record is whole; only its exit carries the tsc entry pass's relation budget (#ny0c3gb). It exits 3,
 # its own code, so go/progress/meter_daily/run.sh can tell a day over budget from a run that broke.
 python3 - "$run/report.json" <<'PYTHON'

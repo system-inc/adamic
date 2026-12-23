@@ -1,0 +1,12 @@
+diff --git a/go/progress/census/latent/scoped_tail.go.txt b/go/progress/census/latent/scoped_tail.go.txt
+--- a/go/progress/census/latent/scoped_tail.go.txt
++++ b/go/progress/census/latent/scoped_tail.go.txt
+@@ -124,8 +124,6 @@
+ 		l.result.Main = append(l.forwarderValues, l.result.Main...)
+ 	case "finishClassCalls":
+ 		l.finishClassCalls()
+-	case "finishWeakHeapReads":
+-		return l.finishWeakHeapReads()
+ 	case "finishAccessors":
+ 		return l.finishAccessors()
+ 	case "finishToPrimitive":
