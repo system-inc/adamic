@@ -104,7 +104,12 @@ func TestNoSettingAnArchiveSaysMissesReaches(test *testing.T) {
 		}
 		want := keysOf(Inputs(unset))
 		for _, name := range slices.Sorted(maps.Keys(unreachedSettings)) {
-			for _, value := range []string{"", "0", "1"} {
+			values := []string{"", "0", "1"}
+			if name == "ADAMIC_APPLE_BINDINGS" {
+				// Its value is a folder every other product's keys read.
+				values = []string{"", test.TempDir(), test.TempDir()}
+			}
+			for _, value := range values {
 				test.Setenv(name, value)
 				set, setError := native_runtime.RuntimeRequestFor(variant.Options)
 				if setError != nil {

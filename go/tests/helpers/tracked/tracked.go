@@ -352,6 +352,8 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 		return paths, nil
 	}
 	start := filepath.Join(absolute, filepath.FromSlash(root))
+	// Asked for whole before the walk, so git isn't run again for each name in it.
+	build_cache.Tracked(absolute, start, true)
 	walkError := filepath.WalkDir(start, func(name string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

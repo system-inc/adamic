@@ -30,8 +30,12 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
 		if repositoryRootError != nil {
 			return
 		}
+		declared := make([]string, 0, len(vouching.files))
 		for _, name := range vouching.files {
-			start := filepath.Join(root, name)
+			declared = append(declared, filepath.Join(root, name))
+		}
+		askDirty(root, declared)
+		for _, start := range declared {
 			// Ignored: the walk answers every error, a path it can't read included, with nil or SkipDir, so WalkDir has
 			// none to return, and an unreadable declared file is one that vouches for nothing.
 			filepath.WalkDir(start, func(file string, entry fs.DirEntry, pathError error) error {
@@ -42,6 +46,7 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
 					if file != start && !Tracked(root, file, true) {
 						return filepath.SkipDir
 					}
+					askInside(file)
 					return nil
 				}
 				if entry.Type().IsRegular() && Tracked(root, file, false) {

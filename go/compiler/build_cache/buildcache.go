@@ -347,6 +347,14 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			return "", "", declaredFileError
 		}
 	}
+	if refusedUnreachedError := refusedUnreached(inputs); refusedUnreachedError != nil {
+		return "", "", refusedUnreachedError
+	}
+	var refusedMachineError error
+	keying(func() { refusedMachineError = refusedMachine(root, inputs) })
+	if refusedMachineError != nil {
+		return "", "", refusedMachineError
+	}
 	var nameKey string
 	keying(func() { nameKey = NameKey(root, inputs) })
 	// Every build site, uncached, traced or for this machine alone, builds through relocating, and every directory
@@ -730,7 +738,8 @@ func lockTarget(target string) (func(), error) {
 const keyVersion = "v6"
 
 // Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together, and of each
-// setting of the environment that changes what a build makes (keyedSettings), but those the inputs say can't reach it.
+// setting of the environment that changes what a build makes (keyedSettings), but those the inputs say can't reach it,
+// and of the WASI sysroot's files for a product built for WebAssembly (sysrootField).
 func Key(root string, inputs Inputs) (string, error) {
 	return keyAt(keyVersion, root, inputs)
 }
@@ -743,6 +752,14 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	}
 	field("buildcache", version)
 	field("name", portable(root, inputs.Name))
+	// Git is asked of everything declared at once, before any of it is walked or valued.
+	declared := make([]string, 0, len(inputs.Files))
+	for _, name := range inputs.Files {
+		if declaredFile(name) == nil {
+			declared = append(declared, filepath.Join(root, name))
+		}
+	}
+	askDirty(root, declared)
 	for _, name := range inputs.Files {
 		if hashPathError := hashPath(hash, root, name, field); hashPathError != nil {
 			return "", hashPathError
@@ -761,7 +778,9 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
-	settings(root, inputs.Unreached, field)
+	if machineError := machineFields(root, inputs, field); machineError != nil {
+		return "", machineError
+	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
@@ -1068,6 +1087,7 @@ func hashPath(hash io.Writer, root, name string, field func(kind, value string))
 		}
 		switch {
 		case entry.IsDir():
+			askInside(path)
 			entries = append(entries, walked{kind: "directory", relative: relative})
 		case info.Mode()&fs.ModeSymlink != 0:
 			target, readLinkError := os.Readlink(path)
@@ -1122,33 +1142,22 @@ var repositories sync.Map
 // it at or under root (git ls-files there, so a submodule answers for its own files), or anything at all when there is
 // none, as in an unpacked source. Key asks it of everything under a directory it hashes; a test that lists a tree's
 // files itself into Files asks it too, so a checkout's leftovers never key a product (#smkk3et).
+//
+// Git is asked for name alone, or for what a caller asked before it (askListed, askDirty, askInside): one going through
+// many names asks for the folder they're in first, so each name doesn't cost a run of git. The root itself counts, and
+// asking for it asks for everything its repository tracks.
 func Tracked(root, name string, directory bool) bool {
-	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
-		files := repositoryAt(at)
-		if files == nil {
-			if at == root {
-				break
-			}
-			continue
-		}
-		if files.all {
-			return true
-		}
-		relative, relativePathError := filepath.Rel(at, name)
-		if relativePathError != nil {
-			return true
-		}
-		relative = filepath.ToSlash(relative)
-		// Inside a submodule whose files are there without its git directory (product_identity -elsewhere links
-		// cohere's in), the repository above knows the submodule only as a gitlink, so everything under it counts.
-		for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
-			if files.paths[parent] {
-				return true
-			}
-		}
-		return files.paths[relative] || directory && files.directories[relative]
+	if name == root {
+		askInside(root)
+		return true
 	}
-	return true
+	files, relative := repositoryOf(root, name)
+	if files == nil {
+		return true
+	}
+	files.mutex.Lock()
+	defer files.mutex.Unlock()
+	return files.tracksLocked(relative, directory)
 }
 
 // statGit is os.Lstat, of a directory's .git: a test watches it.
@@ -1167,41 +1176,9 @@ func repositoryAt(directory string) *trackedFiles {
 		repository = statGitError == nil
 	})
 	if repository {
-		files = &trackedFiles{
-			paths:       map[string]bool{},
-			directories: map[string]bool{},
-			objects:     map[string]gitObject{},
-			dirty:       map[string]bool{},
-			taken:       time.Now(),
-			checkout:    directory,
-			asked:       map[string]bool{},
-		}
-		var listed []byte
-		var gitError error
-		// git reads .git, which no product's read set may hold: listing what the tree carries is keying. It runs with
-		// toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or autocrlf) shapes
-		// what it says the tree holds. Which files differ from the index is asked as a key values them (askLocked),
-		// never here, since listing the index stats no file.
-		keying(func() {
-			listed, gitError = toolchain.GitCommand("-C", directory, "ls-files", "-s", "-v", "-z").Output()
-		})
-		if gitError != nil {
-			files.all = true
-		}
-		for _, line := range strings.Split(string(listed), "\x00") {
-			name, object, compared := indexEntry(line)
-			if name == "" {
-				continue
-			}
-			files.objects[name] = object
-			if !compared {
-				files.dirty[name] = true
-			}
-			files.paths[name] = true
-			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
-				files.directories[parent] = true
-			}
-		}
+		// Git says what it tracks here as a key needs it, by path (listLocked). It reads .git, which no product's read
+		// set may hold, so asking is keying (askGit).
+		files = newTrackedFiles(directory, time.Now())
 	} else if listing, taken, ok := keyedManifestListing(directory); ok {
 		// A Loom runner's source has no .git: build-tree ships git's answers for each repository in a manifest, so the
 		// tracked files are its listing and nothing else, never the npm packages or the manifest the source carries
@@ -1211,14 +1188,8 @@ func repositoryAt(directory string) *trackedFiles {
 		// only a change since, which moves the file's time past the listing's, can make the two differ, and such a file
 		// is hashed (#szswjtc: a runner's lookup read and hashed every file of a product's read set, 8 to 27 s a hit).
 		// Either way a file's value is its git blob id, so the key is a checkout's.
-		files = &trackedFiles{
-			paths:       map[string]bool{},
-			directories: map[string]bool{},
-			objects:     map[string]gitObject{},
-			dirty:       map[string]bool{},
-			taken:       taken,
-			asked:       map[string]bool{},
-		}
+		files = newTrackedFiles("", taken)
+		files.listed["."] = true
 		for _, line := range strings.Split(string(listing), "\x00") {
 			// <mode> <type> <id>\t<path>, as git ls-tree -r -z --full-tree `HEAD` writes it. A submodule's entry (a
 			// commit) names its repository's commit, not a file's content, so only a blob is a file's id.
@@ -1229,10 +1200,7 @@ func repositoryAt(directory string) *trackedFiles {
 			if parts := strings.Fields(fields); len(parts) == 3 && parts[1] == "blob" {
 				files.objects[name] = gitObject{mode: parts[0], id: parts[2]}
 			}
-			files.paths[name] = true
-			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
-				files.directories[parent] = true
-			}
+			files.holdLocked(name) // no one else holds files yet
 		}
 	}
 	found, _ := repositories.LoadOrStore(directory, files)

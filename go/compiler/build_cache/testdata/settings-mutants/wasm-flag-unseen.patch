@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/wasi_recipes_test.go
++++ b/go/compiler/build_cache/wasi_recipes_test.go
+@@ -132,7 +132,7 @@
+ 	return held.reaches(name, func(at string, node ast.Node) bool {
+ 		if literal, isLiteral := node.(ast.Expr); isLiteral {
+ 			if text, isText := spelled(literal); isText {
+-				return strings.Contains(text, wasiPlatform) || text == "--wasm" || text == wasiSysroot
++				return strings.Contains(text, wasiPlatform) || text == wasiSysroot
+ 			}
+ 		}
+ 		from, called := selected(node)
