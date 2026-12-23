@@ -1,0 +1,1 @@
+Refused 4:34 a value of type "a" given as T["kind"], a part of the caller's type argument, which may hold something narrower
