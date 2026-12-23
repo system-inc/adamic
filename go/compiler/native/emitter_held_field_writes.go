@@ -19,11 +19,14 @@ func (nativeEmitter *emitter) holdWritten(object, slot, name string, stored ir.T
 	if site > 0 && site <= len(nativeEmitter.program.WriteWheres) {
 		where = nativeEmitter.program.WriteWheres[site-1]
 	}
+	// A boolean | undefined is recorded as a number is, and its byte is a boolean's: nothing is let go, and whoever
+	// reads the field this way reads the wider type.
 	index := nativeEmitter.heldIndex(heldRead{
-		name:  cString(name),
-		names: []string{name},
-		where: where,
-		wants: fieldStorageKind(stored),
+		name:      cString(name),
+		names:     []string{name},
+		where:     where,
+		wants:     fieldStorageKind(stored),
+		orBoolean: stored == ir.MaybeBoolean,
 	})
 	return fmt.Sprintf("\x01%d\x02%s\x03%s\x04", index, object, slot)
 }

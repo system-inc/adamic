@@ -74,6 +74,25 @@ console.log(String(c.v));
 
 // heldFieldWriteControls are writes the question lets through: each must agree with Node.
 var heldFieldWriteControls = []struct{ name, source string }{
+	// A boolean | undefined is written into a copy that holds a boolean.
+	{"optional boolean", heldFieldFlag + `const copy: { v?: boolean } = { ...one };
+copy.v = false;
+console.log(String(copy.v) + String(one.v));
+`},
+	{"optional boolean or", heldFieldFlag + `const copy: { v?: boolean } = { ...one };
+copy.v = false;
+copy.v ||= true;
+console.log(String(copy.v) + String(one.v));
+`},
+	{"optional boolean of a class", `class Flag { v: boolean = true; }
+const copy: { v?: boolean } = new Flag();
+copy.v = false;
+console.log(String(copy.v));
+`},
+	{"undefined into a boolean", heldFieldFlag + `const copy: { v: boolean | undefined } = { ...one };
+copy.v = undefined;
+console.log(String(copy.v) + String(one.v));
+`},
 	{"boxed", `const own: Wide = { v: 'text' };
 const copy = { ...own };
 copy.v = 'x';
@@ -98,6 +117,10 @@ box.set(2);
 console.log(String(box.v) + String(held.v));
 `},
 }
+
+// heldFieldFlag is an object that holds v as a boolean.
+const heldFieldFlag = `const one: { readonly v: boolean } = { v: true };
+`
 
 // Native stops before it writes a field held another way, in the form Adamic ruled.
 func TestAFieldHeldAnotherWayIsNotWritten(test *testing.T) {

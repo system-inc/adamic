@@ -29,8 +29,8 @@ const wide = wides.get('a');
 // heldFieldBehindGetter gives a program a getter of v, so its reads of v go through dispatchers, one for each site
 // and all under one symbol, which have to stay one body.
 const heldFieldBehindGetter = `class Shown { get v(): string | number { return 'shown'; } }
-function first(one: Wide): string { return String(one.v); }
-function second(one: Wide): string { return String(one.v); }
+function first(one: Wide): string { return String(one['v']); }
+function second(one: Wide): string { return String(one['v']); }
 `
 
 // heldFieldPins are programs that read a bare number through a wider type, one for each road a read takes. Node

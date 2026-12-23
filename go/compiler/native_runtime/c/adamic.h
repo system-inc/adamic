@@ -1985,9 +1985,10 @@ static inline adamic_value *adamic_field_held_boxed(const adamic_object *object,
 _Noreturn void adamic_field_written_stop(const char *before, const char *name);
 
 // adamic_field_held_written is slot, object's field name about to take a value of kind, where the object holds that
-// field as that kind. Any other stops before the store: it would let go of bits that aren't an address, or leave bits
-// where an address is followed. A NULL slot stores nothing and is left to the write that found it.
-static inline adamic_value *adamic_field_held_written(const adamic_object *object, adamic_value *slot, adamic_field_kind kind, const char *name, const char *before) {
+// field as that kind or as also, which the value fits too (kind again where it fits no other). Any other stops before
+// the store: it would let go of bits that aren't an address, or leave bits where an address is followed. A NULL slot
+// stores nothing and is left to the write that found it.
+static inline adamic_value *adamic_field_held_written(const adamic_object *object, adamic_value *slot, adamic_field_kind kind, adamic_field_kind also, const char *name, const char *before) {
 	if (slot == NULL) { return slot; }
 	const adamic_object *owner = object;
 	while ((uintptr_t)slot - (uintptr_t)owner->slots >= owner->shape->count * sizeof *slot) {
@@ -1996,7 +1997,7 @@ static inline adamic_value *adamic_field_held_written(const adamic_object *objec
 		}
 		owner = owner->slots[owner->class->static_parent - 1].reference;
 	}
-	if (owner->shape->kinds == NULL || owner->shape->kinds[slot - owner->slots] != kind) {
+	if (owner->shape->kinds == NULL || (owner->shape->kinds[slot - owner->slots] != kind && owner->shape->kinds[slot - owner->slots] != also)) {
 		adamic_field_written_stop(before, name);
 	}
 	return slot;

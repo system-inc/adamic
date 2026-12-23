@@ -21,12 +21,14 @@ import (
 
 // heldRead is one field read as a union, or one field written (emitter_held_field_writes.go): the field's name as a C
 // expression, the names it can be (more than one for a computed key), and the site its stop names. wants is the slot
-// kind a write stores, and empty for a read. The object and the slot are in the C, inside the access's mark.
+// kind a write stores, and empty for a read. orBoolean is a write of a boolean | undefined, which fits a boolean's
+// slot as well. The object and the slot are in the C, inside the access's mark.
 type heldRead struct {
-	name  string
-	names []string
-	where string
-	wants string
+	name      string
+	names     []string
+	where     string
+	wants     string
+	orBoolean bool
 }
 
 // The kinds a shape may hold a field as, one bit each (adamic.h's adamic_field_kind).
@@ -87,7 +89,7 @@ func (nativeEmitter *emitter) heldIndex(read heldRead) int {
 	if nativeEmitter.helperBody {
 		read.where = ""
 	}
-	key := fmt.Sprintf("%q %q %q %q", read.name, read.names, read.where, read.wants)
+	key := fmt.Sprintf("%q %q %q %q %t", read.name, read.names, read.where, read.wants, read.orBoolean)
 	index, found := nativeEmitter.heldIndexes[key]
 	if !found {
 		index = len(nativeEmitter.heldReads)
@@ -230,6 +232,9 @@ func (nativeEmitter *emitter) settled(read heldRead, held map[string]uint8, obje
 	other := heldNumber | heldBoolean
 	if read.wants != "" {
 		other = (heldNumber | heldBoolean | heldReference) &^ heldKindBits[read.wants]
+		if read.orBoolean {
+			other &^= heldBoolean
+		}
 	}
 	heldAnotherWay := func(name string) bool { return held[name]&other != 0 }
 	if nativeEmitter.unguardedFieldReads || len(read.names) > 0 && !slices.ContainsFunc(read.names, heldAnotherWay) {
@@ -243,7 +248,12 @@ func (nativeEmitter *emitter) settled(read heldRead, held map[string]uint8, obje
 		before = nativeEmitter.fromEntry(read.where) + ": " + before
 	}
 	if read.wants != "" {
-		return fmt.Sprintf("%s(%s, %s, %s, %s, %s)", guard, object, slot, read.wants, read.name, cString(before))
+		also := read.wants
+		if read.orBoolean {
+			also = fieldStorageKind(ir.Boolean)
+		}
+		words := cString(before)
+		return fmt.Sprintf("%s(%s, %s, %s, %s, %s, %s)", guard, object, slot, read.wants, also, read.name, words)
 	}
 	return fmt.Sprintf("%s(%s, %s, %s, %s)", guard, object, slot, read.name, cString(before))
 }
