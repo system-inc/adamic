@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -216,7 +216,7 @@
+ 	echo "suite: every package with tests reuses its pass, so no product had to be built"
+ fi
+ %[2]s%[3]s || exit %[4]d
+-`, productsStage, settingsKept, stateLeft, environmentExit)
++`, productsStage, "", stateLeft, environmentExit)
+ 
+ // stateTaken drops every variable the script was started with and reads the state from $9, so what the setup unset
+ // stays unset. It ends the script on a state without its last line. Without that line's test, one cut right after

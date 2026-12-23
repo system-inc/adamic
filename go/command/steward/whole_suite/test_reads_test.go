@@ -78,9 +78,8 @@ func TestWholeSuiteNamesAReadOutsideAPackagesKey(test *testing.T) {
 			"library": "# test log\nopen ../" + judgedPath + "\n",
 			"other":   "# test log\n",
 		})
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest,
-			Run: tests(fixture.block, noJobScratch, keysOfTree)}
-		run := verifyOnTheRoad(fixture, step, report.RunReasonIntegrate, merge, logging)
+		steps := suiteSteps(newSuite(fixture.block, noJobScratch, keysOfTree))
+		run := verifyOnTheRoad(fixture, steps, report.RunReasonIntegrate, merge, logging)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
