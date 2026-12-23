@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -176,6 +175,9 @@ int main(int argc,char **argv){adamic_start(argc,argv);
 `, runtimeDepthCompilerStack)
 }
 
+// runtimeDepthName is the file name runtimeDepthBuild gives every program it builds.
+const runtimeDepthName = "depth"
+
 func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Options) string {
 	test.Helper()
 	headers, absolutePathError := filepath.Abs("../native_runtime/c")
@@ -183,46 +185,11 @@ func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Op
 		test.Fatal(absolutePathError)
 	}
 	flags := append(native_runtime.Flags(options), "-DADAMIC_REGEXP_RUNTIME_COMPILER=1", "-I", headers)
-	binaryPath := filepath.Join(test.TempDir(), "depth")
+	binaryPath := filepath.Join(test.TempDir(), runtimeDepthName)
 	if buildFlagsError := BuildFlags(source, binaryPath, options, flags); buildFlagsError != nil {
 		test.Fatal(buildFlagsError)
 	}
 	return binaryPath
-}
-
-// The program's output at a depth, or its failure with the head of its
-// diagnostics, where a sanitizer names the frame that overflowed and wasm32
-// its trap. A wasm32 module runs under node:wasi, as the constructor archive's
-// wasm32 witnesses do.
-func runtimeDepthRun(
-	test *testing.T,
-	binaryPath string,
-	options native_runtime.Options,
-	depth int,
-) ([]byte, error) {
-	command := exec.CommandContext(test.Context(), binaryPath, strconv.Itoa(depth))
-	if options.Target == "wasm32-wasi" {
-		// Reads: go/tests/oracle/node/wasi.mjs
-		command = exec.CommandContext(
-			test.Context(),
-			"node",
-			"--disable-warning=ExperimentalWarning",
-			"../../tests/oracle/node/wasi.mjs",
-			binaryPath,
-			strconv.Itoa(depth),
-		)
-	}
-	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
-		lines := strings.SplitN(stderr.String(), "\n", 16)
-		if len(lines) > 15 {
-			lines = lines[:15]
-		}
-		return nil, fmt.Errorf("%w\n%s", runError, strings.Join(lines, "\n"))
-	}
-	return stdout.Bytes(), nil
 }
 
 // Go's status 0 and program for the shape at the depth.
@@ -300,7 +267,7 @@ func runtimeCompilerDepth(
 	test.Helper()
 	want := runtimeDepthWant(test, shape, depth)
 	node := runtimeDepthNode(test, shape, depth)
-	got, runtimeDepthRunError := runtimeDepthRun(test, binaryPath, options, depth)
+	got, runtimeDepthRunError := runtimeDepthRun{binaryPath, options, depth}.depthOutput(test)
 	if runtimeDepthRunError != nil {
 		test.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, runtimeDepthRunError)
 	}
@@ -379,7 +346,7 @@ func TestRegExpRuntimeCompilerStack(test *testing.T) {
 				binaryPath := runtimeDepthBuild(test, runtimeDepthStackProgram(shape), build.options)
 				depth := runtimeCompilerNesting
 				want := runtimeDepthWant(test, shape, depth)
-				got, runtimeDepthRunError := runtimeDepthRun(test, binaryPath, build.options, depth)
+				got, runtimeDepthRunError := runtimeDepthRun{binaryPath, build.options, depth}.depthOutput(test)
 				if runtimeDepthRunError != nil {
 					test.Fatalf(
 						"the %d-deep %s pattern compiled on a %d KiB stack: %v",

@@ -3,6 +3,7 @@ package setup
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -79,12 +80,16 @@ func (box typescriptSourceBox) lay(test *testing.T, directory string) {
 	}
 }
 
-// call runs sandboxed_typescript_source in a shell of its own that names source, as a mutant's row does, after setup,
-// in the job that started at started. It answers what the shell said and whether the call passed, naming the copy.
-func (box typescriptSourceBox) call(test *testing.T, setup, source, started string) (string, bool) {
+// call runs sandboxed_typescript_source in a shell of its own that names source, as a mutant's row does, in the job
+// that started at started, and with cutOff its cp ends the shell with one of the two files written. It answers what the
+// shell said and whether the call passed, naming the copy. All the shell runs is written here, so the build floor can
+// read it (go/command/steward/unit_key/wide_packages).
+func (box typescriptSourceBox) call(test *testing.T, cutOff bool, source, started string) (string, bool) {
 	test.Helper()
 	command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || exit 1
-`+setup+`
+if [ "$CP_CUT_OFF" = true ]; then
+	cp() { mkdir -p "$3" && command cp "$2/first" "$3/first"; exit 9; }
+fi
 sandboxed_typescript_source || exit 1
 echo "named=$ADAMIC_TYPESCRIPT_SOURCE"
 `)
@@ -96,7 +101,7 @@ echo "named=$ADAMIC_TYPESCRIPT_SOURCE"
 	if environment == nil {
 		environment = os.Environ()
 	}
-	kept := make([]string, 0, len(environment)+5)
+	kept := make([]string, 0, len(environment)+6)
 	for _, variable := range environment {
 		switch name, _, _ := strings.Cut(variable, "="); name {
 		case "TMPDIR", "LOOM_JOB_SCRATCH", "LOOM_JOB_STARTED", "ADAMIC_TYPESCRIPT_SOURCE", "ADAMIC_BUILD_CACHE_DIR":
@@ -105,7 +110,8 @@ echo "named=$ADAMIC_TYPESCRIPT_SOURCE"
 		}
 	}
 	command.Env = append(kept, "SANDBOXED_JOB_SCRIPT="+box.script, "TMPDIR="+filepath.Join(box.scratch, "tmp"),
-		"LOOM_JOB_SCRATCH="+box.scratch, "LOOM_JOB_STARTED="+started, "ADAMIC_TYPESCRIPT_SOURCE="+source)
+		"LOOM_JOB_SCRATCH="+box.scratch, "LOOM_JOB_STARTED="+started, "ADAMIC_TYPESCRIPT_SOURCE="+source,
+		"CP_CUT_OFF="+strconv.FormatBool(cutOff))
 	output, combinedOutputError := command.CombinedOutput()
 	said := string(output)
 	return said, combinedOutputError == nil && strings.Contains(said, "named="+box.copy()+"\n")
@@ -132,14 +138,14 @@ func (box typescriptSourceBox) holds(test *testing.T) string {
 func TestSandboxedTypescriptSourceIsCopiedOnceAJob(test *testing.T) {
 	test.Parallel()
 	box := newTypescriptSourceBox(test)
-	if said, passed := box.call(test, "", box.source, "1"); !passed {
+	if said, passed := box.call(test, false, box.source, "1"); !passed {
 		test.Fatalf("the first command got no copy:\n%s", said)
 	}
 	writable(test, box.copy(), true)
 	if writeError := os.WriteFile(filepath.Join(box.copy(), "between"), nil, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	said, passed := box.call(test, "", box.source, "1")
+	said, passed := box.call(test, false, box.source, "1")
 	if !passed || !strings.Contains(said, "used again") {
 		test.Fatalf("the second command didn't use the first's copy:\n%s", said)
 	}
@@ -154,11 +160,10 @@ func TestSandboxedTypescriptSourceIsCopiedOnceAJob(test *testing.T) {
 func TestSandboxedTypescriptSourceNeverUsesAHalfCopy(test *testing.T) {
 	test.Parallel()
 	box := newTypescriptSourceBox(test)
-	cutOff := `cp() { mkdir -p "$3" && command cp "$2/first" "$3/first"; exit 9; }`
-	if said, passed := box.call(test, cutOff, box.source, "1"); passed {
+	if said, passed := box.call(test, true, box.source, "1"); passed {
 		test.Fatalf("the command cut off inside its copy says it passed:\n%s", said)
 	}
-	if said, passed := box.call(test, "", box.source, "1"); !passed {
+	if said, passed := box.call(test, false, box.source, "1"); !passed {
 		test.Fatalf("the command after the one cut off got no copy:\n%s", said)
 	}
 	if held := box.holds(test); held != "first second" {
@@ -183,7 +188,7 @@ func TestSandboxedTypescriptSourceRefusesACopyThatIsntTheJobs(test *testing.T) {
 		}},
 		{"one put where the job's own was", func(test *testing.T, box typescriptSourceBox) (string, string) {
 			test.Helper()
-			if said, passed := box.call(test, "", box.source, "1"); !passed {
+			if said, passed := box.call(test, false, box.source, "1"); !passed {
 				test.Fatalf("the job got no copy:\n%s", said)
 			}
 			if renameError := os.Rename(box.copy(), box.copy()+"-moved"); renameError != nil {
@@ -194,7 +199,7 @@ func TestSandboxedTypescriptSourceRefusesACopyThatIsntTheJobs(test *testing.T) {
 		}},
 		{"the copy of another source", func(test *testing.T, box typescriptSourceBox) (string, string) {
 			test.Helper()
-			if said, passed := box.call(test, "", box.source, "1"); !passed {
+			if said, passed := box.call(test, false, box.source, "1"); !passed {
 				test.Fatalf("the job got no copy:\n%s", said)
 			}
 			other := box.source + "-other"
@@ -203,7 +208,7 @@ func TestSandboxedTypescriptSourceRefusesACopyThatIsntTheJobs(test *testing.T) {
 		}},
 		{"another job's", func(test *testing.T, box typescriptSourceBox) (string, string) {
 			test.Helper()
-			if said, passed := box.call(test, "", box.source, "1"); !passed {
+			if said, passed := box.call(test, false, box.source, "1"); !passed {
 				test.Fatalf("the job got no copy:\n%s", said)
 			}
 			return box.source, "2"
@@ -213,7 +218,7 @@ func TestSandboxedTypescriptSourceRefusesACopyThatIsntTheJobs(test *testing.T) {
 			test.Parallel()
 			box := newTypescriptSourceBox(test)
 			source, started := testCase.before(test, box)
-			said, passed := box.call(test, "", source, started)
+			said, passed := box.call(test, false, source, started)
 			if passed || !strings.Contains(said, "isn't a whole copy of "+source+" this job made") {
 				test.Errorf("want the copy refused, got:\n%s", said)
 			}
