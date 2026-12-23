@@ -42,6 +42,42 @@ func timedOutBeside(programs []entry, meant ...string) []string {
 	return beside
 }
 
+// A command that should have finished is seen whichever run it timed out in, and one meant to time out never is. The
+// second row is a run beside 200 busy processes: node made the first run and missed the limit in the retry (J-m1gdjey).
+// Mutant: timedOutBeside reading TimedOut alone, and the second row names nothing.
+func TestATimeoutIsSeenInTheRetryToo(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct {
+		name    string
+		program entry
+		want    []string
+	}{
+		{"in the first run", entry{TimedOut: []string{"node", "native compile"}, Retried: true}, []string{"node"}},
+		{
+			"in the retry alone",
+			entry{
+				TimedOut:   []string{"native compile"},
+				Retried:    true,
+				VoidReason: "node, native compile timeout",
+			},
+			[]string{"node"},
+		},
+		{
+			"none but the one meant to",
+			entry{TimedOut: []string{"native compile"}, Retried: true, VoidReason: "native compile timeout"},
+			nil,
+		},
+		{"a compile, which is never retried", entry{VoidReason: "compile timeout"}, nil},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			if got := timedOutBeside([]entry{testCase.program}, "native compile"); !slices.Equal(got, testCase.want) {
+				test.Fatalf("beside the native compile %q timed out, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
 // tooSlow says to run again with the limit doubled, because the commands named, which should have finished, timed out.
 func tooSlow(test *testing.T, limit time.Duration, commands []string) bool {
 	test.Helper()
