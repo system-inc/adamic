@@ -78,7 +78,7 @@ console.log(String(scanShebangTrivia("#!node", 0)));
 `,
 );
 add(
-    '06_memoize_clear.a',
+    '06_memoize_clear.ts',
     'core.ts',
     'memoize',
     bang,

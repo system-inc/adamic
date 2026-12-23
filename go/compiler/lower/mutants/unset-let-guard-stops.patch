@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_expression.go
++++ b/go/compiler/lower/lowering_expression.go
+@@ -1249,7 +1249,7 @@
+ 						unreachable = ir.BooleanConstant{}
+ 					}
+ 					missing := unreachable
+-					if !lowering.truthTested(node) {
++					if !lowering.truthTested(node) || true {
+ 						message := "compiler bug: a left of && proven present was missing"
+ 						if unset := lowering.unsetLetNamed(leftNode); unset != "" {
+ 							message = unset
