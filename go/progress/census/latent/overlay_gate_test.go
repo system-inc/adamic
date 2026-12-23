@@ -4,6 +4,7 @@ package latent_test
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"os/exec"
@@ -19,14 +20,22 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-const latentOverlayBinary = "latent-overlay.test"
+const latentOverlayProduct = "latent-overlay.test"
 
-// latentOverlayFlags are the go flags the tagged test binary is built with, beside its overlay's.
+// latentOverlayPackages are the packages the overlay's own tests join, by the package clause those tests are written
+// with. Each is built over the one overlay into a test binary named for its folder.
+var latentOverlayPackages = map[string]string{
+	"latent_test": "go/progress/census/latent",
+	"lower":       "go/compiler/lower",
+	"main":        "go/progress/census/latent/tool",
+}
+
+// latentOverlayFlags are the go flags the tagged test binaries are built with, beside their overlay's.
 func latentOverlayFlags() []string {
 	return append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
 }
 
-// latentCensusOverlayInputs are what the tagged test binary is built from.
+// latentCensusOverlayInputs are what the tagged test binaries are built from.
 func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
 	// The unoverlaid compiler supplies the Go input closure, with the package the overlay's sources import beyond it.
@@ -35,7 +44,7 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	// inputs that are outside that closure are keyed below.
 	// Reads: go/progress/census/module_format/*.go
 	inputs, goInputsError := build_cache.GoInputs(
-		latentOverlayBinary,
+		latentOverlayProduct,
 		"./go/compiler/lower ./go/progress/census/module_format",
 		latentOverlayFlags(),
 		nil,
@@ -125,9 +134,9 @@ func TestTheLatentOverlayIsKeyedByThePackageItsSourcesImport(test *testing.T) {
 	}
 }
 
-// The tagged test binary is a Loom product. The test unit looks it up
-// through the build cache and executes it without generating an overlay.
-func latentCensusOverlayBinary(test *testing.T) string {
+// The tagged test binaries are a Loom product, made in one folder over one overlay. The test unit looks them up
+// through the build cache and executes them without generating an overlay.
+func latentCensusOverlayBinaries(test *testing.T) string {
 	test.Helper()
 	inputs := latentCensusOverlayInputs(test)
 	scratch := test.TempDir()
@@ -135,7 +144,7 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	directory := build_cache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		generate := toolchain.CommandContextIn(
 			test.Context(),
 			root,
@@ -143,6 +152,8 @@ func latentCensusOverlayBinary(test *testing.T) string {
 			"go/progress/census/latent/make_overlay.py",
 			root,
 			scratch,
+			// lower's own tests call entry points the overlay removes, so its binary holds only the overlay's.
+			"--witness-tests",
 		)
 		if output, combinedOutputError := generate.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("generate census overlay: %w\n%s", combinedOutputError, output)
@@ -152,48 +163,84 @@ func latentCensusOverlayBinary(test *testing.T) string {
 			goArguments,
 			"-overlay="+filepath.Join(scratch, "overlay.json"),
 			"-o",
-			filepath.Join(directory, latentOverlayBinary),
-			"./go/progress/census/latent",
+			directory+string(filepath.Separator),
 		)
+		for _, folder := range latentOverlayPackages {
+			goArguments = append(goArguments, "./"+folder)
+		}
+		slices.Sort(goArguments[len(goArguments)-len(latentOverlayPackages):])
 		compile := toolchain.CommandContextIn(test.Context(), root, "go", goArguments...)
 		if output, combinedOutputError := compile.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("compile census overlay tests: %w\n%s", combinedOutputError, output)
 		}
 		return nil
 	})
-	return filepath.Join(directory, latentOverlayBinary)
 }
 
 func TestProduct_LatentCensusOverlay(test *testing.T) {
 	test.Parallel()
-	latentCensusOverlayBinary(test)
+	latentCensusOverlayBinaries(test)
 }
 
+// latentOverlayTests are the tests the overlay's templates declare, by the package clause of the template.
+func latentOverlayTests(test *testing.T) map[string][]string {
+	test.Helper()
+	templates, globError := filepath.Glob("*_test.go.txt")
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	tests := map[string][]string{}
+	for _, template := range templates {
+		file, parseError := parser.ParseFile(token.NewFileSet(), template, nil, parser.SkipObjectResolution)
+		if parseError != nil {
+			test.Fatal(parseError)
+		}
+		for _, declaration := range file.Decls {
+			function, isFunction := declaration.(*ast.FuncDecl)
+			if isFunction && function.Recv == nil && strings.HasPrefix(function.Name.Name, "Test") {
+				tests[file.Name.Name] = append(tests[file.Name.Name], function.Name.Name)
+			}
+		}
+	}
+	return tests
+}
+
+// The gate runs every test the overlay's templates declare, read from the templates, so one that no binary holds, or that
+// nobody listed, is red here instead of never run (#s21g570). Each runs in a process of its own, since they share the
+// census driver's run globals.
 func TestLatentCensusOverlayGateHcxsh1k(test *testing.T) {
 	test.Parallel()
-	binary := latentCensusOverlayBinary(test)
-
-	tests := []string{
-		"TestLatentWrittenAnyDeferredCensusStopsZb0q0zd",
-		"TestLatentScopedTailEntryFindingLoom03dg",
-		"TestLatentOptionalCastTakesScannedRelationView",
+	root, absolutePathError := filepath.Abs("../../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	// The tagged in-process fixtures share the census driver’s run globals.
-	run := exec.CommandContext(
-		test.Context(),
-		binary,
-		"-test.parallel=1",
-		"-test.count=1",
-		"-test.v",
-		"-test.run=^("+strings.Join(tests, "|")+")$",
-	)
-	output, combinedOutputError := run.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("census overlay tests: %v\n%s", combinedOutputError, output)
+	binaries := latentCensusOverlayBinaries(test)
+	tests := latentOverlayTests(test)
+	for clause := range latentOverlayPackages {
+		if len(tests[clause]) == 0 {
+			test.Errorf("no template declares a test of package %s, so its binary is built for nothing", clause)
+		}
 	}
-	for _, testCase := range tests {
-		if !strings.Contains(string(output), "--- PASS: "+testCase+" (") {
-			test.Fatalf("missing pass for %s\n%s", testCase, output)
+	// Reads: go/progress/census/latent/testdata/witness/snapshot/*.a
+	for clause, names := range tests {
+		folder, built := latentOverlayPackages[clause]
+		if !built {
+			test.Errorf("no binary holds package %s, whose tests are %v", clause, names)
+			continue
+		}
+		for _, name := range names {
+			run := exec.CommandContext(
+				test.Context(),
+				filepath.Join(binaries, path.Base(folder)+".test"),
+				"-test.count=1",
+				"-test.v",
+				"-test.run=^"+name+"$",
+			)
+			run.Dir = filepath.Join(root, folder)
+			output, combinedOutputError := run.CombinedOutput()
+			if combinedOutputError != nil || !strings.Contains(string(output), "--- PASS: "+name+" (") {
+				test.Errorf("%s in %s: %v\n%s", name, folder, combinedOutputError, output)
+			}
 		}
 	}
 }

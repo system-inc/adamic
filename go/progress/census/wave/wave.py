@@ -321,6 +321,10 @@ class Wave:
         for group, products in (((), base_products), (patches, stack_products)):
             self.artifacts.setdefault(self.input_patches(group, apply_input), products[0])
 
+        # The verdict judges stops in bodies. A scoped pass's stops are said beside it, and named in the SITE lines.
+        for label, reading in (("base", whole_base), ("stack", whole_stack)):
+            print(f"TAIL {label} units={sum(reading.tail.values())} {json.dumps(reading.tail)}", flush=True)
+
         base, stack = whole_base.stops, whole_stack.stops
         units = changed_units(base, stack)
         files = {unit[0] for unit in units}
