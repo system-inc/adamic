@@ -119,21 +119,23 @@ type reusedPackage struct {
 }
 
 // verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, with
-// the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
-// ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
-// judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
-// fails is compared with and the test of a commit on main's line that a merge would hold its passes to. mayReuse says
-// the run looked for a pass to reuse for each package keyed, whether or not it found one. Its zero value is a run with
-// no verdicts cache, which runs every package, writes nothing and compares nothing.
+// the keyer that made them, nil when none did; every package with tests, keyed or not, by import path; the packages an
+// Integrate or a Preview reuses, on a Warm, a ReleaseCandidate or an Integrate the layer its passes are written to with
+// the commit they name, the one the run judged, and on a run that reuses nothing and has a pass laid under one of its
+// keys, the shared view each package that fails is compared with and the test of a commit on main's line that a merge
+// would hold its passes to. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
+// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
+// nothing.
 type verdictPlan struct {
-	keys     map[string]keyedPackage
-	keyer    *unit_key.Keyer
-	reused   []reusedPackage
-	mayReuse bool
-	layer    string
-	commit   string
-	compared string
-	onLine   func(commit string) (bool, error)
+	keys      map[string]keyedPackage
+	keyer     *unit_key.Keyer
+	withTests []string
+	reused    []reusedPackage
+	mayReuse  bool
+	layer     string
+	commit    string
+	compared  string
+	onLine    func(commit string) (bool, error)
 }
 
 // reusedDirectories are the reused packages' directories as productsScript takes them, one argument.
@@ -199,7 +201,7 @@ func planVerdicts(
 	for _, refusal := range unkeyed {
 		planSaid(stepContext, "%s", refusal)
 	}
-	plan := verdictPlan{keys: keys, keyer: keyer}
+	plan := verdictPlan{keys: keys, keyer: keyer, withTests: keyer.Packages()}
 	switch {
 	case runReason == report.RunReasonPreview:
 		// A Preview writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.

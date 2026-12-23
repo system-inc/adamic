@@ -76,8 +76,9 @@ const (
 
 // The exits the suite's scripts end with for a stage before the tests, each one go test never exits with:
 // gapExit is sandboxed_repositories' own for a tree the runner's lay didn't lay, the box's gap; environmentExit a
-// preamble or install from the image that failed; and listExit, productsExit, buildExit and vetExit the candidate's
-// own stages, a listing of its packages with tests, its products settled, its build and its vet.
+// preamble or install from the image that failed; listExit, productsExit, buildExit and vetExit the candidate's own
+// stages, a listing of its packages with tests, its products settled, its build and its vet; and settingsExit a setup
+// that left Products' shell with a setting Tests' wouldn't have (settingsKept).
 const (
 	gapExit         = 3
 	environmentExit = 90
@@ -85,6 +86,7 @@ const (
 	productsExit    = 92
 	buildExit       = 93
 	vetExit         = 94
+	settingsExit    = 95
 )
 
 // OracleWasmtimeVariable turns on the oracle's second WebAssembly engine, wasmtime, in the tests that read it, as
@@ -180,32 +182,62 @@ packages=$running
 // packages as $9 (reusedStage), and as $10 the file it leaves its state in for testsScript. A tree whose every package
 // with tests leaves has no product to settle. It says how long the setup took, as sandboxed_products says the rest.
 //
-// The state is all the recipe's stages leave the ones after them: every exported variable as declare writes it, quoted
-// to be read back, and the packages the tests run. The setup and sandboxed_products change nothing else of the shell
-// that a later stage reads: their functions run in no later stage, and none sets a limit, a mask or a shell option.
-var productsScript = setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
+// The state (stateLeft) is all the recipe's stages may leave the ones after them. Their functions run in no later
+// stage, and settingsKept holds them to changing no other setting of the shell.
+var productsScript = settingsRead + setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
 if [ -n "$packages" ]; then
 	%[1]selse
 	echo "suite: every package with tests reuses its pass, so no product had to be built"
 fi
-{ declare -px && declare -p packages; } > "${10}" || exit %[2]d
-`, productsStage, environmentExit)
+%[2]s%[3]s || exit %[4]d
+`, productsStage, settingsKept, stateLeft, environmentExit)
+
+// settingsRead reads what a shell hands the programs it starts beside its variables, or runs its own words by: the
+// file mask, the limits, the shell options, both kinds, and the exported functions.
+const settingsRead = `settings() { umask; ulimit -a; set +o; shopt -p; declare -Fx; }
+started=$(settings)
+`
+
+// settingsKept ends the script when one of those settings isn't what it was before the setup, naming each line that
+// came. The state holds none of them, so Tests would test in another shell than the products settled in.
+var settingsKept = fmt.Sprintf(`ended=$(settings)
+if [ "$ended" != "$started" ]; then
+	while IFS= read -r setting; do
+		case $'\n'"$started"$'\n' in
+			*$'\n'"$setting"$'\n'*) ;;
+			*) echo "suite: the setup left the shell with $setting" ;;
+		esac
+	done <<< "$ended"
+	echo "suite: a shell setting the setup changed doesn't reach the tests"
+	exit %d
+fi
+`, settingsExit)
+
+// stateLeft writes the state for stateTaken: every exported variable as declare writes it, quoted to be read back, the
+// packages the tests run, and last a line that says the state is whole, so a file cut short anywhere isn't taken for
+// one.
+const stateLeft = `{ declare -px && declare -p packages && echo whole=yes; } > "${10}"`
+
+// stateTaken drops every variable the script was started with and reads the state from $9, so what the setup unset
+// stays unset. It ends the script on a state without its last line. Without that line's test, one cut right after
+// `packages=` reads as naming no package, which is what a run that reuses every pass leaves.
+var stateTaken = fmt.Sprintf(`unset packages whole $(compgen -e)
+. "$9"
+if [ "${whole-}" != yes ]; then
+	echo "suite: the state the products settled in can't be read whole from $9"
+	exit %d
+fi
+`, environmentExit)
 
 // testsScript is the rest of the suite's recipe, for Tests, handed suiteScript's arguments and as $9 the file
-// productsScript left its state in. It drops every variable it was started with and reads that state, so go builds,
-// vets and tests in the shell the products were settled in, and what the setup unset stays unset. A state that doesn't
-// read, or that names no packages, runs nothing. Packages named as none are every one reused: the tree still builds and
-// vets, and its go test isn't run, since go test named no package tests the directory it runs in.
+// productsScript left its state in. It takes that state (stateTaken), so go builds, vets and tests in the shell the
+// products were settled in. Packages named as none are every one reused, which the step holds the plan to
+// (untestedFailure): the tree still builds and vets, and its go test isn't run, since go test named no package tests
+// the directory it runs in.
 var testsScript = fmt.Sprintf(`exec 3>&1 1>&2
 cd -P "$1" || exit %[1]d
-unset packages $(compgen -e)
-. "$9"
-if [ -z "${packages+named}" ]; then
-	echo "suite: the state the products settled in can't be read from $9"
-	exit %[1]d
-fi
-%[2]s[ -n "$packages" ] || exit 0
-%[3]s`, environmentExit, buildStages, testStage)
+%[2]s%[3]s[ -n "$packages" ] || exit 0
+%[4]s`, environmentExit, stateTaken, buildStages, testStage)
 
 // suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
 // two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
@@ -229,6 +261,7 @@ var stageWords = map[int]string{
 	productsExit: "its products didn't settle",
 	buildExit:    "it doesn't build",
 	vetExit:      "go vet found a problem in it",
+	settingsExit: "its setup changed a setting of the shell its tests wouldn't have",
 }
 
 // judgedCommit is the commit the run's suite runs over, the change commit on an Integrate or a Preview, and the base
@@ -405,11 +438,12 @@ func stageOutcome(stepContext *steward.Context, commit string, ran steward.ToolR
 }
 
 // outcomeOf reads how the suite ended, as stageOutcome says for a stage before the tests. Once go test has run, each
-// test it skipped is held to the skip census, its rows read from history (censusSkips); then a pass at exit 0, the
-// census's Failure aside, and for go test's own failure a Finding for each test that failed, then a Failure naming them
-// all. A go test that failed under a plan comparing with a shared view, a fill's or a cold Integrate's, is compared
-// with it between the two (sayContradicted), again running each package that contradicts a pass once more, so a run cut
-// off there has named every test that failed. Those fail the step whatever the second run says, a flake's among them.
+// test it skipped is held to the skip census, its rows read from history (censusSkips); then at exit 0 a pass, the
+// census's Failure aside, unless a package with tests neither ran nor reuses a pass (untestedFailure); and for go
+// test's own failure a Finding for each test that failed, then a Failure naming them all. A go test that failed under a
+// plan comparing with a shared view, a fill's or a cold Integrate's, is compared with it between the two
+// (sayContradicted), again running each package that contradicts a pass once more, so a run cut off there has named
+// every test that failed. Those fail the step whatever the second run says, a flake's among them.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
@@ -426,6 +460,9 @@ func outcomeOf(
 		return censusError
 	}
 	if ran.ExitCode == 0 {
+		if untested := untestedFailure(commit, events, plan); untested != nil {
+			return stepContext.Fail(*untested)
+		}
 		// A Failure the census recorded ends the step Failed though it returns nil.
 		return nil
 	}
@@ -452,6 +489,39 @@ func outcomeOf(
 		Message: fmt.Sprintf("%d of Adamic's tests failed at %s", len(listed), commit),
 		Lines:   listed,
 	})
+}
+
+// untestedFailure is the Failure of a suite that exited 0 with a package's tests not run, nil when each package with
+// tests ended here or reuses its pass. A script that loses packages, or a state that names none, exits 0 all the same,
+// so an exit of 0 alone passes nothing. A run whose plan lists no package, one with no verdicts cache, reuses nothing
+// and is held to one package having ended.
+func untestedFailure(commit string, events *suiteEvents, plan verdictPlan) *report.Failure {
+	accounted := events.endedPackages()
+	if len(plan.withTests) == 0 && len(accounted) > 0 {
+		return nil
+	}
+	for _, reused := range plan.reused {
+		accounted[reused.importPath] = true
+	}
+	untested := []string{}
+	for _, importPath := range plan.withTests {
+		if _, isAccounted := accounted[importPath]; !isAccounted {
+			untested = append(untested, importPath)
+		}
+	}
+	switch {
+	case len(plan.withTests) == 0:
+		return &report.Failure{
+			Message: fmt.Sprintf("no test ran at %s, though the suite exited 0: no package ended", commit),
+		}
+	case len(untested) > 0:
+		return &report.Failure{
+			Message: fmt.Sprintf("%d of the %d packages with tests neither ran nor reuse a pass at %s, though the "+
+				"suite exited 0", len(untested), len(plan.withTests), commit),
+			Lines: untested,
+		}
+	}
+	return nil
 }
 
 // removeScratch removes stepName's scratch whole, the tree and everything the suite or go list wrote in it: the very

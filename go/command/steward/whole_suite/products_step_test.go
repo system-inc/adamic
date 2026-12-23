@@ -3,6 +3,7 @@ package whole_suite
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"maps"
@@ -74,6 +75,23 @@ func scratchGone(test *testing.T, name string, trees []string, count int) {
 			test.Errorf("%s: the scratch %s is still there (%v)", name, filepath.Dir(tree), statError)
 		}
 	}
+}
+
+// planning is suite with plan as its plan, whatever the run asks, so it keys no tree.
+func planning(suite *Suite, plan verdictPlan) *Suite {
+	suite.planOf = func(
+		*steward.Context, string, string, string, string, string, runnerCaches,
+		func(name string) (string, bool),
+	) verdictPlan {
+		return plan
+	}
+	return suite
+}
+
+// everyPackageReused is the plan of a merge whose one package with tests, the fixture's library, reuses its pass.
+var everyPackageReused = verdictPlan{
+	withTests: []string{libraryPackage},
+	reused:    []reusedPackage{{importPath: libraryPackage, directory: "./library"}},
 }
 
 // settledIn are lines the state test's go/setup/sandboxed-job.sh runs as it is sourced and as its products settle: a
@@ -200,7 +218,7 @@ func TestARunWhoseTestsNeverStartDoesntPass(test *testing.T) {
 		{"Products alone, failed elsewhere", 1, 1, 1, "", 1},
 		{"both", 2, 0, 0, "", 2},
 	} {
-		suite := newSuite(fixture.block, noJobScratch, noKeys)
+		suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
 		tools, trees := endingBash(0, "")
 		run := verifyOnTheRoad(fixture, suiteSteps(suite)[:row.steps], report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 0 {
@@ -235,7 +253,8 @@ func TestProductsSayWhatEachStageTook(test *testing.T) {
 	}
 	chatter := strings.Repeat("a package's own line\n", 100)
 	tools, _ := endingBash(0, strings.Join(took, "\n"+chatter)+"\n"+chatter)
-	run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
+	suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
+	run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
 	want := "Products: " + strings.Join(took, "\nProducts: ") + "\nProducts: a package's own line\n"
 	if run.ExitCode != 0 || strings.Count(run.StandardOutput, want) != 1 {
 		test.Errorf("verify exited %d, want 0 with its output saying once\n%s\n%s", run.ExitCode, want, run.Said())
@@ -271,13 +290,7 @@ func TestAMergeThatReusesEveryPackageStillBuildsAndVets(test *testing.T) {
 			{"a merge that doesn't", broken, 1, TestsName + " Failed"},
 		} {
 			merge := fixture.made.Commit(row.files)
-			suite := newSuite(fixture.block, noJobScratch, noKeys)
-			suite.planOf = func(
-				*steward.Context, string, string, string, string, string, runnerCaches,
-				func(name string) (string, bool),
-			) verdictPlan {
-				return verdictPlan{reused: []reusedPackage{{importPath: libraryPackage, directory: "./library"}}}
-			}
+			suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
 			run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
 			if run.ExitCode != row.exitCode || stepEndedOf(run, ProductsName) != ProductsName+" Passed" ||
 				endedOf(run) != row.tests || !countsSaid(run.StandardOutput, 0, 0, 0, 0, 0) {
@@ -294,6 +307,147 @@ func TestAMergeThatReusesEveryPackageStillBuildsAndVets(test *testing.T) {
 				!strings.HasPrefix(run.Failures[0].Message, "it doesn't build at "+merge)) {
 				test.Errorf("%s failed with %v, want the one saying it doesn't build\n%s", row.name, run.Failures,
 					run.Said())
+			}
+			// The next merge is made on this one, so it is the base's next as a merge must be.
+			fixture.base = merge
+		}
+	})
+}
+
+// A suite that exits 0 passes only when each package with tests ended here or reuses its pass: one that ended none
+// under a plan that reuses some fails naming the rest, and so does one that lost a package while others ended. With no
+// verdicts cache no package is reused, so one that ended none fails. Mutants: the check dropped (all but the first row
+// pass); a run held only to some package having ended (the lost package passes).
+func TestASuiteThatLeavesAPackageUntestedDoesntPass(test *testing.T) {
+	test.Parallel()
+	const other = "standin/other"
+	fixture := newSuiteFixture(test)
+	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+	someReused := verdictPlan{withTests: []string{libraryPackage, other}, reused: everyPackageReused.reused}
+	untested := "1 of the 2 packages with tests neither ran nor reuse a pass at " + merge +
+		", though the suite exited 0"
+	for _, row := range []struct {
+		name     string
+		plan     verdictPlan
+		exitCode int
+		says     string
+	}{
+		{"every package reused", everyPackageReused, 0, ""},
+		{"some reused and none ended", someReused, 1, untested},
+		{"no verdicts cache and none ended", verdictPlan{}, 1, "no test ran at " + merge},
+	} {
+		tools, _ := endingBash(0, "")
+		suite := planning(newSuite(fixture.block, noJobScratch, noKeys), row.plan)
+		run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
+		said := ""
+		if len(run.Failures) == 1 {
+			said = run.Failures[0].Message
+		}
+		if run.ExitCode != row.exitCode || !strings.HasPrefix(said, row.says) || (row.says == "") != (said == "") {
+			test.Errorf("%s: verify exited %d failing with %q, want %d and %q\n%s", row.name, run.ExitCode, said,
+				row.exitCode, row.says, run.Said())
+		}
+	}
+	ended := &suiteEvents{passedPackages: map[string]string{other: "ok  \t" + other + "\t0.1s"}}
+	if failure := untestedFailure(merge, ended, someReused); failure != nil {
+		test.Errorf("a package reused and the other ended is the failure %+v, want none", *failure)
+	}
+	nothingReused := verdictPlan{withTests: someReused.withTests}
+	failure := untestedFailure(merge, ended, nothingReused)
+	if failure == nil || failure.Message != untested || !slices.Equal(failure.Lines, []string{libraryPackage}) {
+		test.Errorf("a package lost while another ended is the failure %+v, want %q naming %s", failure, untested,
+			libraryPackage)
+	}
+}
+
+// sweepScript leaves a state as Products does (stateLeft) over one variable and two packages, then takes the file cut
+// at every byte as Tests does (stateTaken), each in a shell of its own, and says how short each cut it took was, with
+// the packages it named, and how many it refused. It is handed a directory of the test's own.
+var sweepScript = `exec 2> /dev/null
+unset $(compgen -e)
+export SUITE_QUOTED=$'a "quoted" $HOME\nand a back\\slash'
+packages=" ./library ./other"
+set -- 1 2 3 4 5 6 7 8 "$1/cut" "$1/state"
+` + stateLeft + ` || exit 1
+IFS= read -r -d '' state < "${10}"
+refused=0
+for ((length = 0; length <= ${#state}; length++)); do
+	printf %s "${state:0:length}" > "$9" || exit 1
+	if ! (
+		exec 3>&1 > /dev/null
+		` + stateTaken + `		echo "taken $((${#state} - length)) short:$packages" >&3
+	); then
+		refused=$((refused + 1))
+	fi
+done
+echo "refused $refused of $((${#state} + 1))"
+`
+
+// A state cut short anywhere is refused, right after `packages=` too, where it reads as naming no package: only the
+// whole file is taken, and the file without its last newline, which says all the whole one does. Mutant: the state
+// taken by whether it names packages, and not by its last line (the cut after `packages=` is taken).
+func TestAStateCutShortIsRefused(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		directory := test.TempDir()
+		said := ""
+		sweep := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+			ran, runError := stepContext.RunTool(steward.Tool{
+				Name:      "bash",
+				Arguments: []string{"-c", sweepScript, "sweep", directory},
+			})
+			said = string(ran.Output)
+			return runError
+		}}
+		run := verifyOnTheRoad(fixture, []steward.Step{sweep}, report.RunReasonIntegrate, merge, tools)
+		taken, last, _ := strings.Cut(said, "refused ")
+		refused, cuts := 0, 0
+		_, scanError := fmt.Sscanf(last, "%d of %d\n", &refused, &cuts)
+		if run.ExitCode != 0 || taken != "taken 1 short: ./library ./other\ntaken 0 short: ./library ./other\n" ||
+			scanError != nil || cuts < 100 || refused != cuts-2 {
+			test.Errorf("the sweep exited %d saying\n%s\nwant the whole state and the one without its newline taken, "+
+				"and every other cut refused (%v)\n%s", run.ExitCode, said, scanError, run.Said())
+		}
+	})
+}
+
+// A setup that changes a setting the state doesn't hold fails the run in Products, naming the setting, and no test
+// runs: the file mask, a limit, a shell option of either kind and an exported function, set as the setup is sourced or
+// as the products settle. Mutant: the settings never compared (each run passes, its tests in another shell than its
+// products).
+func TestASetupMayChangeNoSettingTheTestsWouldntHave(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		for _, row := range []struct {
+			name  string
+			lines string
+			says  string
+		}{
+			{"the file mask", "umask 077\n", "0077"},
+			{"a limit", "ulimit -S -n 256\n", "(-n) 256"},
+			{"an option of set", "set -f\n", "set -o noglob"},
+			{"an option of shopt", "shopt -s nullglob\n", "shopt -s nullglob"},
+			{"an exported function", "helper() { :; }\nexport -f helper\n", "declare -fx helper"},
+			{"the file mask as the products settle", "sandboxed_products() { umask 077; }\n", "0077"},
+		} {
+			merge := fixture.made.Commit(map[string]string{
+				"go/setup/sandboxed-job.sh": sandboxedJobStandIn + row.lines,
+			})
+			run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
+			named := false
+			for line := range strings.Lines(run.StandardError) {
+				named = named || strings.HasPrefix(line, "suite: the setup left the shell with ") &&
+					strings.HasSuffix(line, row.says+"\n")
+			}
+			if run.ExitCode != 1 || stepEndedOf(run, ProductsName) != ProductsName+" Failed" || !named ||
+				endedOf(run) != TestsName+" Skipped after the run failed at "+ProductsName ||
+				len(run.Failures) != 1 || !strings.HasPrefix(run.Failures[0].Message, stageWords[settingsExit]) {
+				test.Errorf("%s: verify exited %d with %q and %q, failing with %v, want 1 with Products Failed "+
+					"naming %q\n%s", row.name, run.ExitCode, stepEndedOf(run, ProductsName), endedOf(run),
+					run.Failures, row.says, run.Said())
 			}
 			// The next merge is made on this one, so it is the base's next as a merge must be.
 			fixture.base = merge
