@@ -1,0 +1,7 @@
+--- a/go/tests/helpers/child_guard/capture_pipe.go
++++ b/go/tests/helpers/child_guard/capture_pipe.go
+@@ -110,3 +110,3 @@
+ 	for _, pipe := range pipes {
+-		if pipe.takeWaiting() {
++		if pipe.copyError != nil {
+ 			held = true
