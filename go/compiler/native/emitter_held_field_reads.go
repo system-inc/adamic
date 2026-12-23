@@ -90,9 +90,6 @@ func (nativeEmitter *emitter) heldIndex(read heldRead) int {
 		read.where = ""
 	}
 	key := fmt.Sprintf("%q %q %q %q %t", read.name, read.names, read.where, read.wants, read.orBoolean)
-		read.where = ""
-	}
-	key := fmt.Sprintf("%q %q %q %q %t", read.name, read.names, read.where, read.wants, read.orBoolean)
 	index, found := nativeEmitter.heldIndexes[key]
 	if !found {
 		index = len(nativeEmitter.heldReads)
