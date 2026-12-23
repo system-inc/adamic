@@ -42,45 +42,21 @@ Their full reason, wrapped for display:
 > Required<Pick<SymbolTracker, "reportInferenceFallback">>, which a
 > write of SymbolTrackerImpl would replace
 
-The Loom full entry comparison measured base J-2mc4dkz, G J-gn0mvbz
-and GW J-p6tmacv. Base had all 18 reasons, 4,737 checker.ts findings
-and 336 expressionToTypeNode.ts findings. G had 4,719 and 13 findings,
-respectively. All 18 reasons disappeared, with 0 added and 341 gone
-overall. GW added one finding at checker.ts:1556:63. On both base and
-G, createNodeBuilder first stops at checker.ts:6608:18, NotYet
-"a function returning Declaration & HasModifiers" (simplifyModifiers).
-The 18 cast sites are a blocker removed in the refusal scan.
+On main at 142b0be3, the unit census stops 281 units without this adapter
+and 280 with it, in both passes. createSyntacticTypeNodeBuilder lowers, no
+unit newly stops and no first stop moves. The every-site census finds 4,600
+and 4,581 sites: the 18 above and one visitNode overload refusal at
+expressionToTypeNode.ts:254:20 are gone, and no site is new.
 
-The FINDING-line compare is the record. Loom cuts a log line at
-49,152 bytes, so the long JSON RECORD lines were truncated and
-census-report.py could not run. Why expressionToTypeNode.ts lost 323
-findings remains open. The unit census distinguishes cleared stops from
-earlier stops that prevented the scan from reaching them.
-
-Compiler's conditions for acceptance:
-
-> - both passes, with 0 newly stopping;
-> - no unit whose first stop moved earlier in its own file;
-> - the moved list printed with its sites (Performance's units-compare
->   fix on #hj3ajhz, if it has landed by then, or by hand).
-
-Under Compiler's 16:54:09Z text-pin rule, the adapter pins the whole
-text along every path the resolver crosses. It pins the creator's
-normalized declaration by SHA256, including the body, and the resolver
-interface, builder interface, both context declarations, resolver
-object declaration, createNodeBuilder return, nodeBuilder statement,
-factory-call statement, each enclosing cast statement and the ordered
-additional builder-reference statement list by exact normalized text.
-A pin mismatch identifies its file and pin. A mixed LF and CRLF input
-or bare CR is rejected before parsing. An adapted header is rejected
-before the text pins. All plans and unchanged-input checks precede
+The adapter pins the creator's normalized declaration by SHA256, including
+the body, and the resolver interface, builder interface, both context
+declarations, resolver object declaration, createNodeBuilder return,
+nodeBuilder statement, factory-call statement, each enclosing cast statement
+and the ordered additional builder-reference statement list by exact
+normalized text. A pin mismatch identifies its file and pin. A mixed LF and
+CRLF input or bare CR is rejected before parsing. An adapted header is
+rejected before the text pins. All plans and unchanged-input checks precede
 writes. The fixtures mutate pinned text outside G's edited byte ranges.
-
-Optimizer reads for engine 3. The build machines still owe both unit
-census passes and the printed moved list, the base/head site census,
-declarations-identical, stock-js-identical, the wrong-version red job,
-the whole lane and every-head gates. Compiler accepts after the unit
-conditions are satisfied.
 
 ## Binding and reference guards
 
