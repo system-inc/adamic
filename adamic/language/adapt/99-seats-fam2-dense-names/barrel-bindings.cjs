@@ -86,13 +86,7 @@ function readInputs(tree) {
 }
 
 function parse(file, text) {
-    const source = ts.createSourceFile(
-        file,
-        text,
-        ts.ScriptTarget.Latest,
-        true,
-        ts.getScriptKindFromFileName(file),
-    );
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.getScriptKindFromFileName(file));
     assert.equal(source.parseDiagnostics.length, 0, file + ' does not parse');
     return source;
 }
@@ -233,9 +227,7 @@ function suppliers(source, names) {
     for(const statement of source.statements) {
         const words = new Set(statement.modifiers?.map((modifier) => modifier.kind));
         if(!words.has(ts.SyntaxKind.ExportKeyword) || words.has(ts.SyntaxKind.DefaultKeyword)) continue;
-        const declarations = ts.isVariableStatement(statement)
-            ? statement.declarationList.declarations
-            : [statement];
+        const declarations = ts.isVariableStatement(statement) ? statement.declarationList.declarations : [statement];
         for(const declaration of declarations) {
             for(const name of declaredNames(declaration.name)) note(name, 'declaration');
         }

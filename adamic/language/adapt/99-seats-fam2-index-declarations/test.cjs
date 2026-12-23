@@ -25,8 +25,7 @@ const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-before', 'sr
     maxBuffer: 64 * 1024 * 1024,
 });
 execFileSync('tar', ['-xf', '-'], { cwd: snapshot, input: archive });
-const git = (...args) =>
-    execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const git = (...args) => execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 const before = readInputs(snapshot);
 const after = git('show', ref + '-after:' + file);
 const oldStatement = 'copy.declarations = mapDefined(infos, i => i.declaration);';
@@ -305,10 +304,7 @@ row('outside sibling re-export refuses', () => {
             path.join(copy, barrel),
             '\r\nexport * from "../../../../index-declarations-outside.js";\r\n',
         );
-        refuses(
-            readCopy,
-            barrel + ': export * from "../../../../index-declarations-outside.js" reaches outside src',
-        );
+        refuses(readCopy, barrel + ': export * from "../../../../index-declarations-outside.js" reaches outside src');
         assert.equal(fs.readFileSync(sibling, 'utf8'), source);
     });
 });
@@ -700,7 +696,10 @@ row('second star of types refuses', () =>
 );
 row('unexported local Declaration elsewhere plans', () =>
     assert.equal(
-        plan({ ...before, [added]: 'export function reviewed(Declaration: number): number {\n    return Declaration;\n}\n' }),
+        plan({
+            ...before,
+            [added]: 'export function reviewed(Declaration: number): number {\n    return Declaration;\n}\n',
+        }),
         after,
     ),
 );

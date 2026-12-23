@@ -20,8 +20,7 @@ const compilerConfig = 'src/compiler/tsconfig.json';
 const ownerRoute = ['createTypeChecker', 'getExpandedParameters', 'getUniqAssociatedNamesFromTupleType'];
 const read = 'const name = names[i];';
 const checked = 'const name = names[i]!;';
-const git = (...args) =>
-    execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const git = (...args) => execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'dense-name-test-'));
 process.on('exit', () => fs.rmSync(fixture, { recursive: true, force: true }));
 execFileSync('tar', ['-xf', '-'], {
@@ -305,7 +304,8 @@ row('second star of core refuses', () =>
 );
 row('unexported local map elsewhere plans', () =>
     plans({
-        [added]: 'const map = 1;\nexport function reviewed(): number {\n    const tryAddToSet = map;\n    return tryAddToSet;\n}\n',
+        [added]:
+            'const map = 1;\nexport function reviewed(): number {\n    const tryAddToSet = map;\n    return tryAddToSet;\n}\n',
     }),
 );
 row('unrelated barrel line plans', () => plans(appended(barrel, 'export const unrelatedBarrelLine = 1;')));
