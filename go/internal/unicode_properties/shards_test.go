@@ -426,6 +426,12 @@ var unicodeShardPlants = map[string]build_cache.Mutation{
 // (build_cache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
 func unicodeShardPlantBinary(test testing.TB, plant string) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	return build_cache.GoTestMutated(
 		test,
 		"",
