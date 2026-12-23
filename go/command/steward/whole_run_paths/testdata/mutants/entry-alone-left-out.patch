@@ -1,6 +1,6 @@
---- a/go/command/steward/whole_run_paths/whole_run_paths.go
-+++ b/go/command/steward/whole_run_paths/whole_run_paths.go
-@@ -36,11 +36,8 @@
+--- a/go/command/steward/whole_run_paths/list.go
++++ b/go/command/steward/whole_run_paths/list.go
+@@ -16,10 +16,7 @@
  // itself, a path an entry names alone, whatever neverJudge says, and a file below a listed folder that neverJudge
  // doesn't name.
  func (list List) Holds(place string) bool {
@@ -13,4 +13,3 @@
 +		return place == entry || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
  	})
  }
- 
