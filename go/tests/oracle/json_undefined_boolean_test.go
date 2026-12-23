@@ -50,7 +50,12 @@ func TestJsonLeavesOutABooleanSetToUndefined(test *testing.T) {
 				}
 				truth := onNode(test, path)
 				if truth.exitCode != 0 || len(truth.stdout) == 0 || len(truth.stderr) != 0 {
-					test.Fatalf("source on Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"source on Node: exit %d stdout %q stderr %q",
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
 				program, loweredError := lowered(test, path)
 				if loweredError != nil {
