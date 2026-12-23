@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -342,7 +342,7 @@
+ 		if found := walk.fits(argument, slot); found != nil {
+ 			return found
+ 		}
+-		if writable {
++		if writable && false {
+ 			if found := walk.fits(slot, argument); found != nil {
+ 				return found
+ 			}

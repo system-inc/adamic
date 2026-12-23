@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -302,7 +302,7 @@
+ 			return nil
+ 		}
+ 	}
+-	return &callerPart{source: from, target: to}
++	return nil
+ }
+ 
+ // elements relates a value to a library generic's reference by their type arguments, each both ways where the slot

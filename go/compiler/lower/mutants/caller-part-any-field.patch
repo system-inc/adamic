@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -489,7 +489,7 @@
+ 	case ast.KindArrowFunction, ast.KindFunctionExpression:
+ 		return walk.function(value, to, found)
+ 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+-		if part := lowering.callerPartRead(value); part != nil && walk.fits(part, to) == nil {
++		if part := lowering.callerPartRead(value); part != nil {
+ 			return nil
+ 		}
+ 	case ast.KindIdentifier:
