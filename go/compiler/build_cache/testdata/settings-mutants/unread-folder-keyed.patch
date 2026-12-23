@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -139,7 +139,7 @@
+ func directoryValue(directory string) (string, error) {
+ 	files, filesError := DirectoryFiles(directory)
+ 	if filesError != nil {
+-		return "", filesError
++		return "unread: " + filesError.Error(), nil
+ 	}
+ 	hash := sha256.New()
+ 	for _, file := range files {
