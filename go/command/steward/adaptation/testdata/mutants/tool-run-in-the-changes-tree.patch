@@ -1,0 +1,7 @@
+--- a/go/command/steward/adaptation/stock_javascript.go
++++ b/go/command/steward/adaptation/stock_javascript.go
+@@ -122,3 +122,3 @@
+ 	var judgeError error
+-	if treeError := stepContext.InTree(worktreeRole, worktree.Directory, func() error {
++	if treeError := gate.InJudgedTree(stepContext, func(string) error {
+ 		reds, unjudged, judgeError = judgeStockJs(stepContext, adapters, worktree.Directory, scratch, isLaid)

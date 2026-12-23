@@ -1,0 +1,7 @@
+--- a/go/command/steward/adaptation/stock_javascript.go
++++ b/go/command/steward/adaptation/stock_javascript.go
+@@ -161,3 +161,3 @@
+ 	}
+-	if applied.Failed() {
++	if false && applied.Failed() {
+ 		made := applyScript

@@ -34,10 +34,11 @@ const AdaptationDescription = "each adamic/language/adapt adapter the change add
 // judges the adapted tree.
 var AdaptationInputs = gate.Inputs{
 	Packages: []string{},
-	Paths:    []string{"adamic/language/*"},
+	Paths:    []string{"adamic/language/*", "go/setup/*"},
 	Note: "reads, from git, the files of each adapter directory the change touches, and for a type-only adapter " +
-		"applies every adapter of adamic/language/adapt to the pinned TypeScript and runs the change's stock " +
-		"JavaScript tool over it",
+		"lays adamic/language/api's install by go/setup/sandboxed-job.sh where the checkout holds none, applies " +
+		"every adapter of adamic/language/adapt to the pinned TypeScript and runs the change's stock JavaScript " +
+		"tool over it",
 }
 
 // Adaptation is verify's Adaptation step. The adapters it judges are the directories under adamic/language/adapt the
