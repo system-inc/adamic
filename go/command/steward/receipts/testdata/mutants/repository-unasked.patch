@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -128,7 +128,7 @@
+ 	case kind != EntryFolder:
+ 		judged.missing(landed.at, seen)
+ 	case landed.at != ".":
+-		judged.asks(QuestionRepository, landed.at, seen.By)
++		judged.asks(QuestionThere, landed.at, seen.By)
+ 	}
+ }
+ 

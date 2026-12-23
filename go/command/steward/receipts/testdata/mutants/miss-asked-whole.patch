@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -146,7 +146,7 @@
+ 	if folder != "." {
+ 		judged.asks(QuestionThere, folder, seen.By)
+ 	}
+-	judged.asks(QuestionThere, stop, seen.By)
++	judged.asks(QuestionThere, relative, seen.By)
+ }
+ 
+ // inside judges a look that came to relative, a path of the tree with no link left to follow.

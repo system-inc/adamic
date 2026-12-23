@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -192,7 +192,7 @@
+ 	}
+ 	judged.asks(QuestionNames, relative, seen.By)
+ 	for _, child := range job.strangers[relative] {
+-		if !judged.run.isOwn(path.Join(job.Root, child)) {
++		if false && !judged.run.isOwn(path.Join(job.Root, child)) {
+ 			judged.refuse(RuleListedUntracked, child, seen.By)
+ 			break
+ 		}

@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -203,7 +203,7 @@
+ 		return
+ 	}
+ 	switch {
+-	case slices.Contains(changers, call.Name) && !itself && before.isNamedBy(name):
++	case slices.Contains(changers, call.Name) && false && !itself && before.isNamedBy(name):
+ 		// A C library changes a mode without following a link so: it opens the path, and names what it opened.
+ 		reader.wrote(caller, before.path, false, false)
+ 	case slices.Contains(changers, call.Name):

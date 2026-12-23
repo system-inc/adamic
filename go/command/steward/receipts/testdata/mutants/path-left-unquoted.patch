@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/question.go
++++ b/go/command/steward/receipts/question.go
+@@ -45,7 +45,7 @@
+ // line is question as a receipt's text holds it.
+ func (question Question) line() string {
+ 	path := question.Path
+-	if quoted := strconv.Quote(path); quoted != `"`+path+`"` {
++	if quoted := strconv.Quote(path); false && quoted != `"`+path+`"` {
+ 		path = quoted
+ 	}
+ 	return string(question.Kind) + " " + path + "\n"

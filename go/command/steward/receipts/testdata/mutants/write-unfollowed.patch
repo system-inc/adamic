@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/job.go
++++ b/go/command/steward/receipts/job.go
+@@ -114,7 +114,7 @@
+ 		return "", false
+ 	}
+ 	landed := job.Table.Land(relative, false)
+-	return landed.at, landed.outside == ""
++	return relative, landed.outside == ""
+ }
+ 
+ // isUntold says nothing tells which file a write to name reached: it went by way of a link in /proc, which a link of
