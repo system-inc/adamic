@@ -232,10 +232,10 @@ A change is refused fastest for these, so look at them first:
 - **A new check that nothing proves.** Break what it guards, once, and see it turn red. We write such a broken version down as a mutant, beside the test.
 - **An edited `*.mutants.md`.** Each row carries a patch the `Mutants` step can apply, and names the test it turns red.
 
-On Linux, with the submodules checked out, one step runs alone against the commit your branch left `main` at:
+On Linux, with the submodules checked out, these steps find most of what a merge refuses before its tests, in a few
+minutes. They judge your commit against the one your branch left `main` at:
 
 ```sh
-STEWARD_BASE_COMMIT=$(git merge-base HEAD origin/main) go tool steward verify --step Plan
+STEWARD_BASE_COMMIT=$(git merge-base HEAD origin/main) go tool steward verify \
+  --step Plan --step Renames --step Vet --step CohereCheck --step Mutants
 ```
-
-`Plan`, `Renames`, `Vet`, `CohereCheck` and `Mutants` find most of what a merge refuses, in a few minutes.
