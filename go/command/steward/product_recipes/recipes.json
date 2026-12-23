@@ -709,8 +709,8 @@
     {
         "package": "go/tests/oracle",
         "function": "asyncCountProgramProduct",
-        "digest": "86902c3e20d49cc39fc33166f57c5edee6237e69c4821d000dcaa8f1a3bf0723",
-        "run": "J-j46k7h6"
+        "digest": "b1015c1c2fa145aa6d791ff9482ff41c6af617ee73ccf9245ab1511094c32a67",
+        "run": "J-nwsv7r3"
     },
     {
         "package": "go/tests/oracle",
@@ -750,8 +750,8 @@
     {
         "package": "go/tests/oracle",
         "function": "fileSystemWatchProduct",
-        "digest": "e3bb0a60052bdb4e2c395e905b7faad0c9c14d6af0b1f8b7f0e8e13c0ced25fa",
-        "run": "J-j46k7h6"
+        "digest": "b0223ff9308c353b6160d4dc5ded23462f902ea55f560a59cf2f520295fbee10",
+        "run": "J-nwsv7r3"
     },
     {
         "package": "go/tests/oracle",
@@ -897,8 +897,8 @@
     {
         "package": "go/tests/oracle",
         "function": "watchFileProduct",
-        "digest": "b998c42a0af4b00f6d4fe7b1610dd39c67d11d968b087c2a041ae024a25bdade",
-        "run": "J-j46k7h6"
+        "digest": "5b38867294b808fe38f2f0b565fdcc758545d207d69f5a4fe4983fa4fea1b23c",
+        "run": "J-nwsv7r3"
     },
     {
         "package": "go/tests/oracle/count_products",

@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/listed_program/listed_program.go
++++ b/go/tests/helpers/listed_program/listed_program.go
+@@ -45,7 +45,7 @@
+ 	if loadError != nil {
+ 		return loadError
+ 	}
+-	if unnamed := unnamedFiles(listed, program, files); len(unnamed) > 0 {
++	if unnamed := unnamedFiles(listed, program, files); len(unnamed) < 0 {
+ 		return fmt.Errorf("%s loads %q, which its product doesn't name: list their folder", program, unnamed)
+ 	}
+ 	open, openImportsError := openImports(root, listed, files)
