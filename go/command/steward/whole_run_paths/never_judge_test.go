@@ -27,28 +27,65 @@ var namedSafely = map[string]struct {
 	why   string
 }{
 	"go/command/steward/records/policy.go go/internal/regexp/testdata/generate-runtime-properties.py": {
-		1, "the words of a generated file's first line, compared and never opened"},
+		times: 1,
+		why:   "the words of a generated file's first line, compared and never opened",
+	},
 	"go/command/steward/renames/renames.go _test.go": {
-		3, "tells a test's name from another's among the paths a change renames"},
+		times: 3,
+		why:   "tells a test's name from another's among the paths a change renames",
+	},
 	"go/command/steward/unit_key/listed_package.go _test.go": {
-		2, "parts a package's own tests, which its key holds, from its other files"},
+		times: 2,
+		why:   "parts a package's own tests, which its key holds, from its other files",
+	},
 	"go/command/steward/unit_key/product_tests.go _test.go": {
-		1, "asks only whether the tree holds a product test at all, and refuses to key a tree whose policy is gone"},
-	"go/command/steward/unit_key/product_tests.go testdata": {1, "passes over what go passes over"},
+		times: 1,
+		why:   "asks only whether the tree holds a product test at all, and refuses to key a tree whose policy is gone",
+	},
+	"go/command/steward/unit_key/product_tests.go testdata": {
+		times: 1,
+		why:   "passes over what go passes over",
+	},
 	"go/command/steward/unit_key/build_floor/closure_directory.go _test.go": {
-		1, "leaves a dependency's tests out of what a package builds"},
+		times: 1,
+		why:   "leaves a dependency's tests out of what a package builds",
+	},
 	"go/command/steward/unit_key/build_floor/unit_judge.go _test.go": {
-		1, "reads a test only for the package whose own it is, and its key holds it"},
-	"go/compiler/build_cache/go_request.go _test.go":  {1, "tells a test among the files of a build it was asked for"},
-	"go/compiler/build_cache/reads.go _test.go":       {1, "leaves tests out of what a product is built from"},
-	"go/compiler/build_cache/settle.go _test.go":      {2, "leaves tests out of what a product is built from"},
-	"go/internal/reads_lines/classifier.go _test.go":  {1, "makes executors.txt's lines, which Plan does in every merge"},
+		times: 1,
+		why:   "reads a test only for the package whose own it is, and its key holds it",
+	},
+	"go/compiler/build_cache/go_request.go _test.go": {
+		times: 1,
+		why:   "tells a test among the files of a build it was asked for",
+	},
+	"go/compiler/build_cache/reads.go _test.go": {
+		times: 1,
+		why:   "leaves tests out of what a product is built from",
+	},
+	"go/compiler/build_cache/settle.go _test.go": {
+		times: 2,
+		why:   "leaves tests out of what a product is built from",
+	},
+	"go/internal/reads_lines/classifier.go _test.go": {
+		times: 1,
+		why:   "makes executors.txt's lines, which Plan does in every merge",
+	},
 	"go/internal/reads_lines/reference_graph.go _test.go": {
-		2, "makes executors.txt's lines, which Plan does in every merge"},
-	"go/internal/reads_lines/package_directories.go testdata": {1, "passes over what go passes over"},
-	"go/internal/reads_lines/reads_lines.go testdata":         {3, "passes over what go passes over"},
+		times: 2,
+		why:   "makes executors.txt's lines, which Plan does in every merge",
+	},
+	"go/internal/reads_lines/package_directories.go testdata": {
+		times: 1,
+		why:   "passes over what go passes over",
+	},
+	"go/internal/reads_lines/reads_lines.go testdata": {
+		times: 3,
+		why:   "passes over what go passes over",
+	},
 	"go/internal/reads_lines/reads_lines.go go/command/steward/policy/executors.txt": {
-		1, "each key holds its package's lines of it, the base's and the change's (whole_suite's policyOf)"},
+		times: 1,
+		why:   "each key holds its package's lines of it, the base's and the change's (whole_suite's policyOf)",
+	},
 }
 
 // sources are the Go files of the package at directory, its tests left out and every platform's read, each parsed with
@@ -163,7 +200,7 @@ func words(test *testing.T, file *ast.File) []string {
 // holds each change and not only today's. It can't see a path put together from parts none of which is such a name. And
 // every entry leaves something out. Mutants: baseline.json, which steward embeds, left out; every .json left out; a
 // file of a testdata folder opened by whole_suite; an entry that names nothing.
-func TestNothingThatJudgesIsLeftOut(test *testing.T) {
+func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
 	// Reads: steward/Verify.jsonc
