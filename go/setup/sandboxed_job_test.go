@@ -341,7 +341,9 @@ go build -work -o "$TMPDIR/probe" .
 // and the job's, so every temporary directory a job makes lands on the scratch's disk: go/compiler/native's
 // adamic-build-*, adamic-units-* and adamic-runtime-headers-* filled Lunatic's 16 GB /tmp held in memory while its
 // scratch sat nearly empty (J-54dascs; #7k79mkn). A scratch's tmp that resolves inside the tree keeps the caller's
-// `TMPDIR` and says so, and where the runner names no scratch `TMPDIR` stays the caller's. The test sources the script
+// `TMPDIR` and says so, and where the runner names no scratch `TMPDIR` stays the caller's. A caller that names a
+// directory in SANDBOXED_JOB_TMPDIR gets that one, and no program the shell starts sees the name. The test sources the
+// script
 // twice in a temporary tree, under `umask 022`, makes a directory with mktemp -d between, and reads `TMPDIR` after each
 // source; `TMPDIR` is set outright, so both reads agree.
 //
@@ -364,10 +366,13 @@ func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 		scratch bool
 		linked  bool
 		stays   string
+		// named has the caller name a directory of its own.
+		named bool
 	}{
-		{"the runner names a scratch beside the tree", true, false, ""},
-		{"the runner names no scratch", false, false, ""},
-		{"the scratch's tmp is a link into the tree", true, true, "resolves inside the tree"},
+		{"the runner names a scratch beside the tree", true, false, "", false},
+		{"the runner names no scratch", false, false, "", false},
+		{"the scratch's tmp is a link into the tree", true, true, "resolves inside the tree", false},
+		{"the caller names a directory of its own", true, false, "", true},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
@@ -398,6 +403,7 @@ printf 'made=%s\n' "$made"
 . "$SANDBOXED_JOB_SCRIPT" || exit 1
 printf 'tmpdir-again=%s\n' "$TMPDIR"
 printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
+bash -c 'printf "child=%s\n" "${SANDBOXED_JOB_TMPDIR-unset}"'
 `)
 			if command.Err != nil {
 				test.Fatal(command.Err)
@@ -411,7 +417,8 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			for _, variable := range environment {
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
-				case "TMPDIR", "LOOM_JOB_SCRATCH", "ADAMIC_BUILD_CACHE_DIR", "GOTMPDIR", "XDG_CACHE_HOME":
+				case "TMPDIR", "LOOM_JOB_SCRATCH", "ADAMIC_BUILD_CACHE_DIR", "GOTMPDIR", "XDG_CACHE_HOME",
+					"SANDBOXED_JOB_TMPDIR":
 				default:
 					kept = append(kept, variable)
 				}
@@ -419,6 +426,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			kept = append(kept, "SANDBOXED_JOB_SCRIPT="+script, "TMPDIR="+temporary)
 			if testCase.scratch {
 				kept = append(kept, "LOOM_JOB_SCRATCH="+scratch)
+			}
+			if testCase.named {
+				kept = append(kept, "SANDBOXED_JOB_TMPDIR="+filepath.Join(scratch, "row"))
 			}
 			command.Env = kept
 			output, combinedOutputError := command.CombinedOutput()
@@ -448,6 +458,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			if values["xdg"] != wantCache {
 				test.Errorf("XDG_CACHE_HOME is %s, want %s:\n%s", values["xdg"], wantCache, said)
 			}
+			if !strings.Contains(said, "child=unset\n") {
+				test.Errorf("a program the shell starts sees SANDBOXED_JOB_TMPDIR:\n%s", said)
+			}
 			if values["tmpdir-again"] != values["tmpdir"] {
 				test.Errorf(
 					"TMPDIR is %s after the first source and %s after the second, want one value:\n%s",
@@ -459,6 +472,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			want := temporary
 			if testCase.scratch && !testCase.linked {
 				want = filepath.Join(scratch, "tmp")
+			}
+			if testCase.named {
+				want = filepath.Join(scratch, "row")
 			}
 			resolvedWant, resolveSymlinksError := filepath.EvalSymlinks(want)
 			if resolveSymlinksError != nil {
