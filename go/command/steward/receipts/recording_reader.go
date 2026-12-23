@@ -393,6 +393,10 @@ func (reader *recordingReader) target(name string, follows bool) string {
 		return at
 	}
 	for range mostLinks {
+		if isThroughProcess(at, false) {
+			// Where the link leads was the process's to know, so the write ends below it, as a path does.
+			return at + "/.."
+		}
 		text, isLink := reader.linkAt(at)
 		if !isLink {
 			break
