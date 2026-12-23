@@ -292,7 +292,8 @@ func TestARepairThatHangsIsRed(test *testing.T) {
 				report.Verdict, record.Hung, observation.Stderr)
 		}
 		if report.RetriedRuns != 1 || report.StillTimedOutRuns != 1 {
-			test.Fatalf("retried %d, still %d, want the repair's run once", report.RetriedRuns, report.StillTimedOutRuns)
+			test.Fatalf("retried %d, still %d, want the repair's run once", report.RetriedRuns,
+				report.StillTimedOutRuns)
 		}
 		return
 	}

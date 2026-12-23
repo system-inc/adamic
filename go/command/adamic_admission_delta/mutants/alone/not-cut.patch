@@ -1,7 +1,7 @@
-diff --git a/go/command/adamic_admission_delta/alone.go b/go/command/adamic_admission_delta/alone.go
---- a/go/command/adamic_admission_delta/alone.go
-+++ b/go/command/adamic_admission_delta/alone.go
-@@ -54,7 +54,7 @@
+diff --git a/go/command/adamic_admission_delta/alone_limits.go b/go/command/adamic_admission_delta/alone_limits.go
+--- a/go/command/adamic_admission_delta/alone_limits.go
++++ b/go/command/adamic_admission_delta/alone_limits.go
+@@ -14,7 +14,7 @@
  
  // bound is command's limit: long, or what is left before the deadline when that is less.
  func (limits *aloneLimits) bound(command string, long time.Duration) time.Duration {

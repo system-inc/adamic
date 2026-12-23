@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 )
@@ -43,34 +42,10 @@ func (retries *aloneRetries) notRunAgain() string {
 	return fmt.Sprintf(", not run again: the retries' %s are spent", retries.budget)
 }
 
-// aloneLimits are one run alone's limits, each command cut to what is left of the bound when it starts.
-type aloneLimits struct {
-	// ordinary is the run's limit outside a run alone, which Node's time is read against.
-	run, build, ordinary time.Duration
-	deadline             time.Time
-	// cut names each command of the latest run that started with less than its long limit, so its timeout says
-	// nothing about the program.
-	cut map[string]bool
-}
-
-// bound is command's limit: long, or what is left before the deadline when that is less.
-func (limits *aloneLimits) bound(command string, long time.Duration) time.Duration {
-	left := within(long, limits.deadline)
-	if left < long {
-		limits.cut[command] = true
-	}
-	return left
-}
-
-// within is long cut to what is left before deadline, never zero or less, which would read as no limit.
-func within(long time.Duration, deadline time.Time) time.Duration {
-	return max(min(long, time.Until(deadline)), time.Nanosecond)
-}
-
 // lowerAgain classifies again, alone, each program whose lowering timed out beside the other workers, lower being
 // what classifyPrograms returned. One the bound left no time for keeps its class, its void reason saying so.
 //
-// Mutates: programs, each retried program's compiles and class.
+// Mutates: programs each retried program's compiles and class.
 func (retries *aloneRetries) lowerAgain(programs []entry, lower func(record *entry, limits func() time.Duration)) {
 	for index := range programs {
 		record := &programs[index]
@@ -93,19 +68,13 @@ func (retries *aloneRetries) lowerAgain(programs []entry, lower func(record *ent
 	}
 }
 
-// runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and
-// it showed no memory error, which is evidence whatever else timed out.
-func (record entry) runsAgain() bool {
-	return len(record.TimedOut) > 0 && record.memoryError() == nil
-}
-
-// runAlone runs record's program again by itself, from before as it was ahead of its first run, work doing what the
-// first run did. timedOut names what had timed out. With no time left the first run's record stands, its void reason
-// saying so.
+// runAlone runs record's program again by itself on runner, from before as it was ahead of its first run, work doing
+// what the first run did. timedOut names what had timed out. With no time left the first run's record stands, its void
+// reason saying so.
 //
 // Mutates: record the program's entry in the run's report, replaced by the run alone.
-func (runner *programRunner) runAlone(
-	retries *aloneRetries,
+func (retries *aloneRetries) runAlone(
+	runner *programRunner,
 	record *entry,
 	before entry,
 	timedOut []string,
@@ -121,16 +90,8 @@ func (runner *programRunner) runAlone(
 	*record = before
 	// The deadline counts from where the run's time is taken, so a run cut at it has spent the whole of the bound.
 	started := time.Now()
-	ordinary, ordinaryCompile := runner.limit, runner.compileLimit
-	runner.alone = &aloneLimits{
-		run:      retries.runLimit,
-		build:    retries.buildLimit,
-		ordinary: ordinary,
-		deadline: started.Add(retries.budget - retries.spent),
-		cut:      map[string]bool{},
-	}
-	workError := work()
-	runner.alone, runner.limit, runner.compileLimit = nil, ordinary, ordinaryCompile
+	deadline := started.Add(retries.budget - retries.spent)
+	workError := runner.underLongLimits(retries.runLimit, retries.buildLimit, deadline, work)
 	took := time.Since(started)
 	retries.spent += took
 	retries.ran = append(retries.ran, ranAgain{
@@ -140,14 +101,7 @@ func (runner *programRunner) runAlone(
 		commands: commandSeconds(*record, timedOut),
 	})
 	record.TimedOut, record.Retried = firstTimedOut, true
-	// A program and its repair are a run each, and each that had timed out has now run again.
-	repair := func(command string) bool { return strings.HasPrefix(command, "repair ") }
-	if slices.ContainsFunc(firstTimedOut, repair) {
-		runner.retriedRuns++
-	}
-	if slices.ContainsFunc(firstTimedOut, func(command string) bool { return !repair(command) }) {
-		runner.retriedRuns++
-	}
+	runner.countRetried(firstTimedOut)
 	return workError
 }
 

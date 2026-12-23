@@ -55,6 +55,28 @@ type runTimeouts struct {
 	names, hung []string
 }
 
+// underLongLimits runs work with each command under a run alone's long limits, cut at deadline, and puts the ordinary
+// limits back after it.
+func (runner *programRunner) underLongLimits(run, build time.Duration, deadline time.Time, work func() error) error {
+	ordinary, ordinaryCompile := runner.limit, runner.compileLimit
+	runner.alone = &aloneLimits{run: run, build: build, ordinary: ordinary, deadline: deadline, cut: map[string]bool{}}
+	workError := work()
+	runner.alone, runner.limit, runner.compileLimit = nil, ordinary, ordinaryCompile
+	return workError
+}
+
+// countRetried counts what ran again alone: a program and its repair are a run each, and each that had timed out has
+// now run again.
+func (runner *programRunner) countRetried(timedOut []string) {
+	repair := func(command string) bool { return strings.HasPrefix(command, "repair ") }
+	if slices.ContainsFunc(timedOut, repair) {
+		runner.retriedRuns++
+	}
+	if slices.ContainsFunc(timedOut, func(command string) bool { return !repair(command) }) {
+		runner.retriedRuns++
+	}
+}
+
 // next readies the limit the next command's call reads, limit or a native build's compileLimit, when a run alone is
 // in progress: what command may take of its long limit. Outside one it changes nothing, so the workers, which run at
 // once, only ever read them.
@@ -250,8 +272,8 @@ func (runner *programRunner) runProgram(record *entry, name string) (runTimeouts
 // judgeProgram holds record's run, as runProgram recorded it, to Node: it agrees, or it is a listed negative
 // witness, a listed run-time stop or a ruled backend divergence, each exactly as ruled, or it disagrees. A
 // disagreement whose run, or whose repair's, timed out is void, its reason in VoidReason, and never charged as a red,
-// unless the timeouts show the program hanging, which Hung then names. stale says a listed run-time stop now runs to the end and agrees, so its entry leaves the
-// list. index names the repair's files in scratch.
+// unless the timeouts show the program hanging, which Hung then names. stale says a listed run-time stop now runs to
+// the end and agrees, so its entry leaves the list. index names the repair's files in scratch.
 //
 // Mutates: record the program's entry in the run's report, its judgment written beside the run runProgram recorded
 // there.

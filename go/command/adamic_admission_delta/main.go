@@ -805,7 +805,8 @@ func run(arguments []string) error {
 		if runProgramError != nil {
 			return runProgramError
 		}
-		var stopError, judgeProgramError error
+		var stopError error
+		var judgeProgramError error
 		stopped[index], stopError = judge.stop(record, *record.NativeCompile, func() observation {
 			output := filepath.Join(scratch, fmt.Sprintf("base-native-%d", index))
 			return execute(headTree, *limit, baseCompiler, "build", record.Path, "-o", output)
@@ -829,7 +830,7 @@ func run(arguments []string) error {
 		if !record.runsAgain() {
 			continue
 		}
-		if runError := runner.runAlone(retries, record, befores[index], record.TimedOut, func() error {
+		if runError := retries.runAlone(runner, record, befores[index], record.TimedOut, func() error {
 			return runOne(index)
 		}); runError != nil {
 			return runError
@@ -1251,6 +1252,12 @@ func (record entry) ruled() bool {
 // signal. Every road to a pass asks here, in every mode, so no agreement and no ruling passes a memory error.
 func nativePasses(held bool, native observation) bool {
 	return held && !memoryUnsafe(native)
+}
+
+// runsAgain says a program's run is set aside to run again alone: a command of it, or of its repair, timed out, and
+// it showed no memory error, which is evidence whatever else timed out.
+func (record entry) runsAgain() bool {
+	return len(record.TimedOut) > 0 && record.memoryError() == nil
 }
 
 // memoryError is the native run, the program's or else its repair's, that shows a memory error, or nil.

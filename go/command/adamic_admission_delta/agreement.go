@@ -407,7 +407,7 @@ func runAgreement(agreement agreementRun) error {
 		if leakTimedOut {
 			timedOut = []string{"native leak run"}
 		}
-		if runError := runner.runAlone(retries, record, befores[index], timedOut, func() error {
+		if runError := retries.runAlone(runner, record, befores[index], timedOut, func() error {
 			stale[index], leaks[index] = false, nil
 			runOne(index)
 			return failed[index]

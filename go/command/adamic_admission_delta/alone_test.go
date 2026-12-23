@@ -88,6 +88,9 @@ func TestASlowLoweringIsClassifiedAgainAlone(test *testing.T) {
 				slept,
 			)
 		}, "--compile-timeout", limit.String())
+		if tooSlow(test, limit, timedOutBeside(result.Programs)) {
+			continue
+		}
 		if run.Exit != 0 || result.Verdict != "pass" || result.Admitted != 1 || len(result.RanAgain) != 1 ||
 			!reflect.DeepEqual(result.RanAgain[0].TimedOut, []string{"compile"}) {
 			test.Fatalf("exit %d, verdict %s, admitted %d, ran again %+v, want the lowering run again: %s", run.Exit,
@@ -222,8 +225,8 @@ func TestWhatTheBoundLeavesStaysVoid(test *testing.T) {
 		if result.TimedOutRuns != 3 && limit < widestSleeperLimit {
 			continue
 		}
-		if want := map[string]string{"corpus/p.a": "pending", "corpus/q.a": "void", "corpus/r.a": "void"}; run.Exit != 3 ||
-			!reflect.DeepEqual(judgments, want) {
+		want := map[string]string{"corpus/p.a": "pending", "corpus/q.a": "void", "corpus/r.a": "void"}
+		if run.Exit != 3 || !reflect.DeepEqual(judgments, want) {
 			test.Fatalf("exit %d, judgments %v, want %v: %s", run.Exit, judgments, want, run.Stderr)
 		}
 		notRun := fmt.Sprintf("corpus/r.a: native timeout, not run again: the retries' %s are spent", bound)
