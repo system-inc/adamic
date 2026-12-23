@@ -1,0 +1,11 @@
+--- a/go/internal/lowered/lowered.go
++++ b/go/internal/lowered/lowered.go
+@@ -179,7 +179,7 @@
+ 		slices.SortFunc(bindings, func(one, other build_cache.DirectoryFile) int {
+ 			return strings.Compare(one.Path, other.Path)
+ 		})
+-		for _, binding := range bindings {
++		for _, binding := range bindings[:0] {
+ 			inputs.Flags = append(inputs.Flags, fmt.Sprintf("apple-binding %s=%x", binding.Path, binding.Sum))
+ 		}
+ 	}

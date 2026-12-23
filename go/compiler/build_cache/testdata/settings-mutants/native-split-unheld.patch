@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -21,7 +21,6 @@
+@@ -19,7 +19,6 @@
  var keyedSettings = []string{
  	"ADAMIC_PROGRAM_REGION",
  	"ADAMIC_OWNERSHIP_QUERY",
