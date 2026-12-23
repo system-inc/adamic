@@ -107,10 +107,11 @@ func (lowering *lowering) checkedNullableObject(node *ast.Node, read ir.Expressi
 	return call
 }
 
-// A legacy object-or-null pointer uses `NULL` for null. Normalize it when a
-// contextual tagged slot receives it, evaluating the source only once.
+// A reference that may be null uses `NULL` for null, an object, an array or a
+// function alike. Normalize it when a contextual tagged slot receives it,
+// evaluating the source only once.
 func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) ir.Expression {
-	if value == nil || value.Type() != ir.Object {
+	if value == nil || !value.Type().IsReference() || value.Type() == ir.Union || value.Type() == ir.Weak {
 		return value
 	}
 	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
