@@ -1,0 +1,21 @@
+diff --git a/go/compiler/load/prelude.d.ts b/go/compiler/load/prelude.d.ts
+--- a/go/compiler/load/prelude.d.ts
++++ b/go/compiler/load/prelude.d.ts
+@@ -48,15 +48,12 @@
+     export function decodeJson<T>(
+         text: string,
+     ): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
+-}
+-
+-declare module 'adamic:text/Utf8' {
+-    // A string's UTF-8, read in place: how many bytes it is, and the byte at an index, 0 to 255. A lone
+-    // surrogate is U+FFFD's bytes, as TextEncoder writes it. utf8At panics where the index isn't a byte.
+     export function utf8Length(text: string): number;
+     export function utf8At(text: string, index: number): number;
+ }
+ 
++declare module 'adamic:text/Utf8' {}
++
+ declare module 'adamic:memory/Weak' {
+     export interface WeakBrand {
+         readonly adamicWeak?: never;

@@ -1,0 +1,12 @@
+diff --git a/go/compiler/load/prelude.d.ts b/go/compiler/load/prelude.d.ts
+--- a/go/compiler/load/prelude.d.ts
++++ b/go/compiler/load/prelude.d.ts
+@@ -48,6 +48,8 @@
+     export function decodeJson<T>(
+         text: string,
+     ): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
++    export function utf8Length(text: string): number;
++    export function utf8At(text: string, index: number): number;
+ }
+ 
+ declare module 'adamic:text/Utf8' {

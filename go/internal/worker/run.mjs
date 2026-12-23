@@ -13,8 +13,10 @@ if(mode === '--oracle-runtime') {
     const runtimeUrl = new URL('../../tests/oracle/node/adamic.mjs', import.meta.url).href;
     registerHooks({
         resolve(specifier, context, nextResolve) {
-            if(specifier === 'adamic/http') return { url: 'data:text/javascript,export{}', shortCircuit: true };
-            if(specifier === 'adamic') return { url: runtimeUrl, shortCircuit: true };
+            if(specifier === 'adamic:http/Http') return { url: 'data:text/javascript,export{}', shortCircuit: true };
+            // A program imports a surface from its adamic: module. The JavaScript backend's output
+            // imports 'adamic'.
+            if(specifier === 'adamic' || specifier.startsWith('adamic:')) return { url: runtimeUrl, shortCircuit: true };
             return nextResolve(specifier, context);
         },
         load(url, context, nextLoad) {

@@ -1,4 +1,4 @@
-// utf8Length and utf8At from 'adamic': a string's UTF-8, read in place.
+// utf8Length and utf8At from 'adamic:text/Utf8': a string's UTF-8, read in place.
 //
 // A string is stored as its UTF-8 already, so the view copies nothing. The one difference is a lone
 // surrogate, which UTF-8 can't hold: Adamic stores one as WTF-8's three bytes (ED A0 80 to ED BF BF),

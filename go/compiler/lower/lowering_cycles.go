@@ -74,7 +74,7 @@ func (lowering *lowering) findCycles(modules []*ast.SourceFile) error {
 					holder +
 					" weakly where the delegate reaches it (Weak<" +
 					holder +
-					">, import type { Weak } from 'adamic'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
+					">, import type { Weak } from 'adamic:memory/Weak'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
 			}
 			if finder.stop(refusal, false) {
 				return refusal
@@ -107,7 +107,7 @@ func (lowering *lowering) findCycles(modules []*ast.SourceFile) error {
 					apple +
 					"> = " +
 					declared.Name +
-					" (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
+					" (import type { Weak } from 'adamic:memory/Weak'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
 			}
 			refusal := &Refused{
 				Where: lowering.program.Where(node),

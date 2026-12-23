@@ -12,7 +12,7 @@ import (
 )
 
 // moduleOrder is the order the program's modules run in, ECMAScript's: each module's imports first,
-// depth-first in the order they're written, then the module itself. The prelude's 'adamic' module
+// depth-first in the order they're written, then the module itself. A prelude adamic: module
 // has no body to run. A module already in progress is the cycle back edge and is skipped.
 //
 // It's answered once per lowering and entry (moduleOrdered), its error with it: 25 callers ask, and
@@ -85,7 +85,7 @@ func EsmModuleOrder(typeChecker *checker.Checker, entry *ast.SourceFile) ([]*ast
 			}
 			target := typeChecker.GetSymbolAtLocation(specifier)
 			if target == nil || len(target.Declarations()) == 0 || target.Declarations()[0].Kind != ast.KindSourceFile {
-				// 'adamic' is an ambient module in the prelude: nothing to run.
+				// An adamic: module is ambient, declared in the prelude: nothing to run.
 				continue
 			}
 			imported := target.Declarations()[0].AsSourceFile()

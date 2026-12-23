@@ -54,7 +54,7 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 	found := "no exported handle"
 	refuse := func() error {
 		return fmt.Errorf(
-			"%s: refused: worker handle must be function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>, using the exact types from 'adamic/http'; Environment must be a program-declared interface of required readonly string properties; found %s\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
+			"%s: refused: worker handle must be function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>, using the exact types from 'adamic:http/Http'; Environment must be a program-declared interface of required readonly string properties; found %s\n  fix: import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
 			program.FileName(entry),
 			found,
 		)
@@ -84,9 +84,9 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 			return nil, nil, refuse()
 		}
 	}
-	runtime := types.TryFindAmbientModule("adamic/http")
+	runtime := types.TryFindAmbientModule(load.HttpModule)
 	if runtime == nil {
-		return nil, nil, fmt.Errorf("worker: missing adamic/http prelude module")
+		return nil, nil, fmt.Errorf("worker: missing %s prelude module", load.HttpModule)
 	}
 	var requestType *checker.Type
 	var responseType *checker.Type

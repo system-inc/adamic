@@ -14,7 +14,7 @@ func workersMemberName(symbol *ast.Symbol) string {
 			continue
 		}
 		for node := declaration.Parent; node != nil; node = node.Parent {
-			if node.Kind == ast.KindModuleDeclaration && node.Name().Text() == "adamic/workers" {
+			if node.Kind == ast.KindModuleDeclaration && node.Name().Text() == load.WorkersModule {
 				return "workers:KvNamespace." + symbol.Name()
 			}
 		}

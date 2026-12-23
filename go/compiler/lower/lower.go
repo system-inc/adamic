@@ -91,7 +91,7 @@ func lowerTarget(
 		if site := program.WorkersImport(); site != nil {
 			return nil, &Refused{
 				Where: program.Where(site),
-				What:  "an import of adamic/workers outside a Worker",
+				What:  "an import of " + load.WorkersModule + " outside a Worker",
 				Fix:   "compile it with adamic worker",
 			}
 		}

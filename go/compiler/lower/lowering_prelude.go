@@ -42,7 +42,7 @@ func (lowering *lowering) isPanicCall(expression *ast.Node) bool {
 }
 
 // isPreludeFunction reports whether a callee is the prelude's function of that name, as imported
-// from 'adamic', and not one of the program's that shares the name.
+// from its adamic: module, and not one of the program's that shares the name.
 func (lowering *lowering) isPreludeFunction(callee *ast.Node, name string) bool {
 	named := ast.SkipParentheses(callee)
 	if !ast.IsIdentifier(named) {

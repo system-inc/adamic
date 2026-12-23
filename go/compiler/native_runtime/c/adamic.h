@@ -1896,7 +1896,7 @@ double adamic_math_hypot_of(const adamic_array *values);
 adamic_string *adamic_string_from_char_codes_of(const adamic_array *values);
 adamic_string *adamic_string_from_code_points_of(const adamic_array *values);
 
-// utf8Length(text) and utf8At(text, index) from 'adamic': the text's UTF-8, read in place, a lone
+// utf8Length(text) and utf8At(text, index) from 'adamic:text/Utf8': the text's UTF-8, read in place, a lone
 // surrogate as U+FFFD's bytes as the WHATWG encoder writes it (utf8.c). utf8At panics where the index
 // isn't one of the text's bytes.
 double adamic_utf8_length(const adamic_string *text);

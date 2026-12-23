@@ -7,9 +7,17 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
+// WorkersModule and HttpModule are the Workers KV binding's home and the handler types' home, the
+// prelude's adamic: modules that declare them (prelude.d.ts). Load, lowering and the worker build
+// read each module by this one name, so they can't drift.
+const (
+	WorkersModule = "adamic:workers/Kv"
+	HttpModule    = "adamic:http/Http"
+)
+
 // WorkerKv is the prelude export's symbol identity, never a program's spelling.
 func WorkerKv(types *checker.Checker, subjectType *checker.Type) bool {
-	module := types.TryFindAmbientModule("adamic/workers")
+	module := types.TryFindAmbientModule(WorkersModule)
 	if module == nil || subjectType == nil || subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
@@ -31,21 +39,21 @@ func WorkerKv(types *checker.Checker, subjectType *checker.Type) bool {
 // skipped before any node is visited, and only a file that names it is walked: an
 // import or export declaration, an import-equals' external module reference, or an
 // import type anywhere in a type. Two spellings are not found here, and both fail
-// closed elsewhere: import("adamic/workers") as a call, which stops as a dynamic
-// import, and a declare module 'adamic/workers' augmentation, whose members no
+// closed elsewhere: import("adamic:workers/Kv") as a call, which stops as a dynamic
+// import, and a declare module 'adamic:workers/Kv' augmentation, whose members no
 // registration names.
 func (program *Program) WorkersImport() *ast.Node {
 	for _, file := range program.compiler.GetSourceFiles() {
 		if IsPrelude(file) ||
 			IsLibrary(file) ||
 			IsNodeLibrary(file) ||
-			!strings.Contains(file.Text(), "adamic/workers") {
+			!strings.Contains(file.Text(), WorkersModule) {
 			continue
 		}
 		var found *ast.Node
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
-			if node.Kind == ast.KindStringLiteral && node.Text() == "adamic/workers" {
+			if node.Kind == ast.KindStringLiteral && node.Text() == WorkersModule {
 				parent := node.Parent
 				if parent != nil && (parent.Kind == ast.KindImportDeclaration ||
 					parent.Kind == ast.KindExportDeclaration ||
