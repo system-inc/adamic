@@ -39,6 +39,8 @@ type suiteEvents struct {
 	censusFailing  map[string]bool
 	// failedPackages are the packages that ended with their own fail, each with how long go said it took.
 	failedPackages map[string]time.Duration
+	// tookPackages are how long go said each package that ended took, whether it passed or failed.
+	tookPackages map[string]time.Duration
 	// packageEnded is told each package that ended with its own pass or fail, as its line is read; nil tells no one.
 	packageEnded func(importPath string)
 	// running are the last lines each test still running said, by package and test, a package's own under no test.
@@ -99,6 +101,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
 		events.failedPackages = map[string]time.Duration{}
+		events.tookPackages = map[string]time.Duration{}
 		events.passedPackages = map[string]string{}
 		events.packageLines = map[string][]string{}
 	}
@@ -109,6 +112,9 @@ func (events *suiteEvents) readLine(line []byte) {
 		Output:  event.Output,
 	})
 	key := testKey{packagePath: event.Package, test: event.Test}
+	if event.Test == "" && (event.Action == "pass" || event.Action == "fail") {
+		events.tookPackages[event.Package] = time.Duration(event.Elapsed * float64(time.Second))
+	}
 	switch event.Action {
 	case "output":
 		output := strings.TrimRight(event.Output, "\n")

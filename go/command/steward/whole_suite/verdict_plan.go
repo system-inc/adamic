@@ -46,8 +46,7 @@ import (
 // came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A
 // Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY` is None, which reads nothing kept to
 // reuse it, runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
-// Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid the step runs exactly as it
-// did without one, the same script with the same arguments.
+// Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid every package runs.
 //
 // Who compares: each run that runs every package whatever the shared view holds, a Warm, a ReleaseCandidate or an
 // Integrate under None, so a pass that is wrong is caught by a run that didn't take it. Once merges reuse, main's fills
@@ -123,18 +122,21 @@ type reusedPackage struct {
 // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
 // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
 // judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
-// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
-// compares nothing.
+// fails is compared with and the test of a commit on main's line that a merge would hold its passes to. mayReuse says
+// the run looked for a pass to reuse for each package keyed, whether or not it found one. Its zero value is a run with
+// no verdicts cache, which runs every package, writes nothing and compares nothing.
 type verdictPlan struct {
 	keys     map[string]keyedPackage
 	keyer    *unit_key.Keyer
 	reused   []reusedPackage
+	mayReuse bool
 	layer    string
 	commit   string
 	compared string
+	onLine   func(commit string) (bool, error)
 }
 
-// reusedDirectories are the reused packages' directories as reusingSuiteScript takes them, one argument.
+// reusedDirectories are the reused packages' directories as productsScript takes them, one argument.
 func (plan verdictPlan) reusedDirectories() string {
 	directories := make([]string, 0, len(plan.reused))
 	for _, reused := range plan.reused {
@@ -170,19 +172,19 @@ func planVerdicts(
 	compares := warms || replayNone && runReason == report.RunReasonIntegrate
 	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
 	if notTaken != nil {
-		verdictsSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
+		planSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
 			"written or compared: %v", notTaken)
 		return verdictPlan{}
 	}
 	if shared == "" {
 		if compares {
-			verdictsSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
+			planSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
 				"nothing of the passes main holds", runReason)
 		}
 		return verdictPlan{}
 	}
 	if replayNone {
-		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass recorded on main is "+
+		planSaid(stepContext, "%s is None, so this run reads nothing kept: no pass recorded on main is "+
 			"reused, and every package runs", steward.VariableReplay)
 		if runReason == report.RunReasonPreview {
 			return verdictPlan{}
@@ -190,42 +192,30 @@ func planVerdicts(
 	}
 	keyer, keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
 	if keyError != nil {
-		verdictsSaid(stepContext, "every package runs and no pass is written or compared, since the packages' keys "+
+		planSaid(stepContext, "every package runs and no pass is written or compared, since the packages' keys "+
 			"can't be made: %v", keyError)
 		return verdictPlan{}
 	}
 	for _, refusal := range unkeyed {
-		verdictsSaid(stepContext, "%s", refusal)
+		planSaid(stepContext, "%s", refusal)
 	}
 	plan := verdictPlan{keys: keys, keyer: keyer}
 	switch {
 	case runReason == report.RunReasonPreview:
 		// A Preview writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.
 	case !fullCommit.MatchString(commit):
-		verdictsSaid(stepContext, "no pass is written, since the commit this %s judges, %q, isn't named whole",
+		planSaid(stepContext, "no pass is written, since the commit this %s judges, %q, isn't named whole",
 			runReason, commit)
 	case warms:
-		verdictsSaid(stepContext, "a fill runs every package and reuses no pass; %d packages are keyed, each that "+
+		planSaid(stepContext, "a fill runs every package and reuses no pass; %d packages are keyed, each that "+
 			"passes whole to be written to the layer %s", len(keys), layer)
 		plan.layer = layer
 		plan.commit = commit
 	default:
-		verdictsSaid(stepContext, "each package this Integrate runs that passes whole is written to the layer %s, "+
+		planSaid(stepContext, "each package this Integrate runs that passes whole is written to the layer %s, "+
 			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
 		plan.layer = layer
 		plan.commit = commit
-	}
-	if compares {
-		if laid := laidPasses(keys, shared); laid > 0 {
-			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
-				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
-				len(keys), runReason)
-			plan.compared = shared
-		} else {
-			verdictsSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
-				"keys: it says nothing of the passes main holds", runReason, len(keys))
-		}
-		return plan
 	}
 	onLine := func(string) (bool, error) {
 		return false, errors.New("the run names no base")
@@ -233,18 +223,51 @@ func planVerdicts(
 	if stepContext.BaseCommit() != nil {
 		onLine = firstParentLine(history, *stepContext.BaseCommit())
 	}
+	if compares {
+		if laid := laidPasses(keys, shared); laid > 0 {
+			planSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
+				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
+				len(keys), runReason)
+			plan.compared = shared
+			plan.onLine = onLine
+		} else {
+			planSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
+				"keys: it says nothing of the passes main holds", runReason, len(keys))
+		}
+		return plan
+	}
 	reused, said := reusableOf(keys, shared, onLine)
 	for _, line := range said {
-		verdictsSaid(stepContext, "%s", line)
+		planSaid(stepContext, "%s", line)
 	}
 	for _, each := range reused {
-		verdictsSaid(stepContext, "%s reuses its pass recorded at %s, and leaves the run: %s",
+		planSaid(stepContext, "%s reuses its pass recorded at %s, and leaves the run: %s",
 			each.importPath, each.pass.Commit, each.pass.PassLine)
 	}
-	verdictsSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
+	planSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
 		len(reused), len(keys))
 	plan.reused = reused
+	plan.mayReuse = true
 	return plan
+}
+
+// The names Tests counts a run's reuse under (countReuse), which Loom's comment on a pull request reads.
+const (
+	packagesReusedCount = "PackagesReused"
+	packagesKeyedCount  = "PackagesKeyed"
+)
+
+// countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
+// packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+// didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+	if !plan.mayReuse {
+		return nil
+	}
+	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+		return countError
+	}
+	return stepContext.Count(packagesKeyedCount, uint64(len(plan.keys)))
 }
 
 // openKeyer opens the keyer of tree: its index read by unit_key.OpenTree, which takes the step's copy since the copy is
@@ -293,7 +316,7 @@ func keyTree(
 	if imageError != nil {
 		return nil, nil, nil, imageError
 	}
-	inputs, inputsError := gateInputsOf(change)
+	inputs, inputsError := gateInputsOf(change, keyedScripts)
 	if inputsError != nil {
 		return nil, nil, nil, inputsError
 	}
@@ -374,9 +397,10 @@ func contentOf(content []byte) ([]byte, error) {
 }
 
 // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
-// the suite's script, the variables it runs with but its temporary directories, which name the run's scratch, and the
-// skip census's rows the judged commit holds, by which its skips are held (censusSkips), null where it holds none.
-func gateInputsOf(change gate.Change) (string, error) {
+// the scripts its packages' passes are made by (keyedScripts), the variables they run with but its temporary
+// directories, which name the run's scratch, and the skip census's rows the judged commit holds, by which its skips are
+// held (censusSkips), null where it holds none.
+func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
 	if censusError != nil {
 		return "", censusError
@@ -386,10 +410,10 @@ func gateInputsOf(change gate.Change) (string, error) {
 	delete(variables, "GOTMPDIR")
 	recipe := struct {
 		Scheme    string            `json:"scheme"`
-		Script    string            `json:"script"`
+		Scripts   suiteScripts      `json:"scripts"`
 		Variables map[string]string `json:"variables"`
 		Census    *string           `json:"census"`
-	}{Scheme: verdictScheme, Script: suiteScript, Variables: variables}
+	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables}
 	if held {
 		recipe.Census = new(string(census))
 	}
@@ -485,6 +509,29 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
 		}
 	}
 	return laid
+}
+
+// sayLaid says, for a run that compares, each package a merge would have reused the pass of, with the commit the pass
+// was recorded at and the seconds the package took here, and for each other package with a pass laid, why a merge would
+// have run it all the same. Which is which is reusableOf's to say, asked as a merge asks it, so what is said here can't
+// come apart from what a merge does. The seconds are work a merge would save, never time off the merge, since packages
+// run side by side: added up they say how much less a machine would do, and not how much sooner it would end.
+func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	if plan.compared == "" {
+		return
+	}
+	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+	for _, each := range reusable {
+		saves := "it didn't end here"
+		if took, ended := events.tookPackages[each.importPath]; ended {
+			saves = fmt.Sprintf("%.1f s of work, not of the merge's time", took.Seconds())
+		}
+		verdictsSaid(stepContext, "%s has a pass laid, recorded at %s, that a merge would reuse: %s", each.importPath,
+			each.pass.Commit, saves)
+	}
+	for _, line := range said {
+		verdictsSaid(stepContext, "in a merge, %s", line)
+	}
 }
 
 // readPass reads the pass shared holds under key, `<key>.pass`, strictly: one JSON object with no field verdictPass
@@ -671,7 +718,15 @@ func writePass(layer string, pass verdictPass) error {
 	return nil
 }
 
-// verdictsSaid writes one line of the step's about the verdicts cache on its output, opened with its name.
+// planSaid writes one line of Products' about the verdicts cache, what it asks of the run, on its output, opened with
+// its name.
+func planSaid(stepContext *steward.Context, format string, arguments ...any) {
+	// Ignored: a log that can't be written loses only what a person reads.
+	fmt.Fprintf(stepContext.StandardOutput, ProductsName+": verdicts: "+format+"\n", arguments...)
+}
+
+// verdictsSaid writes one line of Tests' about the verdicts cache, what the run said of it, on its output, opened with
+// its name.
 func verdictsSaid(stepContext *steward.Context, format string, arguments ...any) {
 	// Ignored: a log that can't be written loses only what a person reads.
 	fmt.Fprintf(stepContext.StandardOutput, TestsName+": verdicts: "+format+"\n", arguments...)

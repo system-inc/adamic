@@ -394,7 +394,7 @@ func readModules(
 		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v",
 			commit, scratchError)}}
 	}
-	defer removeScratch(stepContext, BoxName, root, boxScratchPrefix, scratch)
+	defer removeScratch(stepContext.StandardOutput, BoxName, root, boxScratchPrefix, scratch)
 	tree := filepath.Join(scratch, treeName)
 	if copyError := copyCommit(history, commit, tree); copyError != nil {
 		return modulesRead{ended: copyError}
