@@ -1,0 +1,12 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -1244,6 +1244,9 @@
+ // no .git of its own.
+ func manifestListing(directory string) ([]byte, time.Time, bool) {
+ 	for root := directory; ; root = filepath.Dir(root) {
++		if _, statGitError := statGit(filepath.Join(root, ".git")); statGitError == nil {
++			return nil, time.Time{}, false
++		}
+ 		if info, statManifestError := statManifest(
+ 			filepath.Join(root, trackedManifestDirectory),
+ 		); statManifestError == nil && info.IsDir() {
