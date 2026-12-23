@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_run_paths/list_form.go
++++ b/go/command/steward/whole_run_paths/list_form.go
+@@ -170,9 +170,6 @@
+ 	if entry == "" {
+ 		return "is empty"
+ 	}
+-	if strings.ContainsAny(entry, `*?[\`) {
+-		return "is a pattern or holds a backslash, and an entry is neither"
+-	}
+ 	parts := strings.Split(entry, "/")
+ 	if form == wholePath && len(parts) > 1 && parts[len(parts)-1] == "" {
+ 		parts = parts[:len(parts)-1]
