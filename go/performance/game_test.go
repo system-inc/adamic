@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -183,8 +184,23 @@ func TestEveryEntryIsBuiltAsTheGameBuiltIt(test *testing.T) {
 // Every path bench builds from the root it moves to is there. The layout moved go/performance one
 // folder down (#bbx919d) and all three modes went on taking its parent for the root, so none could
 // build adamic or run Node's side, and nothing here ran them far enough to see it.
+// Git is handed an empty repository of the test's own with this checkout as its work tree, since a tree
+// laid for a sandboxed job has no .git.
 // Not parallel: benchDirectory moves the whole process to the repository's root.
 func TestTheRootBenchMovesToHoldsWhatItReads(test *testing.T) {
+	checkout, absoluteError := filepath.Abs(filepath.Join("..", ".."))
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	repository := test.TempDir()
+	test.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	test.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	initialize := exec.Command("git", "init", "--quiet", repository)
+	if output, combinedOutputError := initialize.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("git init: %v %s", combinedOutputError, output)
+	}
+	test.Setenv("GIT_DIR", filepath.Join(repository, ".git"))
+	test.Setenv("GIT_WORK_TREE", checkout)
 	// Puts the process back where the test started once benchDirectory has moved it.
 	test.Chdir(".")
 	root, directory, benchDirectoryError := benchDirectory()
