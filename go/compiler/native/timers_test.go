@@ -624,7 +624,7 @@ func copyTimerProduct(source, destination string) error {
 	if readError != nil {
 		return readError
 	}
-	return os.WriteFile(destination, data, 0o700)
+	return child_guard.WriteProgram(destination, data)
 }
 func TestProduct_TimersSanitized(test *testing.T) {
 	test.Parallel()

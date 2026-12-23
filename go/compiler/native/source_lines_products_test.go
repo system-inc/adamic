@@ -295,7 +295,10 @@ func debugCommandProduct(test *testing.T, build bool) string {
 		if readError != nil {
 			return readError
 		}
-		if writeError := os.WriteFile(filepath.Join(directory, "command.test"), contents, 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(
+			filepath.Join(directory, "command.test"),
+			contents,
+		); writeError != nil {
 			return writeError
 		}
 		// Read the runtime dependency in this build's window, so native's test units

@@ -144,7 +144,7 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 			if readError != nil {
 				return readError
 			}
-			if writeError := os.WriteFile(filepath.Join(directory, variant.name), data, 0o755); writeError != nil {
+			if writeError := child_guard.WriteProgram(filepath.Join(directory, variant.name), data); writeError != nil {
 				return writeError
 			}
 		}

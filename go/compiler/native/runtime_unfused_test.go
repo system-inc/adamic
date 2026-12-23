@@ -10,6 +10,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 func runtimeUnfusedProduct(test *testing.T, profile string) string {
@@ -49,7 +50,7 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 			quote(scratch),
 			quote(compiler),
 		)
-		if writeError := os.WriteFile(wrapper, []byte(script), 0o700); writeError != nil {
+		if writeError := child_guard.WriteProgram(wrapper, []byte(script)); writeError != nil {
 			return writeError
 		}
 		jobserver, defaultJobserverError := native_runtime.DefaultJobserver()
