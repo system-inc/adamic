@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -145,7 +145,7 @@
+ 		judged.refuse(rule, relative, seen.By)
+ 		return
+ 	}
+-	if seen.Missing && (kind != EntryNothing || isStrange) || seen.Folder && kind != EntryFolder ||
++	if false && seen.Missing && (kind != EntryNothing || isStrange) || seen.Folder && kind != EntryFolder ||
+ 		seen.Link && kind != EntryLink || seen.NotFolder && kind == EntryFolder {
+ 		held := "git holds " + string(kind)
+ 		if kind == EntryNothing {
