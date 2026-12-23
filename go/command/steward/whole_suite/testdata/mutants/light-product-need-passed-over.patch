@@ -1,0 +1,9 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -225,2 +225,6 @@
+ 	for _, failed := range events.failures {
++		if strings.Contains(strings.Join(failed.lines, " "), "not built ahead") {
++			ran.ExitCode = 0
++			continue
++		}
+ 		if findingError := stepContext.Finding(failed.finding()); findingError != nil {

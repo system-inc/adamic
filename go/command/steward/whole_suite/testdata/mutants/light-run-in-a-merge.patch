@@ -1,0 +1,7 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -98,3 +98,3 @@
+ 	return func(stepContext *steward.Context) error {
+-		if runReason := stepContext.RunReason(); runReason != report.RunReasonLocal {
++		if runReason := stepContext.RunReason(); runReason == report.RunReasonWarm {
+ 			return steward.Skip(fmt.Sprintf("this run is %s: a merge's %s runs every package's tests, these among them",

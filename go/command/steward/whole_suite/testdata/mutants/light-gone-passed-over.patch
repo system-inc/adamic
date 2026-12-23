@@ -1,0 +1,7 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -232,3 +232,3 @@
+ 	}
+-	for _, directory := range gone {
++	for _, directory := range gone[:0] {
+ 		finding := report.Finding{

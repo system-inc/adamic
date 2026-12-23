@@ -1,0 +1,6 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -118,3 +118,2 @@
+ 		}
+-		defer sayLeftOut(stepContext, leaves, gone)
+ 		return runLight(stepContext, block, lookup, packages, gone)
