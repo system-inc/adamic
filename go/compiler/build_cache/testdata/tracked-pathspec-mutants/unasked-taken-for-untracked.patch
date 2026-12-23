@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -203,7 +203,6 @@
+ // folder itself, an entry the name is below, or a path beneath the folder, which is then no entry. A folder git wasn't
+ // asked for is asked for then, after the submodules by name. The caller holds files' mutex.
+ func (files *trackedFiles) tracksLocked(relative string, directory bool) bool {
+-	files.listLocked([]string{relative})
+ 	switch {
+ 	case files.all || files.paths[relative] || files.entryAboveLocked(relative):
+ 		return true
