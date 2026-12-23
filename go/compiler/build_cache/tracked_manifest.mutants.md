@@ -1,0 +1,11 @@
+# Tracked manifest mutants
+
+A source with no .git carries git's answers in a .tracked manifest, and build_cache looks for it from a directory up.
+The search ends at the nearest repository, since no manifest above it describes its tree, and a test that looks above
+its tree can never be known unchanged (#mkjset0). The manifest is looked for before .git, since a tree Loom's runner
+lays holds both. Each mutant below turns its test red.
+
+| Mutant                       | Edit                                                                                                                               | Patch                                                                                          | Red                                            | Run                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| search-passes-the-repository | The search goes on past the repository it is in, so a manifest above it answers and a test looks above its tree.                   | `go/compiler/build_cache/testdata/tracked-manifest-mutants/search-passes-the-repository.patch` | `TestTheSearchForAManifestEndsAtTheRepository` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheSearchForAManifestEndsAtTheRepository$' ./go/compiler/build_cache/` |
+| git-before-the-manifest      | A directory's .git is looked for before its manifest, so a submodule with no .git in a tree Loom's runner laid isn't a repository. | `go/compiler/build_cache/testdata/tracked-manifest-mutants/git-before-the-manifest.patch`      | `TestTheSearchForAManifestEndsAtTheRepository` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheSearchForAManifestEndsAtTheRepository$' ./go/compiler/build_cache/` |

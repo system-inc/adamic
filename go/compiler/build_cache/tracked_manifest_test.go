@@ -3,6 +3,7 @@ package build_cache
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -222,6 +223,49 @@ func TestAnUnpackedSourceValuesACleanFileByItsManifest(test *testing.T) {
 			test.Fatalf("a file at a gitlink's path values %q, its content %q", value, want)
 		}
 	})
+}
+
+// The search for a manifest ends at the nearest repository: one above it, recording the very directory asked for, is
+// never looked at, so a test in a checkout looks nowhere above its tree (#mkjset0). A tree that holds both, as Loom's
+// runner lays one, still answers for a submodule with no .git of its own. Mutants: the search goes on past the
+// repository; .git looked for before the manifest.
+// Not parallel: statManifest and forgetTracked.
+func TestTheSearchForAManifestEndsAtTheRepository(test *testing.T) {
+	above := test.TempDir()
+	listing := "100644 blob " + blobId([]byte("deep\n"), 40) + "\tdeep.txt\x00"
+	write(test, above, "tree/.git/HEAD", "ref: refs/heads/main\n")
+	write(test, above, "tree/source/nested/deep.txt", "deep\n")
+	write(test, above, ".tracked/tree/source/nested/files", listing)
+	tree := filepath.Join(above, "tree")
+	var looks []string
+	savedStat := statManifest
+	statManifest = func(name string) (os.FileInfo, error) {
+		looks = append(looks, name)
+		return savedStat(name)
+	}
+	test.Cleanup(func() { statManifest = savedStat })
+	forgetTracked()
+	test.Cleanup(forgetTracked)
+	if files := repositoryAt(filepath.Join(tree, "source", "nested")); files != nil {
+		test.Errorf("a manifest above the repository makes a directory of its tree a repository: %v", files.paths)
+	}
+	want := []string{
+		filepath.Join(tree, "source", "nested", ".tracked"),
+		filepath.Join(tree, "source", ".tracked"),
+		filepath.Join(tree, ".tracked"),
+	}
+	if !slices.Equal(looks, want) {
+		test.Errorf("looked for the manifest at %q, want %q", looks, want)
+	}
+
+	laid := test.TempDir()
+	write(test, laid, ".git/HEAD", "ref: refs/heads/main\n")
+	write(test, laid, "module/deep.txt", "deep\n")
+	write(test, laid, ".tracked/files", "")
+	write(test, laid, ".tracked/module/files", listing)
+	if files := repositoryAt(filepath.Join(laid, "module")); files == nil || !files.paths["deep.txt"] {
+		test.Errorf("a submodule with no .git isn't answered for by the manifest beside the tree's .git: %+v", files)
+	}
 }
 
 // An unpacked source's manifest is read as keying, as a checkout's .git is: a traced product test from a source with

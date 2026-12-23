@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -1266,7 +1266,7 @@
+ 			listing, readError := io.ReadAll(file)
+ 			return listing, info.ModTime(), readError == nil
+ 		}
+-		if _, statGitError := statGit(filepath.Join(root, ".git")); statGitError == nil || filepath.Dir(root) == root {
++		if filepath.Dir(root) == root {
+ 			return nil, time.Time{}, false
+ 		}
+ 	}

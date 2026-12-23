@@ -1237,7 +1237,11 @@ var statManifest = os.Stat
 var openManifest = os.Open
 
 // manifestListing is directory's repository's listing from the manifest at or above it, and when it was written (its
-// modification time), when the manifest records directory as a repository; a directory it doesn't record isn't one.
+// modification time), when the manifest records directory as a repository; a directory it doesn't record isn't one. The
+// search ends at the nearest repository, whose tree no manifest above it describes, and since a look above the tree is
+// one git can't answer for, a test that made it could never be known unchanged (#mkjset0). Each directory is asked for
+// the manifest before its .git, since a tree Loom's runner lays holds both at its root and a submodule there may have
+// no .git of its own.
 func manifestListing(directory string) ([]byte, time.Time, bool) {
 	for root := directory; ; root = filepath.Dir(root) {
 		if info, statManifestError := statManifest(
@@ -1262,7 +1266,7 @@ func manifestListing(directory string) ([]byte, time.Time, bool) {
 			listing, readError := io.ReadAll(file)
 			return listing, info.ModTime(), readError == nil
 		}
-		if filepath.Dir(root) == root {
+		if _, statGitError := statGit(filepath.Join(root, ".git")); statGitError == nil || filepath.Dir(root) == root {
 			return nil, time.Time{}, false
 		}
 	}
