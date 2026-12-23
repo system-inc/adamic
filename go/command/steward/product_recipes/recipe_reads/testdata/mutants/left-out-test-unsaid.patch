@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -99,7 +99,7 @@
+ 				"  " + strings.ReplaceAll(failure.Error(), "\n", "\n  "),
+ 			}}, nil
+ 		}
+-		if where := found.Elsewhere(test); where != "" {
++		if where := found.Elsewhere(test); false && where != "" {
+ 			unheard = append(unheard, "Not heard: "+test+", only built on "+where+".")
+ 		} else if why, isSkipped := ran.Skipped[test]; isSkipped {
+ 			unheard = append(unheard, "Not heard: "+test+", which skipped: "+why)

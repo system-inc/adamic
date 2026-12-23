@@ -658,6 +658,9 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 // Reads: */go.mod
 // Reads: */go.sum
 // Reads: go.work.sum
+// Reads: *.s
+// Reads: go/command/adamic_stock_js/transpile.cjs
+// Reads: go/command/steward/unit_key/build_floor/baseline.json
 // Reads paths: go/internal/host_configuration/configurations.json
 // Reads paths: go/tests/oracle/testdata/backend_divergences.json
 func TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire(test *testing.T) {

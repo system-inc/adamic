@@ -1,0 +1,38 @@
+package flow
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache"
+)
+
+// TestProduct_CoverControl builds the cover command's controls of a product read by another. Each reader asks for the
+// product inside its own build and through a function value, as no reading of its source would find.
+func TestProduct_CoverControl(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	other := build_cache.Inputs{Name: "cover control read", Files: []string{"go/internal/flow"}, Flags: []string{"read"}}
+	ask := func() string {
+		return build_cache.Product(test, other, func(directory string) error {
+			return os.WriteFile(filepath.Join(directory, "said"), []byte("said"), 0o600)
+		})
+	}
+	holding, holdingError := build_cache.HoldingProducts(root, build_cache.Inputs{Name: "cover control holding"}, other)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
+	for _, inputs := range []build_cache.Inputs{{Name: "cover control forgetting"}, holding} {
+		build_cache.Product(test, inputs, func(directory string) error {
+			said, readError := os.ReadFile(filepath.Join(ask(), "said"))
+			if readError != nil {
+				return readError
+			}
+			return os.WriteFile(filepath.Join(directory, "said"), said, 0o600)
+		})
+	}
+}

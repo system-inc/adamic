@@ -21,6 +21,7 @@ package runtime_products
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"testing"
@@ -212,14 +213,25 @@ var runtimeFiles = []string{
 	"go/compiler/native_runtime/target.go",
 }
 
+// unreachedSettings are the settings every other product's keys hold (build_cache's keyedSettings) that can't reach an
+// archive, each with why: an archive is the runtime alone and holds no program, and a run that sets one links the
+// archive a run without it built. TestNoSettingAnArchiveSaysMissesReaches asks for each archive under each of them, and
+// the census of an archive's path (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds) holds its build to reading none.
+var unreachedSettings = map[string]string{
+	"ADAMIC_PROGRAM_REGION":  "only refuses a request a program region can't take; a region's own archive has its flag",
+	"ADAMIC_OWNERSHIP_QUERY": "is read as a program is lowered",
+	"ADAMIC_NATIVE_SPLIT":    "splits a program's own C into units, never the runtime's",
+	"ADAMIC_APPLE_BINDINGS":  "is read as a program is checked and lowered",
+}
+
 // Inputs key an archive's product by everything its runtime cache key reads, as every machine spells it: the
 // platform, the system headers its compile reads, every flag (which holds the features and the options) and every
 // file of the runtime by what it holds (native_runtime.RuntimeRequest's Portable), and the compiler and archiver by
 // what they report (build_cache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
 // through ~/.adamic-tools/bin and a runner through $ADAMIC_TOOLS/bin, and a key that named either would never be found
-// by the other (#94aa17s's class).
+// by the other (#94aa17s's class). They say no setting reaches it (unreachedSettings).
 func Inputs(request native_runtime.RuntimeRequest) build_cache.Inputs {
-	return build_cache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  "native-runtime",
 		Files: slices.Clone(runtimeFiles),
 		Flags: slices.Clone(request.Portable),
@@ -228,6 +240,8 @@ func Inputs(request native_runtime.RuntimeRequest) build_cache.Inputs {
 			build_cache.Tool(request.Archiver, "--version"),
 		},
 	}
+	inputs.Unreached = maps.Clone(unreachedSettings)
+	return inputs
 }
 
 // Build builds ahead the archives of the sets group owns (every third, from group) with the named variant's options,

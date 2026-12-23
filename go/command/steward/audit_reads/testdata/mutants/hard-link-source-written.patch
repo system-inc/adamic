@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -336,7 +336,7 @@
+ 	opensToReadAndWrite := strings.HasPrefix(call.Name, "open") && strings.Contains(call.Arguments, "O_RDWR")
+ 	switch {
+ 	case call.Name == "link" || call.Name == "linkat":
+-		return []build_cache.TraceAccess{build_cache.TraceContent}
++		return []build_cache.TraceAccess{build_cache.TraceWrite}
+ 	case opensToReadAndWrite && strings.Contains(call.Arguments, "O_TRUNC"):
+ 		return []build_cache.TraceAccess{build_cache.TraceWrite}
+ 	case opensToReadAndWrite:

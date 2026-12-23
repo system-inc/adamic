@@ -1,11 +1,11 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -310,7 +310,7 @@
- 	if resolved != "" && resolved != name {
- 		reading.reached(process, resolved, access, reader)
+@@ -315,7 +315,7 @@
+ 			reading.reached(process, resolved, each, reader)
+ 		}
  	}
 -	if written != "" {
 +	if written == "/" {
  		reading.reached(process, written, build_cache.TraceWrite, reader)
  	}
- }
+ 	links := reading.links[reading.run[process]]

@@ -19,6 +19,8 @@ func TestAgreementDailyDiff(test *testing.T) {
 	// test_deadline's teardown comes before go test's alarm, so a hung suite leaves nothing behind.
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
+	// python3 lists this folder for each module it imports.
+	// Reads paths: go/progress/agreement_daily/*
 	command := toolchain.CommandContextIn(
 		test.Context(),
 		"",

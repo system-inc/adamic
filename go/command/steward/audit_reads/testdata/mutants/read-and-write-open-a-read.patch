@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -340,7 +340,7 @@
+ 	case opensToReadAndWrite && strings.Contains(call.Arguments, "O_TRUNC"):
+ 		return []build_cache.TraceAccess{build_cache.TraceWrite}
+ 	case opensToReadAndWrite:
+-		return []build_cache.TraceAccess{build_cache.TraceContent, build_cache.TraceWrite}
++		return []build_cache.TraceAccess{build_cache.TraceContent}
+ 	}
+ 	return []build_cache.TraceAccess{call.Access()}
+ }

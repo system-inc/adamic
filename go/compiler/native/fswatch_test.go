@@ -334,6 +334,9 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{Name: "native-fs-watch-" + variant,
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -523,6 +526,12 @@ func TestProduct_FsWatchHarnessMutantDrainDropped(test *testing.T) {
 // fswatch-product-order.py writes. A product added without rerunning it reds this test.
 func TestFileSystemWatchHarnessProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
+	// python3 runs the generator, which holds the order to what it would write from the product tests' names.
+	// python3 looks for each module it imports in the script's own folder first, so it lists that folder, and a file
+	// there can stand in for a module of the standard library.
+	// Reads paths: go/command/steward/policy/*
+	// Reads: go/command/steward/policy/*.py
+	// Reads: go/command/steward/policy/product-order.json
 	script, absolutePathError := filepath.Abs("../../command/steward/policy/fswatch-product-order.py")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

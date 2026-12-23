@@ -1,9 +1,9 @@
---- a/go/command/steward/whole_suite/verdict_plan.go
-+++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -536,7 +536,7 @@
- 		Rule: KeyTooNarrowRule,
- 		Message: fmt.Sprintf("%s failed fresh under the key %s, which holds its pass recorded at %s: the key holds "+
- 			"too little of what its tests read, or one of its tests is a flake", pass.Package, pass.Key, pass.Commit),
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -105,7 +105,7 @@
+ 		Rule: rule,
+ 		Message: fmt.Sprintf("%s failed fresh under the key %s, which holds its pass recorded at %s: %s", pass.Package,
+ 			pass.Key, pass.Commit, says),
 -		Lines: []string{pass.PassLine, "key " + pass.Key, "package " + pass.Package, "commit " + pass.Commit},
 +		Lines: []string{pass.PassLine, "key " + pass.Key, "package " + pass.Package, "recorded at " + pass.Commit},
  	}

@@ -1,0 +1,22 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -110,6 +110,7 @@
+ 	write func(finding report.Finding) error,
+ ) error {
+ 	most := max(1, keyed*secondRunCap/100)
++	gathered := []report.Finding{}
+ 	var cutOff error
+ 	for index, pass := range contradicted {
+ 		second := secondRun{outcome: secondUnanswered, why: fmt.Sprintf("a run runs at most %d again", most)}
+@@ -119,7 +120,10 @@
+ 		if cutOff != nil {
+ 			second = secondRun{outcome: secondUnanswered, why: fmt.Sprintf("the run was cut off first: %v", cutOff)}
+ 		}
+-		if writeError := write(contradictedFinding(pass, second)); writeError != nil {
++		gathered = append(gathered, contradictedFinding(pass, second))
++	}
++	for _, finding := range gathered {
++		if writeError := write(finding); writeError != nil {
+ 			return errors.Join(cutOff, writeError)
+ 		}
+ 	}

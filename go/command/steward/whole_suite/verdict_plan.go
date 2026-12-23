@@ -56,11 +56,12 @@ import (
 // nothing. Once its suite has failed it reads the shared view for each package that failed fresh: a pass there under
 // the key this run made for the package, of this scheme since the scheme is in the key, says the package passed where
 // its key was the same and fails here. Either the key holds too little of what the package's tests read or one of its
-// tests is a flake, and the step says it, on its output and as a KeyTooNarrowRule Finding naming the package, the key
-// and the pass's commit, which the server reads to hold promotion. A pass that doesn't read, or that names another key
-// or another package, is a doubt, said on the step's output and never a Finding. A laid pass is compared and nothing
-// else: what a run writes is the passes of its own packages alone. An Integrate that may reuse compares nothing, nor
-// does a Preview.
+// tests is a flake, so the package runs once more, alone (second_run.go), and the step says which, on its output and as
+// a KeyTooNarrowRule, a FlakyPackageRule or an UnansweredPackageRule Finding naming the package, the key and the pass's
+// commit, which Loom's server reads to drop the pass and hold its key. A pass that doesn't read, or that names another
+// key or another package, is a doubt, said on the step's output and never a Finding. A laid pass is compared and
+// nothing else: what a run writes is the passes of its own packages alone. An Integrate that may reuse compares
+// nothing, nor does a Preview.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -87,7 +88,7 @@ const manifestName = "manifest.json"
 const imageTool = "image"
 
 // KeyTooNarrowRule is the rule of the Finding a run that reuses nothing makes for a package that failed fresh under a
-// key the shared view holds a pass for (narrowKeysOf).
+// key the shared view holds a pass for, and failed again when it was run once more, alone (contradictedFinding).
 const KeyTooNarrowRule = "KeyTooNarrow"
 
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
@@ -149,7 +150,7 @@ func (plan verdictPlan) reusedDirectories() string {
 // keying nothing, since it reads nothing kept and writes nothing; otherwise every package with tests is keyed
 // (keyTree). A Warm, a ReleaseCandidate or an Integrate writes to the layer, naming commit, when commit is named whole;
 // a Warm or a ReleaseCandidate, and an Integrate whose replay is None, reuses nothing and compares each package that
-// fails with the shared view instead (narrowKeysOf), when a pass is laid there under one of its keys; and any other
+// fails with the shared view instead (sayContradicted), when a pass is laid there under one of its keys; and any other
 // Integrate or Preview reuses each pass the shared view holds that it can trust (reusableOf). Each doubt is said on the
 // step's output and answers less reuse or no pass written, never a refusal: a run with no reuse is the run without a
 // cache.
@@ -217,8 +218,8 @@ func planVerdicts(
 	if compares {
 		if laid := laidPasses(keys, shared); laid > 0 {
 			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
-				"each all the same, and says each that fails as a key too narrow or a flake", laid, len(keys),
-				runReason)
+				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
+				len(keys), runReason)
 			plan.compared = shared
 		} else {
 			verdictsSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
@@ -517,44 +518,43 @@ func readPass(shared string, key string) (verdictPass, bool, error) {
 	return pass, true, nil
 }
 
-// sayNarrowKeys says what the comparison of a run that reused nothing found (narrowKeysOf): a Finding for each package
-// that failed fresh under a key the shared view holds a pass for, named on the step's output too, since a finding is in
-// the report alone; a line there for each doubt; and how many it found.
-func sayNarrowKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) error {
-	findings, said, failed := narrowKeysOf(plan, events)
-	for _, finding := range findings {
-		verdictsSaid(stepContext, "contradicted: %s", finding.Message)
-		if findingError := stepContext.Finding(finding); findingError != nil {
-			return findingError
-		}
-	}
+// sayContradicted says what the comparison of a run that reused nothing found (contradictedPasses): for each package
+// that failed fresh under a key the shared view holds a pass for, a Finding as soon as again has run it once more
+// (findContradicted), said on the step's output too, since a finding is in the report alone; a line there for each
+// doubt, first, since no second run settles one; and how many it found, a run cut off among them.
+func sayContradicted(
+	stepContext *steward.Context,
+	plan verdictPlan,
+	events *suiteEvents,
+	again func(pass verdictPass) (secondRun, error),
+) error {
+	contradicted, said, failed := contradictedPasses(plan, events)
 	for _, line := range said {
 		verdictsSaid(stepContext, "%s", line)
 	}
+	counts := map[string]int{}
+	findError := findContradicted(contradicted, len(plan.keys), again, func(finding report.Finding) error {
+		counts[finding.Rule]++
+		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
+		return stepContext.Finding(finding)
+	})
 	verdictsSaid(stepContext, "%d of the %d keyed packages that failed hold a pass under their key in the shared "+
-		"view", len(findings), failed)
-	return nil
+		"view: %d %s, %d %s, %d %s", len(contradicted), failed, counts[KeyTooNarrowRule], KeyTooNarrowRule,
+		counts[FlakyPackageRule], FlakyPackageRule, counts[UnansweredPackageRule], UnansweredPackageRule)
+	return findError
 }
 
-// narrowKeysOf compares each keyed package that failed fresh in a run that reused nothing with the shared view plan
-// compares with, sorted by import path: a pass there under the package's key, read whole (readPass) and naming that
-// key and that package, is a KeyTooNarrowRule Finding, and a pass there that can't be read or names another key or
-// package is a line said, since a doubt is never a Finding. A package failed fresh when one of its tests failed or it
-// failed outside any test, in its build or its process; one the skip census alone failed ran every test green. It
-// answers the findings, the lines said and how many keyed packages failed.
-func narrowKeysOf(plan verdictPlan, events *suiteEvents) ([]report.Finding, []string, int) {
-	failedPackages := map[string]bool{}
-	for _, failure := range events.failures {
-		failedPackages[failure.packagePath] = true
-	}
-	findings := []report.Finding{}
+// contradictedPasses are the passes a run that reused nothing contradicts, sorted by package: for each keyed package
+// that failed fresh, the pass under its key in the shared view plan compares with, read whole (readPass) and naming
+// that key and that package. A pass there that can't be read or names another key or package is a line said, since a
+// doubt is never a Finding. A package failed fresh when one of its tests failed or it failed outside any test, in its
+// build or its process; one the skip census alone failed ran every test green. It answers the passes, the lines said
+// and how many keyed packages failed.
+func contradictedPasses(plan verdictPlan, events *suiteEvents) ([]verdictPass, []string, int) {
+	contradicted := []verdictPass{}
 	said := []string{}
-	failed := 0
-	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
-		if !failedPackages[importPath] {
-			continue
-		}
-		failed++
+	failed := failedKeyed(plan, events)
+	for _, importPath := range failed {
 		keyed := plan.keys[importPath]
 		pass, found, readError := readPass(plan.compared, keyed.key)
 		switch {
@@ -569,21 +569,30 @@ func narrowKeysOf(plan verdictPlan, events *suiteEvents) ([]report.Finding, []st
 				"%s and the package %s, so it tells nothing of the key", importPath, keyed.key, pass.Key, pass.Package))
 			continue
 		}
-		findings = append(findings, narrowKeyFinding(pass))
+		contradicted = append(contradicted, pass)
 	}
-	return findings, said, failed
+	return contradicted, said, len(failed)
 }
 
-// narrowKeyFinding is the Finding for a package that failed fresh under the key pass was recorded under. Its lines are
-// the pass's `ok` line, then the pass itself, a word and its value to a line: `key <64 lowercase hex>`, `package
-// <import path>` and `commit <40 lowercase hex>`, the commit the pass names. Loom's server reads those three strictly,
-// in this order, to drop the pass a run contradicted, so a change to them is a change to Loom's reader first.
-func narrowKeyFinding(pass verdictPass) report.Finding {
-	return report.Finding{
-		Rule: KeyTooNarrowRule,
-		Message: fmt.Sprintf("%s failed fresh under the key %s, which holds its pass recorded at %s: the key holds "+
-			"too little of what its tests read, or one of its tests is a flake", pass.Package, pass.Key, pass.Commit),
-		Lines: []string{pass.PassLine, "key " + pass.Key, "package " + pass.Package, "commit " + pass.Commit},
+// failedKeyed are the keyed packages that failed fresh, sorted by import path: one of a package's tests failed, or it
+// failed outside any test.
+func failedKeyed(plan verdictPlan, events *suiteEvents) []string {
+	failed := map[string]bool{}
+	for _, failure := range events.failures {
+		if _, isKeyed := plan.keys[failure.packagePath]; isKeyed {
+			failed[failure.packagePath] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(failed))
+}
+
+// sayFailedKeys says the key each keyed package that failed fresh failed under, whether or not a pass is kept there. A
+// pass is recorded by its key alone, and this step makes a key no other command does, since it holds the image and the
+// step's recipe, so without it no one can find the pass a failure bears on, or plant one to see the comparison catch
+// it.
+func sayFailedKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	for _, importPath := range failedKeyed(plan, events) {
+		verdictsSaid(stepContext, "%s failed under the key %s", importPath, plan.keys[importPath].key)
 	}
 }
 

@@ -1,0 +1,10 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -200,6 +200,7 @@
+ 			}
+ 			built := opened[label]
+ 			if built == nil || built.heard == nil {
++				continue
+ 				return nil, fmt.Errorf("the log of a test in %s reads %s in build %s, which it never opened", directory,
+ 					relative, label)
+ 			}

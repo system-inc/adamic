@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/pasting.go
++++ b/go/command/steward/product_recipes/recipe_reads/pasting.go
+@@ -69,7 +69,7 @@
+ 		changed[at] = row
+ 		return changed
+ 	}
+-	return slices.Insert(slices.Clone(rows), at, row)
++	return append(slices.Clone(rows), row)
+ }
+ 
+ // called is recipe as every answer names it.

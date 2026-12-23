@@ -729,7 +729,8 @@ func lockTarget(target string) (func(), error) {
 // of a module a product doesn't reach no longer moves it; its bytes are v5's, and each misses once.
 const keyVersion = "v6"
 
-// Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together.
+// Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together, and of each
+// setting of the environment that changes what a build makes (keyedSettings), but those the inputs say can't reach it.
 func Key(root string, inputs Inputs) (string, error) {
 	return keyAt(keyVersion, root, inputs)
 }
@@ -760,6 +761,7 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
+	settings(root, inputs.Unreached, field)
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 

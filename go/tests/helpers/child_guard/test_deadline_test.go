@@ -63,12 +63,13 @@ func TestTheTeardownContextsCancelKillsTheChildsGroup(test *testing.T) {
 	case captureError := <-done:
 		test.Fatalf("the child ended before it said it started: %v", captureError)
 	}
-	// The child holds its own copy of the write end, and the read end is done with.
+	fake.cleanups[0]()
+	captureError := <-done
+	// The write end is Capture's to hand the child until Capture returns: the child's line says the child has its copy,
+	// and orders nothing in this process.
 	if closeError := errors.Join(startedWriter.Close(), started.Close()); closeError != nil {
 		test.Errorf("closing the started pipe: %v", closeError)
 	}
-	fake.cleanups[0]()
-	captureError := <-done
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) {
 		test.Fatalf("the cancelled child ended with %v, want it killed", captureError)

@@ -11,12 +11,16 @@ import (
 // under it, sorted). Flags are every flag and environment value the build reads. Toolchain names the tools, from Tool
 // or runtime.Version(). Modules, when set, are the Go modules a go request's build reaches, valued by their entries on
 // the tree at hand in place of go.mod and go.sum whole (#xywf356); nil keys those as Files, as every product did.
+// Unreached names each of keyedSettings that can't reach the build, with what proves it: the product's keys leave that
+// setting out, so a run that sets it finds the product a run without it built. Only a recipe
+// TestOnlyTheRuntimeArchivesSayASettingCantReachThem lists may say so.
 type Inputs struct {
 	Name      string
 	Files     []string
 	Flags     []string
 	Toolchain []string
 	Modules   *ModuleInputs
+	Unreached map[string]string `json:",omitempty"`
 }
 
 // ModuleInputs are the modules a build reaches: the graph, the tree's root go.work when Work, else the module at

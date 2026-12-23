@@ -292,6 +292,9 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 	// the list while its bytes don't matter. These two lie outside this package's closure.
 	// Reads paths: go/internal/host_configuration/configurations.json
 	// Reads paths: go/tests/oracle/testdata/backend_divergences.json
+	// It opens these two as well, so they are held by what they hold.
+	// Reads: go/command/adamic_stock_js/transpile.cjs
+	// Reads: go/command/steward/unit_key/build_floor/baseline.json
 	run("list", "-deps", "-test", "-json", "all")
 	after, readError := os.ReadFile(filepath.Join(work, "go.work.sum"))
 	if readError != nil || string(after) != sums {
