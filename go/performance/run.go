@@ -24,9 +24,9 @@
 //
 // A run that measured nothing is refused, and its cell says why instead of giving a number: one
 // that exited nonzero or printed nothing, one at or below the wall clock's resolution, and one no
-// slower than starting its runtime with nothing to do (the floor, timed each round on a program
-// that only prints, at its slowest), which is what a loop the optimizer deleted looks like from
-// outside the process. The clock's resolution and every runtime's floor print with the numbers.
+// slower than starting its runtime with nothing to do (the floor: a program that only prints, timed
+// at least floorRuns times across the rounds, at its slowest), which is what a loop the optimizer
+// deleted looks like from outside the process. The clock's resolution and every runtime's floor print with the numbers.
 package main
 
 import (
@@ -79,6 +79,19 @@ type measurement struct {
 // reaper is benchmark.BuildReaper's binary, which run starts every program through, or empty when
 // there is none and run starts the program itself.
 var reaper string
+
+// floorRuns is the fewest times the default mode times each runtime's floor. A program that does no
+// work times as its runtime starting does, so the best of its n runs beats the slowest of m floor runs
+// by chance alone, n!m!/(n+m)! of the time: 1 in 252 at five of each, which gave such a program a
+// number that often, and 1 in 15,504 at five against fifteen. A floor run takes milliseconds, so the
+// floor is timed more often than the programs are.
+const floorRuns = 15
+
+// floorsPerRound spreads at least floorRuns floor runs over the rounds, so the floor meets the same
+// load the programs do.
+func floorsPerRound(rounds int) int {
+	return (floorRuns + rounds - 1) / rounds
+}
 
 var countsLine = regexp.MustCompile(
 	`adamic: counts: allocations (\d+) frees (\d+) retains (\d+) releases (\d+) peak (\d+) regions (\d+)`,
@@ -304,13 +317,15 @@ func main() {
 	for index := range results {
 		results[index] = make([][]measurement, len(runtimes))
 	}
-	// floors[runtime] holds every round's run of the floor program, timed first in each round.
+	// floors[runtime] holds every run of the floor program, timed first in each round.
 	floors := make([][]measurement, len(runtimes))
 	for round := 0; round < *rounds; round++ {
-		for runtimeIndex, kind := range runtimes {
-			result := run(kind.command(floor), *timeout, kind.environment...)
-			floors[runtimeIndex] = append(floors[runtimeIndex], result)
-			printProgress("round %d floor %s: %s\n", round+1, kind.name, short(result))
+		for range floorsPerRound(*rounds) {
+			for runtimeIndex, kind := range runtimes {
+				result := run(kind.command(floor), *timeout, kind.environment...)
+				floors[runtimeIndex] = append(floors[runtimeIndex], result)
+				printProgress("round %d floor %s: %s\n", round+1, kind.name, short(result))
+			}
 		}
 		for programIndex, program := range programs {
 			for runtimeIndex, kind := range runtimes {
@@ -348,7 +363,7 @@ func main() {
 	printReport(
 		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of %d: %s\n",
 		resolution,
-		*rounds,
+		len(floors[0]),
 		strings.Join(floorCells, ", "),
 	)
 	printReport(
