@@ -57,8 +57,8 @@ func layManifest(test *testing.T, block string) {
 	}
 }
 
-// verifyWithVerdicts runs Tests with laid as the runner's verdicts cache, then passes, over fixture's history as
-// Loom's integrate road hands it.
+// verifyWithVerdicts runs Products and Tests with laid as the runner's verdicts cache, then passes, over fixture's
+// history as Loom's integrate road hands it.
 func verifyWithVerdicts(
 	fixture suiteFixture,
 	laid verdictsLaid,
@@ -66,8 +66,8 @@ func verifyWithVerdicts(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup, noKeys)}
-	return verifyOnTheRoad(fixture, step, event, candidate, tools)
+	steps := suiteSteps(newSuite(fixture.block, laid.lookup, noKeys))
+	return verifyOnTheRoad(fixture, steps, event, candidate, tools)
 }
 
 // passesIn are the passes directory holds, each read as a merge reads one, by its key.
@@ -107,7 +107,8 @@ var otherPackage = map[string]string{
 // merge whose package's key is the same reuses that pass from the shared view: the package leaves the run, its
 // products aren't settled, the step says it with the commit it came from, and a package with no pass runs; and the
 // merge, which passed whole, writes into its layer the pass of the package it ran, naming the merge, and none of the
-// package it reused. Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
+// package it reused. Its Tests step counts the one package reused of the two keyed, and the fill's counts neither.
+// Mutants: an Integrate's pass naming another commit than the one it judged (the base); a merge
 // that writes no pass; the reused package left in the run (library's products settle, two tests pass, and its pass is
 // written).
 func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
@@ -137,7 +138,14 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 			test.Fatalf("the merge exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
 		}
-		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base +
+		if counted := reuseCounted(test, fill); len(counted) != 0 {
+			test.Errorf("the fill, which reuses nothing, counted %q, want nothing", counted)
+		}
+		want := []string{"Tests PackagesReused 1", "Tests PackagesKeyed 2"}
+		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
+			test.Errorf("the merge counted %q, want %q\n%s", counted, want, run.Said())
+		}
+		reuses := "Products: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base +
 			", and leaves the run: ok  \t" + libraryPackage + "\t"
 		if !strings.Contains(run.StandardOutput, reuses) {
 			test.Errorf("the merge doesn't say %q\n%s", reuses, run.Said())
@@ -158,9 +166,9 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 // A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
 // for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
 // its writes are still an Integrate's, so having passed whole it writes the pass of every package it ran, each naming
-// the merge. The same merge with the replay a runner gives by default reuses the pass. Mutants: the replay check
-// dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes nothing (its
-// layer is empty).
+// the merge, and counts no reuse. The same merge with the replay a runner gives by default reuses the pass. Mutants:
+// the replay check dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes
+// nothing (its layer is empty).
 func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -176,10 +184,10 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 		files[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(files)
 		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup, noKeys)}
-		none := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
+		steps := suiteSteps(newSuite(fixture.block, laid.lookup, noKeys))
+		none := verifyOnTheRoadWith(fixture, steps, report.RunReasonIntegrate, merge, tools,
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
-		saysNone := "Tests: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass recorded on " +
+		saysNone := "Products: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass recorded on " +
 			"main is reused, and every package runs"
 		bothRan := "2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
 		if none.ExitCode != 0 || !strings.Contains(none.StandardOutput, saysNone) ||
@@ -187,6 +195,9 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 			!countsSaid(none.StandardOutput, 2, 0, 0, 2, 0) {
 			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
 				none.ExitCode, bothRan, saysNone, none.Said())
+		}
+		if counted := reuseCounted(test, none); len(counted) != 0 {
+			test.Errorf("the merge told to reuse nothing counted %q, want nothing", counted)
 		}
 		written := passesIn(test, laid.layer)
 		namingTheMerge := []string{}
@@ -202,7 +213,7 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 		}
 		keptLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		kept := verifyWithVerdicts(fixture, keptLaid, report.RunReasonIntegrate, merge, tools)
-		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base
+		reuses := "Products: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base
 		if kept.ExitCode != 0 || !strings.Contains(kept.StandardOutput, reuses) ||
 			strings.Contains(kept.StandardOutput, "STEWARD_REPLAY is None") {
 			test.Errorf("the merge with the default replay exited %d, want 0 and %q\n%s", kept.ExitCode, reuses,
@@ -226,6 +237,28 @@ var failingOtherPackage = map[string]string{
 		"\ttest.Error(\"the other package fails\")\n}\n",
 }
 
+// reuseCounted are the counts of a run's reuse its report holds, in order, each as `<step> <name> <value>`.
+func reuseCounted(test *testing.T, run gate_fixture.Verified) []string {
+	test.Helper()
+	counted := []string{}
+	for line := range strings.Lines(string(run.Report)) {
+		var count struct {
+			Type, Step, Name string
+			Value            uint64
+		}
+		if !strings.HasPrefix(line, "{") {
+			continue
+		}
+		if decodeError := json.Unmarshal([]byte(line), &count); decodeError != nil {
+			test.Fatalf("the report holds a line that isn't JSON: %v\n%s", decodeError, line)
+		}
+		if count.Type == "Count" && strings.HasPrefix(count.Name, "Packages") {
+			counted = append(counted, fmt.Sprintf("%s %s %d", count.Step, count.Name, count.Value))
+		}
+	}
+	return counted
+}
+
 // findingsOf are run's findings under rule.
 func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported {
 	found := []gate_fixture.Reported{}
@@ -238,12 +271,13 @@ func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported 
 }
 
 // A cold Integrate, a merge whose `STEWARD_REPLAY` is None, compares each package that failed with the shared view: the
-// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and
-// is a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other
-// package fails with no pass recorded and is none. A warm merge of the same tree, whose library pass is from off main's
-// line so the library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the
-// cold merge has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and
-// the warm merge has one).
+// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and is
+// a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other package
+// fails with no pass recorded and is none. The library alone is named as one a merge would reuse, with the commit it
+// was recorded at and the seconds it took. A warm merge of the same tree, whose library pass is from off main's line so
+// the library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the cold
+// merge has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and the
+// warm merge has one).
 func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -270,9 +304,8 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 		files[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(files)
 		coldLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest,
-			Run: tests(fixture.block, coldLaid.lookup, noKeys)}
-		cold := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
+		steps := suiteSteps(newSuite(fixture.block, coldLaid.lookup, noKeys))
+		cold := verifyOnTheRoadWith(fixture, steps, report.RunReasonIntegrate, merge, tools,
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
 		if cold.ExitCode != 1 || endedOf(cold) != TestsName+" Failed" || len(findingsOf(cold, TestFailedRule)) != 2 {
 			test.Fatalf("the cold merge exited %d with %q, want 1, Tests Failed and both packages' tests failed\n%s",
@@ -295,6 +328,13 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 			if !strings.Contains(cold.StandardOutput, counted) {
 				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
 			}
+		}
+		laidLine := regexp.MustCompile("(?m)^Tests: verdicts: (.*) has a pass laid, recorded at (.*), that a merge " +
+			`would reuse: [0-9]+\.[0-9] s of work, not of the merge's time$`)
+		laidSaid := laidLine.FindAllStringSubmatch(cold.StandardOutput, -1)
+		if len(laidSaid) != 1 || laidSaid[0][1] != libraryPackage || laidSaid[0][2] != fixture.base {
+			test.Errorf("the cold merge names %q as reusable, want the library alone, at %s\n%s", laidSaid,
+				fixture.base, cold.Said())
 		}
 		// The other package holds no pass, and its key is said all the same, so a pass can be planted under it.
 		otherKey := regexp.MustCompile("(?m)^Tests: verdicts: " + otherImportPath +
@@ -517,7 +557,8 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 		}
 		at := 0
 		for _, line := range []string{
-			"Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate runs",
+			"Products: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate " +
+				"runs",
 			"Tests: failed: " + libraryPackage + " TestImageIsTheFixture\n",
 			"Tests: verdicts: " + libraryPackage + " failed under the key " + recorded.Key + "\n",
 			"Tests: verdicts: " + libraryPackage + " ran again alone: 0 packages ok and 1 FAIL",
@@ -773,7 +814,7 @@ func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *tes
 		layManifest(test, fixture.block)
 		first := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
 		emptyRun := verifyWithVerdicts(fixture, first, report.RunReasonWarm, "", tools)
-		comparesNothing := "Tests: verdicts: this Warm compares nothing, since no pass is laid under any of the 1 " +
+		comparesNothing := "Products: verdicts: this Warm compares nothing, since no pass is laid under any of the 1 " +
 			"packages' keys"
 		if emptyRun.ExitCode != 0 || len(passesIn(test, first.layer)) != 1 ||
 			!strings.Contains(emptyRun.StandardOutput, comparesNothing) {
@@ -788,7 +829,7 @@ func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *tes
 		}
 		second := verdictsLaid{shared: first.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, second, report.RunReasonWarm, "", tools)
-		holdsOne := "Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this Warm runs " +
+		holdsOne := "Products: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this Warm runs " +
 			"each"
 		if run.ExitCode != 0 || !countsSaid(run.StandardOutput, 1, 0, 0, 1, 0) ||
 			strings.Contains(run.StandardOutput, " reuses its pass ") ||
@@ -819,7 +860,8 @@ const runsTheTool = "package shape\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\
 
 // A package whose test runs a program its key doesn't hold runs when only that program changed, since the unit key's
 // build floor reads the test's `go run` of it and keys the unit on the whole tree, so the merge fails on the test's
-// own message rather than reusing a pass from before the program changed, and writes no pass. Mutant: the floor left
+// own message rather than reusing a pass from before the program changed, and writes no pass. It could reuse none, and
+// counts that as zero of the one keyed. Mutant: the floor left
 // out of the key (the package reuses its pass and the merge passes).
 func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testing.T) {
 	test.Parallel()
@@ -837,17 +879,78 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
 		merge := fixture.made.Commit(map[string]string{"tool/main.go": toolSays("five")})
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, merged, report.RunReasonIntegrate, merge, tools)
-		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base
-		none := "Tests: verdicts: 0 of the 1 packages keyed reuse a pass recorded on main; every other package runs"
+		reuses := "Products: verdicts: " + libraryPackage + " reuses its pass recorded at " + fixture.base
+		none := "Products: verdicts: 0 of the 1 packages keyed reuse a pass recorded on main; every other package runs"
 		if run.ExitCode == 0 || strings.Contains(run.StandardOutput, reuses) ||
 			!strings.Contains(run.StandardOutput, none) || !strings.Contains(run.StandardOutput, "Tests Failed") {
 			test.Errorf("the merge exited %d, want it to fail with the library's test run and its pass not "+
 				"reused\n%s", run.ExitCode, run.Said())
 		}
+		want := []string{"Tests PackagesReused 0", "Tests PackagesKeyed 1"}
+		if counted := reuseCounted(test, run); !slices.Equal(counted, want) {
+			test.Errorf("the merge that could reuse none counted %q, want %q\n%s", counted, want, run.Said())
+		}
 		if written := passesIn(test, merged.layer); len(written) != 0 {
 			test.Errorf("the merge that failed wrote %+v into its layer, want none", written)
 		}
 	})
+}
+
+// Of the packages with a pass laid, a run that compares names with its seconds only the one a merge would reuse, and
+// says of every other what a merge says as it runs it: a held package, whose key may leave out what a product is built
+// from, one whose pass is from off main's line, and one whose pass can't be read. A package with none is said nowhere.
+// Mutants: a held package's pass said as reusable; one from off the line said so; a package with no pass named.
+func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T) {
+	test.Parallel()
+	shared := emptyDirectory(test)
+	onLine, offLine := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	keys := map[string]keyedPackage{}
+	for index, name := range []string{"free", "held", "off", "torn", "none"} {
+		keys["standin/"+name] = keyedPackage{key: strings.Repeat(fmt.Sprint(index+1), 64), directory: "./" + name}
+	}
+	held := keys["standin/held"]
+	held.held = []string{"held.go:7: an input that is a function result"}
+	keys["standin/held"] = held
+	for name, commit := range map[string]string{"free": onLine, "held": onLine, "off": offLine} {
+		importPath := "standin/" + name
+		if writeError := writePass(shared, verdictPass{Key: keys[importPath].key, Package: importPath,
+			PassLine: "ok  \t" + importPath + "\t1.5s", Commit: commit}); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	torn := filepath.Join(shared, keys["standin/torn"].key+passSuffix)
+	if writeError := os.WriteFile(torn, []byte("{"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	events := &suiteEvents{tookPackages: map[string]time.Duration{}}
+	for importPath := range keys {
+		events.tookPackages[importPath] = 1500 * time.Millisecond
+	}
+	fixture := newSuiteFixture(test)
+	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, onLine: func(commit string) (bool, error) {
+			return commit == onLine, nil
+		}}, events)
+		return nil
+	}}
+	run := verifyOnTheRoad(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, noTools(test))
+	said := []string{}
+	for line := range strings.Lines(run.StandardOutput) {
+		if laid, isVerdict := strings.CutPrefix(line, "Tests: verdicts: "); isVerdict {
+			said = append(said, strings.TrimSpace(laid))
+		}
+	}
+	want := []string{
+		"standin/free has a pass laid, recorded at " + onLine + ", that a merge would reuse: 1.5 s of work, not of " +
+			"the merge's time",
+		"in a merge, standin/held runs: at 1 sites its tests give a product inputs the floor can't read",
+		"in a merge, standin/off runs: its pass is from " + offLine + ", which isn't on main's first-parent line",
+		"in a merge, standin/torn runs: its pass in the shared view can't be read",
+	}
+	if len(said) != len(want) || !slices.EqualFunc(said, want, strings.HasPrefix) {
+		test.Errorf("the run says\n%s\nwant lines that open\n%s", strings.Join(said, "\n"), strings.Join(want, "\n"))
+	}
 }
 
 // A merge reuses a pass only when it is there under the package's own key, reads whole, names that key and that
@@ -1045,28 +1148,20 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 	}
 }
 
-// The reuse stage takes the packages handed it out of the suite's list, each by its whole `./<path>`, so a package
-// inside a reused one, or holding one, stays; and with every package taken out it builds and vets and ends, running no
-// test. The test runs bash over the stage, go a function that says what it was asked, with a `PATH` naming an empty
-// directory: bash itself runs by the absolute path toolchain.Command resolved, builtins and the script's functions need
-// no `PATH`, and any other program, a real go among them, fails to start and says so on standard error, which fails the
-// test. A program named by its path from the root would start all the same, and a builtin can read a file, so the
-// stage's text is read first (stageReach) and one that names either fails the test. Mutants: a package matched as a
-// prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package gone
-// left out (go test runs with no package); the stage running a program (`mkdir x` after it); the go function dropped;
-// the stage running `/bin/mkdir x`; the stage holding a `source` line.
+// The packages a merge reuses are taken out of the packages with tests whole, by their full paths, and none is left
+// when every one is reused. The test runs bash over the stage with a `PATH` naming an empty directory: bash itself runs
+// by the absolute path toolchain.Command resolved, builtins need no `PATH`, and any other program fails to start and
+// says so on standard error, which fails the test. A program named by its path from the root would start all the same,
+// and a builtin can read a file, so the stage's text is read first (stageReach) and one that names either fails the
+// test. Mutants: a package matched as a prefix of a reused one's path (./library leaves with ./library/inner); the
+// stage running a program (`mkdir x` after it); the stage running `/bin/mkdir x`; the stage holding a `source` line.
 func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	test.Parallel()
-	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
-	if stage == reusingSuiteScript {
-		test.Fatalf("the reusing script doesn't open as the suite's does\n%s", reusingSuiteScript)
+	if reach := stageReach(reusedStage); reach != "" {
+		test.Fatalf("the reuse stage %s, which the empty PATH doesn't stop:\n%s", reach, reusedStage)
 	}
-	stage, _, _ = strings.Cut(stage, "sandboxed_products")
-	if reach := stageReach(stage); reach != "" {
-		test.Fatalf("the reuse stage %s, which the empty PATH doesn't stop:\n%s", reach, stage)
-	}
-	script := "set -- 1 2 3 4 5 6 7 8 \"$1\"\ngo() { echo \"go $*\"; }\n" +
-		"packages=\" ./library ./library/inner ./other\"\n" + stage + "echo \"packages:$packages\"\n"
+	script := "set -- 1 2 3 4 5 6 7 8 \"$1\"\npackages=\" ./library ./library/inner ./other\"\n" + reusedStage +
+		"echo \"packages:$packages\"\n"
 	emptyDirectory := test.TempDir()
 	for _, row := range []struct {
 		name   string
@@ -1076,7 +1171,7 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 		{"none", "", "packages: ./library ./library/inner ./other\n"},
 		{"one", "./library", "packages: ./library/inner ./other\n"},
 		{"one inside another", "./library/inner", "packages: ./library ./other\n"},
-		{"every one", "./other ./library/inner ./library", "go build ./...\ngo vet ./...\n"},
+		{"every one", "./other ./library/inner ./library", "packages:\n"},
 	} {
 		command := toolchain.Command("bash", "-c", script, "stage", row.reused)
 		if command.Err != nil {
