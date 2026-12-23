@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_array_call_arguments.go
++++ b/go/compiler/lower/lowering_array_call_arguments.go
+@@ -135,7 +135,7 @@
+ 	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
+ 	packed := builder.declare("spread_values", ir.ArrayLiteral{Element: element})
+ 	item := builder.local("spread_item", from)
+-	fitted := lowering.fitNullable(builder.read(item), own, element)
++	fitted := fit(builder.read(item), element)
+ 	if fitted.Type() != element {
+ 		return nil, lowering.notYet(stop, what)
+ 	}

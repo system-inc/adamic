@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
@@ -93,6 +94,7 @@ func (lowering *lowering) arrayPackedValues(
 					node,
 					source,
 					value,
+					lowering.spreadItemType(source),
 					from,
 					element,
 					"spreading elements with an incompatible representation into "+
@@ -119,19 +121,21 @@ func (lowering *lowering) arrayPackedValues(
 
 // spreadConverted is a spread's elements, held as from, made a new array of element, each fitted on the
 // way: an array_spread_convert helper whose for-of pushes fit(item, element), its push's write site at
-// site. Where fit can't make an element of one, it stops as NotYet at stop, in what's words.
+// site. own is the items' type, which says whether a missing pointer among them is a null (#g5vegy3). Where fit can't
+// make an element of one, it stops as NotYet at stop, in what's words.
 // arrayPackedValues converts a spread into an array's elements with it, and spreadPackFit a spread into
 // the slots its callee reads, so a spread converts the same on both roads.
 func (lowering *lowering) spreadConverted(
 	site, stop *ast.Node,
 	value ir.Expression,
+	own *checker.Type,
 	from, element ir.Type,
 	what string,
 ) (ir.Expression, error) {
 	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
 	packed := builder.declare("spread_values", ir.ArrayLiteral{Element: element})
 	item := builder.local("spread_item", from)
-	fitted := fit(builder.read(item), element)
+	fitted := lowering.fitNullable(builder.read(item), own, element)
 	if fitted.Type() != element {
 		return nil, lowering.notYet(stop, what)
 	}
