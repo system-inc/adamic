@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native/runtime_products"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/internal/wasitest"
@@ -92,7 +93,7 @@ func TestRegExpRunnerUtilitiesWasi(test *testing.T) {
 func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 	test.Helper()
 	options := native_runtime.Options{Target: "wasm32-wasi"}
-	directory, request := regExpRunnerRuntime(test, options)
+	directory, _ := regExpRunnerRuntime(test, options)
 	source := filepath.Join(engine.work, "program.a")
 	compiled := engine.compiler.compile(source)
 	if compiled.Exit != 0 {
@@ -101,18 +102,15 @@ func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 	if features := native_runtime.Features(compiled.Stdout); len(features) != 0 {
 		test.Fatalf("undeclared RegExp runner runtime features: %v", features)
 	}
-	cPath := filepath.Join(engine.work, "program.c")
-	if writeError := os.WriteFile(cPath, []byte(compiled.Stdout), 0o600); writeError != nil {
-		test.Fatal(writeError)
-	}
 	binary := filepath.Join(engine.work, "program.wasm")
-	linkArguments := append(native_runtime.Flags(options), "-I", directory, cPath, "-o", binary)
-	linkArguments = append(linkArguments, native_runtime.RuntimeLinkFlags(filepath.Join(directory, "runtime.a"))...)
-	linkArguments = append(linkArguments, native_runtime.WasiLinkFlags(options)...)
-	linkArguments = append(linkArguments, "-Wl,--export=__stack_low", "-lm")
-	linked := runCommand(hangLimit, nil, request.Compiler, linkArguments...)
-	if linked.Exit != 0 {
-		test.Fatalf("WASI link: %+v", linked)
+	if buildError := native.BuildWithRuntimeAndFlags(
+		compiled.Stdout,
+		binary,
+		options,
+		filepath.Join(directory, "runtime.a"),
+		[]string{"-Wl,--export=__stack_low"}, // run.mjs keeps its canary there.
+	); buildError != nil {
+		test.Fatalf("WASI link: %v", buildError)
 	}
 	got := runProgram(
 		15*time.Second,
