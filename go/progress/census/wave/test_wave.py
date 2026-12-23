@@ -130,6 +130,40 @@ class StreamTests(unittest.TestCase):
                 read_table(stream, tree, "directory", UNIT[0])
 
 
+    def tail_stream(self, tmp, kind):
+        """A whole directory census of 1,000 units, the first one's scoped tail ending in one finding of this kind."""
+        tree = Path(tmp)
+        file = tree / UNIT[0]
+        file.parent.mkdir(parents=True)
+        file.touch()
+        stream = tree / "pass.jsonl"
+        owner = f"{file}:1:1"
+        rows = [{"status": "measurement", "module_format": "CommonJSBundle", "latent_mode": "first-error"},
+                {"file": str(file),
+                 "units": [{"where": f"{file}:{line}:1", "name": f"f{line}", "kind": UNIT[2]} for line in range(1, 1001)],
+                 "findings": [{"unit": owner, "where": owner, "phase": "tail", "pass": "finishAccessors", "kind": kind,
+                               "reason": "a pass's own words", "text": "a pass's own words"}]},
+                {"status": "relation_report"}]
+        stream.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return stream, tree
+
+    def test_a_panicked_scoped_tail_is_no_reading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                read_table(*self.tail_stream(tmp, "panic"), "directory")
+            except ValueError as error:
+                self.assertIn("the scoped tail panicked", str(error))
+                self.assertIn("{'finishAccessors': 1}", str(error))
+            else:
+                self.fail("a panicked tail was read as a census")
+
+    def test_a_scoped_tail_stop_is_counted_apart_from_the_bodies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            reading = read_table(*self.tail_stream(tmp, "NotYet"), "directory")
+            self.assertEqual(reading.tail, {"finishAccessors": 1})
+            self.assertEqual([unit for unit, stop in reading.stops.items() if stop], [])
+
+
 class PrepareTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -606,6 +640,8 @@ class MutantTests(unittest.TestCase):
             ("pair without prerequisite chain", "wave.py",
              "with_ancestors(self.heads, (a, b))", "(a, b)",
              "PrepareTests.test_pair_probe_lays_stacked_child_ancestors_in_wave_order"),
+            ("a panicked scoped tail read as a census", "tables.py", "    if panics:\n", "    if False:\n",
+             "StreamTests.test_a_panicked_scoped_tail_is_no_reading"),
             ("check only adjacent out-of-order heads", "prepare.py",
              "if is_ancestor(revisions[later], sha):",
              "if later == earlier + 1 and is_ancestor(revisions[later], sha):",

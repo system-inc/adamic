@@ -16,6 +16,8 @@ box, so it needs no one's session. Never on a Mac: both scripts refuse to run th
   The meter exits 3 when its record is whole but the tsc entry pass's relation budget isn't ok
   (#ny0c3gb), and `outcome.py` reads the verdict from report.json: red is OverBudget, unknown or
   unreadable is BudgetUnknown, and such a run is still committed, its verdict in the commit's first line.
+  It exits 1 when a scoped pass of the unit census panicked, since nothing after that pass was measured
+  (#s21g570): the run is Failed and commits nothing, and its last lines name the pass.
 - On a line box the timer runs outside any of Loom's gaps, so `run.sh` never starts beside a hand job
   (`hand-jobs.sh`, Loom's condition on Pupa, Nov 9). A hand job is a child of the box's keeper,
   `loom control keep`, in the process table anyone can read. While the keeper has a child, the run waits in
