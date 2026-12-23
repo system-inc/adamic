@@ -1,0 +1,1324 @@
+diff --git a/go/command/steward/whole_run_paths/list.go b/go/command/steward/whole_run_paths/list.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..54dea7ed27772178c84a89b638620dbbaccca3bc
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/list.go
+@@ -0,0 +1,25 @@
++package whole_run_paths
++
++import (
++	"slices"
++	"strings"
++)
++
++// List is what decides which tests a merge may skip: Paths, wholeRunPaths' entries, each a folder and all below it when
++// it ends in a slash and that one file or submodule when it doesn't, and what is never of it under those folders.
++type List struct {
++	Paths      []string
++	NeverJudge NeverJudge
++}
++
++// Holds says a change to place, a file or a submodule from the root, runs every test, as Loom reads the list: ListPath
++// itself, a path an entry names alone, whatever neverJudge says, and a file below a listed folder that neverJudge
++// doesn't name.
++func (list List) Holds(place string) bool {
++	if place == ListPath || slices.Contains(list.Paths, place) {
++		return true
++	}
++	return !list.NeverJudge.Names(place) && slices.ContainsFunc(list.Paths, func(entry string) bool {
++		return strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
++	})
++}
+diff --git a/go/command/steward/whole_run_paths/list_form.go b/go/command/steward/whole_run_paths/list_form.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4044056d104b5b2ab6263ab6ae162b343dc65606
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/list_form.go
+@@ -0,0 +1,189 @@
++package whole_run_paths
++
++import (
++	"bytes"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"regexp"
++	"strings"
++)
++
++// lastComma is a comma after an array's or an object's last member, which cohere writes and json can't read.
++var lastComma = regexp.MustCompile(`,(\s*[\]}])`)
++
++// The members of ListPath's object this package reads. Every other is the steward's own, and passed over.
++const (
++	pathsMember      = "wholeRunPaths"
++	neverJudgeMember = "neverJudge"
++)
++
++// entryForm is what an entry of a list is: a path that may be a folder's, a file's path, the ending of a file's name,
++// or a folder's name.
++type entryForm int
++
++const (
++	wholePath entryForm = iota
++	filePath
++	nameEnding
++	folderName
++)
++
++// Listed is the list content holds, content being ListPath's. The file is laid out as cohere writes it: a comma may
++// follow the last member, and a comment has its line to itself. Anything else json can't read is an error, and so are a
++// member said twice, a list of paths that names nothing, a kind neverJudge doesn't have, a listed folder it would leave
++// nothing of and an entry off its form (entryRefusal). An error is no list, never a shorter one: read with a mistake
++// passed over, a file that judges could be left out of every key while Loom, which refuses the same file, still counts
++// it.
++func Listed(content []byte) (List, error) {
++	list, formError := listOf(content)
++	if formError != nil {
++		return List{}, fmt.Errorf("%s: %w", ListPath, formError)
++	}
++	return list, nil
++}
++
++// listOf is Listed without the file's name before its error.
++func listOf(content []byte) (List, error) {
++	var lines []string
++	for line := range strings.SplitSeq(string(content), "\n") {
++		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
++			lines = append(lines, line)
++		}
++	}
++	plain := lastComma.ReplaceAllString(strings.Join(lines, "\n"), "$1")
++	file, fileError := members([]byte(plain))
++	if fileError != nil {
++		return List{}, fileError
++	}
++	paths, pathsError := entriesOf(file, pathsMember, wholePath)
++	if pathsError != nil {
++		return List{}, pathsError
++	}
++	if len(paths) == 0 {
++		return List{}, errors.New("it names no path in " + pathsMember)
++	}
++	list := List{Paths: paths}
++	written, isWritten := file[neverJudgeMember]
++	if !isWritten {
++		return list, nil
++	}
++	kinds, kindsError := members(written)
++	if kindsError != nil {
++		return List{}, fmt.Errorf("%s: %w", neverJudgeMember, kindsError)
++	}
++	for _, kind := range []struct {
++		name string
++		form entryForm
++		held *[]string
++	}{
++		{"files", filePath, &list.NeverJudge.Files},
++		{"endings", nameEnding, &list.NeverJudge.Endings},
++		{"folders", folderName, &list.NeverJudge.Folders},
++	} {
++		entries, entriesError := entriesOf(kinds, kind.name, kind.form)
++		if entriesError != nil {
++			return List{}, fmt.Errorf("%s: %w", neverJudgeMember, entriesError)
++		}
++		*kind.held = entries
++		delete(kinds, kind.name)
++	}
++	for name := range kinds {
++		return List{}, fmt.Errorf("%s holds %q, and its kinds are files, endings and folders", neverJudgeMember, name)
++	}
++	for _, entry := range list.Paths {
++		if strings.HasSuffix(entry, "/") && list.NeverJudge.Names(entry) {
++			return List{}, fmt.Errorf("%s leaves nothing of the folder %q that %s lists", neverJudgeMember, entry,
++				pathsMember)
++		}
++	}
++	return list, nil
++}
++
++// members are the object content holds, each member as it is written. One said twice is an error, since json keeps the
++// last of two and says nothing.
++func members(content []byte) (map[string]json.RawMessage, error) {
++	decoder := json.NewDecoder(bytes.NewReader(content))
++	if opening, openError := decoder.Token(); openError != nil {
++		return nil, openError
++	} else if opening != json.Delim('{') {
++		return nil, fmt.Errorf("it opens with %v and isn't an object", opening)
++	}
++	held := map[string]json.RawMessage{}
++	for decoder.More() {
++		token, nameError := decoder.Token()
++		if nameError != nil {
++			return nil, nameError
++		}
++		name, isName := token.(string)
++		if !isName {
++			return nil, fmt.Errorf("it holds %v where a member's name belongs", token)
++		}
++		if _, isHeld := held[name]; isHeld {
++			return nil, fmt.Errorf("it says %q twice", name)
++		}
++		var value json.RawMessage
++		if valueError := decoder.Decode(&value); valueError != nil {
++			return nil, valueError
++		}
++		held[name] = value
++	}
++	if _, closeError := decoder.Token(); closeError != nil {
++		return nil, closeError
++	}
++	if _, endError := decoder.Token(); !errors.Is(endError, io.EOF) {
++		return nil, errors.New("it holds more after its object")
++	}
++	return held, nil
++}
++
++// entriesOf are the entries of the list held names name, each on form, none when it has no such member.
++func entriesOf(held map[string]json.RawMessage, name string, form entryForm) ([]string, error) {
++	written, isWritten := held[name]
++	if !isWritten {
++		return nil, nil
++	}
++	var entries []*string
++	if decodeError := json.Unmarshal(written, &entries); decodeError != nil {
++		return nil, fmt.Errorf("%s: %w", name, decodeError)
++	}
++	if entries == nil {
++		return nil, errors.New(name + " is null and not a list")
++	}
++	read := []string{}
++	for index, entry := range entries {
++		if entry == nil {
++			return nil, fmt.Errorf("%s: entry %d is null", name, index+1)
++		}
++		if refusal := entryRefusal(*entry, form); refusal != "" {
++			return nil, fmt.Errorf("%s: %q %s", name, *entry, refusal)
++		}
++		read = append(read, *entry)
++	}
++	return read, nil
++}
++
++// entryRefusal is why entry is off form, "" when it is on it. No entry is a pattern, and each part of a path is a name.
++// An entry off its form would name nothing in silence, or more than it says.
++func entryRefusal(entry string, form entryForm) string {
++	if entry == "" {
++		return "is empty"
++	}
++	if strings.ContainsAny(entry, `*?[\`) {
++		return "is a pattern or holds a backslash, and an entry is neither"
++	}
++	parts := strings.Split(entry, "/")
++	if form == wholePath && len(parts) > 1 && parts[len(parts)-1] == "" {
++		parts = parts[:len(parts)-1]
++	}
++	if form != wholePath && form != filePath && len(parts) > 1 {
++		return "holds a slash, and it is one name"
++	}
++	for _, part := range parts {
++		if part == "" || part == "." || part == ".." {
++			return "has an empty, `.` or `..` part"
++		}
++	}
++	return ""
++}
+diff --git a/go/command/steward/whole_run_paths/list_form_test.go b/go/command/steward/whole_run_paths/list_form_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..72a9d768fa167f409bd35387a2e901b65a86ce5f
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/list_form_test.go
+@@ -0,0 +1,85 @@
++package whole_run_paths
++
++import (
++	"encoding/json"
++	"fmt"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++// sharedCases are testdata/never-judge.json, the table loom's contract/never-judge.json holds byte for byte: a list,
++// the paths it covers with the entry that does and those it doesn't with none, and what neverJudge may not say, each
++// beside the table's wholeRunPaths but where a row has its own.
++type sharedCases struct {
++	WholeRunPaths json.RawMessage `json:"wholeRunPaths"`
++	NeverJudge    json.RawMessage `json:"neverJudge"`
++	Paths         []struct {
++		Name  string  `json:"name"`
++		Path  string  `json:"path"`
++		Entry *string `json:"entry"`
++	} `json:"paths"`
++	Refused []struct {
++		Name          string          `json:"name"`
++		WholeRunPaths json.RawMessage `json:"wholeRunPaths"`
++		NeverJudge    json.RawMessage `json:"neverJudge"`
++	} `json:"refused"`
++}
++
++// listText is ListPath's text with the two members as they are written.
++func listText(paths json.RawMessage, never json.RawMessage) []byte {
++	return fmt.Appendf(nil, "{ \"wholeRunPaths\": %s, \"neverJudge\": %s }\n", paths, never)
++}
++
++// A changed file runs every test by the rules Loom reads the list by, held by the one table both read, and a text off
++// the form is no list, those a table of JSON can't hold among them. A change renames a file under both its names, and
++// each is a path of its own to both readers. Mutants: a path an entry names alone left out by neverJudge; a folder's
++// name matched by how it opens; a pattern taken as an entry; a member said twice read by its last; a listed folder
++// neverJudge leaves nothing of taken.
++func TestTheListIsReadAsLoomReadsIt(test *testing.T) {
++	test.Parallel()
++	content, readError := os.ReadFile(filepath.Join("testdata", "never-judge.json"))
++	if readError != nil {
++		test.Fatal(readError)
++	}
++	var cases sharedCases
++	if decodeError := json.Unmarshal(content, &cases); decodeError != nil {
++		test.Fatal(decodeError)
++	}
++	if len(cases.Paths) == 0 || len(cases.Refused) == 0 {
++		test.Fatal("the shared table holds no path or nothing refused, so nothing is judged")
++	}
++	list, listError := Listed(listText(cases.WholeRunPaths, cases.NeverJudge))
++	if listError != nil {
++		test.Fatal(listError)
++	}
++	for _, row := range cases.Paths {
++		if holds := list.Holds(row.Path); holds != (row.Entry != nil) {
++			test.Errorf("%s, %s, is held: %t, want %t", row.Name, row.Path, holds, row.Entry != nil)
++		}
++	}
++	for _, row := range cases.Refused {
++		paths := row.WholeRunPaths
++		if paths == nil {
++			paths = cases.WholeRunPaths
++		}
++		if read, refusal := Listed(listText(paths, row.NeverJudge)); refusal == nil {
++			test.Errorf("%s is read as the list %+v, want none", row.Name, read)
++		}
++	}
++	for name, text := range map[string]string{
++		"a kind said twice":        `{ "wholeRunPaths": ["a/"], "neverJudge": { "files": [], "files": ["a/b.go"] } }`,
++		"neverJudge said twice":    `{ "wholeRunPaths": ["a/"], "neverJudge": {}, "neverJudge": { "files": ["b"] } }`,
++		"wholeRunPaths said twice": `{ "wholeRunPaths": ["a/"], "wholeRunPaths": ["b/"] }`,
++		"no wholeRunPaths":         `{ "neverJudge": {} }`,
++		"an empty wholeRunPaths":   `{ "wholeRunPaths": [] }`,
++		"a kind in another case":   `{ "wholeRunPaths": ["a/"], "neverJudge": { "Files": ["a/b.go"] } }`,
++		"a kind that is null":      `{ "wholeRunPaths": ["a/"], "neverJudge": { "files": null } }`,
++		"more after the object":    `{ "wholeRunPaths": ["a/"] } }`,
++		"a list and no object":     `["a/"]`,
++	} {
++		if read, refusal := Listed([]byte(text)); refusal == nil {
++			test.Errorf("%s is read as the list %+v, want none:\n%s", name, read, text)
++		}
++	}
++}
+diff --git a/go/command/steward/whole_run_paths/never_judge.go b/go/command/steward/whole_run_paths/never_judge.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2fc14929c293dfebe10d27de218a83a2b0a8ac3
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/never_judge.go
+@@ -0,0 +1,26 @@
++package whole_run_paths
++
++import (
++	"path"
++	"slices"
++	"strings"
++)
++
++// NeverJudge names the files under a listed folder that judge nothing, in three kinds: Files by their whole paths from
++// the root, Endings by how a file's own name ends, and Folders by the name of any folder a file lies in, as one whole
++// part of its path.
++type NeverJudge struct {
++	Files   []string
++	Endings []string
++	Folders []string
++}
++
++// Names says place, a file's path from the root, is one of never's.
++func (never NeverJudge) Names(place string) bool {
++	folder, name := path.Split(place)
++	return slices.Contains(never.Files, place) ||
++		slices.ContainsFunc(never.Endings, func(ending string) bool { return strings.HasSuffix(name, ending) }) ||
++		slices.ContainsFunc(strings.Split(folder, "/"), func(part string) bool {
++			return part != "" && slices.Contains(never.Folders, part)
++		})
++}
+diff --git a/go/command/steward/whole_run_paths/never_judge_test.go b/go/command/steward/whole_run_paths/never_judge_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..672781c9f076f21e8e7ea76bac55ce270052dc37
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/never_judge_test.go
+@@ -0,0 +1,283 @@
++package whole_run_paths
++
++import (
++	"fmt"
++	"go/ast"
++	"go/parser"
++	"go/token"
++	"io/fs"
++	"maps"
++	"os"
++	"path"
++	"path/filepath"
++	"slices"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++// judgePath is the package that decides which passes a merge reuses, with all it links.
++const judgePath = stewardPath + "/whole_suite"
++
++// namedSafely are the words what judges a pass holds that neverJudge would leave a file out by, each by its file, with
++// how often it's there and why no edit to a file so named changes a verdict of a package whose key doesn't hold it. A
++// person has read each. One more use of a word, or a word in another file, is red until someone has read that too.
++var namedSafely = map[string]struct {
++	times int
++	why   string
++}{
++	"go/command/steward/records/policy.go go/internal/regexp/testdata/generate-runtime-properties.py": {
++		times: 1,
++		why:   "the words of a generated file's first line, compared and never opened",
++	},
++	"go/command/steward/renames/renames.go _test.go": {
++		times: 3,
++		why:   "tells a test's name from another's among the paths a change renames",
++	},
++	"go/command/steward/unit_key/listed_package.go _test.go": {
++		times: 2,
++		why:   "parts a package's own tests, which its key holds, from its other files",
++	},
++	"go/command/steward/unit_key/product_tests.go _test.go": {
++		times: 1,
++		why:   "asks only whether the tree holds a product test at all, and refuses to key a tree whose policy is gone",
++	},
++	"go/command/steward/unit_key/product_tests.go testdata": {
++		times: 1,
++		why:   "passes over what go passes over",
++	},
++	"go/command/steward/unit_key/build_floor/closure_directory.go _test.go": {
++		times: 1,
++		why:   "leaves a dependency's tests out of what a package builds",
++	},
++	"go/command/steward/unit_key/build_floor/unit_judge.go _test.go": {
++		times: 1,
++		why:   "reads a test only for the package whose own it is, and its key holds it",
++	},
++	"go/compiler/build_cache/go_request.go _test.go": {
++		times: 1,
++		why:   "tells a test among the files of a build it was asked for",
++	},
++	"go/compiler/build_cache/reads.go _test.go": {
++		times: 1,
++		why:   "leaves tests out of what a product is built from",
++	},
++	"go/compiler/build_cache/settle.go _test.go": {
++		times: 2,
++		why:   "leaves tests out of what a product is built from",
++	},
++	"go/internal/reads_lines/classifier.go _test.go": {
++		times: 1,
++		why:   "makes executors.txt's lines, which Plan does in every merge",
++	},
++	"go/internal/reads_lines/reference_graph.go _test.go": {
++		times: 2,
++		why:   "makes executors.txt's lines, which Plan does in every merge",
++	},
++	"go/internal/reads_lines/package_directories.go testdata": {
++		times: 1,
++		why:   "passes over what go passes over",
++	},
++	"go/internal/reads_lines/reads_lines.go testdata": {
++		times: 3,
++		why:   "passes over what go passes over",
++	},
++	"go/internal/reads_lines/reads_lines.go go/command/steward/policy/executors.txt": {
++		times: 1,
++		why:   "each key holds its package's lines of it, the base's and the change's (whole_suite's policyOf)",
++	},
++}
++
++// sources are the Go files of the package at directory, its tests left out and every platform's read, each parsed with
++// its comments, by its path from the root.
++func sources(test *testing.T, directory string) map[string]*ast.File {
++	test.Helper()
++	entries, readError := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
++	if readError != nil {
++		test.Fatal(readError)
++	}
++	files := map[string]*ast.File{}
++	for _, entry := range entries {
++		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
++			continue
++		}
++		place := path.Join(directory, entry.Name())
++		file, parseError := parser.ParseFile(token.NewFileSet(), filepath.Join(root, filepath.FromSlash(place)), nil,
++			parser.ParseComments)
++		if parseError != nil {
++			test.Fatal(parseError)
++		}
++		files[place] = file
++	}
++	return files
++}
++
++// embedded are the files the `go:embed` lines of file, in the package at directory, name, a folder's all below it.
++func embedded(test *testing.T, directory string, file *ast.File) []string {
++	test.Helper()
++	var places []string
++	for _, group := range file.Comments {
++		for _, comment := range group.List {
++			patterns, isEmbed := strings.CutPrefix(comment.Text, "//go:embed ")
++			if !isEmbed {
++				continue
++			}
++			for pattern := range strings.FieldsSeq(patterns) {
++				from := filepath.Join(root, filepath.FromSlash(directory))
++				matches, globError := filepath.Glob(filepath.Join(from, strings.TrimPrefix(pattern, "all:")))
++				if globError != nil || len(matches) == 0 {
++					test.Fatalf("%s embeds %q, which names no file this test can find (%v)", directory, pattern,
++						globError)
++				}
++				for _, match := range matches {
++					places = append(places, filesBelow(test, match)...)
++				}
++			}
++		}
++	}
++	return places
++}
++
++// filesBelow are the files at or below the path at, by their paths from the root.
++func filesBelow(test *testing.T, at string) []string {
++	test.Helper()
++	var places []string
++	walkError := filepath.WalkDir(at, func(name string, entry fs.DirEntry, entryError error) error {
++		if entryError != nil || entry.IsDir() {
++			return entryError
++		}
++		relative, relativeError := filepath.Rel(root, name)
++		places = append(places, filepath.ToSlash(relative))
++		return relativeError
++	})
++	if walkError != nil {
++		test.Fatal(walkError)
++	}
++	return places
++}
++
++// leftOutBy says a file at a path that ends in word, or lies in a folder it names, may be one of never's: a part of it
++// is a folder's name there, its last part has one of the endings, or it is the name of one of the files.
++func leftOutBy(never NeverJudge, word string) bool {
++	name := path.Base(word)
++	return slices.ContainsFunc(strings.Split(word, "/"), func(part string) bool {
++		return slices.Contains(never.Folders, part)
++	}) || slices.ContainsFunc(never.Endings, func(ending string) bool {
++		return strings.HasSuffix(name, ending)
++	}) || slices.ContainsFunc(never.Files, func(file string) bool { return path.Base(file) == name })
++}
++
++// words are the words of file's texts that could be a path or part of one, its imports' left out.
++func words(test *testing.T, file *ast.File) []string {
++	test.Helper()
++	var found []string
++	ast.Inspect(file, func(node ast.Node) bool {
++		if _, isImport := node.(*ast.ImportSpec); isImport {
++			return false
++		}
++		literal, isLiteral := node.(*ast.BasicLit)
++		if !isLiteral || literal.Kind != token.STRING {
++			return true
++		}
++		text, unquoteError := strconv.Unquote(literal.Value)
++		if unquoteError != nil {
++			test.Fatal(unquoteError)
++		}
++		for _, word := range strings.FieldsFunc(text, func(character rune) bool {
++			return !strings.ContainsRune("./_-*", character) && (character < '0' || character > '9') &&
++				(character < 'a' || character > 'z') && (character < 'A' || character > 'Z')
++		}) {
++			found = append(found, strings.TrimRight(word, "."))
++		}
++		return true
++	})
++	return found
++}
++
++// Nothing neverJudge leaves out judges: no file go compiles or embeds into steward is one, the files the sandbox script
++// names aren't (TestEveryChangeToWhatDecidesASkipRunsEveryTest), and what decides a pass names no such file, but for
++// the uses a person has read (namedSafely). An ending or a folder's name reaches files nobody has written yet, so this
++// holds each change and not only today's. It can't see a path put together from parts none of which is such a name. And
++// every entry leaves something out. Mutants: baseline.json, which steward embeds, left out; every .json left out; a
++// file of a testdata folder opened by whole_suite; an entry that names nothing.
++func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
++	test.Parallel()
++	// Reads: *.go
++	// Reads: steward/Verify.jsonc
++	// Reads: go.mod
++	// Reads paths: *
++	list := listed(test)
++	held := submodules(test)
++	inSubmodule := func(place string) bool {
++		return slices.ContainsFunc(held, func(submodule string) bool { return strings.HasPrefix(place, submodule+"/") })
++	}
++	for directory := range linked(test, stewardPath) {
++		if inSubmodule(directory) {
++			continue
++		}
++		for place, file := range sources(test, directory) {
++			for _, built := range append(embedded(test, directory, file), place) {
++				if !list.Holds(built) {
++					test.Errorf("go builds %s into steward, and %s leaves it out of what judges", built, ListPath)
++				}
++			}
++		}
++	}
++	found := map[string]int{}
++	judges := map[string]*ast.File{stewardPath + "/main.go": sources(test, stewardPath)[stewardPath+"/main.go"]}
++	for directory := range linked(test, judgePath) {
++		if !inSubmodule(directory) {
++			maps.Copy(judges, sources(test, directory))
++		}
++	}
++	for place, file := range judges {
++		for _, word := range words(test, file) {
++			if leftOutBy(list.NeverJudge, word) {
++				found[place+" "+word]++
++			}
++		}
++	}
++	for _, use := range slices.Sorted(maps.Keys(found)) {
++		if safe := namedSafely[use]; safe.times != found[use] {
++			test.Errorf("what judges a pass names what neverJudge leaves out %d times where namedSafely has %d: %s. "+
++				"If it opens such a file, an edit to that file moves no key. Read it, and say in namedSafely why "+
++				"it's safe, or leave less out", found[use], safe.times, use)
++		}
++	}
++	for use, safe := range namedSafely {
++		if found[use] == 0 || strings.TrimSpace(safe.why) == "" {
++			test.Errorf("namedSafely has %q, which is there no more or says no why: take it off", use)
++		}
++	}
++	unused := unusedEntries(test, list)
++	if len(unused) > 0 {
++		test.Errorf("neverJudge's %q leave nothing out of any listed folder: take them off", unused)
++	}
++}
++
++// unusedEntries are the entries of list's neverJudge that name no file below a listed folder.
++func unusedEntries(test *testing.T, list List) []string {
++	test.Helper()
++	var places []string
++	for _, entry := range list.Paths {
++		if strings.HasSuffix(entry, "/") {
++			places = append(places, filesBelow(test, filepath.Join(root, filepath.FromSlash(entry)))...)
++		}
++	}
++	var unused []string
++	for kind, entries := range map[string][]string{
++		"files": list.NeverJudge.Files, "endings": list.NeverJudge.Endings, "folders": list.NeverJudge.Folders,
++	} {
++		for _, entry := range entries {
++			alone := map[string]NeverJudge{
++				"files": {Files: []string{entry}}, "endings": {Endings: []string{entry}},
++				"folders": {Folders: []string{entry}},
++			}[kind]
++			if !slices.ContainsFunc(places, alone.Names) {
++				unused = append(unused, fmt.Sprintf("%s %s", kind, entry))
++			}
++		}
++	}
++	slices.Sort(unused)
++	return unused
++}
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/embedded-file-left-out.patch b/go/command/steward/whole_run_paths/testdata/mutants/embedded-file-left-out.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..daf980cf397192a3127c8a324a290ad6f5b29260
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/embedded-file-left-out.patch
+@@ -0,0 +1,11 @@
++--- a/steward/Verify.jsonc
+++++ b/steward/Verify.jsonc
++@@ -22,7 +22,7 @@
++         "go.work.sum",
++     ],
++     "neverJudge": {
++-        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
+++        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/unit_key/build_floor/baseline.json"],
++         "endings": ["_test.go", ".md", ".patch"],
++         "folders": ["testdata"],
++     },
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/entry-alone-left-out.patch b/go/command/steward/whole_run_paths/testdata/mutants/entry-alone-left-out.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..533acba7eb994ef68b9c7c4b9aeac62a9502e812
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/entry-alone-left-out.patch
+@@ -0,0 +1,15 @@
++--- a/go/command/steward/whole_run_paths/list.go
+++++ b/go/command/steward/whole_run_paths/list.go
++@@ -16,10 +16,7 @@
++ // itself, a path an entry names alone, whatever neverJudge says, and a file below a listed folder that neverJudge
++ // doesn't name.
++ func (list List) Holds(place string) bool {
++-	if place == ListPath || slices.Contains(list.Paths, place) {
++-		return true
++-	}
++-	return !list.NeverJudge.Names(place) && slices.ContainsFunc(list.Paths, func(entry string) bool {
++-		return strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
+++	return place == ListPath || !list.NeverJudge.Names(place) && slices.ContainsFunc(list.Paths, func(entry string) bool {
+++		return place == entry || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
++ 	})
++ }
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/every-json-left-out.patch b/go/command/steward/whole_run_paths/testdata/mutants/every-json-left-out.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8831f3ca2d76cd9fc8e2ae5d61583b0f36378fe
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/every-json-left-out.patch
+@@ -0,0 +1,11 @@
++--- a/steward/Verify.jsonc
+++++ b/steward/Verify.jsonc
++@@ -23,7 +23,7 @@
++     ],
++     "neverJudge": {
++         "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
++-        "endings": ["_test.go", ".md", ".patch"],
+++        "endings": ["_test.go", ".md", ".patch", ".json"],
++         "folders": ["testdata"],
++     },
++ }
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/folder-left-out-whole-taken.patch b/go/command/steward/whole_run_paths/testdata/mutants/folder-left-out-whole-taken.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..a74fcafeb788e8a55dbcaaf709834122ece88c92
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/folder-left-out-whole-taken.patch
+@@ -0,0 +1,15 @@
++--- a/go/command/steward/whole_run_paths/list_form.go
+++++ b/go/command/steward/whole_run_paths/list_form.go
++@@ -92,12 +92,6 @@
++ 	for name := range kinds {
++ 		return List{}, fmt.Errorf("%s holds %q, and its kinds are files, endings and folders", neverJudgeMember, name)
++ 	}
++-	for _, entry := range list.Paths {
++-		if strings.HasSuffix(entry, "/") && list.NeverJudge.Names(entry) {
++-			return List{}, fmt.Errorf("%s leaves nothing of the folder %q that %s lists", neverJudgeMember, entry,
++-				pathsMember)
++-		}
++-	}
++ 	return list, nil
++ }
++ 
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/folder-matched-by-its-start.patch b/go/command/steward/whole_run_paths/testdata/mutants/folder-matched-by-its-start.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..07ad7cf8e7d1ea666c4db8885577ebc50554db53
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/folder-matched-by-its-start.patch
+@@ -0,0 +1,10 @@
++--- a/go/command/steward/whole_run_paths/never_judge.go
+++++ b/go/command/steward/whole_run_paths/never_judge.go
++@@ -21,6 +21,6 @@
++ 	return slices.Contains(never.Files, place) ||
++ 		slices.ContainsFunc(never.Endings, func(ending string) bool { return strings.HasSuffix(name, ending) }) ||
++ 		slices.ContainsFunc(strings.Split(folder, "/"), func(part string) bool {
++-			return part != "" && slices.Contains(never.Folders, part)
+++			return slices.ContainsFunc(never.Folders, func(name string) bool { return strings.HasPrefix(part, name) })
++ 		})
++ }
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/member-said-twice-taken.patch b/go/command/steward/whole_run_paths/testdata/mutants/member-said-twice-taken.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..e543044be016077fb3a11a6e8295ca73f3fa8e56
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/member-said-twice-taken.patch
+@@ -0,0 +1,12 @@
++--- a/go/command/steward/whole_run_paths/list_form.go
+++++ b/go/command/steward/whole_run_paths/list_form.go
++@@ -120,9 +120,6 @@
++ 		if !isName {
++ 			return nil, fmt.Errorf("it holds %v where a member's name belongs", token)
++ 		}
++-		if _, isHeld := held[name]; isHeld {
++-			return nil, fmt.Errorf("it says %q twice", name)
++-		}
++ 		var value json.RawMessage
++ 		if valueError := decoder.Decode(&value); valueError != nil {
++ 			return nil, valueError
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/pattern-taken.patch b/go/command/steward/whole_run_paths/testdata/mutants/pattern-taken.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..dba36575a16f3996d97d976c3bd34d097df27ee6
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/pattern-taken.patch
+@@ -0,0 +1,12 @@
++--- a/go/command/steward/whole_run_paths/list_form.go
+++++ b/go/command/steward/whole_run_paths/list_form.go
++@@ -170,9 +170,6 @@
++ 	if entry == "" {
++ 		return "is empty"
++ 	}
++-	if strings.ContainsAny(entry, `*?[\`) {
++-		return "is a pattern or holds a backslash, and an entry is neither"
++-	}
++ 	parts := strings.Split(entry, "/")
++ 	if form == wholePath && len(parts) > 1 && parts[len(parts)-1] == "" {
++ 		parts = parts[:len(parts)-1]
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/testdata-file-opened.patch b/go/command/steward/whole_run_paths/testdata/mutants/testdata-file-opened.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..ffa5eece9762d92ced3944cadbe07b05f7df73a5
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/testdata-file-opened.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/census.go
+++++ b/go/command/steward/whole_suite/census.go
++@@ -13,7 +13,7 @@
++ )
++ 
++ // SkipCensusPath is the skip census's rows, each a skip of Adamic's tests the census classes.
++-const SkipCensusPath = gate.PolicyFolder + "skip-census.json"
+++const SkipCensusPath = "go/command/steward/whole_suite/testdata/skip-census.json"
++ 
++ // The rules of a skip's Finding the census fails: one no row classes, one whose row says the run lacked an input it
++ // needs, and a pending one whose branch is on main, or can't be asked about, while the test still skips.
+diff --git a/go/command/steward/whole_run_paths/testdata/mutants/unused-entry-kept.patch b/go/command/steward/whole_run_paths/testdata/mutants/unused-entry-kept.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..5510b34f0d4816d23118b23b736c07e7e9afb186
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/mutants/unused-entry-kept.patch
+@@ -0,0 +1,10 @@
++--- a/steward/Verify.jsonc
+++++ b/steward/Verify.jsonc
++@@ -24,6 +24,6 @@
++     "neverJudge": {
++         "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
++         "endings": ["_test.go", ".md", ".patch"],
++-        "folders": ["testdata"],
+++        "folders": ["testdata", "nowhere"],
++     },
++ }
+diff --git a/go/command/steward/whole_run_paths/testdata/never-judge.json b/go/command/steward/whole_run_paths/testdata/never-judge.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..83249b87f03bd6ec7ff11a77f8034f0f51892424
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/testdata/never-judge.json
+@@ -0,0 +1,99 @@
++{
++    "wholeRunPaths": [
++        "go/command/steward/",
++        "go/setup/run_test.go",
++        "go/setup/testdata/run.sh",
++        "go.mod",
++        "libraries/cohere"
++    ],
++    "neverJudge": {
++        "files": ["go/command/steward/policy/executors.txt", "go.mod"],
++        "endings": ["_test.go", ".md", ".jsonc"],
++        "folders": ["testdata"]
++    },
++    "paths": [
++        { "name": "a file that judges", "path": "go/command/steward/plan.go", "entry": "go/command/steward/" },
++        { "name": "a file neverJudge names whole", "path": "go/command/steward/policy/executors.txt", "entry": null },
++        {
++            "name": "the same name in another folder",
++            "path": "go/command/steward/executors.txt",
++            "entry": "go/command/steward/"
++        },
++        { "name": "a file by its ending", "path": "go/command/steward/plan_test.go", "entry": null },
++        {
++            "name": "an ending inside a file's name",
++            "path": "go/command/steward/plan_test.go.txt",
++            "entry": "go/command/steward/"
++        },
++        { "name": "an ending that is the whole name", "path": "go/command/steward/a/.md", "entry": null },
++        {
++            "name": "an ending on a folder's name alone",
++            "path": "go/command/steward/notes.md/plan.go",
++            "entry": "go/command/steward/"
++        },
++        { "name": "an ending in capitals", "path": "go/command/steward/NOTES.MD", "entry": "go/command/steward/" },
++        {
++            "name": "a file under a folder, however deep",
++            "path": "go/command/steward/a/testdata/b/c.json",
++            "entry": null
++        },
++        {
++            "name": "a folder whose name only begins so",
++            "path": "go/command/steward/testdata_old/a.json",
++            "entry": "go/command/steward/"
++        },
++        {
++            "name": "a file that has the folder's name",
++            "path": "go/command/steward/testdata",
++            "entry": "go/command/steward/"
++        },
++        {
++            "name": "a file an entry names, by an ending",
++            "path": "go/setup/run_test.go",
++            "entry": "go/setup/run_test.go"
++        },
++        {
++            "name": "a file an entry names, under a folder",
++            "path": "go/setup/testdata/run.sh",
++            "entry": "go/setup/testdata/run.sh"
++        },
++        { "name": "a file an entry names, by its whole path", "path": "go.mod", "entry": "go.mod" },
++        { "name": "a submodule an entry names", "path": "libraries/cohere", "entry": "libraries/cohere" },
++        {
++            "name": "the list's own file, by an ending",
++            "path": "steward/Verify.jsonc",
++            "entry": "steward/Verify.jsonc"
++        },
++        { "name": "a file no entry covers", "path": "go/library/a_test.go", "entry": null }
++    ],
++    "refused": [
++        {
++            "name": "a listed folder it lets off whole",
++            "wholeRunPaths": ["go/command/steward/", "go/compiler/toolchain/testdata/"],
++            "neverJudge": { "folders": ["testdata"] }
++        },
++        {
++            "name": "a listed folder under one it lets off",
++            "wholeRunPaths": ["go/testdata/toolchain/", "go.mod"],
++            "neverJudge": { "folders": ["testdata"] }
++        },
++        { "name": "no object", "neverJudge": ["testdata"] },
++        { "name": "null", "neverJudge": null },
++        { "name": "a name nobody knows", "neverJudge": { "file": ["a.txt"] } },
++        { "name": "no list", "neverJudge": { "files": "a.txt" } },
++        { "name": "an entry that is no text", "neverJudge": { "files": ["a.txt", 7] } },
++        { "name": "an empty file", "neverJudge": { "files": [""] } },
++        { "name": "a folder where a file is named", "neverJudge": { "files": ["go/notes/"] } },
++        { "name": "a file from the root by a slash", "neverJudge": { "files": ["/a.txt"] } },
++        { "name": "a file through its parent", "neverJudge": { "files": ["go/../a.txt"] } },
++        { "name": "a file's empty part", "neverJudge": { "files": ["go//a.txt"] } },
++        { "name": "a pattern", "neverJudge": { "files": ["go/*.txt"] } },
++        { "name": "a backslash", "neverJudge": { "files": ["go\\a.txt"] } },
++        { "name": "an empty ending", "neverJudge": { "endings": [""] } },
++        { "name": "an ending as a pattern", "neverJudge": { "endings": ["*_test.go"] } },
++        { "name": "an ending with a slash", "neverJudge": { "endings": ["notes/a.md"] } },
++        { "name": "an empty folder", "neverJudge": { "folders": [""] } },
++        { "name": "a folder with its slash", "neverJudge": { "folders": ["testdata/"] } },
++        { "name": "the folder above", "neverJudge": { "folders": [".."] } }
++    ]
++}
+diff --git a/go/command/steward/whole_run_paths/whole_run_paths.go b/go/command/steward/whole_run_paths/whole_run_paths.go
+index 4a1b41bc25c7be9472ef7346cb5d1083f55dab2c..4affd2a398c18f49e6466046ac02f467bab99f57 100644
+--- a/go/command/steward/whole_run_paths/whole_run_paths.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+@@ -1,75 +1,66 @@
+ // Package whole_run_paths reads steward/Verify.jsonc's wholeRunPaths, what decides which tests a merge may skip
+ // (#qm55c1n). A merge that changes any of it runs every test, since the steward doing the skipping would be the changed
+-// one, and Loom reads the list from landed main (#ctemke5). Every test's key holds each entry by its git object
+-// (#99zg2q7), so a pass made by another steward is never found. A person writes the list, and this package's test keeps
+-// it whole: each package go links into steward, the sandbox script the tests run under and what that names, and the
+-// files that say which modules go builds with.
++// one, and Loom reads the list from landed main (#ctemke5). Every test's key holds what the list names by its git
++// objects (#99zg2q7), so a pass made by another steward is never found. A person writes the list, and this package's
++// test keeps it whole: each package go links into steward, the sandbox script the tests run under and what that names,
++// and the files that say which modules go builds with.
+ //
+-// A file every key holds from both the base and the change needs no place on the list, since an edit to it moves the
+-// keys it bears on by itself: go/command/steward/policy's executors.txt, compiler-dependencies.json and
+-// product-order.json (whole_suite's policyOf). They are on it all the same, under go/command/steward/: an entry is one
+-// file or a whole folder, so it can't leave some of a folder out, and running every test for them is only slower.
++// A listed folder also holds files that judge nothing: its tests, their data, notes. neverJudge names those, and
++// neither Loom's list nor any key holds them, so a merge that only adds a test may reuse passes (#wnrmmj6). Each stays
++// in the key of every package that reads it. executors.txt is one of them, since a key holds its own package's lines of
++// it from both the base and the change (whole_suite's policyOf). This package's test also holds that what judges a pass
++// compiles, embeds and names none of them, but for what a person has read and said why.
+ package whole_run_paths
+ 
+ import (
+-	"encoding/json"
+ 	"errors"
+ 	"fmt"
+-	"regexp"
+ 	"strings"
+ 
+ 	"github.com/system-inc/adamic/go/command/steward/renames"
+ )
+ 
+-// ListPath is the file that holds the list, from the repository's root.
++// ListPath is the file that holds the list, from the repository's root. It counts as listed itself, whatever it says,
++// so a change to the list runs every test and moves every key.
+ const ListPath = "steward/Verify.jsonc"
+ 
+-// lastComma is a comma after an array's or an object's last member, which cohere writes and json can't read.
+-var lastComma = regexp.MustCompile(`,(\s*[\]}])`)
+-
+-// Listed are the entries of content's wholeRunPaths, content being ListPath's. The file is laid out as cohere writes
+-// it: a comma may follow the last member, and a comment has its line to itself. Anything else json can't read is an
+-// error, and so is a list that names nothing, since a run would then hold itself to no steward at all.
+-func Listed(content []byte) ([]string, error) {
+-	var lines []string
+-	for line := range strings.SplitSeq(string(content), "\n") {
+-		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
+-			lines = append(lines, line)
+-		}
++// Objects are the files and submodules list holds at commit (Holds), each to its mode, its type and its git object, so
++// a byte, a name or a mode of any of them moves one, and nothing below a listed folder that judges nothing does. An
++// entry that ends in a slash is a folder, and any other is a file or a submodule. One that names nothing there, or
++// something of the other kind, is an error, and so is a folder neverJudge leaves nothing of: an edit to what it meant
++// would move no key.
++func Objects(git renames.Git, commit string, list List) (map[string]string, error) {
++	arguments := []string{"ls-tree", "-r", "-z", "--full-tree", commit, "--", ListPath}
++	for _, entry := range list.Paths {
++		arguments = append(arguments, strings.TrimSuffix(entry, "/"))
+ 	}
+-	plain := lastComma.ReplaceAllString(strings.Join(lines, "\n"), "$1")
+-	var list struct {
+-		WholeRunPaths []string `json:"wholeRunPaths"`
++	output, listError := git(nil, arguments...)
++	if listError != nil {
++		return nil, fmt.Errorf("what %s lists can't be read at %s: %w", ListPath, commit, listError)
+ 	}
+-	if decodeError := json.Unmarshal([]byte(plain), &list); decodeError != nil {
+-		return nil, fmt.Errorf("%s: %w", ListPath, decodeError)
++	objects := map[string]string{}
++	for row := range strings.SplitSeq(strings.TrimSuffix(string(output), "\x00"), "\x00") {
++		// `<mode> <type> <object>\t<path>`
++		held, place, found := strings.Cut(row, "\t")
++		if !found || len(strings.Fields(held)) != 3 {
++			return nil, fmt.Errorf("git lists %q at %s, which names no object", row, commit)
++		}
++		if list.Holds(place) {
++			objects[place] = held
++		}
+ 	}
+-	if len(list.WholeRunPaths) == 0 {
+-		return nil, errors.New(ListPath + " names no path in wholeRunPaths")
++	if objects[ListPath] == "" {
++		return nil, errors.New(ListPath + " isn't held at " + commit)
+ 	}
+-	return list.WholeRunPaths, nil
+-}
+-
+-// Objects are entries at commit, each to its mode, its type and its git object, `040000 tree <id>` for a folder, whose
+-// object moves with any byte, name or mode below it, and a submodule's the commit it is pinned at. An entry that ends
+-// in a slash is a folder, and any other is a file or a submodule, as Loom reads them. One that names nothing there, or
+-// something of the other kind, is an error: left out, an edit to what it meant would move no key.
+-func Objects(git renames.Git, commit string, entries []string) (map[string]string, error) {
+-	objects := map[string]string{}
+-	for _, entry := range entries {
+-		place := strings.TrimSuffix(entry, "/")
+-		output, listError := git(nil, "ls-tree", "-z", "--full-tree", commit, "--", place)
+-		if listError != nil {
+-			return nil, fmt.Errorf("%s's %q can't be read at %s: %w", ListPath, entry, commit, listError)
++	for _, entry := range list.Paths {
++		_, named := objects[entry]
++		for place := range objects {
++			named = named || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
+ 		}
+-		// `<mode> <type> <object>\t<path>`
+-		held, named, found := strings.Cut(strings.TrimSuffix(string(output), "\x00"), "\t")
+-		words := strings.Fields(held)
+-		if !found || named != place || len(words) != 3 || (words[1] == "tree") != strings.HasSuffix(entry, "/") {
+-			return nil, fmt.Errorf("%s's entry %q names nothing at %s: a folder ends in a slash, and a file or a "+
+-				"submodule doesn't (git says %q)", ListPath, entry, commit, output)
++		if !named {
++			return nil, fmt.Errorf("%s's entry %q names nothing that judges at %s: a folder ends in a slash, and a "+
++				"file or a submodule doesn't", ListPath, entry, commit)
+ 		}
+-		objects[entry] = held
+ 	}
+ 	return objects, nil
+ }
+diff --git a/go/command/steward/whole_run_paths/whole_run_paths.mutants.md b/go/command/steward/whole_run_paths/whole_run_paths.mutants.md
+index d6239dbbf79d43960e2bf3f0f1ec1b3140d3c37c..ba00177f0c234eddafe79d4d7a2405102412d56d 100644
+--- a/go/command/steward/whole_run_paths/whole_run_paths.mutants.md
++++ b/go/command/steward/whole_run_paths/whole_run_paths.mutants.md
+@@ -1,12 +1,22 @@
+ # Whole run paths: mutants
+ 
+ A merge that skips tests trusts the code that decides what to skip, so a change to that code runs every test
+-(#qm55c1n). `steward/Verify.jsonc` lists it by hand under `wholeRunPaths`, and the test is what keeps the list whole.
+-Each mutant below turns it red.
++(#qm55c1n). `steward/Verify.jsonc` lists it by hand under `wholeRunPaths`, and a test keeps the list whole. `neverJudge`
++leaves out what lies in a listed folder and judges nothing (#wnrmmj6): a second test holds that nothing that judges is
++left out, and a third that the list is read by the table Loom reads it by. Each mutant below turns its test red.
+ 
+-| Mutant                   | Edit                                                                                         | Patch                                                                                | Red                                              | Run                                                                                                                                                  |
+-| ------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| uncovered-package-linked | Steward links a package no entry covers, so a change to it could skip tests on its own word. | `go/command/steward/whole_run_paths/testdata/mutants/uncovered-package-linked.patch` | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
+-| entry-taken-off          | A package steward links is taken off the list.                                               | `go/command/steward/whole_run_paths/testdata/mutants/entry-taken-off.patch`          | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
+-| entry-names-nothing      | An entry names a folder that isn't there, as one that moved would leave it.                  | `go/command/steward/whole_run_paths/testdata/mutants/entry-names-nothing.patch`      | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
+-| sourced-script-left-off  | A script the sandbox sources is left off the list.                                           | `go/command/steward/whole_run_paths/testdata/mutants/sourced-script-left-off.patch`  | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
++| Mutant                      | Edit                                                                                               | Patch                                                                                   | Red                                              | Run                                                                                                                                                  |
++| --------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
++| uncovered-package-linked    | Steward links a package no entry covers, so a change to it could skip tests on its own word.       | `go/command/steward/whole_run_paths/testdata/mutants/uncovered-package-linked.patch`    | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
++| entry-taken-off             | A package steward links is taken off the list.                                                     | `go/command/steward/whole_run_paths/testdata/mutants/entry-taken-off.patch`             | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
++| entry-names-nothing         | An entry names a folder that isn't there, as one that moved would leave it.                        | `go/command/steward/whole_run_paths/testdata/mutants/entry-names-nothing.patch`         | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
++| sourced-script-left-off     | A script the sandbox sources is left off the list.                                                 | `go/command/steward/whole_run_paths/testdata/mutants/sourced-script-left-off.patch`     | `TestEveryChangeToWhatDecidesASkipRunsEveryTest` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryChangeToWhatDecidesASkipRunsEveryTest$' ./go/command/steward/whole_run_paths/` |
++| embedded-file-left-out      | The floor's baseline, which go embeds into steward, is left out, so an edit to it moves no key.    | `go/command/steward/whole_run_paths/testdata/mutants/embedded-file-left-out.patch`      | `TestWhatNeverJudgesIsNoPartOfAJudge`            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWhatNeverJudgesIsNoPartOfAJudge$' ./go/command/steward/whole_run_paths/`            |
++| every-json-left-out         | Every .json is left out by its ending, the ones steward embeds and opens among them.               | `go/command/steward/whole_run_paths/testdata/mutants/every-json-left-out.patch`         | `TestWhatNeverJudgesIsNoPartOfAJudge`            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWhatNeverJudgesIsNoPartOfAJudge$' ./go/command/steward/whole_run_paths/`            |
++| testdata-file-opened        | What judges a pass opens a file in a testdata folder, which every key leaves out.                  | `go/command/steward/whole_run_paths/testdata/mutants/testdata-file-opened.patch`        | `TestWhatNeverJudgesIsNoPartOfAJudge`            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWhatNeverJudgesIsNoPartOfAJudge$' ./go/command/steward/whole_run_paths/`            |
++| unused-entry-kept           | neverJudge names a folder there is none of, so it waits to leave out one nobody has read.          | `go/command/steward/whole_run_paths/testdata/mutants/unused-entry-kept.patch`           | `TestWhatNeverJudgesIsNoPartOfAJudge`            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWhatNeverJudgesIsNoPartOfAJudge$' ./go/command/steward/whole_run_paths/`            |
++| entry-alone-left-out        | neverJudge leaves out a file wholeRunPaths names alone.                                            | `go/command/steward/whole_run_paths/testdata/mutants/entry-alone-left-out.patch`        | `TestTheListIsReadAsLoomReadsIt`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheListIsReadAsLoomReadsIt$' ./go/command/steward/whole_run_paths/`                 |
++| folder-matched-by-its-start | A folder is left out when its name only opens with an entry's, as testdata_old does with testdata. | `go/command/steward/whole_run_paths/testdata/mutants/folder-matched-by-its-start.patch` | `TestTheListIsReadAsLoomReadsIt`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheListIsReadAsLoomReadsIt$' ./go/command/steward/whole_run_paths/`                 |
++| member-said-twice-taken     | A kind said twice is read by its last, where Loom refuses the file.                                | `go/command/steward/whole_run_paths/testdata/mutants/member-said-twice-taken.patch`     | `TestTheListIsReadAsLoomReadsIt`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheListIsReadAsLoomReadsIt$' ./go/command/steward/whole_run_paths/`                 |
++| folder-left-out-whole-taken | neverJudge leaves a listed folder out whole, so an edit to anything in it moves no key.            | `go/command/steward/whole_run_paths/testdata/mutants/folder-left-out-whole-taken.patch` | `TestTheListIsReadAsLoomReadsIt`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheListIsReadAsLoomReadsIt$' ./go/command/steward/whole_run_paths/`                 |
++| pattern-taken               | A pattern is taken as an entry, and names nothing in silence, where Loom refuses the file.         | `go/command/steward/whole_run_paths/testdata/mutants/pattern-taken.patch`               | `TestTheListIsReadAsLoomReadsIt`                 | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheListIsReadAsLoomReadsIt$' ./go/command/steward/whole_run_paths/`                 |
+diff --git a/go/command/steward/whole_run_paths/whole_run_paths_test.go b/go/command/steward/whole_run_paths/whole_run_paths_test.go
+index 790984f64aac7c1ed33b4ed31faf38b018fdf5ad..58017a6a204b68c1cfae61d644d5a8540e95da00 100644
+--- a/go/command/steward/whole_run_paths/whole_run_paths_test.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths_test.go
+@@ -37,14 +37,14 @@ func read(test *testing.T, relative string) string {
+ 	return string(contents)
+ }
+ 
+-// listed are the entries of ListPath's wholeRunPaths, as every key reads them (Listed).
+-func listed(test *testing.T) []string {
++// listed is what ListPath lists, as every key reads it (Listed).
++func listed(test *testing.T) List {
+ 	test.Helper()
+-	entries, listError := Listed([]byte(read(test, ListPath)))
++	list, listError := Listed([]byte(read(test, ListPath)))
+ 	if listError != nil {
+ 		test.Fatalf("%v, and a merge would skip on a changed steward's word", listError)
+ 	}
+-	return entries
++	return list
+ }
+ 
+ // covers says entries hold place, a file, a folder or a submodule from the root, as Loom reads them: one that ends in a
+@@ -96,18 +96,18 @@ func importsOf(test *testing.T, directory string) []string {
+ 	return slices.Sorted(maps.Keys(imported))
+ }
+ 
+-// linked are the places in the tree go links into steward, each with the package that brought it in: this module's
+-// packages by their folders, and a package of a module go.mod replaces with a folder of the tree by that folder. A
+-// module from outside the tree is go.sum's to hold.
+-func linked(test *testing.T) map[string]string {
++// linked are the places in the tree go links into the program or package at start, itself among them, each with the
++// package that brought it in: this module's packages by their folders, and a package of a module go.mod replaces with a
++// folder of the tree by that folder. A module from outside the tree is go.sum's to hold.
++func linked(test *testing.T, start string) map[string]string {
+ 	test.Helper()
+ 	replaced := map[string]string{}
+ 	spelled := regexp.MustCompile(`(?m)^\s*(\S+) => \./(\S+)$`)
+ 	for _, found := range spelled.FindAllStringSubmatch(read(test, "go.mod"), -1) {
+ 		replaced[found[1]] = found[2]
+ 	}
+-	places := map[string]string{stewardPath: stewardPath}
+-	for waiting := []string{stewardPath}; len(waiting) > 0; waiting = waiting[1:] {
++	places := map[string]string{start: start}
++	for waiting := []string{start}; len(waiting) > 0; waiting = waiting[1:] {
+ 		for _, imported := range importsOf(test, waiting[0]) {
+ 			place, isOurs := strings.CutPrefix(imported, module+"/")
+ 			if !isOurs {
+@@ -170,8 +170,9 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
+ 	// Reads: .gitmodules
+ 	// Reads: go/setup/*.sh
+ 	// Reads paths: *
+-	entries, held := listed(test), submodules(test)
+-	for place, by := range linked(test) {
++	list, held := listed(test), submodules(test)
++	entries := list.Paths
++	for place, by := range linked(test, stewardPath) {
+ 		// A folder of a submodule changes only as the submodule's commit does.
+ 		for _, submodule := range held {
+ 			if strings.HasPrefix(place, submodule+"/") {
+@@ -184,9 +185,9 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
+ 		}
+ 	}
+ 	for _, place := range slices.Concat(scriptNames(test), moduleFiles) {
+-		if !covers(entries, place) {
+-			test.Errorf("%s decides what the tests run with, and no entry of %s's wholeRunPaths covers it: add it",
+-				place, ListPath)
++		if !list.Holds(place) {
++			test.Errorf("%s decides what the tests run with, and %s doesn't hold it: list it, and let neverJudge "+
++				"leave it alone", place, ListPath)
+ 		}
+ 	}
+ 	for index, entry := range entries {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/never-judged-files-held.patch b/go/command/steward/whole_suite/testdata/mutants/never-judged-files-held.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..d8f51bdd595059e86403cc1bfe81dc3446a76536
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/never-judged-files-held.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_run_paths/whole_run_paths.go
+++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
++@@ -45,7 +45,7 @@
++ 		if !found || len(strings.Fields(held)) != 3 {
++ 			return nil, fmt.Errorf("git lists %q at %s, which names no object", row, commit)
++ 		}
++-		if list.Holds(place) {
+++		if list.NeverJudge = (NeverJudge{}); list.Holds(place) {
++ 			objects[place] = held
++ 		}
++ 	}
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+index 5aa054d34455d984a1fee14343597dd5fe301056..5f583afb06ac7700a813d412e983aba87586162c 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+@@ -1,11 +1,10 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -472,7 +472,7 @@
++@@ -473,6 +473,7 @@
+  	if listError != nil {
+  		return nil, listError
+  	}
+--	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+-+	return whole_run_paths.Objects(change.Git(), change.Candidate, entries[1:])
+++	list.Paths = list.Paths[1:]
++ 	return whole_run_paths.Objects(change.Git(), change.Candidate, list)
+  }
+  
+- // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch
+index f643f02edb495117a2795a574f91176dae9cbf20..de11618b9eaeb232d5ce90355d4d72d7f6dcd89c 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch
+@@ -1,12 +1,12 @@
+ --- a/go/command/steward/whole_run_paths/whole_run_paths.go
+ +++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+-@@ -66,8 +66,7 @@
+- 		held, named, found := strings.Cut(strings.TrimSuffix(string(output), "\x00"), "\t")
+- 		words := strings.Fields(held)
+- 		if !found || named != place || len(words) != 3 || (words[1] == "tree") != strings.HasSuffix(entry, "/") {
+--			return nil, fmt.Errorf("%s's entry %q names nothing at %s: a folder ends in a slash, and a file or a "+
+--				"submodule doesn't (git says %q)", ListPath, entry, commit, output)
++@@ -58,8 +58,7 @@
++ 			named = named || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
++ 		}
++ 		if !named {
++-			return nil, fmt.Errorf("%s's entry %q names nothing that judges at %s: a folder ends in a slash, and a "+
++-				"file or a submodule doesn't", ListPath, entry, commit)
+ +			continue
+  		}
+- 		objects[entry] = held
+  	}
++ 	return objects, nil
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+index 04eec2b6b4ca1da157f7722d9bb65909aad6ae12..06b84fd53ce72396af811827338935135098f22e 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+@@ -1,11 +1,11 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -472,7 +472,7 @@
++@@ -473,7 +473,7 @@
+  	if listError != nil {
+  		return nil, listError
+  	}
+--	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+-+	return whole_run_paths.Objects(change.Git(), change.Base, entries)
++-	return whole_run_paths.Objects(change.Git(), change.Candidate, list)
+++	return whole_run_paths.Objects(change.Git(), change.Base, list)
+  }
+  
+  // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index 1cd5804f60f8d0551b8686148aae13d24046f112..9fc7ed2f6867fe275187956d4645182da488c8f9 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -455,10 +455,11 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
+ 	return hex.EncodeToString(sum[:]), nil
+ }
+ 
+-// wholeRunObjects are the paths whose change runs every test (whole_run_paths), each by its git object at the commit
+-// the run judges. It is the judged commit's and never the base's, so a merge that changes steward writes its passes
+-// under keys that hold the steward that made them, and the merge behind it finds them. That lets no change pass itself:
+-// Loom reads the list from landed main and gives a merge that changes any of it nothing to reuse.
++// wholeRunObjects are the files whose change runs every test (whole_run_paths), each by its git object at the commit
++// the run judges, without those under a listed folder that judge nothing. It is the judged commit's and never the
++// base's, so a merge that changes steward writes its passes under keys that hold the steward that made them, and the
++// merge behind it finds them. That lets no change pass itself: Loom reads the list from landed main and gives a merge
++// that changes any of it nothing to reuse.
+ func wholeRunObjects(change gate.Change) (map[string]string, error) {
+ 	content, held, readError := gate.ReadPolicy(change, whole_run_paths.ListPath, contentOf)
+ 	if readError != nil {
+@@ -468,11 +469,11 @@ func wholeRunObjects(change gate.Change) (map[string]string, error) {
+ 		return nil, fmt.Errorf("%s holds no %s, so nothing says what a pass is judged by", change.Candidate,
+ 			whole_run_paths.ListPath)
+ 	}
+-	entries, listError := whole_run_paths.Listed(content)
++	list, listError := whole_run_paths.Listed(content)
+ 	if listError != nil {
+ 		return nil, listError
+ 	}
+-	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
++	return whole_run_paths.Objects(change.Git(), change.Candidate, list)
+ }
+ 
+ // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+diff --git a/go/command/steward/whole_suite/whole_run_objects.mutants.md b/go/command/steward/whole_suite/whole_run_objects.mutants.md
+index b005087f5c440c8ea65d552811be5744adb0d355..84b3bdecdeb761741edf81fa2d12db021630cf2a 100644
+--- a/go/command/steward/whole_suite/whole_run_objects.mutants.md
++++ b/go/command/steward/whole_suite/whole_run_objects.mutants.md
+@@ -9,3 +9,4 @@ turns its test red.
+ | whole-run-entry-left-out               | The first entry of the list is left out of every key, so an edit to steward's own code keeps the passes the old one made. | `go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch`               | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
+ | whole-run-objects-at-the-base          | The objects are read at the base, so a merge that changes steward writes its passes under the old steward's keys.         | `go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch`          | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
+ | whole-run-entry-of-nothing-passed-over | An entry that names nothing is passed over, so a folder moved away leaves every key without a word.                       | `go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch` | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
++| never-judged-files-held                | A key holds what neverJudge names all the same, so a merge that adds a test may look for passes and finds none.           | `go/command/steward/whole_suite/testdata/mutants/never-judged-files-held.patch`                | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
+diff --git a/go/command/steward/whole_suite/whole_run_objects_test.go b/go/command/steward/whole_suite/whole_run_objects_test.go
+index 1431407974974afad1eb971526ea1dd0de6db126..d749303560293d0e1d2a7477e7a68b53044ad324 100644
+--- a/go/command/steward/whole_suite/whole_run_objects_test.go
++++ b/go/command/steward/whole_suite/whole_run_objects_test.go
+@@ -12,9 +12,10 @@ import (
+ // Every key holds what judges a run, by its git objects at the commit the run judges: one byte in a listed folder's Go
+ // file moves the gate inputs, and so does one in the script the tests run under, a listed file made executable and an
+ // entry taken off the list; a file no entry covers moves none; and a merge behind one that changed steward has that
+-// one's, so it finds the passes made there. A list that is gone or can't be read, and an entry that names nothing, are
+-// errors, and no package is keyed. Mutants: an entry left out; the objects read at the base; an entry that names
+-// nothing passed over.
++// one's, so it finds the passes made there. What neverJudge leaves out of a listed folder moves none, added, edited or
++// taken away, and does once the list says so no more. A list that is gone or can't be read, and an entry that names
++// nothing, are errors, and no package is keyed. Mutants: an entry left out; the objects read at the base; an entry that
++// names nothing passed over; what neverJudge names held all the same.
+ func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
+ 	test.Parallel()
+ 	fixture := newSuiteFixture(test)
+@@ -26,6 +27,7 @@ func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
+         "libraries/inner",
+         "go.mod",
+     ],
++    "neverJudge": { "files": ["go/command/steward/lines.txt"], "endings": ["_test.go"], "folders": ["testdata"] },
+ }
+ `
+ 	const program = "go/command/steward/run.txt"
+@@ -46,10 +48,17 @@ func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
+ 	}{
+ 		{"a file no entry covers", map[string]string{judgedPath: "other\n"}, false},
+ 		{"a listed folder's file", map[string]string{program: "two\n"}, true},
++		{"what judges nothing, added to a listed folder", map[string]string{"go/command/steward/lines.txt": "one\n",
++			"go/command/steward/run_test.go": "one\n", "go/command/steward/testdata/run.txt": "one\n"}, false},
++		{"what judges nothing, edited", map[string]string{"go/command/steward/lines.txt": "two\n",
++			"go/command/steward/run_test.go": "two\n", "go/command/steward/testdata/run.txt": "two\n"}, false},
+ 		{"nothing listed, behind the change to steward", map[string]string{judgedPath: "behind\n"}, false},
+ 		{"the script the tests run under", map[string]string{"go/setup/sandboxed-job.sh": script + "#\n"}, true},
+ 		{"an entry off the list", map[string]string{
+ 			whole_run_paths.ListPath: strings.Replace(listed, "        \"go.mod\",\n", "", 1)}, true},
++		{"a test, once the list leaves none out", map[string]string{
++			whole_run_paths.ListPath: strings.Replace(listed, "\"_test.go\"", "", 1)}, true},
++		{"that test again", map[string]string{"go/command/steward/run_test.go": "three\n"}, true},
+ 	} {
+ 		inputs, inputsError := inputsAt(fixture.made.Commit(row.files))
+ 		if inputsError != nil {
+@@ -74,6 +83,9 @@ func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
+ 		{"an empty list", "{ \"wholeRunPaths\": [] }\n", "names no path"},
+ 		{"an entry that names nothing", `{ "wholeRunPaths": ["go.mod", "go/gone.go"] }`, `"go/gone.go" names nothing`},
+ 		{"a folder written as a file", `{ "wholeRunPaths": ["go/setup"] }`, `"go/setup" names nothing`},
++		{"a folder of which nothing is left",
++			`{ "wholeRunPaths": ["go/setup/"], "neverJudge": { "endings": [".sh"] } }`, `"go/setup/" names nothing`},
++		{"a neverJudge off its form", `{ "wholeRunPaths": ["go.mod"], "neverJudge": { "endings": [""] } }`, "is empty"},
+ 	} {
+ 		commit := fixture.made.Commit(map[string]string{whole_run_paths.ListPath: row.list})
+ 		if _, inputsError := inputsAt(commit); inputsError == nil || !strings.Contains(inputsError.Error(), row.says) {
+diff --git a/steward/Verify.jsonc b/steward/Verify.jsonc
+index 3ca00f72b23b03b3528a0a5aabcc1c5adbed17ff..471a89e6a9b71f50e2f084d641ef90b474d244b2 100644
+--- a/steward/Verify.jsonc
++++ b/steward/Verify.jsonc
+@@ -21,4 +21,9 @@
+         "go.work",
+         "go.work.sum",
+     ],
++    "neverJudge": {
++        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
++        "endings": ["_test.go", ".md", ".patch"],
++        "folders": ["testdata"],
++    },
+ }
