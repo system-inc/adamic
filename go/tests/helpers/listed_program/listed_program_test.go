@@ -114,17 +114,17 @@ func TestAnImportThatANewFileCouldWinIsOpen(test *testing.T) {
 func TestWhatAProgramImportsIsAmongTheFilesItLoads(test *testing.T) {
 	test.Parallel()
 	root := tree(test, map[string]string{
-		"main.a":     "import './sibling.a';\nimport type { Told } from './types.a';\nconsole.log(1 satisfies Told);\n",
+		"main.a":     "import './sibling.a';\nexport type { Told } from './told.a';\n",
 		"sibling.a":  "import './deep/far.a';\n",
 		"deep/far.a": "export {};\n",
-		"types.a":    "export type Told = number;\n",
+		"told.a":     "export type Told = string;\n",
 	})
 	files, loadError := filesLoaded(root, "main.a")
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
 	slices.Sort(files)
-	if want := []string{"deep/far.a", "main.a", "sibling.a", "types.a"}; !slices.Equal(files, want) {
+	if want := []string{"deep/far.a", "main.a", "sibling.a", "told.a"}; !slices.Equal(files, want) {
 		test.Errorf("main.a loads %q, want %q", files, want)
 	}
 }
