@@ -94,6 +94,7 @@ var fieldNamingMembers = []string{
 // is guarded, and why.
 func TestEveryIrFieldReadIsDecided(test *testing.T) {
 	test.Parallel()
+	// Reads: go/compiler/ir/*
 	directory := filepath.Join("..", "ir")
 	entries, readError := os.ReadDir(directory)
 	if readError != nil {
@@ -143,6 +144,7 @@ func TestEveryIrFieldReadIsDecided(test *testing.T) {
 // sources, so a new shape's bare field can't go unguarded.
 func TestRuntimeBareFieldNamesAreListed(test *testing.T) {
 	test.Parallel()
+	// Reads: go/compiler/native_runtime/c/*
 	named := bareNamesInRuntime(test)
 	for _, name := range named {
 		if !slices.Contains(runtimeBareFieldNames, name) {
