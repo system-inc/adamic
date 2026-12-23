@@ -22,6 +22,7 @@ class Reading:
     stops: dict
     sites: dict = field(default_factory=dict)
     sources: dict = field(default_factory=dict)
+    tail: dict = field(default_factory=dict)
 
 
 def require_restricted(reading, label):
@@ -48,6 +49,16 @@ def sites_by_unit(records, tree):
             sites[unit][(finding["kind"], kit.strip(finding["where"], str(tree)),
                          reason, words, finding["phase"])] += 1
     return sites
+
+
+def tail_units(records, panicked):
+    """How many units each scoped pass stopped, or with panicked, how many it panicked on, by the pass's name."""
+    units = defaultdict(set)
+    for row in records:
+        for finding in row.get("findings") or []:
+            if finding["phase"] == "tail" and (finding["kind"] == "panic") == panicked:
+                units[finding["pass"]].add(finding["unit"])
+    return {name: len(units[name]) for name in sorted(units)}
 
 
 def relocation_key(site):
@@ -115,6 +126,10 @@ def read_table(stream, tree, selected, file=None):
     if actual != expected or len(records) != len(actual) or (not file and not actual):
         raise ValueError(f"wrong census file coverage in {stream}: missing {sorted(expected - actual)}, "
                          f"unexpected {sorted(actual - expected)}")
+    # A pass that panicked measured nothing past itself on that unit, so its side is no reading at all (#s21g570).
+    panics = tail_units(records, True)
+    if panics:
+        raise ValueError(f"the scoped tail panicked in {stream}, by pass and units: {panics}")
     if file:
         for row in records:
             # Whole first-error units are top-level statements. Full mode also
@@ -134,6 +149,7 @@ def read_table(stream, tree, selected, file=None):
         reading.sources[file] = tree / file
     else:
         reading.sites = sites_by_unit(records, tree)
+        reading.tail = tail_units(records, False)
     return reading
 
 
