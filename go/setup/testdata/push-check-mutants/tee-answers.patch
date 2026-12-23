@@ -1,0 +1,13 @@
+diff --git a/go/setup/steps-before-tests.sh b/go/setup/steps-before-tests.sh
+index 9b3aecb304..83a8da850f 100644
+--- a/go/setup/steps-before-tests.sh
++++ b/go/setup/steps-before-tests.sh
+@@ -15,7 +15,7 @@ steps_before_tests() {
+ 	for step in "${steps[@]}"; do named+=(--step "$step"); done
+ 	export GOFLAGS="-buildvcs=false -trimpath"
+ 	STEWARD_BASE_COMMIT="$base" go tool steward verify "${named[@]}" 2>&1 | tee "$TMPDIR/steps" | steps_shown "$shown"
+-	code=${PIPESTATUS[0]}
++	code=$?
+ 	if [ "$code" != 0 ]; then
+ 		echo "== why"
+ 		# The step's own lines say how many findings it has. Which ones is only in its report, whose lines are encoded.
