@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -497,7 +497,7 @@
+ // and is held to one package having ended.
+ func untestedFailure(commit string, events *suiteEvents, plan verdictPlan) *report.Failure {
+ 	accounted := events.endedPackages()
+-	if len(plan.withTests) == 0 && len(accounted) > 0 {
++	if len(accounted) > 0 {
+ 		return nil
+ 	}
+ 	for _, reused := range plan.reused {

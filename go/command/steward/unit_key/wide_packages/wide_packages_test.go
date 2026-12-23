@@ -27,9 +27,13 @@ func TestNoPackageRunsAgainOnEveryChange(test *testing.T) {
 	// Reads: *.js
 	// Reads: *.py
 	// Reads: *.sh
+	// A test can start node on a script of any name, and native starts it on Adamic's own source.
+	// Reads: go/*.a
 	// Reads: *go.mod
 	// Reads: go.work
 	// Reads: go/command/steward/policy/executors.txt
+	// A line of executors.txt can bound a package's reads by the entries of a list, which the keyer then reads.
+	// Reads: go/command/steward/policy/generated.json
 	// Reads: go/command/steward/policy/compiler-dependencies.json
 	// Reads: go/command/steward/policy/product-order.json
 	// Reads paths: *
