@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/recording_reader.go
++++ b/go/command/steward/receipts/recording_reader.go
+@@ -388,7 +388,7 @@
+ // its end, through the ones the tree and the disk hold there too. A link of the tree's on the way is the table's to
+ // follow (Job.ready).
+ func (reader *recordingReader) target(name string, follows bool) string {
+-	at := throughLinks(reader.links, name, follows)
++	at := name
+ 	if !follows {
+ 		return at
+ 	}
