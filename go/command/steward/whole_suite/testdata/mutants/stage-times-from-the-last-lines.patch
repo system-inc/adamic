@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/products_step.go
++++ b/go/command/steward/whole_suite/products_step.go
+@@ -54,7 +54,7 @@
+ // last lines it said that aren't among those, so a person reading a run that passed sees how its tree was set up.
+ func sayProducts(stepContext *steward.Context, ran steward.ToolResult) {
+ 	took := []string{}
+-	for line := range strings.Lines(string(ran.Output)) {
++	for line := range strings.Lines(strings.Join(ran.Lines(), "\n")) {
+ 		if line = strings.TrimRight(line, "\r\n"); productsTook.MatchString(line) {
+ 			took = append(took, line)
+ 		}

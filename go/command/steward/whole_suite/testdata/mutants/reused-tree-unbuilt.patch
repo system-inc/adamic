@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -236,8 +236,8 @@
+ // the directory it runs in.
+ var testsScript = fmt.Sprintf(`exec 3>&1 1>&2
+ cd -P "$1" || exit %[1]d
+-%[2]s%[3]s[ -n "$packages" ] || exit 0
+-%[4]s`, environmentExit, stateTaken, buildStages, testStage)
++%[2]s[ -n "$packages" ] || exit 0
++%[3]s%[4]s`, environmentExit, stateTaken, buildStages, testStage)
+ 
+ // suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
+ // two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
