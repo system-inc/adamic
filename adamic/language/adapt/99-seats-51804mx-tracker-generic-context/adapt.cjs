@@ -19,18 +19,17 @@ const creatorName = 'createSyntacticTypeNodeBuilder';
 const constraint = '<C extends SyntacticTypeNodeBuilderContext>';
 const contextArgument = '<NodeBuilderContext>';
 
-// Whole-text pins for the creator binding's relative import path.
-const bindingPins = {
-    "src/compiler/_namespaces/ts.ts": "435ed85dbf7d2aba6ca1e6d803d0c951e5aada141d0bc3cad2f30729b2562e58",
-    "src/compiler/tsconfig.json": "1a0e235e4bd288fae2f5d1b507d69b64b9eabe1b7bf97e85f8ad25e2750407a3",
-    "src/tsconfig-base.json": "6bc4430c99bf6826107dbfa9c010abb5bd03bd1c7f5c2c805063008c3f9e039b",
-    "package.json": "f875dff6a05b632b92280bb85ba529f02e853eb12ccf3101de8ff76556ef26f2"
-};
 const importPin = '509e475382c679f39424a7787ecf83ba786df6b865ec6e5041f3839c311d6196';
 const expressionImportPin = 'da1351417f5c1ffd5e7179c6d938bbd46e702d5be54c01fc33020ed43cafa27d';
+// The creator's binding reaches checker.ts over two relative hops, which TypeScript's own resolver
+// follows under the compiler's config.
 const barrel = 'src/compiler/_namespaces/ts.ts';
-const bindingFiles = Object.keys(bindingPins);
-const inputFiles = [...files, ...bindingFiles];
+const barrelSpecifier = './_namespaces/ts.js';
+const creatorSpecifier = '../expressionToTypeNode.js';
+const compilerConfig = 'src/compiler/tsconfig.json';
+const inputFiles = [...files, barrel, compilerConfig, 'src/tsconfig-base.json'];
+// A directory no tree has, so the resolver sees only the files it's handed.
+const virtualRoot = '/tracker-generic-context/';
 
 // Checker bindings measured on the adapter's before snapshot.
 const checkerNames = {
@@ -223,6 +222,35 @@ function parse(file, text) {
     return source;
 }
 
+// Answers TypeScript's config parser and resolver through `read`, which takes a path within the tree
+// and gives its text, or undefined for a file that isn't there.
+function treeHost(read) {
+    const relative = name => path.posix.relative(virtualRoot, name);
+    return {
+        useCaseSensitiveFileNames: true,
+        readDirectory: () => [],
+        fileExists: name => read(relative(name)) !== undefined,
+        readFile: name => read(relative(name)),
+    };
+}
+
+// The compiler's options as tsc computes them, with every config it extends applied.
+function compilerOptions(host) {
+    const name = virtualRoot + compilerConfig;
+    const refuse = diagnostic => {
+        const reason = ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ');
+        throw new Error(`tracker generic context: ${compilerConfig} can't be read: ${reason}`);
+    };
+    const config = ts.parseConfigFileTextToJson(name, host.readFile(name));
+    if (config.error) refuse(config.error);
+    const parsed = ts.parseJsonConfigFileContent(config.config, host, path.posix.dirname(name), undefined, name);
+    // 18003 is "no inputs were found", which a host that lists no directory always earns.
+    const error = parsed.errors.find(diagnostic => diagnostic.code !== 18003);
+    if (error) refuse(error);
+    return parsed.options;
+}
+
+// Returns the barrel's one star export of the creator's module, after checking the binding path.
 function checkBinding(inputs, source) {
     const namespaces = parse(barrel, inputs[barrel]);
     const imports = source.statements.filter(ts.isImportDeclaration);
@@ -244,28 +272,29 @@ function checkBinding(inputs, source) {
             }
         }
     }
-    for (const file of bindingFiles.filter(file => file.endsWith('.json'))) {
-        const config = ts.parseConfigFileTextToJson(file, inputs[file]);
-        if (config.error) throw new Error(`tracker generic context: ${file} does not parse`);
-        const extensions = config.config?.extends;
-        for (const extension of Array.isArray(extensions) ? extensions : [extensions]) {
-            if (extension !== undefined) relative(typeof extension === 'string' ? extension : '', file);
+    checkImportBlock(source, imports);
+    const host = treeHost(file => inputs[file]);
+    const options = compilerOptions(host);
+    for (const [specifier, from, to] of [[barrelSpecifier, checker, barrel], [creatorSpecifier, barrel, expression]]) {
+        const found = ts.resolveModuleName(specifier, virtualRoot + from, options, host).resolvedModule;
+        if (found?.resolvedFileName !== virtualRoot + to) {
+            throw new Error(`tracker generic context: ${specifier} from ${from} no longer resolves to ${to}`);
         }
     }
-    checkBindingPins(inputs, source, imports);
+    const stars = namespaces.statements.filter(node => ts.isExportDeclaration(node) && !node.exportClause &&
+        !node.isTypeOnly && node.moduleSpecifier.text === creatorSpecifier);
+    if (stars.length !== 1) {
+        throw new Error(`tracker generic context: ${barrel} needs exactly one export * from "${creatorSpecifier}"`);
+    }
+    return stars[0];
 }
-function checkBindingPins(inputs, source, imports) {
+function checkImportBlock(source, imports) {
     if (source.statements.some(ts.isImportEqualsDeclaration)) {
         throw new Error(`tracker generic context: ${checker} text drift`);
     }
     const importText = imports.length && normalize(source.text.slice(imports[0].getStart(source, true), imports.at(-1).end));
     if (!importText || digest(importText) !== importPin) {
         throw new Error(`tracker generic context: ${checker} text drift`);
-    }
-    for (const [file, expected] of Object.entries(bindingPins)) {
-        if (digest(normalize(inputs[file])) !== expected) {
-            throw new Error(`tracker generic context: ${file} text drift`);
-        }
     }
 }
 
@@ -347,7 +376,6 @@ function checkLiterals(located) {
 function locate(inputs) {
     assert.equal(ts.version, '6.0.3');
     for (const file of files) checkEndings(inputs[file], file);
-    for (const file of bindingFiles) checkEndings(inputs[file], file);
     const sources = Object.fromEntries(files.map(file =>
         [file, parse(file, inputs[file])]));
     const s = sources[checker];
@@ -465,19 +493,18 @@ function editedTypeNames(sources, edits) {
     return names;
 }
 
-function pinnedSpans(located, inputs) {
-    const spans = Object.fromEntries(files.map(file => [file, []]));
+function pinnedSpans(located, creatorStar) {
+    const spans = Object.fromEntries([...files, barrel].map(file => [file, []]));
     const pinNode = node => {
         const source = node.getSourceFile();
         spans[source.fileName].push({start: node.getStart(source, true), end: node.end});
     };
-    for (const node of Object.values(located.pins).flat()) pinNode(node);
+    for (const node of [...Object.values(located.pins).flat(), creatorStar]) pinNode(node);
     const source = located.sources[checker];
     const imports = source.statements.filter(ts.isImportDeclaration);
     if (imports.length) {
         spans[checker].push({start: imports[0].getStart(source, true), end: imports.at(-1).end});
     }
-    spans[barrel] = [{start: 0, end: inputs[barrel].length}];
     return spans;
 }
 
@@ -513,7 +540,7 @@ function plan(inputs) {
     const located = locate(inputs);
     const { pins } = located;
     checkTypeDeclarations(located);
-    checkBinding(inputs, located.sources[checker]);
+    const creatorStar = checkBinding(inputs, located.sources[checker]);
     if (digest(pinText(pins['expressionToTypeNode import'])) !== expressionImportPin) {
         drift('expressionToTypeNode import', expression);
     }
@@ -530,8 +557,9 @@ function plan(inputs) {
     checkLiterals(located);
     checkOccurrences(located);
     const edits = editsFor(located);
-    const names = editedTypeNames(located.sources, edits);
-    checkEditedTypeUses(inputs, located.sources, names, pinnedSpans(located, inputs), edits);
+    // The creator's name too, so no other module can hand the barrel a second thing by that name.
+    const names = new Set([...editedTypeNames(located.sources, edits), creatorName]);
+    checkEditedTypeUses(inputs, located.sources, names, pinnedSpans(located, creatorStar), edits);
     return applyEdits(inputs, edits);
 }
 
@@ -569,9 +597,30 @@ function sourceFiles(tree) {
     return found.sort();
 }
 
+// The compiler's config and every file TypeScript reads to apply what it extends.
+function configFiles(tree) {
+    const found = new Set();
+    const host = treeHost(file => {
+        const name = path.join(tree, file);
+        // Nothing outside the tree is read, so a config found only there is one that can't be read.
+        if (file.startsWith('../') || !fs.statSync(name, {throwIfNoEntry: false})?.isFile()) return undefined;
+        found.add(file);
+        return fs.readFileSync(name, 'utf8');
+    });
+    const name = virtualRoot + compilerConfig;
+    const text = host.readFile(name);
+    // The planner refuses a config that doesn't parse. Here it's only read for what it names.
+    if (text !== undefined) {
+        const config = ts.parseConfigFileTextToJson(name, text).config;
+        ts.parseJsonConfigFileContent(config, host, path.posix.dirname(name), undefined, name);
+    }
+    return [...found];
+}
+
 function adapt(tree) {
     const scanned = sourceFiles(tree);
-    const locations = [...new Set([...inputFiles, ...scanned])].map(file => [file, path.join(tree, file)]);
+    const locations = [...new Set([...inputFiles, ...configFiles(tree), ...scanned])]
+        .map(file => [file, path.join(tree, file)]);
     const inputs = Object.fromEntries(locations.map(([file, name]) => [file, fs.readFileSync(name, 'utf8')]));
     const outputs = plan(inputs);
     for (const [file, name] of locations) {

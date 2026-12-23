@@ -480,28 +480,89 @@ async function main() {
     });
     const barrel = 'src/compiler/_namespaces/ts.ts';
     const bindingDrift = file => 'tracker generic context: ' + file + ' text drift';
+    const creator = 'createSyntacticTypeNodeBuilder';
     row('relative barrel redirection refuses', () => {
         const wrapper = 'src/compiler/trackerCreatorWrapper.ts';
         const wrapperText = 'import { createSyntacticTypeNodeBuilder as create } from "./expressionToTypeNode.js";\r\n' +
             'export function createSyntacticTypeNodeBuilder(...args: Parameters<typeof create>) { return create(...args); }\r\n';
         const redirect = 'export { createSyntacticTypeNodeBuilder } from "../trackerCreatorWrapper.js";\r\n';
-        refuses({...before, [barrel]: before[barrel] + redirect, [wrapper]: wrapperText}, bindingDrift(barrel));
+        const text = before[barrel] + redirect;
+        refuses({...before, [barrel]: text, [wrapper]: wrapperText}, outsideSpan(creator, barrel, text, creator));
     });
     row('non-relative hop refuses', () => {
         const message = file => 'tracker generic context: non-relative specifier on the binding path in ' + file;
         refuses({...before, [barrel]: once(before[barrel], '"../expressionToTypeNode.js"', '"wrapper"')}, message(barrel));
         refuses({...before, [checker]: once(before[checker], '"./_namespaces/ts.js"', '"wrapper"')}, message(checker));
     });
-    row('barrel text drift refuses ' + checker, () => {
+    row('checker import block drift refuses', () => {
         refuses({...before, [checker]: once(before[checker], 'from "./_namespaces/ts.js";', 'from "./_namespaces/ts.js" ;')},
             bindingDrift(checker));
     });
-    for (const file of inputFiles.filter(file => !files.includes(file))) {
-        row('barrel text drift refuses ' + file, () => {
-            // Leading whitespace changes all the whole-file pins and preserves parsing.
-            refuses({...before, [file]: ' ' + before[file]}, bindingDrift(file));
+    const compilerConfig = 'src/compiler/tsconfig.json';
+    function configured(change) {
+        const parsed = ts.parseConfigFileTextToJson(compilerConfig, before[compilerConfig]);
+        assert.equal(parsed.error, undefined);
+        change(parsed.config);
+        return JSON.stringify(parsed.config);
+    }
+    function suffixed(config) {
+        config.compilerOptions = {...config.compilerOptions, moduleSuffixes: ['.review', '']};
+    }
+    const suffixedCreator = 'src/compiler/expressionToTypeNode.review.ts';
+    const rerouted = 'tracker generic context: ../expressionToTypeNode.js from ' + barrel +
+        ' no longer resolves to ' + expression;
+    row('module suffixes in the compiler config refuse', () => {
+        refuses({...before, [compilerConfig]: configured(suffixed), [suffixedCreator]: 'export {};\n'}, rerouted);
+    });
+    row('module suffixes in an extended third config refuse', () => {
+        const third = configured(config => config.extends = [config.extends, '../review-extra.json']);
+        refuses({...before, [compilerConfig]: third, 'src/review-extra.json':
+            '{"compilerOptions":{"moduleSuffixes":[".review",""]}}', [suffixedCreator]: 'export {};\n'}, rerouted);
+    });
+    row('config that does not parse or cannot be read refuses', () => {
+        const prefix = 'tracker generic context: ' + compilerConfig + " can't be read: ";
+        for (const text of ['{', configured(config => config.extends = '../review-missing.json')]) {
+            withInputTree({...before, [compilerConfig]: text}, tree => {
+                assert.throws(() => adapt(tree), error => error.message.startsWith(prefix));
+                for (const file of files) same(fs.readFileSync(path.join(tree, file), 'utf8'), before[file], file);
+            });
+        }
+    });
+    row('alias export in another starred file refuses', () => {
+        const wrapper = 'src/compiler/trackerCreatorWrapper.ts';
+        const text = 'const wrapper = 0;\r\nexport { wrapper as ' + creator + ' };\r\n';
+        const star = 'export * from "../trackerCreatorWrapper.js";\r\n';
+        refuses({...before, [barrel]: before[barrel] + star, [wrapper]: text},
+            outsideSpan(creator, wrapper, text, creator));
+    });
+    row('edited type name in the barrel refuses', () => {
+        const name = 'SyntacticNodeBuilder';
+        const text = before[barrel] + 'export type { ' + name + ' as ReviewBarrel } from "../types.js";\r\n';
+        refuses({...before, [barrel]: text}, outsideSpan(name, barrel, text, name));
+    });
+    row('second creator star refuses', () => {
+        const text = before[barrel] + 'export * from "../expressionToTypeNode.js";\r\n';
+        refuses({...before, [barrel]: text},
+            'tracker generic context: ' + barrel + ' needs exactly one export * from "../expressionToTypeNode.js"');
+    });
+    for (const [name, file, change] of [
+        ['unrelated barrel line', barrel, () => before[barrel] + 'export const reviewUnrelated = 1;\r\n'],
+        ['unrelated compiler option', compilerConfig,
+            () => configured(config => config.compilerOptions = {...config.compilerOptions, removeComments: true})],
+    ]) {
+        row(name + ' passes', () => {
+            const output = plan({...before, [file]: change()});
+            for (const edited of files) same(output[edited], planned[edited], edited);
         });
     }
+    row('changed package.json passes', () => {
+        const text = '{"name":"review","version":"0.0.0"}\n';
+        withInputTree({...before, 'package.json': text}, tree => {
+            assert.deepEqual(adapt(tree), {files: 3});
+            for (const file of files) same(fs.readFileSync(path.join(tree, file), 'utf8'), planned[file], file);
+            same(fs.readFileSync(path.join(tree, 'package.json'), 'utf8'), text, 'package.json');
+        });
+    });
     for (const [name, statement, diagnostic] of [
         ['bracket read', 'void nodeBuilder["syntacticBuilderResolver"];', [receiverDrift, referenceDrift]],
         ['dot read', 'void nodeBuilder.syntacticBuilderResolver;', referenceDrift],

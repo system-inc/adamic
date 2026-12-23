@@ -84,13 +84,28 @@ conditions are satisfied.
 
 ## Binding and reference guards
 
-Compiler's 16:54:09Z text-pin rule also covers the creator's binding
-path. The checker import block and the namespace barrel are pinned by
-SHA256 after CRLF normalization, together with the compiler tsconfig,
-its base config and package.json. The path follows relative specifiers
-from checker.ts through ./_namespaces/ts.js to
-../expressionToTypeNode.js. The planner reports non-relative hops,
-text drift and parse errors before writing.
+The creator's binding reaches checker.ts over two relative hops, from
+checker.ts through ./_namespaces/ts.js to ../expressionToTypeNode.js.
+No file is pinned by a digest of its whole text, since an earlier
+adapter may edit any of them. Instead:
+
+- The checker import block is pinned by SHA256 after CRLF
+  normalization.
+- TypeScript's own resolver follows both hops under the options
+  `ts.parseJsonConfigFileContent` computes from the compiler's
+  tsconfig, with every config it extends. A hop that resolves anywhere
+  else refuses, and so does a config that doesn't parse or can't be
+  read.
+- The barrel holds exactly one
+  `export * from "../expressionToTypeNode.js"`, and that statement is
+  the only pinned span in it.
+- The creator's name is counted with the edited type names, so an
+  occurrence outside a pinned or edited span refuses anywhere in
+  `src`, an alias in another star-exported module included.
+
+package.json isn't pinned: a relative specifier with its extension
+doesn't read it. The planner reports non-relative hops, drift and parse
+errors before writing.
 
 Compiler's 23:34:37Z rule counts both builder names in identifiers and
 whole string or no-substitution template literals anywhere in
