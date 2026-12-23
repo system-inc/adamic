@@ -838,6 +838,16 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
+        "go/tests/helpers/listed_program": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
         "go/tests/helpers/test_guard": [
             "go/compiler/load",
             "go/compiler/lower",

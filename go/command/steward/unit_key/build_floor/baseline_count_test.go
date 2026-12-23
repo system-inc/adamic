@@ -21,7 +21,7 @@ import (
 const (
 	baselineSiteCount             = 1155
 	baselineCompilerSiteCount     = 76
-	baselineProductInputSiteCount = 17
+	baselineProductInputSiteCount = 14
 	baselineRuledCount            = 19
 )
 
@@ -29,7 +29,7 @@ const (
 // that changes places with another moves a pin as an added one does. A row has the key leave out a start the floor
 // can't read, so one that is new, or whose call hash is, needs the accept of the keys seat. A call no one can write so
 // the floor reads it is excused in unit_key/wide_packages instead, which only costs runs.
-const baselineRows = "5764cda66fda9fe6a0311e0d4e288f8a33dc0cef039e92e55d09442e5315f7ea"
+const baselineRows = "27aef6a82310cedc856f5fc59b3532823e9dc38a103e84595714d3bfc1081c4b"
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
