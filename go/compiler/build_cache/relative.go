@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -17,11 +16,9 @@ import (
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 )
 
-// Absolute finds a product it reads back, and Resolved tells a product from another directory, as the cache lays them
-// out, through these hooks (make_relative.go).
+// Absolute finds a product it reads back, as the cache lays it out, through this hook (make_relative.go).
 func init() {
 	productDirectoryOf = productDirectory
-	isProductDirectory = isProduct
 }
 
 func located(nameKey, directory string) {
@@ -295,31 +292,6 @@ var vouchingScans atomic.Int64
 
 func declaredText(files []string) *declaredVouching {
 	return &declaredVouching{files: files}
-}
-
-var productKey = regexp.MustCompile(`^[0-9a-f]{64}$`)
-
-// isProduct says whether directory is a product: one this process holds, or a key's directory in the build cache or
-// the output directory, in either's local directory or in this trace's pending one.
-func isProduct(directory string) bool {
-	if _, ok := productDirectories.Load(directory); ok {
-		return true
-	}
-	roots, rootsError := location.Roots()
-	if rootsError != nil || !productKey.MatchString(filepath.Base(directory)) {
-		return false
-	}
-	parent := filepath.Dir(directory)
-	var places []string
-	for _, cache := range roots {
-		places = append(places, cache, filepath.Join(cache, "local"))
-		if traceDirectory() != "" {
-			places = append(places, pendingDirectory(cache))
-		}
-	}
-	return slices.ContainsFunc(places, func(place string) bool {
-		return parent == place || resolved(parent) != "" && resolved(parent) == resolved(place)
-	})
 }
 
 // machinePlaces are the paths relocatable looks for, longest first so a file under the repository is named as the

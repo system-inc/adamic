@@ -343,8 +343,7 @@ var computedReads = map[string]string{
 	"go/internal/wasitest Require":            "whether a WebAssembly leg runs, and its sysroot",
 	"go/internal/wasitest Sysroot":            "whether a WebAssembly leg runs, and its sysroot",
 
-	"go/compiler/build_cache/cmd/product_identity runWith": "all of it, for a go test that keys its own products",
-	"go/compiler/native/agreement_products platform":       "the build's platform, which the product's tools hold",
+	"go/compiler/native/agreement_products platform": "the build's platform, which the product's tools hold",
 
 	"go/compiler/native_runtime/c/host_runtime.c": "what a program asks process.env for, by the name it gives",
 }

@@ -37,19 +37,19 @@ Each keys what `go list` says it compiles (with `-test`, the test files too), th
 
 ## Keys: what a build read
 
-A product's key is its name key and the read set its last traced build measured, valued on the tree at hand (#vt46geg), so a change misses only the products that read it. Only Workshop's tree builder builds products for others; it opts in with `ADAMIC_BUILD_STORE=traced`, which refuses any product built outside a trace, and runs under the tracer:
+A product's key is its name key and the read set its last traced build measured, valued on the tree at hand (#vt46geg), so a change misses only the products that read it. Only Workshop's tree builder builds products for others; it opts in with `ADAMIC_BUILD_TRACED_ONLY=on`, which refuses any product built outside a trace, and runs under the tracer:
 
 ```
-ADAMIC_BUILD_STORE=traced go run ./go/compiler/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./...
+ADAMIC_BUILD_TRACED_ONLY=on go run ./go/compiler/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./...
 ```
 
 `traced` runs the command under `strace -f` (Linux). Each build is given every path its test process and the processes it started opened, listed, stat'ed or missed, up to the build's end, outside keying; what the build's own processes wrote first is output, not input, and a product is an input whoever wrote it. The read set holds tree paths (a file by git's blob id, a directory by its tracked listing, a lookup by whether it exists, a symbolic link by where it points), the recipe (every file of the packages the test binary links, and its build settings), other products by their keys, the Go release and each tool by its report, and what it read of the machine (a file a dpkg package installed, unchanged since by dpkg's md5, by the package's version; anything else under /usr, /lib, /bin and /etc by itself). A machine file outside dpkg (/etc/alternatives, /usr/local) is valued when the build settles, and the run's before-and-after state covers dpkg's packages but not such files, so one changed during a traced run is keyed as it is at the end. It is recorded beside the product as `<name key>.reads`; a set recorded on the same tree as an earlier one is their union.
 
-build_cache never writes to the store. The read sets travel with the cache a tree built: Loom's tree index carries each tree's read sets, unpacked into a unit's cache, and Loom serves the products themselves (`refs/build/<key>`, its manifest and blobs) from what it holds. A lookup reads only the cache's own read sets, so a name key the cache holds none for has no key to fetch and asks the store nothing. The store once carried read sets too, as `refs/reads/<name key>.<day>.<n>`, which the tree builder published; once nothing wrote them, every miss still probed eighteen of them, 96.7% of the store's billed reads and every one a 404 (Oct 14), so the reader and the writer went together.
+The read sets travel with the cache a tree built, each beside its product, so a name key the cache holds no read set for is a miss.
 
 A build is refused, named, and neither placed nor recorded, when it read what no key can name: a file git doesn't track (installed node_modules included), `.git`, content in the home directory, a temp file no process of the build made, a path outside every known place, or a lost trace. A run that wrote into the tree, or whose tree changed before it ended (`HEAD`, status, the content of every modified or untracked file, each submodule's, or the machine's installed packages), refuses every build. A refused product is Loom's to fix, never the author's red. `traced` prints each settled product with how far its declared `Files` drift from its reads, and exits 3 when the command passed and a product was refused.
 
-Everywhere else a product is found by the cache's read sets, and fetched from the store by the keys they give when the cache lacks it (`ADAMIC_BUILD_CACHE=read` on a runner never builds). A miss builds as it always did, for this machine alone: keyed by its declared `Files`, never found by a read set.
+Everywhere else a product is found by the cache's read sets, and never by asking anywhere else (`ADAMIC_BUILD_CACHE=read` on a runner never builds). A miss builds as it always did, for this machine alone: keyed by its declared `Files`, never found by a read set.
 
 - A product test has no subtests and asserts nothing beyond the build succeeding. It is `t.Parallel()`.
 
@@ -60,7 +60,7 @@ Workshop builds each product once and a runner fetches it by key into its own ca
 - A path a product records goes through `build_cache.Relative`, which writes the tree as `<repository>`, another product (or this one, while it builds) as `<build cache>/<name key>`, and a gate input as `<ADAMIC_TYPESCRIPT_SOURCE>`. Its reader passes it back through `build_cache.Absolute`, which finds a name key wherever the reader's cache holds that product: settled under its read set's key (as Loom's runner unpacks it, with its `<name key>.reads`), pending under this trace, or built for this machine alone under `local/`. A name key, because a product's key is only known once its trace settles, and its directory moves when it does.
 - `relocatable` runs after every build: uncached, traced, and for this machine alone.
 - A build input the product doesn't need afterwards, such as a `go build -overlay` JSON, leaves with the build.
-- A mutant port whose imports reach back into the tree is lowered with absolute imports, then made the product's with `build_cache.RelativeFiles(directory)` as the build's last step. A reader that hands it to node or the loader takes `build_cache.Resolved(product)`, a copy beside the product whose files name this checkout.
+- A mutant port whose imports reach back into the tree is lowered with absolute imports, then made the product's with `build_cache.RelativeFiles(directory)` as the build's last step.
 
 ## Using a product
 

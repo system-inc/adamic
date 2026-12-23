@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -970,9 +969,8 @@ func TestTheReportNamesWhatTheRunFound(test *testing.T) {
 // A run that finds a product whole reports, found, each product the set that found it reads, through theirs in turn: a
 // runner values that set, each upstream's set in turn, and needs each one's read set and product (#mmpt615, 2e95d29e's
 // void: typescript_printer's mutant corpora were found whole, their Go oracle was never named, so no tree shipped it).
-// Here port reads header, which reads base. Found in the cache or fetched from the store, the same. Mutants: the
-// upstreams valued and never journaled; only a set's own upstreams named, never theirs; a fetch journaling its key's
-// upstreams as none.
+// Here port reads header, which reads base. Mutants: the upstreams valued and never journaled; only a set's own
+// upstreams named, never theirs.
 // Not parallel: newRig.
 func TestARunThatFindsAProductNamesWhatItsSetReads(test *testing.T) {
 	rig := newRig(test)
@@ -1051,34 +1049,6 @@ func TestARunThatFindsAProductNamesWhatItsSetReads(test *testing.T) {
 			found,
 			keys["header"][:12],
 			keys["base"][:12],
-		)
-	}
-	// Fetched from the store under the key its set gives, the same: that set's upstreams are named.
-	portKey := found[built["port"].NameKey]
-	if renameError := os.Rename(
-		filepath.Join(rig.cache, portKey),
-		filepath.Join(test.TempDir(), portKey),
-	); renameError != nil {
-		test.Fatal(renameError)
-	}
-	store := &fakeStore{objects: map[string][]byte{}}
-	server := httptest.NewServer(store)
-	test.Cleanup(server.Close)
-	test.Setenv("ADAMIC_BUILD_STORE", server.URL)
-	test.Setenv("ADAMIC_BUILD_AUDIT", "0")
-	store.put(test, portKey, map[string]string{"product": "base and more and more"})
-	forgetHeldForLife()
-	test.Cleanup(forgetHeldForLife)
-	found = foundBy("fetched", func() { Product(test, port, building("never built: fetched")) })
-	if len(found) != 3 ||
-		found[built["header"].NameKey] != keys["header"] ||
-		found[built["base"].NameKey] != keys["base"] ||
-		found[built["port"].NameKey] != portKey ||
-		len(store.reads) == 0 {
-		test.Fatalf(
-			"the run fetched port and found %v, after %d store reads; want port, header and base",
-			found,
-			len(store.reads),
 		)
 	}
 }

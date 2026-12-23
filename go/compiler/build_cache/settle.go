@@ -1013,7 +1013,7 @@ func leanSet(cache, nameKey, key string) bool {
 // placeSettled puts a settled build's product under its key and returns where it is: a product already there (the same
 // bytes, from a build of the same reads, which settledDifference checks and logs when it isn't) stays and the build's
 // copy goes; an uncached build's directory on another file system stays where it was built. It looks and places under
-// the key's lock, as filled does, so a lookup fetching the same key never loses its rename to this one, nor this one to
+// the key's lock, as filled does, so a lookup placing the same key never loses its rename to this one, nor this one to
 // it (#bcae1e2). cache is where the run writes: a product already under the key in the build cache it reads through an
 // output directory of its own is placed too, and stays where it is; the lock, a rename and the rewritten <key>.inputs
 // are the output directory's alone.

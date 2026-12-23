@@ -404,7 +404,7 @@ func control(product string, other string) Control { return Control{Product: pro
 // cache left in its environment.
 func TestAProductTestKnowsTheRunsCacheAlone(test *testing.T) {
 	test.Parallel()
-	given := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/laid", "ADAMIC_BUILD_STORE=http://a", "PWD=/tree"}
+	given := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/laid", "ADAMIC_BUILD_OUTPUT_DIR=/laid/new", "PWD=/tree"}
 	want := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/made"}
 	if got := BuildEnvironment(given, "/made"); !slices.Equal(got, want) {
 		test.Errorf("the environment is %q, want %q", got, want)

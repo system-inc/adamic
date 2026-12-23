@@ -54,32 +54,3 @@ func TestABuiltAheadLookupNeverAuditsAndABuildingOneStillDoes(test *testing.T) {
 		test.Errorf("a listed product looked up with a real build wasn't audited clean: census %q", audited)
 	}
 }
-
-// A product BuiltAhead fetches under a trace, with every fetch sampled for an audit, is fetched and never audited: a
-// find's only build is its refusal, so the audit returned that refusal, bare, for a product the store held (#v08876).
-// A lookup that builds still audits a fetch (TestAnAuditedFetchThatDiffersFromARebuildIsPoisoning).
-// Mutant: the fetch path audits a BuiltAhead lookup (its error is the refusal).
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through
-// test.Setenv.
-func TestABuiltAheadFetchUnderATraceIsNeverAudited(test *testing.T) {
-	store, log := shared(test)
-	test.Setenv("ADAMIC_BUILD_AUDIT", "1")
-	test.Setenv("ADAMIC_BUILD_TRACE", test.TempDir())
-	store.put(test, recorded(test), map[string]string{"product": "built"})
-	directory, builtAheadError := BuiltAhead(thisPackage, errors.New("this package's product not built ahead"))
-	if builtAheadError != nil {
-		test.Fatalf("a BuiltAhead fetch of a product the store holds: %v, want it fetched", builtAheadError)
-	}
-	if content, readError := os.ReadFile(
-		filepath.Join(directory, "product"),
-	); readError != nil || string(content) != "built" {
-		test.Errorf("fetched %q, %v, want the stored product", content, readError)
-	}
-	lines, readError := os.ReadFile(log)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if strings.Contains(string(lines), " audited ") || !strings.Contains(string(lines), " fetched ") {
-		test.Errorf("census %q: want the product fetched and never audited", lines)
-	}
-}

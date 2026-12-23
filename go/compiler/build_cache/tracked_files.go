@@ -101,8 +101,7 @@ func (files *trackedFiles) coveredLocked(relative string) bool {
 
 // entryAboveLocked says a tracked entry sits above relative: a submodule's gitlink, or a symbolic link the name was
 // reached through. Git lists nothing below either, so everything there counts as the entry's. Inside a submodule whose
-// files are there without its git directory (product_identity -elsewhere links cohere's in), the repository above knows
-// the submodule only so.
+// files are there without its git directory, the repository above knows the submodule only so.
 func (files *trackedFiles) entryAboveLocked(relative string) bool {
 	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
 		if files.paths[parent] {

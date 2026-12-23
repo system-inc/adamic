@@ -2,8 +2,6 @@ package build_cache
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 )
@@ -42,7 +39,7 @@ var productDirectories, productKeys sync.Map
 // productGeneration counts the changes to productDirectories, so relativePlaces knows its places are still whole.
 var productGeneration atomic.Int64
 
-// The machinery's part in Relative, Absolute and Resolved comes in through the hooks below, each set in an init of the
+// The machinery's part in Relative and Absolute comes in through the hooks below, each set in an init of the
 // file that owns it. Alone, each is a plain default, so nothing in this file keys, traces, finds or stores a product.
 
 // asKeying runs work as keying: the machinery sets it (trace.go's init) so a trace never records where this machine
@@ -58,19 +55,6 @@ var productDirectoryOf = func(nameKey string) string {
 		return "<build cache>/" + nameKey
 	}
 	return filepath.Join(cache, nameKey)
-}
-
-// isProductDirectory says whether directory is a product: the machinery sets it (relative.go's init) to isProduct,
-// which knows the cache's layout and a trace's pending directory; alone it is a directory this process holds.
-var isProductDirectory = func(directory string) bool {
-	_, ok := productDirectories.Load(directory)
-	return ok
-}
-
-// foundProduct records that reading directory is reading the product named nameKey: the machinery sets it (trace.go's
-// init) to journal a found entry; alone it records nothing.
-var foundProduct = func(nameKey, directory string) {
-	// Alone, no trace is listening, so there is nothing to journal.
 }
 
 // Relative rewrites this machine's paths in value to the roots a reader supplies: the repository becomes <repository>,
@@ -302,8 +286,7 @@ func readFiles(directory string, data bool, each func(file string, content []byt
 
 // RelativeFiles rewrites every text file under directory through Relative, for a build that writes files naming this
 // tree for its own steps (a mutant port whose imports reach back into the repository, which the build then lowers)
-// and ends by making them a product's: the last step of its build, before Product scans and publishes it. A reader
-// that hands those files to a tool reads them through Resolved.
+// and ends by making them a product's: the last step of its build, before Product scans and publishes it.
 func RelativeFiles(directory string) error {
 	return textFiles(directory, func(file string, content []byte, mode fs.FileMode) error {
 		if relative := Relative(string(content)); relative != string(content) {
@@ -311,160 +294,6 @@ func RelativeFiles(directory string) error {
 		}
 		return nil
 	})
-}
-
-// resolvedDirectories holds each directory Resolved has answered in this process, and resolvedCopies each copy it made
-// or found, by the name key of the product it copies, which is how a key names the copy (portable).
-var resolvedDirectories, resolvedCopies sync.Map
-
-// Resolved is a product's directory as this machine reads it, for a reader that hands its files to a tool that can't
-// read Relative's names itself (node running a mutant port, the loader lowering it): a copy beside the product whose
-// text files are read back through Absolute, made once per machine and roots, or the product itself when no file holds
-// a name. The copy is never a product and never published; the product itself stays as it was built, and a key that
-// names a file in the copy names it in the product, <build cache>/<name key>/... (places). A directory that
-// isn't a product (a package's own, which a caller may pass alike) is read as it is, and nothing is written beside it.
-func Resolved(directory string) (string, error) {
-	if found, ok := resolvedDirectories.Load(directory); ok {
-		place, isPlace := found.(string)
-		if !isPlace {
-			// Invariant: resolvedDirectories holds only the paths Resolved stores.
-			panic(fmt.Sprintf("build_cache: resolvedDirectories holds %T for %s", found, directory))
-		}
-		return place, nil
-	}
-	if !isProductDirectory(directory) {
-		resolvedDirectories.Store(directory, directory)
-		return directory, nil
-	}
-	named := false
-	textFilesError := textFiles(directory, func(_ string, content []byte, _ fs.FileMode) error {
-		named = named || Absolute(string(content)) != string(content)
-		return nil
-	})
-	if textFilesError != nil || !named {
-		if textFilesError == nil {
-			resolvedDirectories.Store(directory, directory)
-		}
-		return directory, textFilesError
-	}
-	// The copy depends on where this machine keeps what Absolute reads names against, so two checkouts sharing one
-	// cache each get their own, and so does a process writing to an output directory of its own, whose copy reads a
-	// product there.
-	roots := []string{Absolute("<repository>"), Absolute("<build cache>")}
-	for name, where := range locations() {
-		roots = append(roots, name+"="+where)
-	}
-	if output, outputLocationError := outputLocation(); outputLocationError == nil &&
-		output != Absolute("<build cache>") {
-		roots = append(roots, location.OutputDirectoryVariable+"="+output)
-	}
-	sort.Strings(roots)
-	sum := sha256.Sum256([]byte(strings.Join(roots, "\n")))
-	// Beside the product, at its place under the output directory when it sits in a build cache this process only reads
-	// (location.WritePlace), and found next time at either.
-	beside := filepath.Join(
-		filepath.Dir(directory),
-		"."+filepath.Base(directory)+".resolved-"+hex.EncodeToString(sum[:6]),
-	)
-	place, found := existingPlace(beside)
-	if !found {
-		place = location.WritePlace(beside)
-		if place != beside {
-			if createDirectoryError := os.MkdirAll(filepath.Dir(place), 0o755); createDirectoryError != nil {
-				return "", createDirectoryError
-			}
-		}
-		lock, openError := os.OpenFile(place+".lock", os.O_CREATE|os.O_RDWR, 0o644)
-		if openError != nil {
-			return "", openError
-		}
-		if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
-			if closeError := lock.Close(); closeError != nil {
-				return "", errors.Join(flockError, closeError)
-			}
-			return "", flockError
-		}
-		// The copy is whole or absent by the time the lock is let go, so a lock that won't let go changes nothing this
-		// call returns.
-		// Ignored: the lock file is never written, so a close that fails loses nothing, and the kernel frees the
-		// descriptor, its lock with it, even when close reports an error.
-		defer lock.Close()
-		// Ignored: the close deferred above runs after this and releases the lock with its descriptor, so an unlock
-		// that fails is released there.
-		defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
-		if existing, found := existingPlace(beside); found {
-			place = existing
-		} else if resolveError := resolve(directory, place); resolveError != nil {
-			return "", resolveError
-		}
-	}
-	// Under a trace, reading the copy is reading the product (trace.go's found entries). A key names the copy as it
-	// names the product, <build cache>/<name key> (places); a directory this process doesn't hold is named by its own
-	// base.
-	nameKey := filepath.Base(directory)
-	if held, ok := productDirectories.Load(directory); ok {
-		heldNameKey, isNameKey := held.(string)
-		if !isNameKey {
-			// Invariant: located stores a directory's name key, a string.
-			panic(fmt.Sprintf("build_cache: productDirectories holds %T for %s", held, directory))
-		}
-		nameKey = heldNameKey
-		foundProduct(nameKey, place)
-	}
-	resolvedCopies.Store(place, nameKey)
-	resolvedDirectories.Store(directory, place)
-	return place, nil
-}
-
-// resolve copies directory to place whole, each text file through Absolute, by way of a scratch directory renamed into
-// place, so a copy on disk is always complete.
-func resolve(directory, place string) error {
-	root, productRootError := ProductRoot(directory)
-	if productRootError != nil {
-		return productRootError
-	}
-	scratch, temporaryDirectoryError := os.MkdirTemp(filepath.Dir(place), ".resolving-")
-	if temporaryDirectoryError != nil {
-		return temporaryDirectoryError
-	}
-	copyError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
-		if pathError != nil {
-			return pathError
-		}
-		relative, relativePathError := filepath.Rel(root, file)
-		if relativePathError != nil {
-			return relativePathError
-		}
-		target := filepath.Join(scratch, relative)
-		if entry.IsDir() {
-			return os.MkdirAll(target, 0o755)
-		}
-		if !entry.Type().IsRegular() {
-			return fmt.Errorf("%s is not a regular file", file)
-		}
-		info, infoError := entry.Info()
-		if infoError != nil {
-			return infoError
-		}
-		content, readError := os.ReadFile(file)
-		if readError != nil {
-			return readError
-		}
-		if bytes.IndexByte(content[:min(len(content), 8000)], 0) < 0 &&
-			!strings.Contains(relative, ".dSYM"+string(filepath.Separator)) {
-			content = []byte(Absolute(string(content)))
-		}
-		return os.WriteFile(target, content, info.Mode().Perm())
-	})
-	if copyError == nil {
-		copyError = os.Rename(scratch, place)
-	}
-	if copyError != nil {
-		if removeError := os.RemoveAll(scratch); removeError != nil {
-			return errors.Join(copyError, fmt.Errorf("removing the unfinished copy %s: %w", scratch, removeError))
-		}
-	}
-	return copyError
 }
 
 type place struct{ path, name string }
@@ -569,8 +398,8 @@ func repositoryRoot() (string, error) {
 // walk rooted at a product goes through it, a test's included (graphql/printer's printerWalk, mega's run 2). Loom's
 // runner links each product a unit fetched into the unit's cache from the box's shared products, and filepath.WalkDir
 // visits a link at its root as one entry, never what it points to. Mega's run 1 (Oct 12): every product read through
-// another was valued as one link line naming that box's path, and missed on every runner; run 2: Resolved found no text
-// file in estree's mutant port, so node read its <repository> imports raw. Links inside a product are its own, and
+// another was valued as one link line naming that box's path, and missed on every runner; run 2: no text file was
+// found in estree's mutant port, so node read its <repository> imports raw. Links inside a product are its own, and
 // stay.
 func ProductRoot(directory string) (string, error) {
 	if info, statError := os.Lstat(directory); statError != nil || info.Mode()&fs.ModeSymlink == 0 {

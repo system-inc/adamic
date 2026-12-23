@@ -95,7 +95,7 @@ func readResolved(path string) (map[string]resolvedEntry, error) {
 }
 
 // resolvedLookup is nameKey's product as the map answers it: the key it names, when that product is laid in the cache,
-// or why not. It gives no keys for the store to try, so a miss builds, as a name key with no read set does today.
+// or why not. A miss builds, as a name key with no read set does.
 func resolvedLookup(cache, nameKey string, products map[string]resolvedEntry, resolvedProductsError error) found {
 	if resolvedProductsError != nil {
 		return found{why: fmt.Sprintf("the resolved map doesn't read: %v", resolvedProductsError)}

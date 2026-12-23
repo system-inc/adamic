@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"strings"
 	"sync"
 )
 
@@ -34,11 +33,7 @@ var nameKeyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // up once, however many read it.
 //
 // Its answer is get's, before get builds: a product its read sets name in this cache is found under its key; anything
-// else is missing, with the why get gives, and a name key the cache holds no read sets for is missing without a word to
-// the store, which holds products, never read sets. A product only the store holds is missing too, with the store's
-// keys in its why: get fetches it beside a description of its Inputs (<key>.inputs, which Loom's archive carries), and
-// audits a share of fetches by rebuilding them, and only the test holds the Inputs and the build. So a found product is
-// already where get leaves one, and Find places nothing.
+// else is missing, with the why get gives. A found product is already where get leaves one, and Find places nothing.
 //
 // A lookup that fails (a read set naming a product read in a cycle, or an unreadable read set file) is missing, why
 // its error, since the test that builds it fails the same way. Find's own error is only one it couldn't answer at all.
@@ -84,16 +79,6 @@ func Find(nameKeys []string) ([]Finding, error) {
 			}
 			finding.Outcome, finding.Key, finding.Name = FindingFound, looked[index].key, file.Name
 			rerecord(cache, nameKey, file.Name, looked[index].refound)
-		case len(looked[index].keys) > 0 && storeAddress() != "":
-			keys := make([]string, len(looked[index].keys))
-			for position, key := range looked[index].keys {
-				keys[position] = key[:12]
-			}
-			finding.Why = fmt.Sprintf(
-				"%s; the store may hold it under %s, which its test fetches",
-				looked[index].why,
-				strings.Join(keys, ", "),
-			)
 		default:
 			finding.Why = looked[index].why
 		}

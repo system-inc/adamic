@@ -29,9 +29,10 @@ var cantChangeYet = map[string]string{
 // only on a busy machine (#2gkbw83, J-p5gsnyw). A program is known by what is done to it, never by a list: a file
 // written with a mode that lets it run, or written and then given one, whether or not anything here runs it.
 //
-// What it can't see: a program written by a helper that isn't in a _test.go, since only those are read, and one made
-// runnable in another function than wrote it. Mutants: one write moved back to os.WriteFile, red here; an excuse in
-// cantChangeYet kept once its file needs none, red in TestAFileThatCantChangeIsExcusedOnlyWhileItNeedsIt.
+// What it can't see: a program written by a helper that isn't in a _test.go, since only those are read, one made
+// runnable in another function than wrote it, and one made runnable by a path it wasn't written by, as the name of a
+// file os.CreateTemp opened. Mutants: one write moved back to os.WriteFile, red here; an excuse in cantChangeYet kept
+// once its file needs none, red in TestAFileThatCantChangeIsExcusedOnlyWhileItNeedsIt.
 func TestEveryProgramATestWritesHoldsTheForkLock(test *testing.T) {
 	test.Parallel()
 	// Reads: *_test.go
@@ -131,6 +132,9 @@ func programWrites(file *ast.File, positions *token.FileSet, lines []string) []p
 				if letsRun(call.Args[2]) {
 					what = "os.OpenFile opens a program to write"
 				}
+				written[pathName(call.Args[0])] = true
+			case name == "os.Create" && len(call.Args) == 1:
+				written[pathName(call.Args[0])] = true
 			case name == "os.Chmod" && len(call.Args) == 2:
 				if letsRun(call.Args[1]) && written[pathName(call.Args[0])] {
 					what = "os.Chmod makes a program of a file written before it"
@@ -222,6 +226,12 @@ func TestAWrittenProgramIsKnownByWhatIsDoneToIt(test *testing.T) {
 		{"opened to write", "os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o755)", []int{3}},
 		{"made runnable while it is open", "file.Chmod(0o700)", []int{3}},
 		{"written, then made runnable", "os.WriteFile(path, text, 0o644)\nos.Chmod(path, 0o755)", []int{4}},
+		{"created, then made runnable", "os.Create(path)\nos.Chmod(path, 0o755)", []int{4}},
+		{
+			"opened to write, then made runnable",
+			"os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)\nos.Chmod(path, 0o755)",
+			[]int{4},
+		},
 		{
 			"written by a helper, then made runnable",
 			"write(test, bin, \"tool\", text)\nos.Chmod(filepath.Join(bin, \"tool\"), 0o755)",

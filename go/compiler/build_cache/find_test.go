@@ -178,15 +178,11 @@ func TestFindValuesTheTreeOncePerRun(test *testing.T) {
 	}
 }
 
-// Find finds a product by the cache's read sets alone: a product only the store holds is missing, naming the store's
-// key, since its test fetches it (with its description, and its audit); a name key whose read sets the cache doesn't
-// hold is missing too, and the store is never asked for them.
+// Find finds a product by the cache's read sets alone: one they name but the cache doesn't hold is missing, naming the
+// key it would be under, and so is one whose read sets the cache doesn't hold.
 // Not parallel: newRig.
-func TestFindReadsOnlyTheCachesReadSetsAndLeavesFetchesToTheTest(test *testing.T) {
+func TestFindReadsOnlyTheCachesReadSets(test *testing.T) {
 	rig := newRig(test)
-	store, _ := shared(test)
-	test.Setenv("ADAMIC_BUILD_STORE", "traced="+os.Getenv("ADAMIC_BUILD_STORE"))
-	test.Setenv("ADAMIC_BUILD_CACHE_DIR", rig.cache)
 	Product(test, port, building("port"))
 	build := rig.built(test)["port"]
 	rig.window(build.Build, func() { rig.open(rig.pid, "source/a.c") })
@@ -210,11 +206,8 @@ func TestFindReadsOnlyTheCachesReadSetsAndLeavesFetchesToTheTest(test *testing.T
 	findings, findError = Find([]string{build.NameKey})
 	if findError != nil ||
 		findings[0].Outcome != FindingMissing ||
-		!strings.Contains(findings[0].Why, "the store may hold it under "+key[:12]) {
-		test.Fatalf("a product only the store holds: %+v, %v", findings, findError)
-	}
-	if _, statError := os.Stat(filepath.Join(rig.cache, key)); statError == nil {
-		test.Fatal("Find fetched a product, which only its test may")
+		!strings.Contains(findings[0].Why, "no product is cached under "+key[:12]) {
+		test.Fatalf("a product the cache names but lacks: %+v, %v", findings, findError)
 	}
 	if removeError := os.Remove(readsPath(rig.cache, build.NameKey)); removeError != nil {
 		test.Fatal(removeError)
@@ -222,9 +215,6 @@ func TestFindReadsOnlyTheCachesReadSetsAndLeavesFetchesToTheTest(test *testing.T
 	findings, findError = Find([]string{build.NameKey})
 	if findError != nil || findings[0].Outcome != FindingMissing {
 		test.Fatalf("a product whose read sets the cache doesn't hold: %+v, %v", findings, findError)
-	}
-	if len(store.reads)+len(store.writes) != 0 {
-		test.Fatalf("Find reached the store: read %q, wrote %q", store.reads, store.writes)
 	}
 }
 

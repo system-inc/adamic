@@ -28,8 +28,7 @@ func forgetInputs() {
 
 // GoBuild's key names every file the build compiles in this repository, the modules the build reaches and a cgo
 // header reached through -I, and the product runs.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
-// through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through test.Setenv.
 func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	_, log := cached(test)
 	inputs, goInputsError := GoInputs("withc", "./go/compiler/build_cache/testdata/withc", nil, nil)
@@ -96,8 +95,7 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 }
 
 // The arguments and the environment change the key; an -overlay, which reads files outside the repository, is refused.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
-// through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through test.Setenv.
 func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	cached(test)
 	root, repositoryRootError := repositoryRoot()
@@ -457,8 +455,7 @@ func TestAHandBuiltOracleIsTheSameFromAnyCheckoutPathOnlyWithTheReproducibleFlag
 // (as a port lays its Go oracle over cohere). Its key names the package's test files, the module's go.mod and the
 // harness's content, never the harness's virtual path, which isn't on disk; the binary runs the harness; and a second
 // ask is a hit.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
-// through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through test.Setenv.
 func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 	_, log := cached(test)
 	forgetInputs()
@@ -599,7 +596,7 @@ func TestAGoRequestsOverlayIsItsPlansMap(test *testing.T) {
 
 // A process keys a request once, and a planner's index keys it with no go at all (#pc0jvv4): what a tree build records
 // (ADAMIC_BUILD_INPUTS_RECORD) a unit reads (ADAMIC_BUILD_INPUTS), and with neither it keys with go as before.
-// Not parallel: points the build cache and the store at this test, and `PATH` and ADAMIC_TOOLS, through test.Setenv.
+// Not parallel: points the build cache at this test, and `PATH` and ADAMIC_TOOLS, through test.Setenv.
 func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	cached(test)
 	forgetInputs()
@@ -704,8 +701,7 @@ func TestGoTestKeysTheSameTreeTheSameFromAnyPath(test *testing.T) {
 
 // GoBuildIn builds in a module of its own a main its overlay synthesizes, which isn't on disk: keyed through the
 // overlay, it runs, and its name differs from a root build's.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
-// through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through test.Setenv.
 func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 	cached(test)
 	forgetInputs()
@@ -752,8 +748,7 @@ func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 // overlay's replacement, never into the tree. The binary runs the mutant, the unmutated product is another, a changed
 // after-string is another again, the same mutation asked twice is a hit, and a mutation that would plant nothing or
 // plant into a file the build doesn't read is refused.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
-// through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through test.Setenv.
 func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	_, log := cached(test)
 	forgetInputs()

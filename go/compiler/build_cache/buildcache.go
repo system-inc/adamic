@@ -5,19 +5,18 @@
 // A product's address is its name key (its name, flags and tool reports) and the read set its last traced build
 // measured, valued on the tree at hand (reads.go, #vt46geg): a change misses only the products that read it. A product
 // is found by the cache's read sets, which a runner's cache holds as Loom's tree index unpacked them. Only Workshop's
-// tree builder (ADAMIC_BUILD_STORE=traced, under cmd/traced) builds traced, and only a settled traced build is placed
+// tree builder (ADAMIC_BUILD_TRACED_ONLY=on, under cmd/traced) builds traced, and only a settled traced build is placed
 // under its key (settle.go). Every other miss builds as before, for this machine alone: keyed by the declared Files,
 // never found by a read set, and never failing for want of a trace.
 //
 // A product on disk is always complete: it is filled in a private directory and placed whole by rename, so a failed
-// build leaves nothing. ADAMIC_BUILD_CACHE=off builds every time into a fresh directory: the uncached proof mode,
-// which is what lands main. ADAMIC_BUILD_CACHE=read never builds: a runner's mode, whose products and read sets arrive
-// built (ErrorNotBuilt). ADAMIC_BUILD_CACHE=find never builds or writes either: the products settle's look, which finds
-// each product a test keys, wherever this machine would have it, or fails the test (ErrorNotFound). The cache is local
-// to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's adamic-build), and a miss there fetches from
-// the shared store by the keys its read sets give (store.go). A process whose ADAMIC_BUILD_OUTPUT_DIR names another
-// directory reads the cache and never writes it: everything it makes goes there, at the place it would have in the
-// cache, and every lookup reads there first (location.Output, location.Roots).
+// build leaves nothing. ADAMIC_BUILD_CACHE=off builds every time into a fresh directory: the uncached proof mode, which
+// is what lands main. ADAMIC_BUILD_CACHE=read never builds: a runner's mode, whose products and read sets arrive built
+// (ErrorNotBuilt). ADAMIC_BUILD_CACHE=find never builds or writes either: the products settle's look, which finds each
+// product a test keys, wherever this machine would have it, or fails the test (ErrorNotFound). The cache is local to
+// the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's adamic-build). A process whose
+// ADAMIC_BUILD_OUTPUT_DIR names another directory reads the cache and never writes it: everything it makes goes there,
+// at the place it would have in the cache, and every lookup reads there first (location.Output, location.Roots).
 package build_cache
 
 import (
@@ -275,13 +274,12 @@ func Get(inputs Inputs, build func(directory string) error) (string, error) {
 }
 
 // BuiltAhead looks up inputs' product exactly as Get does and never builds it: on a miss it returns missing, the error
-// a behavior test or its driver gives for a product that wasn't built ahead. A BuiltAhead lookup never audits, neither
-// a listed local hit (ADAMIC_BUILD_AUDIT_KEYS) nor a sampled fetch, since its only build is that refusal, and an audit
-// of a find read as a failed rebuild of a product that was there under its key (#v08876: go/internal/worker's wasm
-// mutants find the compiler they built a moment before, and Builder's lean check listed it under 0.8.876's rekey). The
-// lookup that builds the product audits it, so a tree still checks what it built. Every lookup whose only build is a
-// "not built ahead" refusal is a BuiltAhead (go/command/adamic_gate/parallel_census's
-// TestNoLookupThatOnlyRefusesGoesThroughGet).
+// a behavior test or its driver gives for a product that wasn't built ahead. A BuiltAhead lookup never audits a listed
+// product it finds (ADAMIC_BUILD_AUDIT_KEYS), since its only build is that refusal, and an audit of a find read as a
+// failed rebuild of a product that was there under its key (#v08876: go/internal/worker's wasm mutants find the
+// compiler they built a moment before, and Builder's lean check listed it under 0.8.876's rekey). The lookup that
+// builds the product audits it, so a tree still checks what it built. Every lookup whose only build is a "not built
+// ahead" refusal is a BuiltAhead (go/command/adamic_gate/parallel_census's TestNoLookupThatOnlyRefusesGoesThroughGet).
 func BuiltAhead(inputs Inputs, missing error) (string, error) {
 	directory, _, getError := get(inputs, func(string) error { return missing }, nil, true)
 	if errors.Is(getError, missing) {
@@ -325,15 +323,32 @@ func missedBecause(inputs Inputs, refusal error) error {
 	return fmt.Errorf("%w (name key %s: %s)", refusal, nameKey[:min(12, len(nameKey))], why)
 }
 
-// ErrorUntraced is a product Workshop's tree builder (ADAMIC_BUILD_STORE=traced) would build outside cmd/traced: what
+// tracedOnly says whether this run builds only under a trace, as Workshop's tree builder does. It takes on, or nothing
+// at all, and refuses any other value: a misspelled one would let untraced builds through with no word said.
+func tracedOnly() (bool, error) {
+	switch setting := os.Getenv("ADAMIC_BUILD_TRACED_ONLY"); setting {
+	case "":
+		return false, nil
+	case "on":
+		return true, nil
+	default:
+		return false, fmt.Errorf("ADAMIC_BUILD_TRACED_ONLY is %q: it takes on, or is left unset", setting)
+	}
+}
+
+// ErrorUntraced is a product Workshop's tree builder (ADAMIC_BUILD_TRACED_ONLY=on) would build outside cmd/traced: what
 // it builds is for every runner, so it must be keyed by what its build read, and building untraced there is refused.
-var ErrorUntraced = errors.New("ADAMIC_BUILD_STORE=traced builds only under cmd/traced")
+var ErrorUntraced = errors.New("ADAMIC_BUILD_TRACED_ONLY=on builds only under cmd/traced")
 
 // get finds or builds inputs' product; a lean build takes nothing from its caller (LeanProduct), so Settle keys it by
 // its own window, and nil is any other. finding is a BuiltAhead lookup, whose build only refuses, so it never audits
 // (BuiltAhead).
 func get(inputs Inputs, build func(directory string) error, lean *leanBuild, finding bool) (string, string, error) {
 	started := time.Now()
+	onlyTraced, tracedOnlyError := tracedOnly()
+	if tracedOnlyError != nil {
+		return "", "", tracedOnlyError
+	}
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
 		return "", "", repositoryRootError
@@ -398,9 +413,6 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	if productForError != nil {
 		return "", "", productForError
 	}
-	// Only the cache's own read sets give a product's keys: the store holds products by key, never read sets, so a name
-	// key the cache holds no read set for has nothing to fetch (Oct 14: asking the store for read sets was 96.7% of its
-	// billed reads, every one a 404).
 	if looked.directory != "" {
 		listed, auditListedError := auditListed(nameKey)
 		if auditListedError != nil {
@@ -419,32 +431,6 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 		journalFound(nameKey, inputs.Name, looked.directory, looked.upstreams)
 		rerecord(cache, nameKey, inputs.Name, looked.refound)
 		return holding(nameKey, looked.directory), record(inputs.Name, looked.key, "hit", started), nil
-	}
-	if storeAddress() != "" {
-		for index, key := range looked.keys {
-			outcome := "fetched"
-			product, _, filledError := filled(filepath.Join(cache, key), described, func(scratch string) error {
-				if fetchError := fetch(key, scratch); fetchError != nil {
-					return fetchError
-				}
-				// An audit rebuilds, so it runs only where building may: under a trace.
-				if traceDirectory() != "" && !finding && auditing() {
-					outcome = "audited"
-					return audit(key, inputs.Name, scratch, relocatingBuild)
-				}
-				return nil
-			})
-			if errors.Is(filledError, errorNotStored) {
-				note("store %s %s: %v", inputs.Name, key[:12], filledError)
-				continue
-			}
-			if filledError != nil {
-				return "", "", filledError
-			}
-			journalFound(nameKey, inputs.Name, product, looked.keyUpstreams[index])
-			rerecord(cache, nameKey, inputs.Name, looked.keyRefound[index])
-			return holding(nameKey, product), record(inputs.Name, key, outcome, started), nil
-		}
 	}
 	switch {
 	case os.Getenv("ADAMIC_BUILD_CACHE") == "read":
@@ -479,7 +465,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			journal(journalEntry{Event: "found", NameKey: nameKey, Directory: product})
 		}
 		return holding(nameKey, product), record(inputs.Name, nameKey, outcome, started), nil
-	case treeBuilder():
+	case onlyTraced:
 		return "", record(inputs.Name, nameKey, "untraced", started), fmt.Errorf(
 			"product %s (name key %s): %s, and %w, so a build's reads become its key",
 			inputs.Name,
@@ -513,10 +499,10 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 
 // findOnly is get under ADAMIC_BUILD_CACHE=find: the product is looked up where get looks for it on an untraced
 // machine, by the cache's read sets and then where it would have been built for this machine alone, keyed by its
-// declared Files on this tree, and never built, fetched from the store, audited, pointed to or recorded again. Nothing
-// is made, not even the output directory. A miss is ErrorNotFound, with what moved since the product built under this
-// name key here: one declared other files, the same files hold other content on this tree, a traced product's read
-// sets value otherwise (their own why), or no product was (its name, a flag or a tool moved, or it never built).
+// declared Files on this tree, and never built, audited, pointed to or recorded again. Nothing is made, not even the
+// output directory. A miss is ErrorNotFound, with what moved since the product built under this name key here: one
+// declared other files, the same files hold other content on this tree, a traced product's read sets value otherwise
+// (their own why), or no product was (its name, a flag or a tool moved, or it never built).
 func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (string, string, error) {
 	cache, outputLocationError := outputLocation()
 	if outputLocationError != nil {
@@ -696,7 +682,7 @@ func filled(target, inputs string, fill func(scratch string) error) (string, boo
 }
 
 // lockTarget takes target's lock, which every process that places a product at target holds from its look to its
-// rename: filled while it fills, and Settle while it places a settled build (placeSettled). Without it, a fetch and a
+// rename: filled while it fills, and Settle while it places a settled build (placeSettled). Without it, a build and a
 // settlement of one key each saw it missing, and the one whose rename lost failed its test with "file exists" while the
 // product sat there (#bcae1e2). It returns the release.
 func lockTarget(target string) (func(), error) {
@@ -835,13 +821,11 @@ func portable(root, value string) string {
 }
 
 // places are the directories portable rewrites, longest first, so a checkout inside the home directory becomes
-// <repository> rather than ~/....: the repository, the build cache (a key that names another product by its path,
-// such as estree's main=<build cache>/<key>/main.ts, names it by its key), the tools root (toolsPlaces), the home
-// directory, and each as its symbolic links resolve (macOS spells /tmp as /private/tmp). A product this process holds
-// anywhere else is <build cache>/<name
-// key> too, as Relative names it: one built outside the cache (uncached, or its scratch directory while it builds), and
-// the copy Resolved made of one, whose name holds a hash of this machine's roots (#sgemgmn: estree's misc port, keyed
-// by its resolved main.ts, missed on every checkout but the one that built it).
+// <repository> rather than ~/....: the repository, the build cache (a key that names another product by its path, such
+// as estree's main=<build cache>/<key>/main.ts, names it by its key), the tools root (toolsPlaces), the home directory,
+// and each as its symbolic links resolve (macOS spells /tmp as /private/tmp). A product this process holds anywhere
+// else is <build cache>/<name key> too, as Relative names it: one built outside the cache (uncached, or its scratch
+// directory while it builds).
 func places(root string) []place {
 	var found []place
 	seen := map[string]bool{}
@@ -876,19 +860,16 @@ func places(root string) []place {
 	if homeError == nil {
 		add(home, "~", resolvedOnce)
 	}
-	for _, products := range []*sync.Map{&productDirectories, &resolvedCopies} {
-		products.Range(func(directory, key any) bool {
-			held, isString := directory.(string)
-			nameKey, isNameKey := key.(string)
-			if !isString || !isNameKey {
-				// Invariant: located and Resolved are these maps' only writers, and each stores a directory's path
-				// under its name key.
-				panic(fmt.Sprintf("a product map holds %T under %T", key, directory))
-			}
-			add(held, "<build cache>/"+nameKey, productResolved)
-			return true
-		})
-	}
+	productDirectories.Range(func(directory, key any) bool {
+		held, isString := directory.(string)
+		nameKey, isNameKey := key.(string)
+		if !isString || !isNameKey {
+			// Invariant: located is this map's only writer, and it stores a directory's path under its name key.
+			panic(fmt.Sprintf("productDirectories holds %T under %T", key, directory))
+		}
+		add(held, "<build cache>/"+nameKey, productResolved)
+		return true
+	})
 	sort.SliceStable(found, func(left, right int) bool { return len(found[left].path) > len(found[right].path) })
 	return found
 }
@@ -1490,7 +1471,7 @@ func describe(root string, inputs Inputs) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// note appends a line about the store to $ADAMIC_BUILD_LOG when set, beside the census lines.
+// note appends a line of its own to $ADAMIC_BUILD_LOG when set, beside the census lines.
 func note(format string, arguments ...any) {
 	if path := os.Getenv("ADAMIC_BUILD_LOG"); path != "" {
 		if file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); openError == nil {
@@ -1502,9 +1483,9 @@ func note(format string, arguments ...any) {
 	}
 }
 
-// record is the product's census line, 'build <name> <key12> hit|fetched|audited|miss|missing|off <seconds>', also
-// appended to $ADAMIC_BUILD_LOG when set, so the gate can count every build as its own unit. missing is read mode's
-// miss, which built nothing.
+// record is the product's census line, 'build <name> <key12> hit|miss|missing|off <seconds>', also appended to
+// $ADAMIC_BUILD_LOG when set, so the gate can count every build as its own unit. missing is read mode's miss, which
+// built nothing.
 func record(name, key, outcome string, started time.Time) string {
 	line := fmt.Sprintf(
 		"build %s %s %s %.2f",

@@ -1,0 +1,7 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -334,3 +334,3 @@
+ 	default:
+-		return false, fmt.Errorf("ADAMIC_BUILD_TRACED_ONLY is %q: it takes on, or is left unset", setting)
++		return false, nil
+ 	}

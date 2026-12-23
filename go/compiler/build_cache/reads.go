@@ -1185,17 +1185,13 @@ func toolsRoot() (string, error) {
 }
 
 // found is a product looked up by its read sets: the key and directory of the first set (newest first) whose key
-// names a product in the cache, or why none did, and the keys each set gave (for the store to try). With the product,
-// its upstreams: every product the set that found it reads, through their sets in turn; with each key, the same for
-// the set that gave it (keyUpstreams). With each, the set that gave it as it values on this tree, when it stored
-// another key (refound, keyRefound): the set the caller re-records once it has the product (rerecord).
+// names a product in the cache, or why none did. With the product, its upstreams: every product the set that found it
+// reads, through their sets in turn; and the set that found it as it values on this tree, when it stored another key
+// (refound), which the caller re-records (rerecord).
 type found struct {
 	key, directory, why string
-	keys                []string
 	upstreams           []upstream
-	keyUpstreams        [][]upstream
 	refound             *readSet
-	keyRefound          []*readSet
 }
 
 // An upstream is a product a found product's set reads, by name key and the directory this process found it in. A run
@@ -1517,14 +1513,11 @@ func lookupProduct(root, cache, nameKey string, depth int, known productMemo) (f
 		if index == 0 {
 			newest = evaluated
 		}
-		upstreams := setUpstreams(root, cache, set, depth, known)
-		refound := revalued(set, evaluated)
-		result.keys, result.keyUpstreams = append(result.keys, evaluated.key), append(result.keyUpstreams, upstreams)
-		result.keyRefound = append(result.keyRefound, refound)
 		// In the output directory first, then in the build cache: the product is wherever it was found.
 		if directory, ok := existingPlace(filepath.Join(cache, evaluated.key)); ok {
 			result.key, result.directory = evaluated.key, directory
-			result.upstreams, result.refound = upstreams, refound
+			result.upstreams = setUpstreams(root, cache, set, depth, known)
+			result.refound = revalued(set, evaluated)
 			return result, nil
 		}
 	}
@@ -1552,8 +1545,8 @@ func refusedSet(set readSet, nameKey string, components map[string]string) strin
 }
 
 // revalued is set as it values on this tree (evaluated), under the key it gave, when that isn't the key it stored: the
-// set to record again if it finds or fetches a product there. Nil when it gave its own key, and in read mode, which
-// never writes the cache's read sets.
+// set to record again if it finds a product there. Nil when it gave its own key, and in read mode, which never writes
+// the cache's read sets.
 func revalued(set readSet, evaluated evaluation) *readSet {
 	if set.Key == evaluated.key || readMode() {
 		return nil
@@ -1575,7 +1568,7 @@ func revalued(set readSet, evaluated evaluation) *readSet {
 // writes its file once.
 var rerecorded sync.Map
 
-// rerecord records again, first among nameKey's sets, the set that found or fetched its product under a key it didn't
+// rerecord records again, first among nameKey's sets, the set that found its product under a key it didn't
 // store (#xaz1487, system_adamic's yes on #2dkn3fb): each set stores what it valued to when it was recorded, so a
 // product found by one that values otherwise now sits under a key no set in the file names, and once newer sets push
 // that set past the file's keptSets, nothing finds the product any more. A failure to write is noted and never fails
