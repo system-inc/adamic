@@ -1,3 +1,0 @@
-import { readBinaryFile as door } from 'adamic';
-const args: [string] = ['in.txt'];
-door(...args);

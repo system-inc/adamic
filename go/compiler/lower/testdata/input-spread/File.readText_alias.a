@@ -1,0 +1,3 @@
+import { File as Disk } from 'adamic:file-system/File';
+const args: [string] = ['in.txt'];
+Disk.readText(...args);

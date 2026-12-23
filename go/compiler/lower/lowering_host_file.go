@@ -39,7 +39,7 @@ func (lowering *lowering) hostFileCall(callee *ast.Node) string {
 		return ""
 	}
 	access := called.AsPropertyAccessExpression()
-	if access.QuestionDotToken != nil || !lowering.isHostFile(access.Expression) {
+	if lowering.inOptionalChain(called) || !lowering.isHostFile(access.Expression) {
 		return ""
 	}
 	if name := called.Name().Text(); slices.Contains(hostFileMembers, name) {
@@ -67,13 +67,13 @@ func (lowering *lowering) hostFileValueRefusal(node *ast.Node) error {
 		call := callee.Parent
 		if call.Kind == ast.KindCallExpression &&
 			call.Expression() == callee &&
-			call.AsCallExpression().QuestionDotToken == nil &&
+			!lowering.inOptionalChain(call) &&
 			lowering.hostFileCall(access) != "" {
 			return nil
 		}
 	}
 	return &Refused{
-		Where: lowering.program.Where(node),
+		Where: lowering.stopWhere(stopSite{node: node, function: -1, statement: -1}),
 		What:  "File as a value",
 		Fix:   "call File.readText, File.readBytes or File.write directly",
 	}

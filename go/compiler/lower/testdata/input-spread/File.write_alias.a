@@ -1,0 +1,3 @@
+import { File as Disk } from 'adamic:file-system/File';
+const args: [string, string] = ['out.txt', 'text'];
+Disk.write(...args);
