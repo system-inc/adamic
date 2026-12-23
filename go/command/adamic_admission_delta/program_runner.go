@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 )
 
 // programRunner runs a program in head on Node, the JavaScript backend and a native build, and judges what it saw
@@ -46,6 +48,27 @@ type programRunner struct {
 	timedOutRuns, retriedRuns, stillTimedOutRuns int
 }
 
+// decodesJson says whether the program at source, or a file its relative imports lead to in its folder or below,
+// names decodeJson or encodeJson. node.mjs runs the JSON types tool for any module it loads that does, so a program
+// that decodes through a file it imports needs the tool as much as one that decodes itself.
+func decodesJson(source string) (bool, error) {
+	folder := filepath.Dir(source)
+	files, filesError := apple_imports.OnDisk(folder).Files(filepath.Base(source))
+	if filesError != nil {
+		return false, filesError
+	}
+	for _, file := range files {
+		text, readError := os.ReadFile(filepath.Join(folder, filepath.FromSlash(file)))
+		if readError != nil {
+			return false, readError
+		}
+		if bytes.Contains(text, []byte("decodeJson")) || bytes.Contains(text, []byte("encodeJson")) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // observe runs one program, a path in head or an absolute one, on Node and both backends, its outputs named by name
 // in scratch.
 func (runner *programRunner) observe(
@@ -55,12 +78,12 @@ func (runner *programRunner) observe(
 	if !filepath.IsAbs(source) {
 		source = filepath.Join(runner.headTree, path)
 	}
-	text, observeError := os.ReadFile(source)
+	decodes, observeError := decodesJson(source)
 	if observeError != nil {
 		return
 	}
 	var nodeEnvironment []string
-	if bytes.Contains(text, []byte("decodeJson")) || bytes.Contains(text, []byte("encodeJson")) {
+	if decodes {
 		var tool string
 		if tool, observeError = runner.jsonTypesTool(); observeError != nil {
 			return
@@ -142,7 +165,8 @@ func (runner *programRunner) warmNative(limit time.Duration) error {
 }
 
 // jsonTypesTool is the JSON types tool, made once for every worker that asks: node.mjs looks for decodeJson or
-// encodeJson in a program's text, and so does observe, so a program without JSON never waits on the build.
+// encodeJson in each module it loads, and observe in the files a program imports, so a program without JSON never
+// waits on the build.
 func (runner *programRunner) jsonTypesTool() (string, error) {
 	runner.jsonTypesOnce.Do(func() {
 		if runner.jsonTypes == nil {

@@ -1104,24 +1104,27 @@ func TestAgreementOutcomeHash(test *testing.T) {
 // Node's run of a program that decodes or encodes JSON sees the JSON types tool as ADAMIC_JSON_TYPES, as the oracle's
 // own runs do, and a program without JSON never does, so node.mjs never goes run the tool in a checkout without
 // cohere (#x0zh2gq). json.a prints the variable on Node and the tool's path on both backends, so it agrees only when
-// Node saw it; plain.a, the same lines with no JSON, disagrees with Node printing unset. Mutant (agreement.mutants.md):
-// the variable never set, so json.a disagrees too.
+// Node saw it, and so does through.a, which names JSON only in the file it imports; plain.a, the same lines with no
+// JSON, disagrees with Node printing unset. Mutants (agreement.mutants.md): the variable never set, so json.a disagrees
+// too, and only the program's own text read, so through.a disagrees.
 func TestAgreementGivesNodeTheJsonTypesTool(test *testing.T) {
 	test.Parallel()
 	tool := filepath.Join(test.TempDir(), "json-types")
 	lines := "print-env: ADAMIC_JSON_TYPES\njs-print: " + tool + "\nnative: echo " + tool + "\n"
-	dir, sha, head := agreementFixture(test, []agreementSource{
+	dir, sha, head := agreementFixtureWith(test, []agreementSource{
 		{"corpus/json.a", "// decodeJson\n" + lines},
 		{"corpus/plain.a", lines},
-	})
+		{"corpus/through.a", "import './helper/cases.a';\n" + lines},
+	}, map[string]string{"corpus/helper/cases.a": "// encodeJson\n"})
 	observation, report := agreementCommand(test, dir, sha, head, "--json-types", tool)
 	judgments := map[string]string{}
 	for _, judged := range report.Programs {
 		judgments[judged.Path] = judged.Judgment
 	}
 	if want := map[string]string{
-		"corpus/json.a":  "agreeing",
-		"corpus/plain.a": "disagreeing",
+		"corpus/json.a":    "agreeing",
+		"corpus/plain.a":   "disagreeing",
+		"corpus/through.a": "agreeing",
 	}; !reflect.DeepEqual(judgments, want) {
 		test.Fatalf("judgments %v, want %v: %s", judgments, want, observation.Stderr)
 	}
