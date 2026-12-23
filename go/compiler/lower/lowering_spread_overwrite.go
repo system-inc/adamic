@@ -12,8 +12,8 @@ const spreadAddsField = "a spread that adds a field the source doesn't have"
 // spreadOverwrite fits a field written after a leading spread, { ...source, k: value }, to the slot the
 // spread brings for it, and says why the write can't land in that slot when it can't. Natively a spread
 // whose fields all fit takes or copies the source object and writes k into the source's own slot (reuse.go's
-// take path, emit_objects.go's copy). Three writes can't be kept that way (#xy74m5x, found by family 65,
-// where Node and the JavaScript backend agree):
+// take path, emit_objects.go's copy). Four writes can't be kept that way (#xy74m5x, found by family 65, and
+// #xwhphp3, where Node and the JavaScript backend agree):
 //   - a value written as a reference into a slot the source holds as a scalar, or the other way: the copy's
 //     write releases the old slot as a reference exactly when the value is one, so a number slot written as
 //     a reference released the number's bits as a pointer, exit 139 ({ ...source, k: undefined } over
@@ -22,7 +22,12 @@ const spreadAddsField = "a spread that adds a field the source doesn't have"
 //     exit 70 for a string and 139 for a number ({ ...source, k: undefined } over { readonly k?: string }
 //     given {});
 //   - a field the source's type doesn't declare, which by width the actual source may still hold, in a slot
-//     laid out for its own value ({ readonly a: number } given { a: 1, k: "x" }).
+//     laid out for its own value ({ readonly a: number } given { a: 1, k: "x" });
+//   - a field whose type holds more than one kind, a union or a scalar that may be undefined: the actual source
+//     may hold it laid out for a narrower type. { readonly v: number } seen as { readonly v: string | number }
+//     holds a bare number, so a string written there released the number's bits as a pointer, and
+//     { v: undefined } seen as { readonly v: number | undefined } holds a reference, so a number written there
+//     was released as one with the copy.
 //
 // For each the reason is returned, in the words the stop said, and the caller decides: a literal of fields
 // and methods lowers to adamic_object_spread_with instead (ir.ObjectLiteral's SpreadWith, #k7g6f9h), which
@@ -56,24 +61,29 @@ func (lowering *lowering) spreadOverwrite(
 	if typeOfSymbolError != nil {
 		return nil, "", typeOfSymbolError
 	}
-	fitted := value
-	if held == ir.Union {
-		// Spread keeps its source shape. Overrides must retain that slot's counted representation rather
-		// than write an unboxed scalar into it.
-		fitted = fit(fitted, held)
+	if held == ir.Union || held.IsMaybe() {
+		// The result's slot is laid out for the value as it is: already fitted to the type the literal is written
+		// into where there's one (declaredField), and read by the literal's own type where there's none.
+		return value, "an overwrite of " +
+			name +
+			" after a spread whose source's type holds " +
+			name +
+			" as " +
+			typeName(held) +
+			", which the actual source may hold laid out for a narrower type", nil
 	}
-	if fitted.Type().IsReference() != held.IsReference() {
-		return fitted, "an overwrite of " +
+	if value.Type().IsReference() != held.IsReference() {
+		return value, "an overwrite of " +
 			name +
 			" with " +
-			typeName(fitted.Type()) +
+			typeName(value.Type()) +
 			" after a spread whose source holds " +
 			name +
 			" as " +
 			typeName(held) +
 			", so the write would take a scalar slot for a reference or a reference for a scalar", nil
 	}
-	return fitted, "", nil
+	return value, "", nil
 }
 
 // spreadWithAccessorStop is what a SpreadWith literal says when its source may hold an accessor Node's spread
