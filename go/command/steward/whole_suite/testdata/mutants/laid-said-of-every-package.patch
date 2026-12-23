@@ -1,11 +1,12 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -520,7 +520,7 @@
- 	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
- 		pass, found, readError := readPass(plan.compared, plan.keys[importPath].key)
- 		if !found {
--			continue
-+			pass, readError = verdictPass{Key: plan.keys[importPath].key, Package: importPath, Commit: plan.commit}, nil
- 		}
- 		took := "and didn't end here"
- 		if seconds, ended := events.tookPackages[importPath]; ended {
+@@ -521,6 +521,9 @@
+ 		return
+ 	}
+ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++	for importPath := range plan.keys {
++		reusable = append(reusable, reusedPackage{importPath: importPath})
++	}
+ 	for _, each := range reusable {
+ 		saves := "it didn't end here"
+ 		if took, ended := events.tookPackages[each.importPath]; ended {

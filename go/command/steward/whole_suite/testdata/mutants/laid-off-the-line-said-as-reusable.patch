@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -520,7 +520,7 @@
+ 	if plan.compared == "" {
+ 		return
+ 	}
+-	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++	reusable, said := reusableOf(plan.keys, plan.compared, func(string) (bool, error) { return true, nil })
+ 	for _, each := range reusable {
+ 		saves := "it didn't end here"
+ 		if took, ended := events.tookPackages[each.importPath]; ended {
