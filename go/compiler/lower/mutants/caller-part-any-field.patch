@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
 --- a/go/compiler/lower/caller_part_walk.go
 +++ b/go/compiler/lower/caller_part_walk.go
-@@ -346,7 +346,7 @@
+@@ -428,7 +428,7 @@
  	case ast.KindArrowFunction, ast.KindFunctionExpression:
  		return walk.function(value, to, found)
  	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:

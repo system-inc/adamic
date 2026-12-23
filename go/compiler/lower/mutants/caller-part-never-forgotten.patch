@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -119,7 +119,7 @@
+ 		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven)
+ 	}
+ 	if proven.Flags()&checker.TypeFlagsConditional != 0 {
+-		return mayBeNever(lowering.checker, proven)
++		return mayBeNever(lowering.checker, proven) && false
+ 	}
+ 	return proven.Flags()&openedParts == 0 && waitsOnParameter(proven)
+ }

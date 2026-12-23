@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
+--- a/go/compiler/lower/caller_part_walk.go
++++ b/go/compiler/lower/caller_part_walk.go
+@@ -281,7 +281,7 @@
+ 		}
+ 		if len(given) == 1 {
+ 			// One function seen as an overload set is called as each of them.
+-			for _, slot := range promised {
++			for _, slot := range promised[:1] {
+ 				if libraryGeneric(slot) {
+ 					continue
+ 				}

@@ -1,0 +1,11 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -408,6 +408,7 @@
+ 		}
+ 		name, readable := lowering.literalMemberKey(property)
+ 		if !readable {
++			continue
+ 			return lowering.notYet(property, "a computed name written over a "+
+ 				lowering.checker.TypeToString(spread)+
+ 				"'s own fields, which may be one this caller's type holds otherwise")

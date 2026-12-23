@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -423,7 +423,7 @@
+ 		if part := lowering.callerPartNamed(spread, name); part != nil &&
+ 			ast.IsExpression(written) &&
+ 			everywhere &&
+-			!slices.ContainsFunc(held, func(promised *checker.Type) bool { return promised != held[0] }) &&
++			!slices.ContainsFunc(held, func(promised *checker.Type) bool { return promised != held[0] && false }) &&
+ 			lowering.newCallerPartWalk().value(written, part) == nil {
+ 			continue
+ 		}

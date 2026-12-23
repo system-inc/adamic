@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -121,7 +121,7 @@
+ 	if proven.Flags()&checker.TypeFlagsConditional != 0 {
+ 		return mayBeNever(lowering.checker, proven)
+ 	}
+-	return proven.Flags()&openedParts == 0 && waitsOnParameter(proven)
++	return proven.Flags()&openedParts == 0 && waitsOnParameter(proven) && false
+ }
+ 
+ // waitsOnParameter reports whether a type that isn't an object holds a type parameter still to be bound. `a${string}`

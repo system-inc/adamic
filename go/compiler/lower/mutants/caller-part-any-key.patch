@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -155,7 +155,7 @@
+ 		return false
+ 	}
+ 	property := lowering.checker.GetPropertyOfType(constraint, name)
+-	return property != nil && property.Flags()&ast.SymbolFlagsOptional == 0
++	return property != nil
+ }
+ 
+ // libraryReference reports whether a type is a library generic's reference, Promise<T> or Map<K, V>, which is
