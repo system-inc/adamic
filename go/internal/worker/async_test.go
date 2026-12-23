@@ -171,7 +171,7 @@ func TestWorkerAsyncContract(test *testing.T) {
 				"function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>",
 			) || !strings.Contains(
 				checkSignatureError.Error(),
-				"\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
+				"\n  fix: import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
 			)) {
 				test.Fatalf("async contract diagnostic: %v", checkSignatureError)
 			}

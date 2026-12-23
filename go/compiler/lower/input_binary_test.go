@@ -42,14 +42,18 @@ func TestReadBinaryFileLowersToItsOwnNode(test *testing.T) {
 	}
 }
 
-// A path that isn't a string never reaches lowering: the checker refuses it, as it does readTextFile's.
+// A path that isn't a string never reaches lowering: the checker refuses it, as it does File.readText's.
 func TestReadBinaryFileRefusesAPathThatIsNotAString(test *testing.T) {
 	test.Parallel()
-	for _, name := range []string{"readTextFile", "readBinaryFile"} {
+	for _, name := range []string{"readText", "readBytes"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			_, loadError := load.Load(
-				[]string{writeAgreementSource(test, "main.a", "import { "+name+" } from 'adamic';\n"+name+"(1);\n")},
+				[]string{writeAgreementSource(
+					test,
+					"main.a",
+					"import { File } from 'adamic:file-system/File';\nFile."+name+"(1);\n",
+				)},
 			)
 			var check *load.CheckError
 			if !errors.As(loadError, &check) ||
