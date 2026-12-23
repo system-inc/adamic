@@ -1,4 +1,4 @@
-// Compiled by the --witness-tests scratch overlay.
+// Compiled over the test overlay make_overlay.py writes, overlay-tests.json.
 package lower
 
 import (
@@ -16,7 +16,7 @@ import (
 func TestLatentWitnessSnapshotPreservesLaterCallResult(t *testing.T) {
 	// Not parallel: the census probe temporarily owns the shared finding and reach sinks.
 	ctx := context.Background()
-	fixture := filepath.Join("..", "..", "stage3", "census", "latent", "testdata", "witness", "snapshot")
+	fixture := filepath.Join("..", "..", "progress", "census", "latent", "testdata", "witness", "snapshot")
 	program, err := load.LatentLoad([]string{filepath.Join(fixture, "a-caller.a"), filepath.Join(fixture, "z-body.a")})
 	if err != nil {
 		t.Fatal(err)
