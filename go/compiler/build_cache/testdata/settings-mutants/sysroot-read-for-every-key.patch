@@ -1,0 +1,13 @@
+--- a/go/compiler/build_cache/wasi_sysroot.go
++++ b/go/compiler/build_cache/wasi_sysroot.go
+@@ -44,8 +44,8 @@
+ 		// Invariant: sysrootValue is heldSysroots' only writer, and it stores a *heldSysroot.
+ 		panic("heldSysroots holds something other than a sysroot for " + directory)
+ 	}
+-	held.once.Do(func() { held.value, held.readError = directoryValue(directory) })
+-	return held.value, held.readError
++	held.once.Do(func() {})
++	return directoryValue(directory)
+ }
+ 
+ // sysrootField hands field what the WASI sysroot's files hold when inputs' product is built for WebAssembly. Every

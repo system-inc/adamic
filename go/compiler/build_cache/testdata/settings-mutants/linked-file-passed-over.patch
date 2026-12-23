@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/directory_files.go
++++ b/go/compiler/build_cache/directory_files.go
+@@ -54,7 +54,7 @@
+ 				return nil, insideError
+ 			}
+ 			files = append(files, inside...)
+-		case information.Mode().IsRegular():
++		case entry.Type().IsRegular():
+ 			contents, readError := os.ReadFile(at)
+ 			if readError != nil {
+ 				return nil, readError
