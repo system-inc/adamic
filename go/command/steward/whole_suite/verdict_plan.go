@@ -509,6 +509,34 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
 	return laid
 }
 
+// sayLaid says, for a run that compares, each keyed package with a pass laid under its key, sorted by import path, with
+// the commit the pass was recorded at and how long the package took here: a merge that reused the pass would have left
+// that out, so the seconds reuse could save are added up from these lines. A pass that doesn't read, or that names
+// another key or another package, is one no merge would reuse, and is said as that.
+func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	if plan.compared == "" {
+		return
+	}
+	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
+		pass, found, readError := readPass(plan.compared, plan.keys[importPath].key)
+		if !found {
+			continue
+		}
+		took := "and didn't end here"
+		if seconds, ended := events.tookPackages[importPath]; ended {
+			took = fmt.Sprintf("and took %.1f s here", seconds.Seconds())
+		}
+		switch {
+		case readError != nil:
+			verdictsSaid(stepContext, "%s has a pass laid that can't be read, %s: %v", importPath, took, readError)
+		case pass.Key != plan.keys[importPath].key || pass.Package != importPath:
+			verdictsSaid(stepContext, "%s has a pass laid that names another key or package, %s", importPath, took)
+		default:
+			verdictsSaid(stepContext, "%s has a pass laid, recorded at %s, %s", importPath, pass.Commit, took)
+		}
+	}
+}
+
 // readPass reads the pass shared holds under key, `<key>.pass`, strictly: one JSON object with no field verdictPass
 // doesn't know and nothing after it, every field said, its commit named whole and its pass line go test's `ok`.
 // found is false when there is no such file; any other file there that doesn't read so is an error.

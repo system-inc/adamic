@@ -271,12 +271,13 @@ func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported 
 }
 
 // A cold Integrate, a merge whose `STEWARD_REPLAY` is None, compares each package that failed with the shared view: the
-// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and
-// is a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other
-// package fails with no pass recorded and is none. A warm merge of the same tree, whose library pass is from off main's
-// line so the library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the
-// cold merge has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and
-// the warm merge has one).
+// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and is
+// a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other package
+// fails with no pass recorded and is none. The library alone is named as having a pass laid, with the commit it was
+// recorded at and the seconds it took. A warm merge of the same tree, whose library pass is from off main's line so the
+// library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the cold merge
+// has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and the warm
+// merge has one).
 func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -328,6 +329,13 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 			if !strings.Contains(cold.StandardOutput, counted) {
 				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
 			}
+		}
+		laidLine := regexp.MustCompile("(?m)^Tests: verdicts: (.*) has a pass laid, recorded at (.*), and took " +
+			`[0-9]+\.[0-9] s here$`)
+		laidSaid := laidLine.FindAllStringSubmatch(cold.StandardOutput, -1)
+		if len(laidSaid) != 1 || laidSaid[0][1] != libraryPackage || laidSaid[0][2] != fixture.base {
+			test.Errorf("the cold merge names %q as having a pass laid, want the library alone, at %s\n%s", laidSaid,
+				fixture.base, cold.Said())
 		}
 		// The other package holds no pass, and its key is said all the same, so a pass can be planted under it.
 		otherKey := regexp.MustCompile("(?m)^Tests: verdicts: " + otherImportPath +
