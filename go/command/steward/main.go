@@ -67,6 +67,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/go_checks"
 	"github.com/system-inc/adamic/go/command/steward/mutants"
 	"github.com/system-inc/adamic/go/command/steward/plan"
+	"github.com/system-inc/adamic/go/command/steward/unit_key/wide_packages"
 	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 	"github.com/system-inc/adamic/go/command/steward/workers"
 )
@@ -147,8 +148,9 @@ func projectAt(root string, suite *whole_suite.Suite) (steward.Project, error) {
 					Run:         checkGoGenerate,
 					Description: goGenerateDescription,
 				},
-				// Vet, DarwinVet, Darwin and CohereCheck start once GoGenerate has ended, so no generator writes the
-				// work tree while they read it, and Vet stays after Build, whose compiles it reads from go's cache.
+				// Vet, WidePackages, DarwinVet, Darwin and CohereCheck start once GoGenerate has ended, so no generator
+				// writes the work tree while they read it, and Vet stays after Build, whose compiles it reads from go's
+				// cache.
 				// CohereCheck is a static check of the tree as they are, so it sits in their phase and runs beside
 				// them.
 				{
@@ -156,6 +158,13 @@ func projectAt(root string, suite *whole_suite.Suite) (steward.Project, error) {
 					Phase:       report.PhaseCheck,
 					Run:         go_checks.Vet,
 					Description: go_checks.VetDescription,
+					Alongside:   true,
+				},
+				{
+					Name:        wide_packages.StepName,
+					Phase:       report.PhaseCheck,
+					Run:         wide_packages.Step,
+					Description: wide_packages.StepDescription,
 					Alongside:   true,
 				},
 				{

@@ -20,6 +20,9 @@ import (
 // anyInputs stands for the tools and the gate's inputs a key holds, which the floor doesn't read.
 const anyInputs = "any"
 
+// excusesPath is the file runsOnEveryChange is in, from the root.
+const excusesPath = "go/command/steward/unit_key/wide_packages/wide_packages.go"
+
 // howToWriteIt is how a call is written so the floor reads it, in what a finding tells its reader.
 const howToWriteIt = `The floor reads a start whose program is named in the call that makes it:
   - a tool by its name: runToExit(test, nil, "node", ...)
@@ -28,8 +31,12 @@ const howToWriteIt = `The floor reads a start whose program is named in the call
 A shell's or node's code or script is written there too. The floor follows a helper's program and its arguments to each
 call of the helper, and no further than a parameter, a loop's variable or a name given a value twice. For a program a
 helper built, go/compiler/native's harnessRun names it once for every caller.
-If a call can't be written so, add its package to runsOnEveryChange in this package's test, and say why there. That only
-costs runs.`
+If a call can't be written so, add its package to runsOnEveryChange in ` + excusesPath + `,
+and say why there. That only costs runs.`
+
+// runsOnEveryChange is why each package it names runs again on every change, by import path: a call in its tests, or
+// in what they're built from, that can't be written so the build floor reads it.
+var runsOnEveryChange = map[string]string{}
 
 // A Package is one package of the tree with tests, as the floor reads it: the starts whose program it can't tell from
 // the source, or why the package couldn't be read at all, by a fault of the machine or of the tree's own files.
@@ -84,18 +91,29 @@ func packageOf(importPath string, wide []build_floor.Site, failed error) Package
 	return read
 }
 
-// Findings is what is wrong with packages, a finding each, none when nothing is: every package that couldn't be read,
-// every start the floor can't read, with the packages it runs on every change, and every package excused that needs no
-// excuse. excused is why each package it names runs on every change all the same, by import path. It excuses no package
-// that couldn't be read, since nothing then says what the package does.
-func Findings(packages []Package, excused map[string]string) []string {
-	findings := []string{}
-	places := []string{}
-	runsAgain := map[string][]string{}
+// A Start is one place that starts a program the floor can't read, and the packages it runs again on every change.
+type Start struct {
+	Site      build_floor.Site
+	RunsAgain []string
+}
+
+// Wrong is what is wrong with a tree's packages: why each that couldn't be read wasn't, every start the floor can't
+// read, once, and every package excused that needs no excuse.
+type Wrong struct {
+	Failed     []string
+	Starts     []Start
+	Unexcusing []string
+}
+
+// WrongWith is what is wrong with packages. excused is why each package it names runs on every change all the same, by
+// import path. It excuses no package that couldn't be read, since nothing then says what the package does.
+func WrongWith(packages []Package, excused map[string]string) Wrong {
+	wrong := Wrong{}
+	placed := map[string]int{}
 	needed := map[string]bool{}
 	for _, each := range packages {
 		if each.Failed != nil {
-			findings = append(findings, fmt.Sprintf(
+			wrong.Failed = append(wrong.Failed, fmt.Sprintf(
 				"%s couldn't be read, so nothing here says whether every change would run it again. "+
 					"This is a fault of the machine or of a file, and no excuse answers it: %v",
 				each.ImportPath,
@@ -111,29 +129,43 @@ func Findings(packages []Package, excused map[string]string) []string {
 		}
 		for _, site := range each.Unread {
 			place := site.String()
-			if _, seen := runsAgain[place]; !seen {
-				places = append(places, place)
+			if _, seen := placed[place]; !seen {
+				placed[place] = len(wrong.Starts)
+				wrong.Starts = append(wrong.Starts, Start{Site: site})
 			}
-			runsAgain[place] = append(runsAgain[place], each.ImportPath)
+			start := &wrong.Starts[placed[place]]
+			start.RunsAgain = append(start.RunsAgain, each.ImportPath)
 		}
-	}
-	for _, place := range places {
-		findings = append(findings, fmt.Sprintf(
-			"%s\nThe build floor can't read this, so a change to any file would run %s again.",
-			place,
-			strings.Join(runsAgain[place], ", "),
-		))
-	}
-	if len(places) > 0 {
-		findings = append(findings, howToWriteIt)
 	}
 	for _, importPath := range slices.Sorted(maps.Keys(excused)) {
 		if !needed[importPath] {
-			findings = append(findings, fmt.Sprintf(
-				"%s is excused for running on every change, and it doesn't: take it off the list",
-				importPath,
-			))
+			wrong.Unexcusing = append(wrong.Unexcusing, importPath)
 		}
 	}
+	return wrong
+}
+
+// Findings is what is wrong with packages (WrongWith) in words, a finding each, none when nothing is.
+func Findings(packages []Package, excused map[string]string) []string {
+	wrong := WrongWith(packages, excused)
+	findings := slices.Concat([]string{}, wrong.Failed)
+	for _, start := range wrong.Starts {
+		findings = append(findings, fmt.Sprintf(
+			"%s\nThe build floor can't read this, so a change to any file would run %s again.",
+			start.Site,
+			strings.Join(start.RunsAgain, ", "),
+		))
+	}
+	if len(wrong.Starts) > 0 {
+		findings = append(findings, howToWriteIt)
+	}
+	for _, importPath := range wrong.Unexcusing {
+		findings = append(findings, unexcusing(importPath))
+	}
 	return findings
+}
+
+// unexcusing says the package at importPath is excused and needs no excuse.
+func unexcusing(importPath string) string {
+	return importPath + " is excused for running on every change, and it doesn't: take it off the list"
 }

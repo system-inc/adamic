@@ -1,6 +1,6 @@
 --- a/go/command/steward/unit_key/wide_packages/wide_packages.go
 +++ b/go/command/steward/unit_key/wide_packages/wide_packages.go
-@@ -111,3 +111,3 @@
+@@ -129,3 +129,3 @@
  		}
 -		for _, site := range each.Unread {
 +		for _, site := range each.Unread[:0] {
