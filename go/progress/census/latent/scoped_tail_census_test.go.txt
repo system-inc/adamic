@@ -17,45 +17,45 @@ import (
 
 const scopedTailTestStop = "forwarderValues@probe"
 
-func TestLatentScopedTailEntryFindingLoom03dg(t *testing.T) {
-	t.Parallel()
-	if os.Getenv("LATENT_TAIL_ENTRY_GUARD_CHILD") != "1" {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		child := exec.CommandContext(
-			ctx,
-			os.Args[0],
-			"-test.run=^TestLatentScopedTailEntryFindingLoom03dg$",
-			"-test.timeout=19s",
-		)
-		for _, value := range os.Environ() {
-			if !strings.HasPrefix(value, "LATENT_TAIL=") &&
-				!strings.HasPrefix(value, "LATENT_FULL=") &&
-				!strings.HasPrefix(value, "LATENT_SPECULATIVE=") &&
-				!strings.HasPrefix(value, "LATENT_TAIL_ENTRY_GUARD_CHILD=") &&
-				!strings.HasPrefix(value, "LATENT_TAIL_TEST_STOP=") {
-				child.Env = append(child.Env, value)
-			}
-		}
-		child.Env = append(
-			child.Env,
-			"LATENT_TAIL=1",
-			"LATENT_FULL=0",
-			"LATENT_SPECULATIVE=0",
-			"LATENT_TAIL_ENTRY_GUARD_CHILD=1",
-			"LATENT_TAIL_TEST_STOP="+scopedTailTestStop,
-		)
-		output, err := child.CombinedOutput()
-		if err != nil {
-			t.Fatalf("entry guard child exit: %v\n%s", err, output)
-		}
-		return
+// scopedTailChild answers whether this process is the child that takes the census with its scoped tail on. The tail's
+// switches are read from the environment, so each test runs its body in a child of its own, with stop injected when named.
+func scopedTailChild(t *testing.T, stop string) bool {
+	t.Helper()
+	if os.Getenv("LATENT_TAIL_ENTRY_GUARD_CHILD") == "1" {
+		return true
 	}
-	// The stop is the census's own injected one (scoped_tail.go.txt's latentTailTestStop), never a production refusal:
-	// what this pins is how the tail records a scoped stop, and two probes pinned to production passes stopped
-	// stopping as those passes changed (#hcxsh1k). forwarderValues is the first scoped step and always executes.
-	const stopPass = "forwarderValues"
-	const stopReason = "a stop the census test injects"
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^"+t.Name()+"$", "-test.timeout=19s")
+	for _, value := range os.Environ() {
+		if !strings.HasPrefix(value, "LATENT_TAIL=") &&
+			!strings.HasPrefix(value, "LATENT_FULL=") &&
+			!strings.HasPrefix(value, "LATENT_SPECULATIVE=") &&
+			!strings.HasPrefix(value, "LATENT_TAIL_ENTRY_GUARD_CHILD=") &&
+			!strings.HasPrefix(value, "LATENT_TAIL_TEST_STOP=") {
+			child.Env = append(child.Env, value)
+		}
+	}
+	child.Env = append(
+		child.Env,
+		"LATENT_TAIL=1",
+		"LATENT_FULL=0",
+		"LATENT_SPECULATIVE=0",
+		"LATENT_TAIL_ENTRY_GUARD_CHILD=1",
+	)
+	if stop != "" {
+		child.Env = append(child.Env, "LATENT_TAIL_TEST_STOP="+stop)
+	}
+	output, err := child.CombinedOutput()
+	if err != nil {
+		t.Fatalf("scoped tail child exit: %v\n%s", err, output)
+	}
+	return false
+}
+
+// scopedTailCensus takes the census of one file holding the unit probe.
+func scopedTailCensus(t *testing.T) []lower.LatentFile {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "main.ts")
 	const source = "export function probe(): number { return 1; }\n"
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
@@ -70,6 +70,52 @@ func TestLatentScopedTailEntryFindingLoom03dg(t *testing.T) {
 	}
 	var records []lower.LatentFile
 	lower.Latent(context.Background(), program, func(record lower.LatentFile) { records = append(records, record) })
+	return records
+}
+
+// Every scoped pass runs on a unit nothing stops, down to counters, the last. A pass that panics or is never reached
+// leaves its own word in the ledger, so the tail can't stop measuring early and still look like a clean census (#s21g570).
+func TestLatentScopedTailRunsEveryPassS21g570(t *testing.T) {
+	t.Parallel()
+	if !scopedTailChild(t, "") {
+		return
+	}
+	reached := false
+	for _, record := range scopedTailCensus(t) {
+		for _, finding := range record.Findings {
+			t.Errorf("a finding on a unit nothing stops: %+v", finding)
+		}
+		for _, unit := range record.Units {
+			if unit.Name != "probe" {
+				continue
+			}
+			for _, step := range unit.PassLedger {
+				switch step.Status {
+				case "executed_scoped":
+					reached = reached || step.Name == "counters"
+				case "not_run_scoped", "not_run_whole_program":
+				default:
+					t.Errorf("%s: %s %s", step.Name, step.Status, step.Reason)
+				}
+			}
+		}
+	}
+	if !reached {
+		t.Error("counters, the last scoped pass, never ran on probe")
+	}
+}
+
+func TestLatentScopedTailEntryFindingLoom03dg(t *testing.T) {
+	t.Parallel()
+	if !scopedTailChild(t, scopedTailTestStop) {
+		return
+	}
+	// The stop is the census's own injected one (scoped_tail.go.txt's latentTailTestStop), never a production refusal:
+	// what this pins is how the tail records a scoped stop, and two probes pinned to production passes stopped
+	// stopping as those passes changed (#hcxsh1k). forwarderValues is the first scoped step and always executes.
+	const stopPass = "forwarderValues"
+	const stopReason = "a stop the census test injects"
+	records := scopedTailCensus(t)
 	var owner string
 	found := false
 	for _, record := range records {

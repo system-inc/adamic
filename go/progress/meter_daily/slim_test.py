@@ -41,6 +41,7 @@ def summary(reason_rows):
         'measurement': 'measured on a checker-rejected program',
         'relation_report_complete': True,
         'totals': {'NotYet': 7, 'Refused': 3, 'SkippedDependency': 0, 'error': 0, 'panic': 0},
+        'scoped_tail_stops': {'checkRecordGuardedReads': 2},
         'per_reason': {f"NotYet: {row['reason']}": row['NotYet'] for row in reason_rows},
         'reason_rows': reason_rows,
         'unowned_reasons': [dict(row, owner='OWNER BLANK') for row in reason_rows],
@@ -121,12 +122,14 @@ class Slim(unittest.TestCase):
             self.assertEqual(census['reason_rows'], self.rows)
             self.assertEqual(census['totals'], report['trees']['main']['latent_lowering']['totals'])
             self.assertTrue(census['relation_report_complete'])
+            self.assertEqual(census['scoped_tail_stops'], {'checkRecordGuardedReads': 2})
         self.assertEqual(main['latent_lowering']['per_reason'], report['trees']['main']['latent_lowering']['per_reason'])
         self.assertEqual(main['totals'], report['trees']['main']['totals'])
         self.assertEqual((main['tree_commit'], main['adamic_commit']), ('a' * 40, 'b' * 40))
         self.assertEqual(main['tsc_entry']['whole_program_diagnostics'], 235)
         self.assertEqual(slimmed['relation_budget'], report['relation_budget'])
-        self.assertEqual(slimmed['latent_lowering'], {'totals': report['latent_lowering']['totals']})
+        self.assertEqual(slimmed['latent_lowering'], {'totals': report['latent_lowering']['totals'],
+                                                      'scoped_tail_stops': {'checkRecordGuardedReads': 2}})
         # The bulk stays with the job.
         self.assertEqual(set(slimmed['trees']), {'main'})
         for key in ('files', 'latent_time', 'readiness_node_checks'):

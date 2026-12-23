@@ -7,7 +7,7 @@
 #       --size F16 --ceiling 90m --at <main's sha>
 set -u -o pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
-repository=$(cd -- "$here/../../.." && pwd -P)
+repository=$(cd -- "$here/../../../.." && pwd -P)
 cd "$repository"
 began=$SECONDS
 phase() { echo "PHASE $1 $((SECONDS - began))"; }

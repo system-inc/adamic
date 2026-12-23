@@ -69,6 +69,8 @@ func TestEveryRunPatternSaysWhatItStarts(test *testing.T) {
 			"its own name",
 		"go/compiler/native/regexp_witness_closure_test.go: its mutants, ordinary tests that start an ordinary test " +
 			"of their own package by a name in testdata/regexp-witness-closure-mutants.json",
+		"go/progress/census/latent/overlay_gate_test.go: the tests its overlay's templates declare, each named by " +
+			"its template and held in a binary the overlay's product builds, none of them a product test",
 	} {
 		name, reason, _ := strings.Cut(row, ": ")
 		reasons[name] = reason
