@@ -124,15 +124,20 @@ func (lowering *lowering) inferredArrowConsumer(call *ast.Node, signature *check
 		return false
 	}
 	implementation := lowering.inferredArrowDirectBody(call, signature)
-	return implementation != nil &&
+	return matchesTscImplementation(implementation, consumer.file, consumer.digest)
+}
+
+// matchesTscImplementation is whether node is in tsc's src/compiler/file and its text hashes to digest.
+func matchesTscImplementation(node *ast.Node, file, digest string) bool {
+	return node != nil &&
 		strings.HasSuffix(
-			ast.GetSourceFileOfNode(implementation).FileName().AsString(),
-			"/src/compiler/"+consumer.file,
+			ast.GetSourceFileOfNode(node).FileName().AsString(),
+			"/src/compiler/"+file,
 		) &&
 		fmt.Sprintf(
 			"%x",
-			sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(implementation), "\r\n", "\n"))),
-		) == consumer.digest
+			sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(node), "\r\n", "\n"))),
+		) == digest
 }
 
 func (lowering *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature *checker.Signature) bool {

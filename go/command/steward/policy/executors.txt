@@ -319,6 +319,11 @@ reads go/compiler/ir go/tests/helpers/**/*.go
 reads go/compiler/ir go/tests/oracle/* paths
 reads go/compiler/ir go/tests/oracle/**/*.go
 reads go/compiler/ir libraries/cohere
+reads go/compiler/javascript go/compiler/javascript/regexp_wildcard/* paths
+reads go/compiler/javascript go/compiler/javascript/regexp_wildcard/*.py
+reads go/compiler/javascript go/compiler/javascript/regexp_wildcard/grammar.txt
+reads go/compiler/javascript go/compiler/javascript/regexp_wildcard_generated.go
+reads go/compiler/javascript go/compiler/native_runtime/c/regexp_compile_wildcard.h
 reads go/compiler/load .gitmodules
 reads go/compiler/load go.mod
 reads go/compiler/load go.sum
@@ -988,6 +993,11 @@ guard-only go/compiler/ir go/tests/helpers/* paths
 guard-only go/compiler/ir go/tests/helpers/**/*.go
 guard-only go/compiler/ir go/tests/oracle/* paths
 guard-only go/compiler/ir go/tests/oracle/**/*.go
+guard-only go/compiler/javascript go/compiler/javascript/regexp_wildcard/* paths
+guard-only go/compiler/javascript go/compiler/javascript/regexp_wildcard/*.py
+guard-only go/compiler/javascript go/compiler/javascript/regexp_wildcard/grammar.txt
+guard-only go/compiler/javascript go/compiler/javascript/regexp_wildcard_generated.go
+guard-only go/compiler/javascript go/compiler/native_runtime/c/regexp_compile_wildcard.h
 guard-only go/compiler/load .gitmodules
 guard-only go/compiler/load go/compiler/*
 guard-only go/compiler/load go/compiler/load/* paths

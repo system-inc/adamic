@@ -35,6 +35,9 @@ func (lowering *lowering) regexConstant(node *ast.Node) (ir.Expression, error) {
 			var ok bool
 			pattern, ok = lowering.constantPattern(arguments[0], 0)
 			if !ok {
+				if wildcardRegExpSite(node) {
+					return lowering.wildcardRegExp(arguments)
+				}
 				return nil, lowering.notYet(arguments[0], "RegExp with a nonconstant pattern")
 			}
 		}

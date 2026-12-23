@@ -1298,6 +1298,11 @@ var irLibraryFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"RegExpNew.Wildcard": {
+		"bool",
+		copiedIr,
+		"scalar constructor kind copied by assignment",
+	},
 	"RegExpNew.Arguments": {
 		"[]Expression",
 		deepIr,

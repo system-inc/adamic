@@ -1,0 +1,12 @@
+diff --git a/go/compiler/javascript/regexp_wildcard.go b/go/compiler/javascript/regexp_wildcard.go
+--- a/go/compiler/javascript/regexp_wildcard.go
++++ b/go/compiler/javascript/regexp_wildcard.go
+@@ -12,7 +12,7 @@ var wildcardRegExpGrammar string
+ func wildcardRegExpRuntime() string {
+ 	return wildcardRegExpGrammar +
+ 		"function adamicWildcardRegExp(pattern, flags) {\n" +
+-		"    if ((flags !== '' && flags !== 'i') || !adamicWildcardGrammar(pattern)) panic(" +
++		"    if ((flags !== '' && flags !== 'i')) panic(" +
+ 		quote(ir.WildcardRegExpStop) + ");\n" +
+ 		"    return new RegExp(pattern, flags);\n}\n"
+ }
