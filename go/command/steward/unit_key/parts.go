@@ -73,8 +73,9 @@ type Parts struct {
 	Tools map[string]string `json:"tools"`
 	// Environment is the unit's ADAMIC_ switches by value (Environment).
 	Environment map[string]string `json:"environment"`
-	// GateInputs is the hash of the gate's own inputs at the base: the steward's build and policy files, never the
-	// candidate's, so a change can't pass itself through a gate it changed.
+	// GateInputs is the hash of what judges the unit, at the commit the run judges: the step's recipe, and each path
+	// whose change runs every test, steward's own code among them, by its git object. A change can't pass itself
+	// through a gate it changed, since Loom reads those paths' list from landed main and gives it no pass to reuse.
 	GateInputs string `json:"gateInputs"`
 	// LaunchRuns is what the gate's declaration lets a launcher's unit run, sorted.
 	LaunchRuns []string `json:"launchRuns"`
