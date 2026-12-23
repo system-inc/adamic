@@ -79,7 +79,7 @@ func failedForAMemoryError(test *testing.T, run observation, result report) {
 		"disagreeing corpus/input.a:",
 		"memory-unsafe",
 		"\n" + reportSummary + "\n",
-		"admitted corpus/input.a (witnesses): a memory error in its native run\n",
+		"admitted corpus/input.a (adhoc): a memory error in its native run\n",
 	} {
 		if !strings.Contains(run.Stderr, said) {
 			test.Fatalf("stderr is missing %q: %s", said, run.Stderr)

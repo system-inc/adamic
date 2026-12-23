@@ -65,8 +65,6 @@ type entry struct {
 	RuledRuntimeStop       bool         `json:"ruled_runtime_stop"`
 	RuledBackendDivergence bool         `json:"ruled_backend_divergence"`
 	RepairAgree            *bool        `json:"repair_agree,omitempty"`
-	// RepairNative is a negative witness's repair's native run, kept only when it shows a memory error.
-	RepairNative *observation `json:"repair_native,omitempty"`
 	Sampled                bool         `json:"sampled"`
 	VoidReason             string       `json:"void_reason,omitempty"`
 	// TimedOut is every runtime command of this program's run, or its repair's, that hit its timeout, before the
@@ -79,6 +77,8 @@ type entry struct {
 	HeldStop bool `json:"held_stop"`
 	// MemoryUnsafe says the delta failed this program for a memory error in its run, or its repair's.
 	MemoryUnsafe bool `json:"memory_unsafe,omitempty"`
+	// RepairNative is a negative witness's repair's native run, kept only when it shows a memory error.
+	RepairNative *observation `json:"repair_native,omitempty"`
 }
 type report struct {
 	DarwinCount                 int                `json:"darwin_count"`
@@ -86,8 +86,6 @@ type report struct {
 	NegativeWitnessCount        int                `json:"negative_witness_count"`
 	AcceptedWitnesses           int                `json:"accepted_witnesses"`
 	NodeAgreements              int                `json:"node_agreements"`
-	// MemoryUnsafePaths names every program whose run, or whose repair's run, shows a memory error. Each fails.
-	MemoryUnsafePaths []string `json:"memory_unsafe_paths"`
 	RuntimeNotYetCount          int                `json:"runtime_notyet_count"`
 	RuledRuntimeStops           int                `json:"ruled_runtime_stops"`
 	RuledRuntimeStopPaths       []string           `json:"ruled_runtime_stop_paths"`
@@ -139,6 +137,8 @@ type report struct {
 	HeldStopCount int      `json:"held_stop_count"`
 	HeldStops     int      `json:"held_stops"`
 	HeldStopPaths []string `json:"held_stop_paths"`
+	// MemoryUnsafePaths names every program whose run, or whose repair's run, shows a memory error. Each fails.
+	MemoryUnsafePaths []string `json:"memory_unsafe_paths"`
 }
 
 // jsonTypesTool is how a run finds head's JSON types tool: the one --json-types names, else head's
