@@ -227,6 +227,22 @@ func TestRuntimeFieldLayoutsAreIncluded(test *testing.T) {
 	test.Logf("%d runtime layouts included, headers among them: %s", checked, strings.Join(headers, ", "))
 }
 
+// A name the runtime's layouts hold at one slot, or held, keeps a program's own field of that name by name when its
+// literals put it elsewhere. kind is in the list with no layout to hold it: with its line gone a program's kind past
+// slot 0 reads through a shape check per literal, 190 times slower at 400 shapes (J-ybk006e), and every program still
+// prints the same. label, a name the list doesn't hold, keeps its slot, so the two differ only by the list. Mutant:
+// the "kind": 0 line removed, so kind has a uniform slot.
+func TestProgramFieldsNamedAsRuntimeFieldsStayByName(test *testing.T) {
+	test.Parallel()
+	held := []ir.Field{{Name: "label"}, {Name: "kind"}, {Name: "text"}}
+	offsets := uniformFieldOffsets(&ir.Program{Classes: []ir.Class{{Literal: true, PublicFields: held}}})
+	for name, want := range map[string]int{"label": 0, "kind": -1, "text": -1} {
+		if got, found := offsets[name]; !found || got != want {
+			test.Errorf("%s: offset %d, found %v, want %d", name, got, found, want)
+		}
+	}
+}
+
 func TestRegexProgramsKeepCheckedFieldReads(test *testing.T) {
 	test.Parallel()
 	const source = `const value={uniform:42};console.log(value.uniform.toString());console.log(/(?<uniform>x)/.exec('x')?.groups?.uniform ?? 'missing');`
