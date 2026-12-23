@@ -467,6 +467,7 @@ export default {
                 'nexus/correctness-no-implicit-return': 'off',
                 'nexus/correctness-no-import-cycle-load-time-read': 'off',
                 'nexus/correctness-no-nullish-stripping-assertion': 'off',
+                'nexus/correctness-require-used-outcome': 'off',
             },
         },
         {

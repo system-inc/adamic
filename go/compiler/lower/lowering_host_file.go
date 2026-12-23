@@ -51,10 +51,12 @@ func (lowering *lowering) hostFileCall(callee *ast.Node) string {
 	return ""
 }
 
-// namesHostFile says whether a file of the program imports or re-exports from File's module, the only way a
-// program reaches File, so the value rule looks up no symbol in a program that never does. Every program
-// lowers through that rule, tsc's own among them. It reads the parsed specifiers, so an escaped spelling
-// counts, and it's asked once.
+// namesHostFile says whether a file of the program imports or re-exports from File's module, so the value
+// rule looks up no symbol in a program that never does. Every program lowers through that rule, tsc's own
+// among them. It reads the parsed specifiers, so an escaped spelling counts, and it's asked once.
+//
+// A dynamic import('adamic:file-system/File') reaches File too, and is missed here. That's safe only while
+// every dynamic import is NotYet, so whoever lowers dynamic imports has to count them here.
 func (lowering *lowering) namesHostFile() bool {
 	if lowering.hostFileNamedKnown {
 		return lowering.hostFileNamed
