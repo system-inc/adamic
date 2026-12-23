@@ -60,6 +60,12 @@
         "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
     },
     {
+        "package": "go/command/steward/receipts/cmd/count_receipts",
+        "function": "keyOn",
+        "digest": "edc485e0c0f1fb89efbb20cea1c1f0b80509fe4561f3c17e3f0d29abd7c7ded8",
+        "unrun": "It builds nothing: it keys what a cache's own records declare."
+    },
+    {
         "package": "go/command/steward/unit_key/build_sites",
         "function": "TestTheInputsFieldsAreTheirTypesOwn",
         "digest": "a27c0f54c226b4b66c67d962c1a9091775733c4199d28a5638e013dedf08d20a",

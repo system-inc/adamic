@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/job.go
++++ b/go/command/steward/receipts/job.go
+@@ -121,7 +121,7 @@
+ 		return "", false
+ 	}
+ 	landed := job.Table.Land(relative, false)
+-	return landed.at, landed.outside == ""
++	return relative, landed.outside == ""
+ }
+ 
+ // isWritten says something in the job wrote relative, or put something else in place of a folder it lies in, as moving
