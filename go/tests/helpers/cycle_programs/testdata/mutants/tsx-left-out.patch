@@ -1,0 +1,11 @@
+--- a/go/tests/helpers/cycle_programs/cycle_programs.go
++++ b/go/tests/helpers/cycle_programs/cycle_programs.go
+@@ -48,7 +48,7 @@
+ 	switch path.Ext(name) {
+ 	case ".a":
+ 		return true
+-	case ".ts", ".tsx":
++	case ".ts":
+ 		return slices.ContainsFunc(fixtureFolders, func(folder string) bool { return strings.HasPrefix(name, folder) })
+ 	}
+ 	return false

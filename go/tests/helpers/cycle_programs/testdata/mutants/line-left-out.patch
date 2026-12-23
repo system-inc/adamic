@@ -1,0 +1,10 @@
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -360,7 +360,6 @@
+ reads go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
+ reads go/compiler/lower go/tests/oracle/testdata/*.a
+ reads go/compiler/lower go/tests/oracle/testdata/*.ts
+-reads go/compiler/lower go/tests/oracle/testdata/*.ts*
+ reads go/compiler/lower go/tests/oracle/testdata/arguments_length_refused/*
+ reads go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
+ reads go/compiler/lower go/tests/oracle/testdata/class_features_private.a

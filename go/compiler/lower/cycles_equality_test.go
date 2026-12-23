@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
-	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -21,46 +20,21 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/native"
+	"github.com/system-inc/adamic/go/tests/helpers/cycle_programs"
 )
 
+// cycleComparisonInputs are the programs compared, each by its path from the repository's root. go/tests/helpers'
+// cycle_programs lists them, and its guard holds that list to the tree and to the lines below.
 var cycleComparisonInputs = sync.OnceValues(func() ([]string, error) {
-	var paths []string
 	// Every .a program of the tree is compared, wherever it sits, so one added anywhere joins the inventory.
 	// Reads: *.a
-	// Reads paths: *
-	walkError := filepath.WalkDir("../../..", func(path string, entry fs.DirEntry, pathError error) error {
-		if pathError != nil {
-			return pathError
-		}
-		relative, relativePathError := filepath.Rel("../../..", path)
-		if relativePathError != nil {
-			return relativePathError
-		}
-		relative = filepath.ToSlash(relative)
-		if entry.IsDir() {
-			if entry.Name() == ".git" || relative == "libraries/cohere" ||
-				relative == "go/tests/oracle/testdata/bind_runtime" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		// The scanner reference for this size does not fit in a house box's
-		// memory. The four other large stress inputs from the same generators
-		// are compared; keep this exclusion explicit and limited to this name.
-		if relative == "go/compiler/lower/testdata/loom-implied-target/followup/objects-4096.a" {
-			return nil
-		}
-		fixture := strings.HasPrefix(relative, "go/tests/oracle/testdata/") ||
-			strings.HasPrefix(relative, "go/compiler/lower/testdata/") ||
-			strings.HasPrefix(relative, "go/tests/typescript/fixtures/cycles/")
-		extension := filepath.Ext(path)
-		if extension == ".a" || fixture && (extension == ".ts" || extension == ".tsx") {
-			paths = append(paths, relative)
-		}
-		return nil
-	})
-	slices.Sort(paths)
-	return paths, walkError
+	// Reads: go/tests/oracle/testdata/*.ts*
+	// Reads: go/tests/typescript/fixtures/cycles/*
+	// A program imports files beside it and below it, and a new one there can win an import, so the names of all that
+	// could are held.
+	// Reads paths: *.ts*
+	// Reads paths: *package.json
+	return cycle_programs.List("../../..")
 })
 
 const cycleEqualityShardCount = 128
