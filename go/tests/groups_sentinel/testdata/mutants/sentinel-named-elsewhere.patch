@@ -1,0 +1,8 @@
+--- a/go/tests/helpers/test_deadline/context.go
++++ b/go/tests/helpers/test_deadline/context.go
+@@ -47,3 +47,5 @@
+ 	remaining := max(time.Until(deadline.Add(-Teardown)), time.Second)
+ 	return []string{"-test.timeout=" + remaining.String()}
+ }
++
++const plantedShape = "&adamic_groups_methods"
