@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -657,7 +657,7 @@
+ 			lowering.checker.TypeToString(promised) +
+ 			" its type argument says",
+ 	}, held)
+-	if lowering.includesUndefined(promised) {
++	if lowering.includesUndefined(promised) && lowering.typeMapper == nil {
+ 		opened = ir.Conditional{
+ 			Condition: ir.IsUndefined{Value: boxed},
+ 			WhenTrue:  fit(ir.Undefined{}, held),

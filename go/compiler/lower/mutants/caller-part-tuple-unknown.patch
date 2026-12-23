@@ -1,0 +1,11 @@
+--- a/go/compiler/javascript/readiness.go
++++ b/go/compiler/javascript/readiness.go
+@@ -45,7 +45,7 @@
+     return object[name];
+ };
+ const adamicPlaceholderNarrow = (value, type, message) => {
+-    const valid = type === 1 ? typeof value === "number" : type === 2 ? typeof value === "boolean" : type === 3 ? typeof value === "string" : type === 4 || type === 14 ? adamicViewObject(value) && !(value instanceof AdamicClosure) && !ArrayBuffer.isView(value) && adamicRecords.has(value) === (type === 14) : type === 5 ? Array.isArray(value) : type === 6 ? value instanceof Map : type === 8 ? typeof value === "function" || value instanceof AdamicClosure : false;
++    const valid = type === 1 ? typeof value === "number" : type === 2 ? typeof value === "boolean" : type === 3 ? typeof value === "string" : type === 4 || type === 14 ? adamicViewObject(value) && !Array.isArray(value) && !(value instanceof AdamicClosure) && !ArrayBuffer.isView(value) && adamicRecords.has(value) === (type === 14) : type === 5 ? Array.isArray(value) : type === 6 ? value instanceof Map : type === 8 ? typeof value === "function" || value instanceof AdamicClosure : false;
+     if (!valid) panic(message);
+     return value;
+ };
