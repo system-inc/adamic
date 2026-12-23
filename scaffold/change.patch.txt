@@ -1,0 +1,3362 @@
+diff --git a/go/command/adamic/command_guards_test.go b/go/command/adamic/command_guards_test.go
+index 2a691e2793a0501d16a563afff07010f6739aac0..9ef761e1b0adbcd38348baf8aafe5880db9f4118 100644
+--- a/go/command/adamic/command_guards_test.go
++++ b/go/command/adamic/command_guards_test.go
+@@ -626,6 +626,8 @@ func pathWithin(path string, directory string) bool {
+ func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
+ 	test.Parallel()
+ 	temporary := test.TempDir()
++	// The guard resolves the file and its folder and refuses it for its place, so nothing opens it.
++	// Reads paths: go/command/adamic_gate/*
+ 	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
+ 	if absoluteError != nil {
+ 		test.Fatal(absoluteError)
+diff --git a/go/command/adamic_gate/main_test.go b/go/command/adamic_gate/main_test.go
+index 9b521a9058f2a26971415f5658fe0f7c3ef68d6f..b27fc549b1c3676390e4b5917c25ef8da7c964d2 100644
+--- a/go/command/adamic_gate/main_test.go
++++ b/go/command/adamic_gate/main_test.go
+@@ -86,6 +86,12 @@ func TestAnchoredSelectors(test *testing.T) {
+ // selectorProbe is testdata/selectorprobe's test binary and go's test2json, both products built ahead.
+ func selectorProbe(test *testing.T) (string, string) {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	probe := build_cache.GoTest(
+ 		test,
+ 		"go/command/adamic_gate/testdata/selectorprobe",
+diff --git a/go/command/adamic_test262/adamic_test.go b/go/command/adamic_test262/adamic_test.go
+index 8a1d0df923350b8da90a452a5963f6a852e40935..49260ef6afde074855cfac0075438c2d00472043 100644
+--- a/go/command/adamic_test262/adamic_test.go
++++ b/go/command/adamic_test262/adamic_test.go
+@@ -18,6 +18,12 @@ func prepare(test testing.TB, test262 string, work string) (*engine, error) {
+ // runs go build.
+ func productAdamic(test testing.TB) adamicBuilder {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	adamic := build_cache.Adamic(test)
+ 	return func(output string) error { return os.Symlink(adamic, output) }
+ }
+diff --git a/go/command/steward/gate/executors/executors_test.go b/go/command/steward/gate/executors/executors_test.go
+index 672831357edb5d6e46b1e7c46f8f76b57ec6d0bb..7d0404b650f05f3eaeeafe2be98918341513700f 100644
+--- a/go/command/steward/gate/executors/executors_test.go
++++ b/go/command/steward/gate/executors/executors_test.go
+@@ -7,7 +7,7 @@ import (
+ )
+ 
+ // gateRules are the executor rules of executors.txt as adamic main holds them, with its modes, a comment, an allow
+-// line and a reads line between them.
++// line, a reads line and its guard-only line between them.
+ const gateRules = "# executor  glob\n" +
+ 	"mode enforce\n" +
+ 	"mode guard-reads\n" +
+@@ -55,7 +55,8 @@ const gateRules = "# executor  glob\n" +
+ 	"inert       .claude/*\n" +
+ 	"a-check-exempt examples/apple/exempt/*.a\n" +
+ 	"a-check-exempt review/*\n" +
+-	"reads cloud go/command/steward/policy/generated.json generated\n"
++	"reads cloud go/command/steward/policy/generated.json generated\n" +
++	"guard-only cloud go/command/steward/policy/generated.json generated\n"
+ 
+ // A glob matches as Python's fnmatch.fnmatchcase reads it, each verdict here the one Python gives: * and ? span
+ // directories, a class matches one character it holds, case counts, and a glob without a wildcard is the one path it
+@@ -118,10 +119,10 @@ func TestExecutorsMatchReadsAGlobAsPythonsFnmatchcase(test *testing.T) {
+ 	}
+ }
+ 
+-// The gate's own rules read in file order, the comments, modes, allow and reads lines no rules and the exemptions
+-// apart from them; a path falls to the first rule whose glob matches it, darwin's go/internal/apple/README.md before
+-// inert's *.md; and an exemption is no executor. Mutant: the last matching rule is read, and the darwin paths go to
+-// inert.
++// The gate's own rules read in file order, the comments, modes, allow, reads and guard-only lines no rules and the
++// exemptions apart from them; a path falls to the first rule whose glob matches it, darwin's
++// go/internal/apple/README.md before inert's *.md; and an exemption is no executor. Mutant: the last matching rule is
++// read, and the darwin paths go to inert. Mutant: a guard-only line read as a rule, and the file doesn't parse.
+ func TestExecutorsParseReadsTheGatesRulesInFileOrder(test *testing.T) {
+ 	test.Parallel()
+ 	policy, parseError := Parse([]byte(gateRules))
+diff --git a/go/command/steward/gate/executors/policy.go b/go/command/steward/gate/executors/policy.go
+index 5275b6344a317e908aa419eeb0b54d6be2b0e02e..6426b1ba5fbe1c2020533824ec874ffde9d959b6 100644
+--- a/go/command/steward/gate/executors/policy.go
++++ b/go/command/steward/gate/executors/policy.go
+@@ -33,9 +33,9 @@ type Policy struct {
+ }
+ 
+ // Parse reads an executors.txt's content as run.py's executorMap reads it: each line whose first word isn't a
+-// comment's #, `mode` or a reads line's `reads` is a rule, its executor and its glob, an exemption when the executor
+-// is ExemptionWord. A history line (HistoryPrefix) is read for its glob; other comments, allow and allow-launch lines
+-// among them, are read by the checks they are theirs.
++// comment's #, `mode`, a reads line's `reads` or a guard-only line's reads_lines.GuardOnlyWord is a rule, its executor
++// and its glob, an exemption when the executor is ExemptionWord. A history line (HistoryPrefix) is read for its glob;
++// other comments, allow and allow-launch lines among them, are read by the checks they are theirs.
+ //
+ // A file that says nothing sure doesn't parse, since the gate then has no policy to judge by and a change can't fix
+ // its base's: a rule or exemption line that isn't its word and one glob, which run.py's executorMap crashes on or
+@@ -55,8 +55,10 @@ func Parse(content []byte) (Policy, error) {
+ 				return Policy{}, fmt.Errorf("%s holds %q, %w", place, strings.TrimSpace(line), historyError)
+ 			}
+ 			policy.History = append(policy.History, glob)
+-		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line):
+-			// A blank line, a comment, an allow or allow-launch line, or a reads line, none of them a rule.
++		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line) ||
++			reads_lines.IsGuardOnlyLine(line):
++			// A blank line, a comment, an allow or allow-launch line, a reads line or a guard-only line, none of them a
++			// rule.
+ 		case fields[0] == "mode":
+ 			if len(fields) != 2 || !slices.Contains(modes, fields[1]) {
+ 				return Policy{}, fmt.Errorf(
+diff --git a/go/command/steward/plan/reads.go b/go/command/steward/plan/reads.go
+index abafe0b30c388e296b7016ee826bb765b77ffe54..337f37278903fecc984eba12e59693cdf101c298 100644
+--- a/go/command/steward/plan/reads.go
++++ b/go/command/steward/plan/reads.go
+@@ -20,12 +20,12 @@ import (
+ // readsLinesWrite is the command that writes the reads lines from the // Reads comments.
+ const readsLinesWrite = "go run ./go/internal/reads_lines/cmd/reads_lines -write"
+ 
+-// checkReads holds the candidate's tree to its // Reads comments: the committed executors.txt's reads lines against
+-// the lines reads_lines writes from the comments, each line only one side holds a red; and each comment whose glob
+-// matches no tracked path, a red on the comment's line, since its files moved or were deleted and the comment keys
+-// nothing, unless an allow line of the base's executors.txt exempts its package's glob. A comment's glob matches as
+-// the gate's readers match it, * and ? spanning directories, and a glob with no wildcard matches the tracked file it
+-// names or any tracked file under the directory it names.
++// checkReads holds the candidate's tree to its // Reads comments: the committed executors.txt's reads and guard-only
++// lines against the lines reads_lines writes from the comments, each line only one side holds a red; and each comment
++// whose glob matches no tracked path, a red on the comment's line, since its files moved or were deleted and the
++// comment keys nothing, unless an allow line of the base's executors.txt exempts its package's glob. A comment's glob
++// matches as the gate's readers match it, * and ? spanning directories, and a glob with no wildcard matches the
++// tracked file it names or any tracked file under the directory it names.
+ func checkReads(judged judged) (outcome, error) {
+ 	found := outcome{
+ 		message: "the // Reads comments and " + reads_lines.ExecutorsPath +
+@@ -111,9 +111,9 @@ func readsAllowsIn(content []byte) map[readsAllow]bool {
+ 	return allows
+ }
+ 
+-// readsDrift is a red for each reads line only one of committed and generated holds: a committed one on its line of
+-// executors.txt, a generated one naming the comment that makes it. Files that hold the same lines in another order
+-// are one red.
++// readsDrift is a red for each reads or guard-only line only one of committed and generated holds: a committed one on
++// its line of executors.txt, a generated one naming the comment that makes it. Files that hold the same lines in
++// another order are one red.
+ func readsDrift(committed []byte, generated []byte) []report.Finding {
+ 	generatedLines := readsLinesOf(generated)
+ 	committedLines := readsLinesOf(committed)
+@@ -126,7 +126,7 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
+ 			File:    new(reads_lines.ExecutorsPath),
+ 			Line:    new(line.number),
+ 			Rule:    "ReadsLineUndeclared",
+-			Message: fmt.Sprintf("holds `%s`, which no // Reads comment declares; run %s", line.text, readsLinesWrite),
++			Message: fmt.Sprintf("holds `%s`, which no // Reads comment makes; run %s", line.text, readsLinesWrite),
+ 		})
+ 	}
+ 	for _, line := range generatedLines {
+@@ -136,7 +136,7 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
+ 		reds = append(reds, report.Finding{
+ 			File:    new(reads_lines.ExecutorsPath),
+ 			Rule:    "ReadsLineMissing",
+-			Message: fmt.Sprintf("lacks `%s`, which a // Reads comment declares; run %s", line.text, readsLinesWrite),
++			Message: fmt.Sprintf("lacks `%s`, which a // Reads comment makes; run %s", line.text, readsLinesWrite),
+ 		})
+ 	}
+ 	if len(reds) == 0 {
+@@ -156,13 +156,14 @@ type numberedLine struct {
+ 	number uint64
+ }
+ 
+-// readsLinesOf is each reads line of an executors.txt (reads_lines.IsReadsLine), with its number.
++// readsLinesOf is each reads and guard-only line of an executors.txt (reads_lines.IsReadsLine,
++// reads_lines.IsGuardOnlyLine), with its number.
+ func readsLinesOf(content []byte) []numberedLine {
+ 	var lines []numberedLine
+ 	number := uint64(0)
+ 	for line := range strings.Lines(string(content)) {
+ 		number++
+-		if reads_lines.IsReadsLine(line) {
++		if reads_lines.IsReadsLine(line) || reads_lines.IsGuardOnlyLine(line) {
+ 			lines = append(lines, numberedLine{text: strings.TrimRight(line, "\r\n"), number: number})
+ 		}
+ 	}
+diff --git a/go/command/steward/plan/reads_guard_only_test.go b/go/command/steward/plan/reads_guard_only_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c4b1f8f021e407739dddb883c5b944e47288ae5
+--- /dev/null
++++ b/go/command/steward/plan/reads_guard_only_test.go
+@@ -0,0 +1,24 @@
++package plan
++
++import (
++	"slices"
++	"testing"
++)
++
++// A guard-only line is held to the comments as a reads line is: one written by hand, which the comments' classes don't
++// make, is a red on its line. Mutant: guard-only lines left out of the drift, and the hand-written mark goes unnamed.
++func TestReadsNamesAGuardOnlyLineTheCommentsDontMake(test *testing.T) {
++	test.Parallel()
++	made, _ := readsFixture(test)
++	candidate := made.commit(map[string]string{
++		"go/command/steward/policy/executors.txt": "reads reader data/*.txt\nguard-only reader data/*.txt\n",
++	})
++	found, checkError := checkReads(made.judged(candidate, candidate))
++	if checkError != nil {
++		test.Fatal(checkError)
++	}
++	const want = "go/command/steward/policy/executors.txt:2 ReadsLineUndeclared"
++	if got := places(found.reds); !slices.Contains(got, want) {
++		test.Errorf("reads found %v, want %s, the hand-written guard-only line", got, want)
++	}
++}
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index f4941986b478ea3e545ed6b2a2582f06087ca7b5..eeb94ee06f4135e06de5f41f01bfa60bd5bb73da 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -172,6 +172,7 @@ inert       .claude/*
+ # reds any other bytes.
+ reads go/command/adamic README.md paths
+ reads go/command/adamic go/command/adamic/* paths
++reads go/command/adamic go/command/adamic_gate/* paths
+ reads go/command/adamic go/command/steward/policy/product-order.json
+ reads go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
+ reads go/command/adamic go/compiler/lower/testdata/predicates/*.a
+@@ -197,6 +198,11 @@ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.a
+ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.ts
+ reads go/command/adamic_admission_delta go/tests/typescript/fixtures/*.a
+ reads go/command/adamic_admission_delta go/tests/typescript/interface_downcasts/*.ts
++reads go/command/adamic_gate go.mod
++reads go/command/adamic_gate go.sum
++reads go/command/adamic_gate go.work
++reads go/command/adamic_gate go.work.sum
++reads go/command/adamic_gate libraries/cohere
+ reads go/command/adamic_gate/parallel_census * paths
+ reads go/command/adamic_gate/parallel_census *_test.go
+ reads go/command/adamic_gate/parallel_census go/compiler/native/normalize_test.go
+@@ -218,11 +224,16 @@ reads go/command/adamic_performance/no_reader *.mjs
+ reads go/command/adamic_performance/no_reader *.py
+ reads go/command/adamic_performance/no_reader *.sh
+ reads go/command/adamic_performance/no_reader .gitmodules
++reads go/command/adamic_test262 go.mod
++reads go/command/adamic_test262 go.sum
++reads go/command/adamic_test262 go.work
++reads go/command/adamic_test262 go.work.sum
+ reads go/command/adamic_test262 go/command/adamic_test262/testdata/corpus/* paths
+ reads go/command/adamic_test262 go/command/adamic_test262/testdata/mini/test/* paths
+ reads go/command/adamic_test262 go/command/adamic_test262/testdata/verdicts/* paths
+ reads go/command/adamic_test262 go/compiler/lower/*.go
+ reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
++reads go/command/adamic_test262 libraries/cohere
+ reads go/command/steward .github/workflows/release-retry.yml
+ reads go/command/steward .github/workflows/release.yml
+ reads go/command/steward go/release/build.sh
+@@ -245,9 +256,14 @@ reads go/command/steward/whole_run_paths .gitmodules
+ reads go/command/steward/whole_run_paths go.mod
+ reads go/command/steward/whole_run_paths go/setup/*.sh
+ reads go/command/steward/whole_run_paths steward/Verify.jsonc
++reads go/compiler/bridge/typescript_go go.mod
++reads go/compiler/bridge/typescript_go go.sum
++reads go/compiler/bridge/typescript_go go.work
++reads go/compiler/bridge/typescript_go go.work.sum
+ reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
+ reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
+ reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
++reads go/compiler/bridge/typescript_go libraries/cohere
+ reads go/compiler/build_cache * paths
+ reads go/compiler/build_cache *.[ch]
+ reads go/compiler/build_cache *.[ch][chpx]*
+@@ -258,6 +274,8 @@ reads go/compiler/build_cache */go.mod
+ reads go/compiler/build_cache */go.sum
+ reads go/compiler/build_cache .gitmodules
+ reads go/compiler/build_cache go.mod
++reads go/compiler/build_cache go.sum
++reads go/compiler/build_cache go.work
+ reads go/compiler/build_cache go.work.sum
+ reads go/compiler/build_cache go/command/adamic_stock_js/transpile.cjs
+ reads go/compiler/build_cache go/command/steward/unit_key/build_floor/baseline.json
+@@ -266,6 +284,10 @@ reads go/compiler/build_cache go/internal/host_configuration/configurations.json
+ reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
+ reads go/compiler/build_cache libraries/cohere
+ reads go/compiler/build_cache/cmd/product_identity *_test.go
++reads go/compiler/ir go.mod
++reads go/compiler/ir go.sum
++reads go/compiler/ir go.work
++reads go/compiler/ir go.work.sum
+ reads go/compiler/ir go/compiler/* paths
+ reads go/compiler/ir go/compiler/**/*.go
+ reads go/compiler/ir go/compiler/*/*.go
+@@ -282,8 +304,12 @@ reads go/compiler/ir go/tests/helpers/* paths
+ reads go/compiler/ir go/tests/helpers/**/*.go
+ reads go/compiler/ir go/tests/oracle/* paths
+ reads go/compiler/ir go/tests/oracle/**/*.go
++reads go/compiler/ir libraries/cohere
+ reads go/compiler/load .gitmodules
++reads go/compiler/load go.mod
++reads go/compiler/load go.sum
+ reads go/compiler/load go.work
++reads go/compiler/load go.work.sum
+ reads go/compiler/load go/compiler/*
+ reads go/compiler/load go/compiler/load/* paths
+ reads go/compiler/load go/internal/*
+@@ -293,12 +319,16 @@ reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
+ reads go/compiler/load/projects go/compiler/load/testdata/*
+ reads go/compiler/load/projects go/performance/*
+ reads go/compiler/load/projects go/tests/oracle/testdata/*
++reads go/compiler/load/projects go/tests/typescript/host/fs_directory.a
+ reads go/compiler/load/projects tsconfig.json
+ reads go/compiler/lower * paths
+ reads go/compiler/lower *.a
+ reads go/compiler/lower *.go
+ reads go/compiler/lower adamic/language/source.json
++reads go/compiler/lower go.mod
++reads go/compiler/lower go.sum
+ reads go/compiler/lower go.work
++reads go/compiler/lower go.work.sum
+ reads go/compiler/lower go/compiler/*
+ reads go/compiler/lower go/compiler/ir/*.go
+ reads go/compiler/lower go/compiler/load/node_fs_file_system.a
+@@ -330,6 +360,7 @@ reads go/compiler/lower go/tests/oracle/testdata/program_region/parse_manifest.j
+ reads go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_instance_key_json.a
+ reads go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
+ reads go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
++reads go/compiler/lower go/tests/typescript/fixtures/cycles/*
+ reads go/compiler/lower go/tests/typescript/host/fs_directory.a
+ reads go/compiler/lower libraries/cohere
+ reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
+@@ -339,7 +370,9 @@ reads go/compiler/lower/first_link_phases go/compiler/lower/* paths
+ reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
+ reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
+ reads go/compiler/native go.mod
++reads go/compiler/native go.sum
+ reads go/compiler/native go.work
++reads go/compiler/native go.work.sum
+ reads go/compiler/native go/command/* paths
+ reads go/compiler/native go/command/*.go
+ reads go/compiler/native go/command/steward/policy/* paths
+@@ -425,17 +458,26 @@ reads go/compiler/native go/tests/oracle/testdata/weak_parent.a
+ reads go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
+ reads go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
+ reads go/compiler/native libraries/cohere
++reads go/compiler/native/runtime_products go.mod
++reads go/compiler/native/runtime_products go.sum
++reads go/compiler/native/runtime_products go.work
++reads go/compiler/native/runtime_products go.work.sum
+ reads go/compiler/native/runtime_products go/command/adamic/* paths
+ reads go/compiler/native/runtime_products go/command/adamic/*.go
+ reads go/compiler/native/runtime_products go/compiler/compiler_job_server/* paths
+ reads go/compiler/native/runtime_products go/compiler/native_runtime/* paths
+ reads go/compiler/native/runtime_products go/tests/oracle/* paths
+ reads go/compiler/native/runtime_products go/tests/oracle/*.go
++reads go/compiler/native/runtime_products libraries/cohere
+ reads go/compiler/native_runtime go/compiler/native/*.go
+ reads go/compiler/native_runtime/source_paths *.go
+ reads go/internal/acheck * paths
+ reads go/internal/acheck *.a
+ reads go/internal/acheck *.go paths
++reads go/internal/acheck go.mod
++reads go/internal/acheck go.sum
++reads go/internal/acheck go.work
++reads go/internal/acheck go.work.sum
+ reads go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
+ reads go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
+ reads go/internal/apple/naming libraries/cohere
+@@ -530,6 +572,7 @@ reads go/internal/flow go/tests/oracle/testdata/non_null_weak_freed.ts
+ reads go/internal/flow go/tests/oracle/testdata/reading/*
+ reads go/internal/flow go/tests/oracle/testdata/reading_bytes/*
+ reads go/internal/flow go/tests/oracle/testdata/walking/*
++reads go/internal/flow go/tests/typescript/host/fs_directory.a
+ reads go/internal/fresh dedication/dedication.a
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+@@ -541,26 +584,56 @@ reads go/internal/fresh go/tests/oracle/testdata/*.ts
+ reads go/internal/fresh go/tests/oracle/testdata/modules/counter.a
+ reads go/internal/fresh go/tests/oracle/testdata/modules/format.a
+ reads go/internal/fresh go/tests/oracle/testdata/modules/main.a
++reads go/internal/fresh go/tests/typescript/host/fs_directory.a
++reads go/internal/fuzz go.mod
++reads go/internal/fuzz go.sum
++reads go/internal/fuzz go.work
++reads go/internal/fuzz go.work.sum
+ reads go/internal/fuzz go/compiler/native_runtime/c/*.c
+ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
+ reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
+ reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
+ reads go/internal/fuzz go/tests/oracle/node/node.mjs
++reads go/internal/fuzz libraries/cohere
+ reads go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
+ reads go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
++reads go/internal/lowered go.mod
++reads go/internal/lowered go.sum
++reads go/internal/lowered go.work
++reads go/internal/lowered go.work.sum
++reads go/internal/lowered libraries/cohere
+ reads go/internal/reads_lines *.go
+ reads go/internal/reads_lines *go.mod paths
+ reads go/internal/reads_lines go/* paths
+ reads go/internal/reads_lines go/command/steward/policy/executors.txt
+ reads go/internal/reads_lines go/compiler/bridge/typescript_go/tsgo.h
+ reads go/internal/regexp .gitmodules
++reads go/internal/regexp go.mod
++reads go/internal/regexp go.sum
++reads go/internal/regexp go.work
++reads go/internal/regexp go.work.sum
+ reads go/internal/regexp go/internal/regexp/* paths
+ reads go/internal/regexp libraries/cohere
++reads go/internal/split go.mod
++reads go/internal/split go.sum
++reads go/internal/split go.work
++reads go/internal/split go.work.sum
+ reads go/internal/split go/internal/split/testdata/* paths
+ reads go/internal/split go/tests/oracle/node/json_types.go
+ reads go/internal/split go/tests/oracle/testdata/*
++reads go/internal/split go/tests/typescript/host/fs_directory.a
+ reads go/internal/split go/tests/workers/compute/handler.a
++reads go/internal/split libraries/cohere
++reads go/internal/unicode_properties go.mod
++reads go/internal/unicode_properties go.sum
++reads go/internal/unicode_properties go.work
++reads go/internal/unicode_properties go.work.sum
+ reads go/internal/unicode_properties go/internal/unicode_properties/* paths
++reads go/internal/unicode_properties libraries/cohere
++reads go/internal/worker go.mod
++reads go/internal/worker go.sum
++reads go/internal/worker go.work
++reads go/internal/worker go.work.sum
+ reads go/internal/worker go/internal/worker/testdata/* paths
+ reads go/internal/worker go/internal/worker/wasm/*.mjs
+ reads go/internal/worker go/tests/oracle/node/adamic.mjs
+@@ -574,30 +647,47 @@ reads go/internal/worker go/tests/workers/compute/*
+ reads go/internal/worker go/tests/workers/environment-wasm/*
+ reads go/internal/worker go/tests/workers/environment/*
+ reads go/internal/worker go/tests/workers/replay.mjs
++reads go/internal/worker libraries/cohere
++reads go/internal/worker/wasm go.mod
++reads go/internal/worker/wasm go.sum
++reads go/internal/worker/wasm go.work
++reads go/internal/worker/wasm go.work.sum
+ reads go/internal/worker/wasm go/internal/worker/wasm/* paths
++reads go/internal/worker/wasm libraries/cohere
+ reads go/performance go/performance/game/* paths
+ reads go/performance go/performance/game/lay-toolchains.sh
+ reads go/progress/adapted_tree .gitattributes
+ reads go/progress/adapted_tree adamic/language/*
++reads go/progress/adapted_tree go.mod
+ reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
+ reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
+ reads go/progress/adapted_tree/census * paths
+ reads go/progress/adapted_tree/census *.go
++reads go/progress/adapted_tree/census go.mod
++reads go/progress/adapted_tree/census go.sum
++reads go/progress/adapted_tree/census go.work
++reads go/progress/adapted_tree/census go.work.sum
+ reads go/progress/adapted_tree/census libraries/cohere
+ reads go/progress/agreement_daily go/progress/agreement_daily/* paths
++reads go/progress/census/latent go.mod
++reads go/progress/census/latent go.sum
++reads go/progress/census/latent go.work
++reads go/progress/census/latent go.work.sum
+ reads go/progress/census/latent go/compiler/lower/*.go
+ reads go/progress/census/latent go/compiler/lower/lower.go
+ reads go/progress/census/latent go/progress/census/latent/* paths
++reads go/progress/census/latent go/progress/census/latent/declared/*.go
+ reads go/progress/census/latent go/progress/census/latent/import_clean/*.go
+ reads go/progress/census/latent go/progress/census/latent/refusal_rewrite/*.go
+ reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
+ reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
+ reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
+-reads go/progress/census/latent go/progress/census/latent/timing/timing.go
++reads go/progress/census/latent go/progress/census/latent/timing/*.go
+ reads go/progress/census/latent go/progress/census/module_format/*.go
+ reads go/progress/census/latent go/progress/census/predicates/tools/* paths
+ reads go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
+ reads go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
++reads go/progress/census/latent libraries/cohere
+ reads go/progress/census/latent/import_clean go/compiler/lower/* paths
+ reads go/progress/census/latent/import_clean go/compiler/lower/*.go
+ reads go/progress/census/latent/overlay_text go/compiler/lower/* paths
+@@ -615,18 +705,32 @@ reads go/progress/census/latent/overlay_text go/progress/census/latent/units.go.
+ reads go/progress/census/latent/refusal_rewrite go.mod
+ reads go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
+ reads go/progress/census/latent/replay go/progress/census/latent/make_overlay.py
++reads go/progress/census/latent/state_copy go.mod
++reads go/progress/census/latent/state_copy go.sum
++reads go/progress/census/latent/state_copy go.work
+ reads go/progress/census/latent/state_copy go/compiler/ir/* paths
+ reads go/progress/census/latent/state_copy go/compiler/ir/*.go
+ reads go/progress/census/latent/state_copy go/compiler/lower/*.go
+ reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
+ reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
++reads go/progress/census/latent/state_copy libraries/cohere
++reads go/progress/census/latent/statement_rewrite go.mod
++reads go/progress/census/latent/statement_rewrite go.sum
++reads go/progress/census/latent/statement_rewrite go.work
+ reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
++reads go/progress/census/latent/statement_rewrite libraries/cohere
++reads go/progress/census/scan-all go.mod
++reads go/progress/census/scan-all go.sum
++reads go/progress/census/scan-all go.work
++reads go/progress/census/scan-all go.work.sum
+ reads go/progress/census/scan-all go/progress/census/latent/* paths
+ reads go/progress/census/scan-all go/progress/census/latent/*.py
+-reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* paths
++reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/*
+ reads go/progress/census/scan-all go/progress/census/scan-all/* paths
++reads go/progress/census/scan-all libraries/cohere
+ reads go/progress/lane .gitattributes
+ reads go/progress/lane adamic/language/*
++reads go/progress/lane go.mod
+ reads go/progress/lane go/progress/*
+ reads go/progress/meter go.mod
+ reads go/progress/meter go/progress/census/latent/* paths
+@@ -664,8 +768,12 @@ reads go/tests/oracle adamic/language/adapt/48-memoize/a.a
+ reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
+ reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
+ reads go/tests/oracle adamic/language/api/package-lock.json
++reads go/tests/oracle adamic/language/source.json
+ reads go/tests/oracle dedication/dedication.a
++reads go/tests/oracle go.mod
++reads go/tests/oracle go.sum
+ reads go/tests/oracle go.work
++reads go/tests/oracle go.work.sum
+ reads go/tests/oracle go/command/adamic/testdata/*
+ reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
+ reads go/tests/oracle go/command/steward/policy/* paths
+@@ -720,6 +828,7 @@ reads go/tests/oracle go/tests/typescript/fixtures/namespaces/08_parser_jsdoc_ne
+ reads go/tests/oracle go/tests/typescript/fixtures/nested-functions/09_checker_constituent_recursion.ts
+ reads go/tests/oracle go/tests/typescript/fixtures/nested-functions/refused/01_scanner_frame.a
+ reads go/tests/oracle go/tests/typescript/fixtures/taste/17_binder_flow.a
++reads go/tests/oracle go/tests/typescript/host/fs_directory.a
+ reads go/tests/oracle go/tests/typescript/interface_downcasts/*
+ reads go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd-control.a
+ reads go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd.a
+@@ -736,6 +845,11 @@ reads go/tests/oracle go/tests/typescript/parser/speculation/*.a
+ reads go/tests/oracle go/tests/typescript/parser/stack/*.a
+ reads go/tests/oracle libraries/cohere
+ reads go/tests/oracle/count_products * paths
++reads go/tests/oracle/count_products *.go
++reads go/tests/oracle/count_products go.mod
++reads go/tests/oracle/count_products go.sum
++reads go/tests/oracle/count_products go.work
++reads go/tests/oracle/count_products go.work.sum
+ reads go/tests/rulings *.a
+ reads go/tests/rulings *.cjs
+ reads go/tests/rulings *.go
+@@ -752,7 +866,348 @@ reads go/tests/rulings Adamic.md
+ reads go/tests/typescript/fixtures adamic/language/* paths
+ reads go/tests/typescript/fixtures adamic/language/*.py
+ reads go/tests/typescript/fixtures adamic/language/caches.py
++reads go/tests/typescript/fixtures go.mod
++reads go/tests/typescript/fixtures go.sum
++reads go/tests/typescript/fixtures go.work
++reads go/tests/typescript/fixtures go.work.sum
+ reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
+ reads go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs
+ reads go/tests/typescript/fixtures go/tests/oracle/node/json_encode.mjs
+ reads go/tests/typescript/fixtures go/tests/oracle/node/node.mjs
++reads go/tests/typescript/fixtures libraries/cohere
++guard-only go/command/adamic go/command/adamic/* paths
++guard-only go/command/adamic go/command/steward/policy/product-order.json
++guard-only go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
++guard-only go/command/adamic go/compiler/lower/testdata/predicates/*.a
++guard-only go/command/adamic go/compiler/native/wasm/exports.mjs
++guard-only go/command/adamic go/compiler/native/wasm/exports/oracle.mjs
++guard-only go/command/adamic go/compiler/native/wasm/exports/types.a
++guard-only go/command/adamic go/tests/oracle/testdata/non_null_*.ts
++guard-only go/command/adamic/tree_walk * paths
++guard-only go/command/adamic/tree_walk *.go
++guard-only go/command/adamic/tree_walk .gitignore
++guard-only go/command/adamic/tree_walk .gitmodules
++guard-only go/command/adamic_admission_delta Adamic.md
++guard-only go/command/adamic_admission_delta adamic/language/apply.py
++guard-only go/command/adamic_admission_delta adamic/language/caches.py
++guard-only go/command/adamic_admission_delta go/tests/admission/held-stops.json
++guard-only go/command/adamic_admission_delta go/tests/admission/negative-witnesses.json
++guard-only go/command/adamic_admission_delta go/tests/admission/runtime-notyet-stops.json
++guard-only go/command/adamic_gate/parallel_census * paths
++guard-only go/command/adamic_gate/parallel_census *_test.go
++guard-only go/command/adamic_gate/parallel_census go/compiler/native/normalize_test.go
++guard-only go/command/adamic_gate/parallel_census go/compiler/native/string_index_test.go
++guard-only go/command/adamic_gate/parallel_census go/tests/oracle/input_test.go
++guard-only go/command/adamic_gate/parallel_census go/tests/oracle/oracle_test.go
++guard-only go/command/adamic_meter go/command/adamic_meter/testdata/compiled/* paths
++guard-only go/command/adamic_meter go/command/adamic_meter/testdata/corpus/* paths
++guard-only go/command/adamic_performance go/performance/*.a paths
++guard-only go/command/adamic_performance go/performance/*.ts paths
++guard-only go/command/adamic_performance go/performance/suites.json
++guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/corpus/* paths
++guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/mini/test/* paths
++guard-only go/command/adamic_test262 go/command/adamic_test262/testdata/verdicts/* paths
++guard-only go/command/steward .github/workflows/release-retry.yml
++guard-only go/command/steward .github/workflows/release.yml
++guard-only go/command/steward go/release/build.sh
++guard-only go/command/steward go/release/series
++guard-only go/command/steward/policy go/command/steward/policy/* paths
++guard-only go/command/steward/policy go/command/steward/policy/generated.json generated
++guard-only go/command/steward/product_recipes *.go
++guard-only go/command/steward/product_recipes go/* paths
++guard-only go/command/steward/product_recipes go/command/steward/product_recipes/cover.sh
++guard-only go/command/steward/product_recipes/recipe_reads go/compiler/build_cache/buildcache.go
++guard-only go/command/steward/product_recipes/recipe_reads go/compiler/build_cache/trace.go
++guard-only go/command/steward/product_recipes/recipe_reads go/compiler/native_runtime/library.go
++guard-only go/command/steward/product_recipes/recipe_reads go/internal/flow/corpus_products_test.go
++guard-only go/command/steward/product_recipes/recipe_reads go/tests/oracle/record_union_slots_test.go
++guard-only go/command/steward/unit_key/build_floor go.mod
++guard-only go/command/steward/unit_key/build_floor go.work
++guard-only go/command/steward/whole_run_paths * paths
++guard-only go/command/steward/whole_run_paths *.go
++guard-only go/command/steward/whole_run_paths .gitmodules
++guard-only go/command/steward/whole_run_paths go.mod
++guard-only go/command/steward/whole_run_paths go/setup/*.sh
++guard-only go/command/steward/whole_run_paths steward/Verify.jsonc
++guard-only go/compiler/build_cache *.[ch]
++guard-only go/compiler/build_cache *.[ch][chpx]*
++guard-only go/compiler/build_cache *.s
++guard-only go/compiler/build_cache */go.mod
++guard-only go/compiler/build_cache */go.sum
++guard-only go/compiler/build_cache go.mod
++guard-only go/compiler/build_cache go.sum
++guard-only go/compiler/build_cache go.work
++guard-only go/compiler/build_cache go.work.sum
++guard-only go/compiler/build_cache go/command/adamic_stock_js/transpile.cjs
++guard-only go/compiler/build_cache go/command/steward/unit_key/build_floor/baseline.json
++guard-only go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
++guard-only go/compiler/build_cache go/internal/host_configuration/configurations.json paths
++guard-only go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
++guard-only go/compiler/build_cache libraries/cohere
++guard-only go/compiler/ir go/compiler/* paths
++guard-only go/compiler/ir go/compiler/**/*.go
++guard-only go/compiler/ir go/compiler/lower/*.go
++guard-only go/compiler/ir go/compiler/native/*.go
++guard-only go/compiler/ir go/internal/* paths
++guard-only go/compiler/ir go/internal/**/*.go
++guard-only go/compiler/ir go/internal/flow/*.go
++guard-only go/compiler/ir go/internal/fresh/*.go
++guard-only go/compiler/ir go/tests/helpers/* paths
++guard-only go/compiler/ir go/tests/helpers/**/*.go
++guard-only go/compiler/ir go/tests/oracle/* paths
++guard-only go/compiler/ir go/tests/oracle/**/*.go
++guard-only go/compiler/load .gitmodules
++guard-only go/compiler/load go/compiler/*
++guard-only go/compiler/load go/compiler/load/* paths
++guard-only go/compiler/load go/internal/*
++guard-only go/compiler/load libraries/cohere
++guard-only go/compiler/lower * paths
++guard-only go/compiler/lower *.a
++guard-only go/compiler/lower *.go
++guard-only go/compiler/lower go/compiler/ir/*.go
++guard-only go/compiler/lower go/compiler/load/node_fs_file_system.a
++guard-only go/compiler/lower go/compiler/lower/lowering_first_link_refusals.go
++guard-only go/compiler/lower go/compiler/lower/lowering_refusals.go
++guard-only go/compiler/lower go/compiler/lower/testdata/map-shape.a
++guard-only go/compiler/lower go/compiler/native/*.go
++guard-only go/compiler/lower go/compiler/native_runtime/c/*.c
++guard-only go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
++guard-only go/compiler/lower go/tests/oracle/testdata/*.a
++guard-only go/compiler/lower go/tests/oracle/testdata/*.ts
++guard-only go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
++guard-only go/compiler/lower go/tests/oracle/testdata/class_features_private.a
++guard-only go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_override_this.a
++guard-only go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_sym_keys_view.a
++guard-only go/compiler/lower go/tests/oracle/testdata/generic_instance_key_typeof.a
++guard-only go/compiler/lower go/tests/oracle/testdata/iterable_views/hand_next.a
++guard-only go/compiler/lower go/tests/oracle/testdata/module_namespace_reads/direct_initialized.a
++guard-only go/compiler/lower go/tests/oracle/testdata/namespaces_parser_factory.a
++guard-only go/compiler/lower go/tests/oracle/testdata/overload_inference_contracts.a
++guard-only go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_instance_key_json.a
++guard-only go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
++guard-only go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
++guard-only go/compiler/lower go/tests/typescript/host/fs_directory.a
++guard-only go/compiler/lower/first_link_phases go/compiler/lower/* paths
++guard-only go/compiler/lower/first_link_phases go/compiler/lower/*.go
++guard-only go/compiler/lower/first_link_phases go/progress/firstlink/report.py
++guard-only go/compiler/native go/command/* paths
++guard-only go/compiler/native go/command/*.go
++guard-only go/compiler/native go/command/steward/policy/* paths
++guard-only go/compiler/native go/command/steward/policy/*.py
++guard-only go/compiler/native go/command/steward/policy/product-order.json
++guard-only go/compiler/native go/compiler/*.c
++guard-only go/compiler/native go/compiler/*.go
++guard-only go/compiler/native go/compiler/*.h
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/01_hello.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/03_shapes.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/04_closures.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/05_wordcount.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/06_stack.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/07_modules/main.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/08_results.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/09_tree.ts
++guard-only go/compiler/native go/compiler/load/testdata/0.1/compile/10_unicode.ts
++guard-only go/compiler/native go/compiler/native_runtime/c/*.[ch]
++guard-only go/compiler/native go/compiler/native_runtime/c/*.h
++guard-only go/compiler/native go/internal/*.c
++guard-only go/compiler/native go/internal/*.go
++guard-only go/compiler/native go/internal/*.h
++guard-only go/compiler/native go/internal/regexp/testdata/*
++guard-only go/compiler/native go/internal/regexp/testdata/matches.json.gz
++guard-only go/compiler/native go/performance/nbody.ts
++guard-only go/compiler/native go/performance/regex/cases.json
++guard-only go/compiler/native go/tests/helpers/* paths
++guard-only go/compiler/native go/tests/helpers/*.go
++guard-only go/compiler/native go/tests/oracle/* paths
++guard-only go/compiler/native go/tests/oracle/*.go
++guard-only go/compiler/native go/tests/oracle/node/node.mjs
++guard-only go/compiler/native go/tests/oracle/node/wasi.mjs
++guard-only go/compiler/native go/tests/oracle/testdata/*
++guard-only go/compiler/native go/tests/oracle/testdata/arguments_length_extended.a
++guard-only go/compiler/native go/tests/oracle/testdata/arguments_length_value_count.a
++guard-only go/compiler/native go/tests/oracle/testdata/bitwise_sweep.a
++guard-only go/compiler/native go/tests/oracle/testdata/borrow_chain_*.a
++guard-only go/compiler/native go/tests/oracle/testdata/borrow_element_throw.a
++guard-only go/compiler/native go/tests/oracle/testdata/borrow_loop.a
++guard-only go/compiler/native go/tests/oracle/testdata/call_targets_element.a
++guard-only go/compiler/native go/tests/oracle/testdata/class_inheritance_memory.a
++guard-only go/compiler/native go/tests/oracle/testdata/closure_convention_regexp_count.a
++guard-only go/compiler/native go/tests/oracle/testdata/closures_throw.a
++guard-only go/compiler/native go/tests/oracle/testdata/devirt_borrow_doc_claim.a
++guard-only go/compiler/native go/tests/oracle/testdata/devirtualize.a
++guard-only go/compiler/native go/tests/oracle/testdata/functions.a
++guard-only go/compiler/native go/tests/oracle/testdata/json_stringify_numbers.a
++guard-only go/compiler/native go/tests/oracle/testdata/library_array_flat.a
++guard-only go/compiler/native go/tests/oracle/testdata/library_object_keys.a
++guard-only go/compiler/native go/tests/oracle/testdata/maps_and_text.a
++guard-only go/compiler/native go/tests/oracle/testdata/normalize.a
++guard-only go/compiler/native go/tests/oracle/testdata/numbers.a
++guard-only go/compiler/native go/tests/oracle/testdata/panic.a
++guard-only go/compiler/native go/tests/oracle/testdata/program_region/parser/main.ts
++guard-only go/compiler/native go/tests/oracle/testdata/read_files.a
++guard-only go/compiler/native go/tests/oracle/testdata/reading/*
++guard-only go/compiler/native go/tests/oracle/testdata/regexp_cycle_collections.a
++guard-only go/compiler/native go/tests/oracle/testdata/regions.a
++guard-only go/compiler/native go/tests/oracle/testdata/regions_throw.a
++guard-only go/compiler/native go/tests/oracle/testdata/reuse_weak_after_reuse.a
++guard-only go/compiler/native go/tests/oracle/testdata/reuse_weak_during_spread.a
++guard-only go/compiler/native go/tests/oracle/testdata/stack_forever.a
++guard-only go/compiler/native go/tests/oracle/testdata/stack_overflow.a
++guard-only go/compiler/native go/tests/oracle/testdata/stack_tail_call.a
++guard-only go/compiler/native go/tests/oracle/testdata/strings.a
++guard-only go/compiler/native go/tests/oracle/testdata/weak_narrowed.a
++guard-only go/compiler/native go/tests/oracle/testdata/weak_parent.a
++guard-only go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
++guard-only go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
++guard-only go/compiler/native/runtime_products go/command/adamic/* paths
++guard-only go/compiler/native/runtime_products go/compiler/native_runtime/* paths
++guard-only go/compiler/native/runtime_products go/tests/oracle/* paths
++guard-only go/compiler/native_runtime go/compiler/native/*.go
++guard-only go/compiler/native_runtime/source_paths *.go
++guard-only go/internal/acheck * paths
++guard-only go/internal/acheck *.a
++guard-only go/internal/acheck *.go paths
++guard-only go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
++guard-only go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
++guard-only go/internal/apple/naming libraries/cohere
++guard-only go/internal/compiler_census * paths
++guard-only go/internal/compiler_census *.c
++guard-only go/internal/compiler_census *.go
++guard-only go/internal/compiler_census *.s
++guard-only go/internal/compiler_census go/command/steward/policy/compiler-dependencies.json
++guard-only go/internal/conformance Adamic.md
++guard-only go/internal/conformance go/internal/conformance/testdata/* paths
++guard-only go/internal/dry *.a
++guard-only go/internal/dry *.c
++guard-only go/internal/dry *.go
++guard-only go/internal/dry *.h
++guard-only go/internal/dry *.js
++guard-only go/internal/dry *.mjs
++guard-only go/internal/dry *.py
++guard-only go/internal/dry *.sh
++guard-only go/internal/dry *.ts
++guard-only go/internal/dry libraries/cohere
++guard-only go/internal/flow go/compiler/* paths
++guard-only go/internal/flow go/compiler/**/*.go
++guard-only go/internal/flow go/compiler/ir/*.go
++guard-only go/internal/flow go/internal/* paths
++guard-only go/internal/flow go/internal/**/*.go
++guard-only go/internal/flow go/tests/helpers/* paths
++guard-only go/internal/flow go/tests/helpers/**/*.go
++guard-only go/internal/flow go/tests/oracle/* paths
++guard-only go/internal/flow go/tests/oracle/**/*.go
++guard-only go/internal/flow go/tests/oracle/testdata/*.a
++guard-only go/internal/fresh dedication/dedication.a
++guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
++guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
++guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
++guard-only go/internal/fresh go/internal/flow/testdata/* paths
++guard-only go/internal/fresh go/internal/flow/testdata/*.a
++guard-only go/internal/fresh go/tests/oracle/testdata/*.a
++guard-only go/internal/fresh go/tests/oracle/testdata/*.ts
++guard-only go/internal/fresh go/tests/oracle/testdata/modules/counter.a
++guard-only go/internal/fresh go/tests/oracle/testdata/modules/format.a
++guard-only go/internal/fresh go/tests/oracle/testdata/modules/main.a
++guard-only go/internal/fresh go/tests/typescript/host/fs_directory.a
++guard-only go/internal/fuzz go/compiler/native_runtime/c/*.c
++guard-only go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
++guard-only go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
++guard-only go/internal/reads_lines *.go
++guard-only go/internal/reads_lines *go.mod paths
++guard-only go/internal/reads_lines go/* paths
++guard-only go/internal/reads_lines go/command/steward/policy/executors.txt
++guard-only go/internal/reads_lines go/compiler/bridge/typescript_go/tsgo.h
++guard-only go/internal/regexp .gitmodules
++guard-only go/internal/regexp libraries/cohere
++guard-only go/internal/split go/tests/workers/compute/handler.a
++guard-only go/internal/unicode_properties go/internal/unicode_properties/* paths
++guard-only go/internal/worker go/internal/worker/wasm/*.mjs
++guard-only go/internal/worker go/tests/workers/async/*
++guard-only go/internal/worker go/tests/workers/environment-wasm/*
++guard-only go/internal/worker go/tests/workers/environment/*
++guard-only go/internal/worker go/tests/workers/replay.mjs
++guard-only go/performance go/performance/game/* paths
++guard-only go/performance go/performance/game/lay-toolchains.sh
++guard-only go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
++guard-only go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
++guard-only go/progress/adapted_tree/census * paths
++guard-only go/progress/adapted_tree/census *.go
++guard-only go/progress/census/latent go/compiler/lower/*.go
++guard-only go/progress/census/latent go/compiler/lower/lower.go
++guard-only go/progress/census/latent go/progress/census/predicates/tools/* paths
++guard-only go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
++guard-only go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
++guard-only go/progress/census/latent/import_clean go/compiler/lower/* paths
++guard-only go/progress/census/latent/import_clean go/compiler/lower/*.go
++guard-only go/progress/census/latent/overlay_text go/compiler/lower/* paths
++guard-only go/progress/census/latent/overlay_text go/compiler/lower/*.go
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/lower.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/main.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/make_overlay.py
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/pass_ledger.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/relation_overflow.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/scoped_tail.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/speculative.go.txt
++guard-only go/progress/census/latent/overlay_text go/progress/census/latent/units.go.txt
++guard-only go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
++guard-only go/progress/census/latent/state_copy go/compiler/ir/* paths
++guard-only go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
++guard-only go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
++guard-only go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
++guard-only go/progress/census/scan-all go/progress/census/scan-all/* paths
++guard-only go/progress/lane .gitattributes
++guard-only go/progress/lane go.mod
++guard-only go/progress/meter go.mod
++guard-only go/progress/meter go/progress/census/latent/* paths
++guard-only go/progress/meter go/progress/census/latent/*.py
++guard-only go/progress/meter go/progress/census/latent/declared/*
++guard-only go/progress/meter go/progress/census/latent/pass_ledger.go.txt
++guard-only go/progress/meter go/progress/census/latent/state_copy/*
++guard-only go/progress/meter go/progress/meter/* paths
++guard-only go/progress/meter go/setup/cohere-typescript-path.sh
++guard-only go/progress/meter_daily go/progress/meter/runs/*
++guard-only go/progress/meter_daily go/progress/meter_daily/* paths
++guard-only go/tests/cohere_settings * paths
++guard-only go/tests/cohere_settings go/compiler/load/projects/node/tsconfig.json
++guard-only go/tests/cohere_settings go/progress/drivers/tsc/corpus.py
++guard-only go/tests/cohere_settings go/progress/drivers/tsc/selection.json paths
++guard-only go/tests/cohere_settings go/progress/lane/generate-api.py
++guard-only go/tests/cohere_settings go/progress/lane/sanctioned-api.json paths
++guard-only go/tests/cohere_settings go/progress/lane/shard-plan.json paths
++guard-only go/tests/cohere_settings go/progress/lane/shard_plan.py
++guard-only go/tests/cohere_settings go/progress/lane/shards.json paths
++guard-only go/tests/cohere_settings go/progress/verdict/*
++guard-only go/tests/cohere_settings go/progress/verdict/selection.json paths
++guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/* paths
++guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/*/tsconfig.json
++guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
++guard-only go/tests/cohere_settings tsconfig.json
++guard-only go/tests/oracle Adamic.md
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.a
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.a
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
++guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.a
++guard-only go/tests/oracle dedication/dedication.a
++guard-only go/tests/oracle go/command/steward/policy/* paths
++guard-only go/tests/oracle go/command/steward/policy/*.py
++guard-only go/tests/oracle go/command/steward/policy/product-order.json
++guard-only go/tests/oracle go/command/steward/policy/smoke.txt
++guard-only go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
++guard-only go/tests/oracle go/tests/admission/negative-witnesses.json
++guard-only go/tests/oracle go/tests/oracle/node/adamic.mjs
++guard-only go/tests/oracle go/tests/oracle/node/json_decode.mjs
++guard-only go/tests/oracle go/tests/oracle/node/json_encode.mjs
++guard-only go/tests/oracle go/tests/oracle/node/node.mjs
++guard-only go/tests/oracle go/tests/oracle/node/wasi-shim.mjs
++guard-only go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json
++guard-only go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json
++guard-only go/tests/oracle go/tests/oracle/testdata/non_null_fixture_migration.json
++guard-only go/tests/oracle go/tests/oracle/testdata/uncaught_exit/two_timers.mjs
++guard-only go/tests/oracle go/tests/typescript/fixtures/nested-functions/09_checker_constituent_recursion.ts
++guard-only go/tests/oracle go/tests/typescript/fixtures/nested-functions/refused/01_scanner_frame.a
++guard-only go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd.a
++guard-only go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
++guard-only go/tests/rulings Adamic.md
++guard-only go/tests/typescript/fixtures adamic/language/caches.py
+diff --git a/go/command/steward/unit_key/guard_only.mutants.md b/go/command/steward/unit_key/guard_only.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5df83cb1641ea852d44b309177b2fd8e139828a1
+--- /dev/null
++++ b/go/command/steward/unit_key/guard_only.mutants.md
+@@ -0,0 +1,24 @@
++# What a compiler's consumers leave out of their keys: mutants
++
++A unit that uses a compiler keys the compiler's reads lines, but for those only the compiler's ordinary tests declare,
++which no run of the compiler makes (#0g4eykb). reads_lines says which those are by what reaches each `// Reads` comment,
++and unit_key leaves one out only when the base and the candidate both mark it and the compiler's own code has been read
++for what it opens. Each mutant below turns its test red.
++
++| Mutant                           | Edit                                                                                                                        | Patch                                                                                 | Red                                                              | Run                                                                                                                                                           |
++| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| join-put-back                    | A consumer keeps every line of its compiler, so any file a compiler's guard tests read moves it.                            | `go/command/steward/unit_key/testdata/mutants/join-put-back.patch`                    | `TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare$' ./go/command/steward/unit_key/`   |
++| candidate-marks-alone            | The base's marks go unread, so a change can take a read out of its own key by marking it.                                   | `go/command/steward/unit_key/testdata/mutants/candidate-marks-alone.patch`            | `TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare$' ./go/command/steward/unit_key/`   |
++| inventory-ignored                | A compiler whose own code nobody read for run-time opens loses its lines too.                                               | `go/command/steward/unit_key/testdata/mutants/inventory-ignored.patch`                | `TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare`   | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare$' ./go/command/steward/unit_key/`   |
++| dropped-line-held-as-a-set       | A line a consumer drops still holds its folder as a set, so an audit misses the consumer's listing.                         | `go/command/steward/unit_key/testdata/mutants/dropped-line-held-as-a-set.patch`       | `TestAFolderALineTheConsumerDropsNamesIsNoSetOfItsKey`           | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAFolderALineTheConsumerDropsNamesIsNoSetOfItsKey$' ./go/command/steward/unit_key/`           |
++| product-test-a-guard             | A product test is read as an ordinary one, so what products read leaves their consumers' keys.                              | `go/command/steward/unit_key/testdata/mutants/product-test-a-guard.patch`             | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| non-test-code-a-guard            | A read in the compiler's own code is read as an ordinary test's, so it leaves its consumers' keys.                          | `go/command/steward/unit_key/testdata/mutants/non-test-code-a-guard.patch`            | `TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare$' ./go/internal/reads_lines/`                  |
++| once-run-at-the-start            | A function wrapped in sync.Once counts as run by every test binary, so a guard's whole-tree read stays with every consumer. | `go/command/steward/unit_key/testdata/mutants/once-run-at-the-start.patch`            | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| called-argument-taken-as-wrapped | A call handed to sync.Once counts as a function not yet run, though it runs at the start.                                   | `go/command/steward/unit_key/testdata/mutants/called-argument-taken-as-wrapped.patch` | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| any-sync-the-standard-one        | A package named sync that isn't the standard library's is trusted not to run what it's handed.                              | `go/command/steward/unit_key/testdata/mutants/any-sync-the-standard-one.patch`        | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| kept-lines-unread                | A package that keeps every line of its compilers loses the ones only their guard tests declare.                             | `go/command/steward/unit_key/testdata/mutants/kept-lines-unread.patch`                | `TestAConsumerThatKeepsEveryLineHoldsItsCompilersGuardOnlyReads` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAConsumerThatKeepsEveryLineHoldsItsCompilersGuardOnlyReads$' ./go/command/steward/unit_key/` |
++| names-in-strings-unread          | A test another package starts by its name in a string is read as an ordinary one, so its reads leave.                       | `go/command/steward/unit_key/testdata/mutants/names-in-strings-unread.patch`          | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| part-of-a-name-unread            | A test a -run pattern starts by the start of its name is read as an ordinary one.                                           | `go/command/steward/unit_key/testdata/mutants/part-of-a-name-unread.patch`            | `TestEachReadsCommentsClassIsWhatReachesItsDeclaration`          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEachReadsCommentsClassIsWhatReachesItsDeclaration$' ./go/internal/reads_lines/`              |
++| pattern-from-pieces-untold       | A -run pattern put together from pieces starts none of the tests its file names.                                            | `go/command/steward/unit_key/testdata/mutants/pattern-from-pieces-untold.patch`       | `TestARunPatternStartsTheTestsItsFileNames`                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestARunPatternStartsTheTestsItsFileNames$' ./go/internal/reads_lines/`                          |
++| unnamed-pattern-untold           | A file that puts a pattern together and names no test goes unsaid, so what it starts is in no key.                          | `go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch`           | `TestEveryRunPatternSaysWhatItStarts`                            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestEveryRunPatternSaysWhatItStarts$' ./go/internal/reads_lines/`                                |
++| scheme-with-its-number-alone     | The key's scheme is a number with no words for its change, so two branches that each raise it merge in silence.             | `go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch`     | `TestASchemeNamesItsChange`                                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestASchemeNamesItsChange$' ./go/command/steward/unit_key/`                                      |
+diff --git a/go/command/steward/unit_key/keyer.go b/go/command/steward/unit_key/keyer.go
+index 1a71401e3fbdf24c69bfca12c9709c32c6aa3c54..a89cb5d9104730a790736ae4cc65ce0b7db7ded3 100644
+--- a/go/command/steward/unit_key/keyer.go
++++ b/go/command/steward/unit_key/keyer.go
+@@ -44,6 +44,13 @@ type Keyer struct {
+ 	directories map[string]bool
+ 	floor       *build_floor.Floor
+ 
++	// inventoried are the compilers whose guard-only lines leave their consumers' keys, InventoriedCompilers as Open
++	// sets them.
++	inventoried map[string]bool
++	// keepsEveryLine are the packages that keep every line of their compilers, ConsumersKeepingEveryLine as Open sets
++	// them.
++	keepsEveryLine map[string]bool
++
+ 	run Runner
+ 
+ 	mutex      sync.Mutex
+@@ -102,6 +109,14 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
+ 			baseline,
+ 		),
+ 	}
++	keyer.inventoried = map[string]bool{}
++	for _, compiler := range InventoriedCompilers {
++		keyer.inventoried[compiler] = true
++	}
++	keyer.keepsEveryLine = map[string]bool{}
++	for _, consumer := range ConsumersKeepingEveryLine {
++		keyer.keepsEveryLine[consumer] = true
++	}
+ 	for _, source := range []struct {
+ 		name    string
+ 		content []byte
+diff --git a/go/command/steward/unit_key/keyer_guard_only_test.go b/go/command/steward/unit_key/keyer_guard_only_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..64a3a9d54387c811eee15057e22557a4dae00a5c
+--- /dev/null
++++ b/go/command/steward/unit_key/keyer_guard_only_test.go
+@@ -0,0 +1,217 @@
++package unit_key
++
++import (
++	"testing"
++
++	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
++)
++
++// guardOnlyMovedBy is wholeKeyMovedBy with inventoried as the compilers whose guard-only lines leave their
++// consumers' keys, in place of InventoriedCompilers, which names the tree's own compilers and none of the fixture's.
++func guardOnlyMovedBy(
++	test *testing.T,
++	policy Policy,
++	inventoried []string,
++	change map[string]string,
++) []string {
++	test.Helper()
++	openKeyer := func(repository gate_fixture.Repository) *Keyer {
++		keyer := wholeKeyOpen(test, repository, policy)
++		keyer.inventoried = map[string]bool{}
++		for _, compiler := range inventoried {
++			keyer.inventoried[compiler] = true
++		}
++		return keyer
++	}
++	repository := wholeKeyRepository(test)
++	before := wholeKeyResults(test, openKeyer(repository), wholeKeyShared())
++	repository.Commit(change)
++	after := wholeKeyResults(test, openKeyer(repository), wholeKeyShared())
++	return wholeKeyMoved(before, after)
++}
++
++// A compiler's read its guard tests alone declare, a reads line both executors.txt files mark guard-only, moves the
++// compiler's own unit and none of its consumers'. A read with no mark (a product test's, or non-test code's, which the
++// generator never marks), a mark the candidate holds alone or the base alone, a mark of another mode, and a compiler
++// the inventory hasn't read each keep the read in solo's key. Mutant: the join of every reads line put back, and solo
++// moves for the marked read. Mutant: the candidate's mark read alone, and the candidate's mark drops solo's read.
++// Mutant: the inventoried list ignored, and a compiler the inventory hasn't read leaves its consumers' keys.
++func TestAUnitKeyLeavesOutAReadItsCompilersGuardTestsAloneDeclare(test *testing.T) {
++	test.Parallel()
++	const read = "reads mid shared/data.txt\n"
++	const marked = read + "guard-only mid shared/data.txt\n"
++	edit := map[string]string{"shared/data.txt": "shared data, edited\n"}
++	for _, row := range []struct {
++		name        string
++		policy      Policy
++		inventoried []string
++		change      map[string]string
++		want        []string
++	}{
++		{
++			"a read the compiler's guard tests alone declare",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte(marked),
++				CandidateExecutors: []byte(marked),
++			},
++			[]string{"mid"},
++			edit,
++			[]string{"mid"},
++		},
++		{
++			"a read with no mark, as a product test or non-test code declares one",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte(read),
++				CandidateExecutors: []byte(read),
++			},
++			[]string{"mid"},
++			edit,
++			[]string{"mid", "solo"},
++		},
++		{
++			"a mark the candidate holds alone",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte(read),
++				CandidateExecutors: []byte(marked),
++			},
++			[]string{"mid"},
++			edit,
++			[]string{"mid", "solo"},
++		},
++		{
++			"a mark the base holds alone",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte(marked),
++				CandidateExecutors: []byte(read),
++			},
++			[]string{"mid"},
++			edit,
++			[]string{"mid", "solo"},
++		},
++		{
++			"a compiler the inventory hasn't read",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte(marked),
++				CandidateExecutors: []byte(marked),
++			},
++			[]string{"lib"},
++			edit,
++			[]string{"mid", "solo"},
++		},
++		{
++			"a paths line marked as a content line",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte("reads mid shared/*.txt paths\nguard-only mid shared/*.txt\n"),
++				CandidateExecutors: []byte("reads mid shared/*.txt paths\nguard-only mid shared/*.txt\n"),
++			},
++			[]string{"mid"},
++			map[string]string{"shared/more.txt": "more\n"},
++			[]string{"mid", "solo"},
++		},
++		{
++			"a paths line marked as one",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				BaseExecutors:      []byte("reads mid shared/*.txt paths\nguard-only mid shared/*.txt paths\n"),
++				CandidateExecutors: []byte("reads mid shared/*.txt paths\nguard-only mid shared/*.txt paths\n"),
++			},
++			[]string{"mid"},
++			map[string]string{"shared/more.txt": "more\n"},
++			[]string{"mid"},
++		},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			moved := guardOnlyMovedBy(test, row.policy, row.inventoried, row.change)
++			readsExpectList(test, "the packages whose key moved", moved, row.want)
++		})
++	}
++}
++
++// A package of ConsumersKeepingEveryLine keeps a line its compiler's guard tests alone declare, in its reads and as a
++// set of its key, while every other consumer leaves it out. Mutant: the list unread, and the package on it loses the
++// line.
++func TestAConsumerThatKeepsEveryLineHoldsItsCompilersGuardOnlyReads(test *testing.T) {
++	test.Parallel()
++	const marked = "reads mid shared/* paths\nguard-only mid shared/* paths\n"
++	for _, row := range []struct {
++		name  string
++		keeps string
++		want  bool
++	}{
++		{"solo is on the list", "solo", true},
++		{"another package is on the list", "top", false},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			repository := wholeKeyRepository(test)
++			resultsNow := func() map[string]Result {
++				keyer := wholeKeyOpen(test, repository, Policy{
++					BaseCompilerMap:    []byte(midIsSolosCompiler),
++					BaseExecutors:      []byte(marked),
++					CandidateExecutors: []byte(marked),
++				})
++				keyer.inventoried = map[string]bool{"mid": true}
++				keyer.keepsEveryLine = map[string]bool{row.keeps: true}
++				return wholeKeyResults(test, keyer, wholeKeyShared())
++			}
++			before := resultsNow()
++			if holds, rule := before["solo"].Sets.Holds("shared"); holds != row.want {
++				test.Errorf("solo's key holds shared as a set %t (%s), want %t", holds, rule, row.want)
++			}
++			repository.Commit(map[string]string{"shared/more.txt": "more\n"})
++			want := []string{"mid"}
++			if row.want {
++				want = []string{"mid", "solo"}
++			}
++			readsExpectList(test, "the packages whose key moved", wholeKeyMoved(before, resultsNow()), want)
++		})
++	}
++}
++
++// A line a consumer leaves out holds no folder as a set of its key either, so an audit names the consumer's listing of
++// one, while the compiler's own unit holds it. Mutant: the sets taken from every line, those left out with them.
++func TestAFolderALineTheConsumerDropsNamesIsNoSetOfItsKey(test *testing.T) {
++	test.Parallel()
++	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
++		BaseCompilerMap:    []byte(midIsSolosCompiler),
++		BaseExecutors:      []byte("reads mid shared/* paths\nguard-only mid shared/* paths\n"),
++		CandidateExecutors: []byte("reads mid shared/* paths\nguard-only mid shared/* paths\n"),
++	})
++	keyer.inventoried = map[string]bool{"mid": true}
++	results := wholeKeyResults(test, keyer, wholeKeyShared())
++	for unit, want := range map[string]bool{"mid": true, "solo": false} {
++		if holds, rule := results[unit].Sets.Holds("shared"); holds != want {
++			test.Errorf("%s's key holds shared as a set %t (%s), want %t", unit, holds, rule, want)
++		}
++	}
++}
++
++// A guard-only line is read by the reads grammar, its mode and its errors as a reads line's, and marks the reads line
++// of its package, path and kind without being one.
++func TestAGuardOnlyLineMarksItsReadsLineWithoutBeingOne(test *testing.T) {
++	test.Parallel()
++	content := "reads go/a data/*\nguard-only go/a data/*\nguard-only go/a names/* paths\nguard-only go/b x/* bogus\n"
++	got, entriesError := readsEntries("executors.txt", []byte(content))
++	if entriesError != nil {
++		test.Fatal(entriesError)
++	}
++	entry := got["go/a"]
++	if len(entry.patterns) != 1 || len(entry.names) != 0 {
++		test.Errorf("go/a's entry is %+v, want its one reads line and no read from a guard-only line", entry)
++	}
++	for _, mark := range []readsMark{{path: "data/*", kind: readsGlob}, {path: "names/*", kind: readsPaths}} {
++		if !entry.guardOnly[mark] {
++			test.Errorf("go/a's entry doesn't mark %+v", mark)
++		}
++	}
++	if got["go/b"].grammarError == nil {
++		test.Error("go/b's guard-only line with an unknown fourth word holds no error, want the line's error")
++	}
++}
+diff --git a/go/command/steward/unit_key/keyer_reads.go b/go/command/steward/unit_key/keyer_reads.go
+index 55514e1327f3c6b772616d483f0c1f138d99529d..0a6e8ab572ae469f8d5377c6fe227eb681d57fb5 100644
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -30,33 +30,44 @@ const (
+ 	readsGenerated
+ )
+ 
+-// A readsLine is one reads line of an executors.txt: the package directory it names, its path, and what the path is.
++// A readsLine is one reads line of an executors.txt: the package directory it names, its path, what the path is, and
++// whether it is the guard-only line of that reads line (reads_lines.GuardOnlyWord) rather than the reads line itself.
+ type readsLine struct {
+ 	directory string
+ 	path      string
+ 	kind      readsKind
++	guardOnly bool
+ }
+ 
+-// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, or the error of its
+-// first line the grammar refuses, which ends its reads.
++// A readsMark is the path and kind of a reads line a guard-only line marks.
++type readsMark struct {
++	path string
++	kind readsKind
++}
++
++// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, the reads lines its
++// guard-only lines mark, or the error of its first line the grammar refuses, which ends its reads.
+ type readsEntry struct {
+ 	patterns     []string
+ 	lists        []string
+ 	names        []string
+ 	generated    []string
++	guardOnly    map[readsMark]bool
+ 	grammarError error
+ }
+ 
+-// readsLineOf is one line of an executors.txt by the reads grammar, false for a line that isn't a reads line:
+-// `reads <package> <glob>`, `reads <package> <list> listed`, `reads <package> <glob> paths` and `reads <package> <list>
+-// generated`. A fourth word that is none of these, or a fifth, is the line's error. It is the reading of Loom's
+-// planner/reads.go and run.py's cover(), so a line this reader doesn't know is never keyed as content.
++// readsLineOf is one line of an executors.txt by the reads grammar, false for a line that is neither a reads line nor
++// a guard-only line: `reads <package> <glob>`, `reads <package> <list> listed`, `reads <package> <glob> paths` and
++// `reads <package> <list> generated`, and the same four with reads_lines.GuardOnlyWord for reads. A fourth word that is
++// none of these, or a fifth, is the line's error. Its reads lines are the reading of Loom's planner/reads.go and
++// run.py's cover(), so a line this reader doesn't know is never keyed as content; the planner skips a guard-only line,
++// as it skips every line whose first word isn't reads.
+ func readsLineOf(source string, text string) (readsLine, bool, error) {
+ 	fields := strings.Fields(text)
+-	if len(fields) < 3 || fields[0] != "reads" {
++	if len(fields) < 3 || fields[0] != "reads" && fields[0] != reads_lines.GuardOnlyWord {
+ 		return readsLine{}, false, nil
+ 	}
+-	line := readsLine{directory: fields[1], path: fields[2]}
++	line := readsLine{directory: fields[1], path: fields[2], guardOnly: fields[0] == reads_lines.GuardOnlyWord}
+ 	switch {
+ 	case len(fields) == 3:
+ 		line.kind = readsGlob
+@@ -68,9 +79,11 @@ func readsLineOf(source string, text string) (readsLine, bool, error) {
+ 		line.kind = readsGenerated
+ 	default:
+ 		return line, true, fmt.Errorf(
+-			"%s: a reads line for %s that isn't `reads <package> <glob>` with listed, paths or generated after it: %q",
++			"%s: a %s line for %s that isn't `%s <package> <glob>` with listed, paths or generated after it: %q",
+ 			source,
++			fields[0],
+ 			fields[1],
++			fields[0],
+ 			text,
+ 		)
+ 	}
+@@ -95,6 +108,11 @@ func readsEntries(source string, content []byte) (map[string]readsEntry, error)
+ 		switch {
+ 		case lineError != nil:
+ 			entry = readsEntry{grammarError: lineError}
++		case line.guardOnly:
++			if entry.guardOnly == nil {
++				entry.guardOnly = map[readsMark]bool{}
++			}
++			entry.guardOnly[readsMark{path: line.path, kind: line.kind}] = true
+ 		case line.kind == readsListed:
+ 			entry.lists = append(entry.lists, line.path)
+ 		case line.kind == readsPaths:
+@@ -256,6 +274,30 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFil
+ 	return files, nil
+ }
+ 
++// InventoriedCompilers are the compiler packages task #0g4eykb's inventory read: for each, its non-test code's run-time
++// path opens, and no open of a tracked path one of its guard-only lines names. A consumer of one of these leaves its
++// guard-only lines out of its key (declaredReads); a consumer of any other compiler keeps every one of that compiler's
++// reads lines. A change to the list changes keys, as a change to how they are made does.
++var InventoriedCompilers = []string{
++	"go/command/adamic",
++	"go/compiler/ir",
++	"go/compiler/javascript",
++	"go/compiler/load",
++	"go/compiler/lower",
++	"go/compiler/native",
++	"go/compiler/native_runtime",
++	"go/internal/flow",
++}
++
++// ConsumersKeepingEveryLine are the packages that keep every reads line of each compiler they use, the guard-only ones
++// with them, since they can't declare for themselves what they read through those lines alone.
++// go/internal/apple/generate is one: its lines come from comments in its own test files, a change under
++// go/internal/apple lands only with a Mac's record, and a pull request can't bring one yet (#4vs808e). A package on the
++// list reruns more than it has to and never less, and it comes off once its own lines are in.
++var ConsumersKeepingEveryLine = []string{
++	"go/internal/apple/generate",
++}
++
+ // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
+ // name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
+ // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
+@@ -263,25 +305,36 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFil
+ // are the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and
+ // never what they hold, so only an added, deleted or renamed path, or one that turns into another kind of file, moves
+ // it. A submodule a `paths` line matches is a read, held at its commit: the names beneath it are its commit's to say.
+-func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
+-	reads, names, _, declaredError := keyer.declaredPart(directory)
++// joined says the reads are a consumer's of directory as its compiler, which leaves out each line the compiler's guard
++// tests alone declare (unjoined); the package's own unit reads every line.
++func (keyer *Keyer) declaredReads(directory string, joined bool) ([]string, []string, error) {
++	reads, names, _, declaredError := keyer.declaredPart(directory, joined)
+ 	return reads, names, declaredError
+ }
+ 
+-// declaredPart is declaredReads with what it holds as sets (SetMatcher): its reads lines' globs, content and paths
+-// alike, and the directories its generated lists hold every file under.
+-func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatcher, error) {
++// declaredPart is declaredReads with what it holds as sets (SetMatcher): the globs of the reads lines it keeps, content
++// and paths alike, and the directories its generated lists hold every file under.
++func (keyer *Keyer) declaredPart(directory string, joined bool) ([]string, []string, SetMatcher, error) {
+ 	files := keyer.tree.Paths()
+ 	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
++	kept := func(paths []string, kind readsKind) []string {
++		var held []string
++		for _, each := range paths {
++			if !joined || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
++				held = append(held, each)
++			}
++		}
++		return held
++	}
+ 	for _, source := range keyer.executors {
+ 		entry := source.entries[directory]
+ 		if entry.grammarError != nil {
+ 			return nil, nil, SetMatcher{}, entry.grammarError
+ 		}
+-		patterns = append(patterns, entry.patterns...)
+-		lists = append(lists, entry.lists...)
+-		nameGlobs = append(nameGlobs, entry.names...)
+-		generatedLists = append(generatedLists, entry.generated...)
++		patterns = append(patterns, kept(entry.patterns, readsGlob)...)
++		lists = append(lists, kept(entry.lists, readsListed)...)
++		nameGlobs = append(nameGlobs, kept(entry.names, readsPaths)...)
++		generatedLists = append(generatedLists, kept(entry.generated, readsGenerated)...)
+ 	}
+ 	read := map[string]bool{}
+ 	owned, ownedError := keyer.ownedFiles()
+@@ -346,6 +399,22 @@ func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatch
+ 	return reads, names, sets, nil
+ }
+ 
++// unjoined says a compiler's reads line of mark leaves its consumers' keys: the compiler is one InventoriedCompilers
++// names, and every executors.txt the keyer reads, the base's and the candidate's, holds the line's guard-only line. A
++// mark the candidate adds alone, or a base's mark the candidate drops, keeps the line joined, so a change can't take a
++// read out of its own key by a mark.
++func (keyer *Keyer) unjoined(directory string, mark readsMark) bool {
++	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
++		return false
++	}
++	for _, source := range keyer.executors {
++		if !source.entries[directory].guardOnly[mark] {
++			return false
++		}
++	}
++	return true
++}
++
+ // generatedList is a generated.json as the gate's generated test decodes it, strictly, so a field this reader doesn't
+ // know reads the whole tree, never a narrower bound.
+ type generatedList struct {
+@@ -465,7 +534,7 @@ func (keyer *Keyer) readSet(
+ 	compilerFiles []string,
+ 	closureFiles []string,
+ ) ([]string, []string, SetMatcher, error) {
+-	declared, names, sets, declaredError := keyer.declaredPart(directory)
++	declared, names, sets, declaredError := keyer.declaredPart(directory, false)
+ 	if declaredError != nil {
+ 		return nil, nil, SetMatcher{}, declaredError
+ 	}
+@@ -483,12 +552,14 @@ func (keyer *Keyer) readSet(
+ }
+ 
+ // readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
+-// its closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and
+-// the files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads
+-// what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
+-// moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
+-// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content. Its sets are
+-// the unit's declared reads' and each compiler's.
++// its closure: the compiler's own declared reads, each reads line but those its guard tests alone declare (unjoined),
++// which no run of the compiler makes, and which a package of ConsumersKeepingEveryLine keeps all the same, and the
++// files beside each package of its closure (closureDirectoryFiles). The compiler's own files stay among its reads, its
++// guard tests' fixtures with them. A unit that builds or runs a compiler reads what the compiler reads, so a change to
++// a compiler's joined reads line, its testdata or a fixture beside a package it links moves the units that declare it.
++// withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and each compiler's. A name a compiler
++// holds by name alone that the unit reads by content stays content. Its sets are the unit's declared reads' and those
++// of each compiler's joined lines.
+ func (keyer *Keyer) readSetWithCompilers(
+ 	directory string,
+ 	compilerFiles []string,
+@@ -504,7 +575,8 @@ func (keyer *Keyer) readSetWithCompilers(
+ 		if directoryError != nil {
+ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
+ 		}
+-		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory)
++		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory,
++			!keyer.keepsEveryLine[directory])
+ 		if declaredError != nil {
+ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
+ 		}
+diff --git a/go/command/steward/unit_key/parts.go b/go/command/steward/unit_key/parts.go
+index 7340184bb1ac43016551809a396da38cb91ed6f5..b5f1a85c00b9c0cd39d689c64dcd694a5afb5e46 100644
+--- a/go/command/steward/unit_key/parts.go
++++ b/go/command/steward/unit_key/parts.go
+@@ -40,8 +40,9 @@ import (
+ )
+ 
+ // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
+-// of the old shape matches a key of the new.
+-const Scheme = "adamic-unit-v6"
++// of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
++// different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
++const Scheme = "adamic-unit-v7-guard-reads-apart"
+ 
+ // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
+ type Select struct {
+diff --git a/go/command/steward/unit_key/parts_test.go b/go/command/steward/unit_key/parts_test.go
+index 3f894d18153b5a1ff825d12ae2451c369b972c0e..dd660c8415b6522c3eaea10bce453d01cbcd0906 100644
+--- a/go/command/steward/unit_key/parts_test.go
++++ b/go/command/steward/unit_key/parts_test.go
+@@ -104,7 +104,7 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
+ 		test.Run(each.name, func(test *testing.T) {
+ 			test.Parallel()
+ 			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
+-			sum := sha256.Sum256([]byte("adamic-unit-v6\n" + each.canonical))
++			sum := sha256.Sum256([]byte("adamic-unit-v7-guard-reads-apart\n" + each.canonical))
+ 			want := hex.EncodeToString(sum[:])
+ 			if got := keyOrFail(test, each.parts); got != want {
+ 				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
+@@ -113,6 +113,15 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
+ 	}
+ }
+ 
++// The scheme ends in words for its change, since two branches that each raise a bare number write the same line, which
++// git merges in silence along with the test that spells it out. Mutant: the scheme with its number alone.
++func TestASchemeNamesItsChange(test *testing.T) {
++	test.Parallel()
++	if !regexp.MustCompile(`^adamic-unit-v[0-9]+(-[a-z]+){2,}$`).MatchString(Scheme) {
++		test.Errorf("the scheme %q doesn't end in words for its change", Scheme)
++	}
++}
++
+ func TestAKeyOfNilToolsEnvironmentAndLaunchRunsIsTheKeyOfEmptyOnes(test *testing.T) {
+ 	test.Parallel()
+ 	cases := []struct {
+diff --git a/go/command/steward/unit_key/reads_test.go b/go/command/steward/unit_key/reads_test.go
+index bcff308bf67a713dfb420b87407ef105b2fa2ffc..dc650c0f6f90f308e26a48eea5c68468ee134fd1 100644
+--- a/go/command/steward/unit_key/reads_test.go
++++ b/go/command/steward/unit_key/reads_test.go
+@@ -587,7 +587,7 @@ func TestADeclaredReadIsWhatTheReadsLinesOfBothExecutorsFilesNameForAPackage(tes
+ 		test.Run(row.name, func(test *testing.T) {
+ 			test.Parallel()
+ 			keyer := readsWithExecutors(test, opened, row.base, row.candidate)
+-			reads, names, declaredError := keyer.declaredReads(row.directory)
++			reads, names, declaredError := keyer.declaredReads(row.directory, false)
+ 			if declaredError != nil {
+ 				test.Fatal(declaredError)
+ 			}
+@@ -627,7 +627,7 @@ func TestADeclaredReadIsTheErrorOfALineTheGrammarRefuses(test *testing.T) {
+ 		test.Run(row.name, func(test *testing.T) {
+ 			test.Parallel()
+ 			keyer := readsWithExecutors(test, opened, row.base, row.candidate)
+-			_, _, declaredError := keyer.declaredReads(row.directory)
++			_, _, declaredError := keyer.declaredReads(row.directory, false)
+ 			if (declaredError != nil) != row.refused {
+ 				test.Errorf(
+ 					"declaredReads(%q) error is %v, want an error: %v",
+diff --git a/go/command/steward/unit_key/testdata/mutants/any-sync-the-standard-one.patch b/go/command/steward/unit_key/testdata/mutants/any-sync-the-standard-one.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..2786d1ed82647da0034b321b3248b556c1a23e7b
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/any-sync-the-standard-one.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/reference_graph.go
+++++ b/go/internal/reads_lines/reference_graph.go
++@@ -221,7 +221,7 @@
++ // importsSync says file imports the standard library's sync under its own name, so sync in it is that package.
++ func importsSync(file *ast.File) bool {
++ 	return slices.ContainsFunc(file.Imports, func(imported *ast.ImportSpec) bool {
++-		return imported.Path.Value == `"sync"` && imported.Name == nil
+++		return imported.Path.Value == `"sync"` || imported.Name != nil
++ 	})
++ }
++ 
+diff --git a/go/command/steward/unit_key/testdata/mutants/called-argument-taken-as-wrapped.patch b/go/command/steward/unit_key/testdata/mutants/called-argument-taken-as-wrapped.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f60b0dfecff2222e9045f38606316aa25aec4b4
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/called-argument-taken-as-wrapped.patch
+@@ -0,0 +1,10 @@
++--- a/go/internal/reads_lines/reference_graph.go
+++++ b/go/internal/reads_lines/reference_graph.go
++@@ -235,7 +235,6 @@
++ 	switch call.Args[0].(type) {
++ 	case *ast.FuncLit, *ast.Ident:
++ 	default:
++-		return false
++ 	}
++ 	selector, isSelector := call.Fun.(*ast.SelectorExpr)
++ 	if !isSelector {
+diff --git a/go/command/steward/unit_key/testdata/mutants/candidate-marks-alone.patch b/go/command/steward/unit_key/testdata/mutants/candidate-marks-alone.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c9b5a1838c00c2e9a2e622b909bde7174c845e6
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/candidate-marks-alone.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_reads.go
+++++ b/go/command/steward/unit_key/keyer_reads.go
++@@ -398,7 +398,7 @@
++ 	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
++ 		return false
++ 	}
++-	for _, source := range keyer.executors {
+++	for _, source := range keyer.executors[len(keyer.executors)-1:] {
++ 		if !source.entries[directory].guardOnly[mark] {
++ 			return false
++ 		}
+diff --git a/go/command/steward/unit_key/testdata/mutants/dropped-line-held-as-a-set.patch b/go/command/steward/unit_key/testdata/mutants/dropped-line-held-as-a-set.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2e5be8820f41a4396c0db42c558e64bcb8f4bc3
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/dropped-line-held-as-a-set.patch
+@@ -0,0 +1,12 @@
++--- a/go/command/steward/unit_key/keyer_reads.go
+++++ b/go/command/steward/unit_key/keyer_reads.go
++@@ -387,6 +387,9 @@
++ 	}
++ 	slices.Sort(names)
++ 	sets.Globs = appendNew(appendNew(nil, patterns), nameGlobs)
+++	for _, source := range keyer.executors {
+++		sets.Globs = appendNew(sets.Globs, source.entries[directory].names)
+++	}
++ 	return reads, names, sets, nil
++ }
++ 
+diff --git a/go/command/steward/unit_key/testdata/mutants/inventory-ignored.patch b/go/command/steward/unit_key/testdata/mutants/inventory-ignored.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..0faac37040d7fd9be46306373f3f4f097a0c09ea
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/inventory-ignored.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_reads.go
+++++ b/go/command/steward/unit_key/keyer_reads.go
++@@ -395,7 +395,7 @@
++ // mark the candidate adds alone, or a base's mark the candidate drops, keeps the line joined, so a change can't take a
++ // read out of its own key by a mark.
++ func (keyer *Keyer) unjoined(directory string, mark readsMark) bool {
++-	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
+++	if len(keyer.executors) == 0 {
++ 		return false
++ 	}
++ 	for _, source := range keyer.executors {
+diff --git a/go/command/steward/unit_key/testdata/mutants/join-put-back.patch b/go/command/steward/unit_key/testdata/mutants/join-put-back.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..500af6cbedf927627b3ef19624d4f23d5f55369f
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/join-put-back.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_reads.go
+++++ b/go/command/steward/unit_key/keyer_reads.go
++@@ -311,7 +311,7 @@
++ 	kept := func(paths []string, kind readsKind) []string {
++ 		var held []string
++ 		for _, each := range paths {
++-			if !joined || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
+++			if !joined || true || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
++ 				held = append(held, each)
++ 			}
++ 		}
+diff --git a/go/command/steward/unit_key/testdata/mutants/kept-lines-unread.patch b/go/command/steward/unit_key/testdata/mutants/kept-lines-unread.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..115bae99e78541323eb65566bb46d6430861da15
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/kept-lines-unread.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/keyer_reads.go
+++++ b/go/command/steward/unit_key/keyer_reads.go
++@@ -576,7 +576,7 @@
++ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
++ 		}
++ 		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory,
++-			!keyer.keepsEveryLine[directory])
+++			true)
++ 		if declaredError != nil {
++ 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
++ 		}
+diff --git a/go/command/steward/unit_key/testdata/mutants/names-in-strings-unread.patch b/go/command/steward/unit_key/testdata/mutants/names-in-strings-unread.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..cecb82f35290840cb48658a28b267914abf63a9d
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/names-in-strings-unread.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/reference_graph.go
+++++ b/go/internal/reads_lines/reference_graph.go
++@@ -156,7 +156,7 @@
++ 				}
++ 			} else {
++ 				node.root = rootOf(declaration.Name.Name, testFile)
++-				if node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
+++				if false && node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
++ 					node.root = productRoot
++ 				}
++ 			}
+diff --git a/go/command/steward/unit_key/testdata/mutants/non-test-code-a-guard.patch b/go/command/steward/unit_key/testdata/mutants/non-test-code-a-guard.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e2a5e47bcfdbc79fa8fc2690ab89c71f27b1058
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/non-test-code-a-guard.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/classifier.go
+++++ b/go/internal/reads_lines/classifier.go
++@@ -27,7 +27,7 @@
++ // what its directory's graph says of the declaration it sits in.
++ func (held *classifier) classOf(comment Comment) (Class, error) {
++ 	if !strings.HasSuffix(comment.File, "_test.go") {
++-		return NonTest, nil
+++		return Guard, nil
++ 	}
++ 	directory := path.Dir(comment.File)
++ 	if comment.Package != directory {
+diff --git a/go/command/steward/unit_key/testdata/mutants/once-run-at-the-start.patch b/go/command/steward/unit_key/testdata/mutants/once-run-at-the-start.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..6fedc4232ed65b088d4e9a34ca936d1af1b36ad0
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/once-run-at-the-start.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/reference_graph.go
+++++ b/go/internal/reads_lines/reference_graph.go
++@@ -199,7 +199,7 @@
++ 		for _, named := range spec.Names {
++ 			graph.byName[named.Name] = append(graph.byName[named.Name], node)
++ 		}
++-		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) })
+++		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) || true })
++ 		if declaration.Tok == token.VAR && runsAtStart {
++ 			initializer := &declarationNode{
++ 				start:       spec.Values[0].Pos(),
+diff --git a/go/command/steward/unit_key/testdata/mutants/part-of-a-name-unread.patch b/go/command/steward/unit_key/testdata/mutants/part-of-a-name-unread.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f637cc20cff166b8d72b1f261f54551f216a587
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/part-of-a-name-unread.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/spelled_tests.go
+++++ b/go/internal/reads_lines/spelled_tests.go
++@@ -93,7 +93,7 @@
++ 		spelled.names = append(spelled.names, spelledName.FindAllString(text, -1)...)
++ 		for _, flag := range runFlag.FindAllStringSubmatch(text, -1) {
++ 			named := spelledName.FindAllString(flag[1], -1)
++-			spelled.starts = append(spelled.starts, named...)
+++			spelled.starts = append(spelled.starts, named[:0]...)
++ 			spelled.assembles = spelled.assembles || len(named) == 0 && flag[1] != "^$"
++ 		}
++ 	}
+diff --git a/go/command/steward/unit_key/testdata/mutants/pattern-from-pieces-untold.patch b/go/command/steward/unit_key/testdata/mutants/pattern-from-pieces-untold.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b1968090479637e5424229ab95ac3e436a7922b
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/pattern-from-pieces-untold.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/spelled_tests.go
+++++ b/go/internal/reads_lines/spelled_tests.go
++@@ -94,7 +94,7 @@
++ 		for _, flag := range runFlag.FindAllStringSubmatch(text, -1) {
++ 			named := spelledName.FindAllString(flag[1], -1)
++ 			spelled.starts = append(spelled.starts, named...)
++-			spelled.assembles = spelled.assembles || len(named) == 0 && flag[1] != "^$"
+++			spelled.assembles = spelled.assembles || false && len(named) == 0 && flag[1] != "^$"
++ 		}
++ 	}
++ 	if spelled.assembles {
+diff --git a/go/command/steward/unit_key/testdata/mutants/product-test-a-guard.patch b/go/command/steward/unit_key/testdata/mutants/product-test-a-guard.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..d05b75887dc858a660737d6a063389bb01e4e7e3
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/product-test-a-guard.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/reference_graph.go
+++++ b/go/internal/reads_lines/reference_graph.go
++@@ -253,7 +253,7 @@
++ 	case name == "init" || testFile && name == "TestMain":
++ 		return productRoot
++ 	case testFile && runsAs(name, productPrefix):
++-		return productRoot
+++		return guardRoot
++ 	case testFile && (runsAs(name, "Test") || runsAs(name, "Benchmark") || runsAs(name, "Fuzz") ||
++ 		runsAs(name, "Example")):
++ 		return guardRoot
+diff --git a/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch b/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..345cf6eca8e4309dbff4ced9ddfbb6bbbd3fea01
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/scheme-with-its-number-alone.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/parts.go
+++++ b/go/command/steward/unit_key/parts.go
++@@ -42,7 +42,7 @@
++ // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
++ // of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
++ // different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
++-const Scheme = "adamic-unit-v7-guard-reads-apart"
+++const Scheme = "adamic-unit-v7"
++ 
++ // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
++ type Select struct {
+diff --git a/go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch b/go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..569a340e2abf2bdda364fd19fe80ef5da74a181f
+--- /dev/null
++++ b/go/command/steward/unit_key/testdata/mutants/unnamed-pattern-untold.patch
+@@ -0,0 +1,11 @@
++--- a/go/internal/reads_lines/spelled_tests.go
+++++ b/go/internal/reads_lines/spelled_tests.go
++@@ -58,7 +58,7 @@
++ 				spelled.starts = append(spelled.starts, each)
++ 			}
++ 		}
++-		if found.assembles && len(found.starts) == 0 {
+++		if false && found.assembles && len(found.starts) == 0 {
++ 			spelled.unnamed = append(spelled.unnamed, name)
++ 		}
++ 	}
+diff --git a/go/compiler/bridge/typescript_go/products_test.go b/go/compiler/bridge/typescript_go/products_test.go
+index 38c49e641739ae9d1d5ad5cd60fd95657a88ff31..40994bd719fe1c018f85d7254aa785aca05b179a 100644
+--- a/go/compiler/bridge/typescript_go/products_test.go
++++ b/go/compiler/bridge/typescript_go/products_test.go
+@@ -196,6 +196,12 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
+ 			reached = append(reached, *dependency.Module)
+ 		}
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	modules, listedModulesError := build_cache.ListedModules("bridge-test sources", repository, reached)
+ 	if listedModulesError != nil {
+ 		test.Fatalf("product dependencies' modules: %v", listedModulesError)
+diff --git a/go/compiler/build_cache/go_modules_test.go b/go/compiler/build_cache/go_modules_test.go
+index 5e50ab3d251dc1b6b3f7558c9355452a7b1603f6..bdf611153c4d3e314fd04b3c4e607be1daae4bf6 100644
+--- a/go/compiler/build_cache/go_modules_test.go
++++ b/go/compiler/build_cache/go_modules_test.go
+@@ -89,6 +89,8 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
+ 	copied := func(plant func(planted string)) string {
+ 		test.Helper()
+ 		planted := test.TempDir()
++		// Reads: go.sum
++		// Reads: go.work
+ 		for _, name := range slices.Concat(inputs.Files, graph) {
+ 			start := filepath.Join(root, filepath.FromSlash(name))
+ 			walkError := filepath.WalkDir(start, func(path string, entry fs.DirEntry, pathError error) error {
+diff --git a/go/compiler/build_cache/gomod_test.go b/go/compiler/build_cache/gomod_test.go
+index c8537965b88a950705d1f737ee055c66d18dcc64..c35d9165e429fa481fdf91ce37e326940c821ae1 100644
+--- a/go/compiler/build_cache/gomod_test.go
++++ b/go/compiler/build_cache/gomod_test.go
+@@ -246,6 +246,7 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
+ 		}
+ 		return output
+ 	}
++	// Reads: go.work
+ 	for _, name := range []string{"go.work", "go.work.sum"} {
+ 		content, readError := os.ReadFile(filepath.Join(root, name))
+ 		if readError != nil {
+diff --git a/go/compiler/ir/call_targets_guard_test.go b/go/compiler/ir/call_targets_guard_test.go
+index 76a9cc4e3c69407ee36d62f2b33f154e921dcb19..cb2eb1a4ba3c2f38562bc294c1ec9958a6cff523 100644
+--- a/go/compiler/ir/call_targets_guard_test.go
++++ b/go/compiler/ir/call_targets_guard_test.go
+@@ -307,6 +307,12 @@ func checkCallTargetReaders(test *testing.T, selected string) {
+ // (#mtvmz1w).
+ func callTargetExports(test *testing.T, selected string) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoDirectExports(test, "./"+selected, "./go/internal/leak_check")
+ }
+ 
+diff --git a/go/compiler/load/node_library_test.go b/go/compiler/load/node_library_test.go
+index 1b8fd0b6643acf50f17012e76ae609a032e287ed..a813122f5359f9367f3aaf604fa564c911e43aab 100644
+--- a/go/compiler/load/node_library_test.go
++++ b/go/compiler/load/node_library_test.go
+@@ -214,6 +214,11 @@ func TestProduct_NodeLibraryRequireMutant(test *testing.T) {
+ 
+ func nodeLibraryRequireMutant(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/compiler/load/projects/projects_test.go b/go/compiler/load/projects/projects_test.go
+index 3fa5c52e2b13a0abcdc63b2a0d5f9e23e97888ed..e74520341ff66597ed219a8697eaa15918fb5c4d 100644
+--- a/go/compiler/load/projects/projects_test.go
++++ b/go/compiler/load/projects/projects_test.go
+@@ -14,6 +14,7 @@ import (
+ // repository is the repository's root, from this package's directory. The projects' include directories are walked
+ // from it, and the files the generator writes read there.
+ //
++// Reads: go/tests/typescript/host/fs_directory.a
+ // Reads: tsconfig.json
+ // Reads: go/compiler/load/projects/node/tsconfig.json
+ // Reads: dedication/*
+diff --git a/go/compiler/lower/cycles_equality_products_test.go b/go/compiler/lower/cycles_equality_products_test.go
+index 1e5c3250872b053527be5a6804d49f06d819d31e..08888bd066a327ee7774aefb0e1e4be9e44fc691 100644
+--- a/go/compiler/lower/cycles_equality_products_test.go
++++ b/go/compiler/lower/cycles_equality_products_test.go
+@@ -39,6 +39,7 @@ var cycleEqualityProducts = map[string]string{
+ func cycleEqualityProgramFiles(test *testing.T, path string) []string {
+ 	test.Helper()
+ 	// Reads: go/progress/drivers/parser/*
++	// Reads: go/tests/typescript/fixtures/cycles/*
+ 	program, programFilesError := apple_imports.ProgramFiles("../../..", filepath.Join("../../..", path))
+ 	if programFilesError != nil {
+ 		test.Fatal(programFilesError)
+@@ -58,6 +59,10 @@ func cycleEqualityProduct(test *testing.T, path string) string {
+ 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+ 	// Reads: go.work
+ 	// Reads: libraries/cohere
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work.sum
+ 	name, ok := cycleEqualityProducts[path]
+ 	if !ok {
+ 		test.Fatalf("no cycle equality product for %s", path)
+diff --git a/go/compiler/native/names_split_test.go b/go/compiler/native/names_split_test.go
+index 616ae99fe79c1aebb7abdd2e53b444381164c080..244802e6f36464eb2bebd653c96e1c11cfe60df7 100644
+--- a/go/compiler/native/names_split_test.go
++++ b/go/compiler/native/names_split_test.go
+@@ -28,6 +28,10 @@ func stableSplitProduct(test *testing.T, name string) string {
+ 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+ 	// Reads: go.work
+ 	// Reads: libraries/cohere
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work.sum
+ 	inputs := build_cache.Inputs{
+ 		Name: "stable identity split " + name,
+ 		Files: append(
+diff --git a/go/compiler/native/runtime_products/census_test.go b/go/compiler/native/runtime_products/census_test.go
+index 609ff59f547a6874cf617678af3cd47dd8daca90..2236955c7234d22388cbf103f08b0e299a2d7ee1 100644
+--- a/go/compiler/native/runtime_products/census_test.go
++++ b/go/compiler/native/runtime_products/census_test.go
+@@ -114,6 +114,12 @@ var bareNamers = []string{"CompilerName", "ArchiverName"}
+ // must 1 on 4de7029d15, as go/compiler/ir's call-target guard does).
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoExports(test, "./go/compiler/native")
+ }
+ 
+diff --git a/go/internal/acheck/acheck_test.go b/go/internal/acheck/acheck_test.go
+index fa2b9829895f39641786cce5e5dcd5229a21265c..6dffdcec767f735ccfa3564afc0b4df6004ed92c 100644
+--- a/go/internal/acheck/acheck_test.go
++++ b/go/internal/acheck/acheck_test.go
+@@ -39,6 +39,11 @@ var evidenceDirectories = []string{"notes", "go/tests/admission/review"}
+ // go/compiler/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
+ func TestProduct_Adamic(test *testing.T) {
+ 	test.Parallel()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	build_cache.AdamicBuiltElsewhere(test)
+ }
+ 
+diff --git a/go/internal/flow/flow_test.go b/go/internal/flow/flow_test.go
+index 3676422813905ba2a657317400ac6b3dba7d237f..24a0a0186185a2d4127ed017a0b367031980a294 100644
+--- a/go/internal/flow/flow_test.go
++++ b/go/internal/flow/flow_test.go
+@@ -31,6 +31,7 @@ func programs(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+ 	// Reads: go/tests/oracle/testdata/*.ts
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/fresh/fresh_test.go b/go/internal/fresh/fresh_test.go
+index 7f91117dc9fe1652ce1845852d65c8310f1e57f7..dbe88796e560a32bb2322a09226655b695b2a638 100644
+--- a/go/internal/fresh/fresh_test.go
++++ b/go/internal/fresh/fresh_test.go
+@@ -27,6 +27,7 @@ func freshPrograms(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+ 	// Reads: go/tests/oracle/testdata/*.ts
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/fuzz/build_products_test.go b/go/internal/fuzz/build_products_test.go
+index 209134d20a3eee5a532a45ed7ce13b8696185eea..e43cdabe4c0d491c27d6a223678cb0977594fea1 100644
+--- a/go/internal/fuzz/build_products_test.go
++++ b/go/internal/fuzz/build_products_test.go
+@@ -8,5 +8,11 @@ import (
+ 
+ func TestProduct_Adamic(test *testing.T) {
+ 	test.Parallel()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	build_cache.AdamicBuiltElsewhere(test)
+ }
+diff --git a/go/internal/lowered/lowered_test.go b/go/internal/lowered/lowered_test.go
+index 38ba9c1c62b3d29dca966aa941d2bc551737df86..3411977d8a117875a07605ac452ce7aaa76b7300 100644
+--- a/go/internal/lowered/lowered_test.go
++++ b/go/internal/lowered/lowered_test.go
+@@ -125,6 +125,12 @@ func keyOf(test *testing.T, inputs build_cache.Inputs) string {
+ 	if repositoryRootError != nil {
+ 		test.Fatal(repositoryRootError)
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	key, keyError := build_cache.Key(root, inputs)
+ 	if keyError != nil {
+ 		test.Fatal(keyError)
+diff --git a/go/internal/reads_lines/classifier.go b/go/internal/reads_lines/classifier.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbe71b1a5eb96b7ce74bb77ce0933a1e3559d6f4
+--- /dev/null
++++ b/go/internal/reads_lines/classifier.go
+@@ -0,0 +1,52 @@
++package reads_lines
++
++import (
++	"path"
++	"strings"
++)
++
++// classifier classes the comments of one tree: each directory's graph is read the first time a comment of its asks.
++type classifier struct {
++	root    string
++	goFiles map[string][]string
++	graphs  map[string]*referenceGraph
++	spelled spelledTests
++}
++
++// newClassifier is a classifier of the tree at root whose Go files, repository-relative and outside testdata, are
++// names, and whose strings spell the tests spelled.
++func newClassifier(root string, names []string, spelled spelledTests) *classifier {
++	held := &classifier{
++		root:    root,
++		goFiles: map[string][]string{},
++		graphs:  map[string]*referenceGraph{},
++		spelled: spelled,
++	}
++	for _, name := range names {
++		held.goFiles[path.Dir(name)] = append(held.goFiles[path.Dir(name)], name)
++	}
++	return held
++}
++
++// classOf is comment's class: NonTest outside a _test.go file, Unknown for a test file whose directory isn't the
++// package its line is written for (a directory the gate builds none of, whose comments are its parent's), and else
++// what its directory's graph says of the declaration it sits in.
++func (held *classifier) classOf(comment Comment) (Class, error) {
++	if !strings.HasSuffix(comment.File, "_test.go") {
++		return NonTest, nil
++	}
++	directory := path.Dir(comment.File)
++	if comment.Package != directory {
++		return Unknown, nil
++	}
++	graph, built := held.graphs[directory]
++	if !built {
++		var graphError error
++		graph, graphError = newReferenceGraph(held.root, held.goFiles[directory], held.spelled)
++		if graphError != nil {
++			return "", graphError
++		}
++		held.graphs[directory] = graph
++	}
++	return graph.classAt(comment.File, comment.offset), nil
++}
+diff --git a/go/internal/reads_lines/line.go b/go/internal/reads_lines/line.go
+index 0ad8e9990fe89ed8aa9416dd94624ff7b170dd9a..658cb9d1a512ad20522c0a84da16a87cb8e32b9c 100644
+--- a/go/internal/reads_lines/line.go
++++ b/go/internal/reads_lines/line.go
+@@ -6,12 +6,18 @@ import (
+ 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
+ )
+ 
+-// Line is one reads line: the package whose tests read, and what its comment declares.
++// Line is one reads line: the package whose tests read, what its comment declares, and whether every comment that
++// declares it is Guard, which writes its guard-only line (GuardOnlyString) beside it.
+ type Line struct {
+ 	Package     string
+ 	Declaration reads_comment.Declaration
++	GuardOnly   bool
+ }
+ 
++// GuardOnlyWord is the first word of a guard-only line, which marks the reads line of the same package, glob and mode
++// as declared by guard tests alone.
++const GuardOnlyWord = "guard-only"
++
+ // modeWords are the words a reads line ends with for each form, as run.py's executorMap reads them; a line reading
+ // contents ends with its glob.
+ var modeWords = map[reads_comment.Mode]string{
+@@ -22,7 +28,17 @@ var modeWords = map[reads_comment.Mode]string{
+ 
+ // String is the line as executors.txt holds it.
+ func (line Line) String() string {
+-	fields := []string{"reads", line.Package, line.Declaration.Glob}
++	return line.spelled("reads")
++}
++
++// GuardOnlyString is the line's guard-only line as executors.txt holds it: the reads line with GuardOnlyWord first.
++func (line Line) GuardOnlyString() string {
++	return line.spelled(GuardOnlyWord)
++}
++
++// spelled is the line's words after first: its package, its glob and its mode's word, when it has one.
++func (line Line) spelled(first string) string {
++	fields := []string{first, line.Package, line.Declaration.Glob}
+ 	if word := modeWords[line.Declaration.Mode]; word != "" {
+ 		fields = append(fields, word)
+ 	}
+diff --git a/go/internal/reads_lines/reads_lines.go b/go/internal/reads_lines/reads_lines.go
+index 19f43f26a30398a8d81bcfb7a10972b1ec8988b3..b7de4c3505cf4b38b0e33eeb8b372ccc8b208c1f 100644
+--- a/go/internal/reads_lines/reads_lines.go
++++ b/go/internal/reads_lines/reads_lines.go
+@@ -9,6 +9,12 @@
+ // one the comment's file is nearest, as run.py's readsNearestPackage finds it: the file's own directory when go list
+ // would list it as a package of the root module, else the nearest such directory above, with the root owning only
+ // the files directly in it. A comment in no package, under a nested module, say, keys nothing and writes no line.
++//
++// Each comment also has a class (Class), read from the AST of its directory: which runs of the package's tests reach
++// the declaration it sits in. A reads line whose every comment is Guard, declared by tests that make no product and
++// nothing else, gets a guard-only line beside it, `guard-only <package> <glob>` with the same mode word after it. The
++// reads lines stay as they are for every reader; the unit key reads the guard-only line as the compiler's own unit's
++// read and not its consumers' (go/command/steward/unit_key, InventoriedCompilers).
+ package reads_lines
+ 
+ import (
+@@ -59,15 +65,15 @@ func Generate(root string) ([]byte, error) {
+ 	return Render(existing, lines), nil
+ }
+ 
+-// Render is existing, an executors.txt, with its reads lines replaced by lines: every other line kept in its order,
+-// then lines, one to a line.
++// Render is existing, an executors.txt, with its reads and guard-only lines replaced by lines: every other line kept
++// in its order, then lines, one to a line, then the guard-only line of each line that is GuardOnly.
+ func Render(existing []byte, lines []Line) []byte {
+ 	var rendered bytes.Buffer
+ 	for _, held := range strings.SplitAfter(string(existing), "\n") {
+ 		if held == "" {
+ 			continue
+ 		}
+-		if IsReadsLine(held) {
++		if IsReadsLine(held) || IsGuardOnlyLine(held) {
+ 			continue
+ 		}
+ 		rendered.WriteString(held)
+@@ -78,6 +84,11 @@ func Render(existing []byte, lines []Line) []byte {
+ 	for _, line := range lines {
+ 		rendered.WriteString(line.String() + "\n")
+ 	}
++	for _, line := range lines {
++		if line.GuardOnly {
++			rendered.WriteString(line.GuardOnlyString() + "\n")
++		}
++	}
+ 	return rendered.Bytes()
+ }
+ 
+@@ -88,9 +99,15 @@ func IsReadsLine(line string) bool {
+ 	return len(fields) > 0 && fields[0] == "reads"
+ }
+ 
++// IsGuardOnlyLine says a line of an executors.txt is a guard-only line, one whose first word is GuardOnlyWord.
++func IsGuardOnlyLine(line string) bool {
++	fields := strings.Fields(line)
++	return len(fields) > 0 && fields[0] == GuardOnlyWord
++}
++
+ // Lines is the reads line of every // Reads comment in the tracked Go files under root outside testdata, sorted and
+-// each once. testdata holds fixtures, never a package's own files, so run.py's reads guard reads no comment there
+-// either.
++// each once, GuardOnly when every comment that declares it is Guard. testdata holds fixtures, never a package's own
++// files, so run.py's reads guard reads no comment there either.
+ func Lines(root string) ([]Line, error) {
+ 	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
+ 	if pathsError != nil {
+@@ -111,6 +128,8 @@ func linesOf(root string, paths []string) ([]Line, error) {
+ 			continue
+ 		}
+ 		line := Line{Package: comment.Package, Declaration: comment.Declaration}
++		held, seen := found[line.String()]
++		line.GuardOnly = comment.Class == Guard && (!seen || held.GuardOnly)
+ 		found[line.String()] = line
+ 	}
+ 	var lines []Line
+@@ -121,13 +140,15 @@ func linesOf(root string, paths []string) ([]Line, error) {
+ }
+ 
+ // Comment is one // Reads comment: the tracked Go file that holds it, repository-relative, its line counting from 1,
+-// what it declares, and the package nearest the file (NearestPackage), whose reads line it makes, "" when no package
+-// owns it.
++// what it declares, the package nearest the file (NearestPackage), whose reads line it makes, "" when no package owns
++// it, and its class, which runs reach it. offset is where it starts in the file, in bytes.
+ type Comment struct {
+ 	File        string
+ 	Line        uint64
+ 	Declaration reads_comment.Declaration
+ 	Package     string
++	Class       Class
++	offset      int
+ }
+ 
+ // Comments is every // Reads comment in the tracked Go files under root outside testdata, each with its package, the
+@@ -140,15 +161,24 @@ func Comments(root string) ([]Comment, error) {
+ 	return commentsIn(root, paths)
+ }
+ 
+-// commentsIn is Comments over paths, root's repository-relative files: each Go file outside testdata is read, and
+-// each comment's package is the one nearest its file in the tree at root.
++// commentsIn is Comments over paths, root's repository-relative files: each Go file outside testdata is read, each
++// comment's package is the one nearest its file in the tree at root, and its class is read from its directory's Go
++// files (classifier).
+ func commentsIn(root string, paths []string) ([]Comment, error) {
+ 	packages := packageDirectories{root: root, known: map[string]bool{}}
+-	var comments []Comment
++	var goFiles []string
+ 	for _, name := range paths {
+-		if !strings.HasSuffix(name, ".go") || slices.Contains(strings.Split(name, "/"), "testdata") {
+-			continue
++		if strings.HasSuffix(name, ".go") && !slices.Contains(strings.Split(name, "/"), "testdata") {
++			goFiles = append(goFiles, name)
+ 		}
++	}
++	spelled, spelledError := spelledTestsIn(root, goFiles)
++	if spelledError != nil {
++		return nil, spelledError
++	}
++	classes := newClassifier(root, goFiles, spelled)
++	var comments []Comment
++	for _, name := range goFiles {
+ 		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+ 		if readError != nil {
+ 			return nil, readError
+@@ -165,6 +195,11 @@ func commentsIn(root string, paths []string) ([]Comment, error) {
+ 			if owned {
+ 				found[index].Package = owner
+ 			}
++			class, classError := classes.classOf(found[index])
++			if classError != nil {
++				return nil, fmt.Errorf("%s: %w", name, classError)
++			}
++			found[index].Class = class
+ 		}
+ 		comments = append(comments, found...)
+ 	}
+@@ -196,7 +231,12 @@ func commentsOf(name string, source []byte) []Comment {
+ 		if declaration, declares := reads_comment.Parse(text); declares {
+ 			comments = append(
+ 				comments,
+-				Comment{File: name, Line: uint64(file.Line(position)), Declaration: declaration},
++				Comment{
++					File:        name,
++					Line:        uint64(file.Line(position)),
++					Declaration: declaration,
++					offset:      file.Offset(position),
++				},
+ 			)
+ 		}
+ 	}
+diff --git a/go/internal/reads_lines/reference_graph.go b/go/internal/reads_lines/reference_graph.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..050edbe05093c8d2d6b2697ba0933da0008f28a0
+--- /dev/null
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -0,0 +1,419 @@
++package reads_lines
++
++import (
++	"go/ast"
++	"go/parser"
++	"go/token"
++	"os"
++	"path/filepath"
++	"slices"
++	"strings"
++	"unicode"
++	"unicode/utf8"
++)
++
++// Class is which runs of its package's tests make a // Reads comment's read, as the comment's place in the package's
++// code says: what reaches the declaration it sits in. A unit that declares a compiler keys the compiler's reads lines
++// because a run of the compiler could make those reads, and a product test is the cautious stand-in for such a run, so
++// a line whose every comment is Guard writes a guard-only line beside it (GuardOnlyWord), which the unit key reads as
++// the compiler's own unit's read and no consumer's.
++type Class string
++
++const (
++	// Guard is a comment only tests that make no product reach: one in a test function not named TestProduct_, or in
++	// a declaration only such tests reach.
++	Guard Class = "Guard"
++	// Product is a comment a run that makes a product reaches: one in or reached from a TestProduct_ test, a test whose
++	// name a string spells (spelledTests), TestMain, an init function or a package-level var's initializer, the last
++	// three running in every test binary.
++	Product Class = "Product"
++	// NonTest is a comment in a file that isn't a _test.go file, code any run of the package can reach.
++	NonTest Class = "NonTest"
++	// Unknown is a comment the AST can't place: in a directory one of whose Go files doesn't parse or one of whose
++	// test files links a name by //go:linkname, in no declaration, in a declaration nothing reaches, or in a test file
++	// whose directory isn't the package the comment's line is written for.
++	Unknown Class = "Unknown"
++)
++
++// productPrefix is the name prefix of a product test, as the gate's runs split them: go test -run '^TestProduct_'
++// runs the products and -skip '^TestProduct_' everything else.
++const productPrefix = "TestProduct_"
++
++// rootKind is what kind of run starts at a declaration: none, a test that makes no product, or one that does.
++type rootKind int
++
++const (
++	notRoot rootKind = iota
++	guardRoot
++	productRoot
++)
++
++// declarationNode is one node of a directory's reference graph: a top-level function or method, one type, var or
++// const spec, or the initializer of a var spec, with its span in its file, the doc comment included, and every
++// identifier written in it. A node reaches every declaration any of those identifiers names.
++type declarationNode struct {
++	start      token.Pos
++	end        token.Pos
++	references map[string]bool
++	root       rootKind
++	// initializer says the node is a var spec's initializer, the code that runs when the test binary starts.
++	initializer bool
++}
++
++// declarationGroup is one top-level declaration of a file, its span and its nodes: one for a function, one a spec for
++// a type, var or const declaration (and one for each var spec's initializer), none for an import.
++type declarationGroup struct {
++	start token.Pos
++	end   token.Pos
++	nodes []*declarationNode
++}
++
++// referenceGraph is the reference graph of one directory's Go files, every file of it read, so a test file and the
++// files of its package's _test package are one graph. It is a reference graph rather than a call graph: a node reaches
++// a declaration when any identifier in it names one, so a function in a table, a callback, a method value and an
++// interface method each count as reached, and a method is reached by any selector of its name and by any reference to
++// its receiver's type. Each extra edge can only make a comment Product, which keeps its line joined.
++type referenceGraph struct {
++	files  *token.FileSet
++	parsed map[string]*ast.File
++	groups map[string][]declarationGroup
++	nodes  []*declarationNode
++	byName map[string][]*declarationNode
++	// unplaced says the AST can't place the directory's comments: a file that doesn't parse, or a test file that links
++	// a name by //go:linkname, which can reach a test's code where no identifier names it. A non-test file's link
++	// reaches no test code, which no other package's build holds.
++	unplaced bool
++	spelled  spelledTests
++	product  map[*declarationNode]bool
++	guard    map[*declarationNode]bool
++}
++
++// methodsKey is the name a type's methods are held under in a graph's byName, one no identifier spells, so a reference
++// to the type reaches every method of it, as an interface's dynamic call would.
++func methodsKey(typeName string) string {
++	return "methods of " + typeName
++}
++
++// newReferenceGraph is the graph of names, the Go files of one directory, repository-relative, read under root. A file
++// that can't be read is the error; one that doesn't parse leaves the graph unplaced. A test spelled names is a product
++// root.
++func newReferenceGraph(root string, names []string, spelled spelledTests) (*referenceGraph, error) {
++	graph := &referenceGraph{
++		files:   token.NewFileSet(),
++		parsed:  map[string]*ast.File{},
++		groups:  map[string][]declarationGroup{},
++		byName:  map[string][]*declarationNode{},
++		spelled: spelled,
++	}
++	for _, name := range names {
++		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
++		if readError != nil {
++			return nil, readError
++		}
++		file, parseError := parser.ParseFile(
++			graph.files,
++			name,
++			source,
++			parser.ParseComments|parser.SkipObjectResolution,
++		)
++		if parseError != nil {
++			graph.unplaced = true
++			return graph, nil
++		}
++		for _, group := range file.Comments {
++			for _, comment := range group.List {
++				if strings.HasSuffix(name, "_test.go") && strings.HasPrefix(comment.Text, "//go:linkname") {
++					graph.unplaced = true
++					return graph, nil
++				}
++			}
++		}
++		graph.parsed[name] = file
++		graph.add(name, file)
++	}
++	graph.product = graph.reach(productRoot)
++	graph.guard = graph.reach(guardRoot)
++	return graph, nil
++}
++
++// add is file's declarations in the graph: each a group, each function, method and spec a node named by its names, and
++// each var spec's initializer a product root, since it runs when any test binary of the package starts (addSpec).
++func (graph *referenceGraph) add(name string, file *ast.File) {
++	testFile := strings.HasSuffix(name, "_test.go")
++	for _, declaration := range file.Decls {
++		group := declarationGroup{start: declaration.Pos(), end: declaration.End()}
++		switch declaration := declaration.(type) {
++		case *ast.FuncDecl:
++			group.start = spanStart(declaration.Doc, declaration.Pos())
++			spelled := []ast.Node{declaration.Type}
++			if declaration.Body != nil {
++				spelled = append(spelled, declaration.Body)
++			}
++			node := &declarationNode{start: group.start, end: declaration.End(), references: identifiersIn(spelled...)}
++			if declaration.Recv != nil {
++				if receiver := receiverTypeName(declaration.Recv); receiver != "" {
++					graph.byName[methodsKey(receiver)] = append(graph.byName[methodsKey(receiver)], node)
++				}
++			} else {
++				node.root = rootOf(declaration.Name.Name, testFile)
++				if node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
++					node.root = productRoot
++				}
++			}
++			graph.byName[declaration.Name.Name] = append(graph.byName[declaration.Name.Name], node)
++			group.nodes = append(group.nodes, node)
++		case *ast.GenDecl:
++			group.start = spanStart(declaration.Doc, declaration.Pos())
++			for _, spec := range declaration.Specs {
++				group.nodes = append(group.nodes, graph.addSpec(declaration, spec, importsSync(file))...)
++			}
++		}
++		graph.nodes = append(graph.nodes, group.nodes...)
++		graph.groups[name] = append(graph.groups[name], group)
++	}
++}
++
++// addSpec is the nodes of one spec of declaration: a type's, reaching its methods; a var's or const's, named by each of
++// its names; and a var's initializer, a product root, but for one that only wraps a function for its first caller
++// (isOnce), in a file that imports sync by its own name: that function runs when a test asks for the var, so what
++// reaches the var says who reads.
++func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec, hasSync bool) []*declarationNode {
++	start, end := spec.Pos(), spec.End()
++	// A spec alone in an unparenthesized declaration owns the declaration's doc comment.
++	if declaration.Lparen == token.NoPos {
++		start = spanStart(declaration.Doc, declaration.Pos())
++	}
++	node := &declarationNode{}
++	switch spec := spec.(type) {
++	case *ast.TypeSpec:
++		start = spanStart(spec.Doc, start)
++		end = spanEnd(spec.Comment, end)
++		spelled := []ast.Node{spec.Type}
++		if spec.TypeParams != nil {
++			spelled = append(spelled, spec.TypeParams)
++		}
++		node.references = identifiersIn(spelled...)
++		node.references[methodsKey(spec.Name.Name)] = true
++		graph.byName[spec.Name.Name] = append(graph.byName[spec.Name.Name], node)
++	case *ast.ValueSpec:
++		start = spanStart(spec.Doc, start)
++		end = spanEnd(spec.Comment, end)
++		values := make([]ast.Node, 0, len(spec.Values))
++		for _, value := range spec.Values {
++			values = append(values, value)
++		}
++		node.references = identifiersIn(append(values, spec.Type)...)
++		for _, named := range spec.Names {
++			graph.byName[named.Name] = append(graph.byName[named.Name], node)
++		}
++		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) })
++		if declaration.Tok == token.VAR && runsAtStart {
++			initializer := &declarationNode{
++				start:       spec.Values[0].Pos(),
++				end:         spec.Values[len(spec.Values)-1].End(),
++				references:  identifiersIn(values...),
++				root:        productRoot,
++				initializer: true,
++			}
++			node.start, node.end = start, end
++			return []*declarationNode{node, initializer}
++		}
++	default:
++		return nil
++	}
++	node.start, node.end = start, end
++	return []*declarationNode{node}
++}
++
++// importsSync says file imports the standard library's sync under its own name, so sync in it is that package.
++func importsSync(file *ast.File) bool {
++	return slices.ContainsFunc(file.Imports, func(imported *ast.ImportSpec) bool {
++		return imported.Path.Value == `"sync"` && imported.Name == nil
++	})
++}
++
++// isOnce says value is a call of sync.OnceFunc, sync.OnceValue or sync.OnceValues over a function written there or
++// named, which none of them calls: each answers a function that calls it the first time it's called itself.
++func isOnce(value ast.Expr) bool {
++	call, isCall := value.(*ast.CallExpr)
++	if !isCall || len(call.Args) != 1 {
++		return false
++	}
++	switch call.Args[0].(type) {
++	case *ast.FuncLit, *ast.Ident:
++	default:
++		return false
++	}
++	selector, isSelector := call.Fun.(*ast.SelectorExpr)
++	if !isSelector {
++		return false
++	}
++	from, isName := selector.X.(*ast.Ident)
++	return isName && from.Name == "sync" &&
++		slices.Contains([]string{"OnceFunc", "OnceValue", "OnceValues"}, selector.Sel.Name)
++}
++
++// rootOf is the run a top-level function named name starts: TestMain and init run in every test binary, a product
++// test makes a product, and another function go test runs from a _test.go file is a guard.
++func rootOf(name string, testFile bool) rootKind {
++	switch {
++	case name == "init" || testFile && name == "TestMain":
++		return productRoot
++	case testFile && runsAs(name, productPrefix):
++		return productRoot
++	case testFile && (runsAs(name, "Test") || runsAs(name, "Benchmark") || runsAs(name, "Fuzz") ||
++		runsAs(name, "Example")):
++		return guardRoot
++	}
++	return notRoot
++}
++
++// runsAs says go test runs a function named name as one of prefix's, as the testing package's isTest decides: name is
++// prefix, or prefix followed by a rune that isn't a lower-case letter.
++func runsAs(name string, prefix string) bool {
++	rest, found := strings.CutPrefix(name, prefix)
++	if !found {
++		return false
++	}
++	if rest == "" || strings.HasSuffix(prefix, "_") {
++		return true
++	}
++	first, _ := utf8.DecodeRuneInString(rest)
++	return !unicode.IsLower(first)
++}
++
++// receiverTypeName is the name of a method's receiver's type, its pointer and type arguments taken off, or "" for a
++// receiver the AST spells some other way.
++func receiverTypeName(receiver *ast.FieldList) string {
++	if len(receiver.List) == 0 {
++		return ""
++	}
++	expression := receiver.List[0].Type
++	for {
++		switch spelled := expression.(type) {
++		case *ast.StarExpr:
++			expression = spelled.X
++		case *ast.ParenExpr:
++			expression = spelled.X
++		case *ast.IndexExpr:
++			expression = spelled.X
++		case *ast.IndexListExpr:
++			expression = spelled.X
++		case *ast.Ident:
++			return spelled.Name
++		default:
++			return ""
++		}
++	}
++}
++
++// identifiersIn is every identifier written in nodes, a selector's name among them. A nil node, a ValueSpec's
++// missing type, spells none.
++func identifiersIn(nodes ...ast.Node) map[string]bool {
++	references := map[string]bool{}
++	for _, node := range nodes {
++		if node == nil {
++			continue
++		}
++		ast.Inspect(node, func(each ast.Node) bool {
++			if identifier, isIdentifier := each.(*ast.Ident); isIdentifier {
++				references[identifier.Name] = true
++			}
++			return true
++		})
++	}
++	return references
++}
++
++// spanStart is where a declaration's span starts: at its doc comment when it has one, else at start.
++func spanStart(doc *ast.CommentGroup, start token.Pos) token.Pos {
++	if doc != nil && doc.Pos() < start {
++		return doc.Pos()
++	}
++	return start
++}
++
++// spanEnd is where a spec's span ends: after its trailing comment when it has one, else at end.
++func spanEnd(comment *ast.CommentGroup, end token.Pos) token.Pos {
++	if comment != nil && comment.End() > end {
++		return comment.End()
++	}
++	return end
++}
++
++// reach is every node a root of kind reaches, the roots themselves among them.
++func (graph *referenceGraph) reach(kind rootKind) map[*declarationNode]bool {
++	reached := map[*declarationNode]bool{}
++	var queue []*declarationNode
++	for _, node := range graph.nodes {
++		if node.root == kind {
++			reached[node] = true
++			queue = append(queue, node)
++		}
++	}
++	for len(queue) > 0 {
++		node := queue[0]
++		queue = queue[1:]
++		for name := range node.references {
++			for _, referenced := range graph.byName[name] {
++				if !reached[referenced] {
++					reached[referenced] = true
++					queue = append(queue, referenced)
++				}
++			}
++		}
++	}
++	return reached
++}
++
++// classAt is the class of the comment at offset, in bytes, in the file name: the class of the declaration whose span
++// holds it. A comment in a var's initializer runs with it, Product; one in a declaration that holds several specs
++// and in none of them is the class of them all, Product if any is, Unknown if any is, else Guard.
++func (graph *referenceGraph) classAt(name string, offset int) Class {
++	file := graph.parsed[name]
++	if graph.unplaced || file == nil {
++		return Unknown
++	}
++	tokens := graph.files.File(file.Pos())
++	if tokens == nil || offset < 0 || offset > tokens.Size() {
++		return Unknown
++	}
++	position := tokens.Pos(offset)
++	for _, group := range graph.groups[name] {
++		if position < group.start || position >= group.end {
++			continue
++		}
++		var holding []*declarationNode
++		for _, node := range group.nodes {
++			if position >= node.start && position < node.end {
++				if node.initializer {
++					return Product
++				}
++				holding = append(holding, node)
++			}
++		}
++		if len(holding) == 0 {
++			holding = group.nodes
++		}
++		return graph.classOfNodes(holding)
++	}
++	return Unknown
++}
++
++// classOfNodes is the class of a comment that sits in every one of nodes: Product when a product root reaches any of
++// them, Unknown when nothing reaches one of them or there are none, else Guard.
++func (graph *referenceGraph) classOfNodes(nodes []*declarationNode) Class {
++	if len(nodes) == 0 {
++		return Unknown
++	}
++	class := Guard
++	for _, node := range nodes {
++		switch {
++		case graph.product[node]:
++			return Product
++		case !graph.guard[node]:
++			class = Unknown
++		}
++	}
++	return class
++}
+diff --git a/go/internal/reads_lines/reference_graph_test.go b/go/internal/reads_lines/reference_graph_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b192e80139292380769550f904bcc82f33f9582
+--- /dev/null
++++ b/go/internal/reads_lines/reference_graph_test.go
+@@ -0,0 +1,195 @@
++package reads_lines
++
++import (
++	"os"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
++)
++
++// classFixture is a stand-in repository whose package reader declares a read from every place a // Reads comment
++// can sit: a guard test, a helper only guard tests call, a var only a guard test reads, a product test, a helper a
++// product test reaches only through a table of funcs (which a guard test also calls), a helper both kinds call,
++// TestMain, a var's initializer, a function nothing reaches, a comment between declarations, and the package's
++// non-test code. Its vars that wrap a function in sync.OnceValue declare one read a guard test asks for, one a product
++// test does, one whose argument is a call, which runs at once, and one in a file whose sync is another package. A glob
++// a guard and a product comment both declare is one line. Package broken holds a guard test beside a file that doesn't
++// parse. Package starter starts reader's tests by names in strings: one whole, one by the start a -run pattern gives,
++// and one only by a start in a string that is no pattern, which starts nothing.
++func classFixture(test *testing.T) (string, []string) {
++	test.Helper()
++	root := test.TempDir()
++	files := map[string]string{
++		"go.mod":           "module example.com/standin\n\ngo 1.24\n",
++		"reader/reader.go": "package reader\n\nfunc Load() {\n\t// Reads: nontest/data.txt\n}\n",
++		"reader/reader_test.go": "package reader\n\nimport \"testing\"\n\n" +
++			"func TestGuardOnly(test *testing.T) {\n\t// Reads: guard/test.txt\n\tguardHelper()\n\t_ = listed\n}\n\n" +
++			"func guardHelper() {\n\t// Reads: guard/helper.txt\n\t// Reads: mixed/*.txt\n}\n\n" +
++			"// Reads: guard/listed.txt\nvar listed = []string{\"guard\"}\n\n" +
++			"func TestProduct_Make(test *testing.T) {\n\t// Reads: product/test.txt\n\t// Reads: mixed/*.txt\n" +
++			"\tsteps := map[string]func(){\"tabled\": tabledHelper}\n" +
++			"\tfor _, step := range steps {\n\t\tstep()\n\t}\n\tsharedHelper()\n}\n\n" +
++			"func tabledHelper() {\n\t// Reads: product/tabled.txt\n}\n\n" +
++			"func TestTabled(test *testing.T) {\n\ttabledHelper()\n}\n\n" +
++			"func TestShared(test *testing.T) {\n\tsharedHelper()\n}\n\n" +
++			"func sharedHelper() {\n\t// Reads: product/shared.txt\n}\n\n" +
++			"func TestMain(m *testing.M) {\n\t// Reads: product/main.txt\n\tm.Run()\n}\n\n" +
++			"var initialized = func() int {\n\t// Reads: product/initializer.txt\n\treturn 1\n}()\n\n" +
++			"func unreached() {\n\t// Reads: unknown/unreached.txt\n}\n\n" +
++			"// Reads: unknown/between.txt\n\n" +
++			"const placed = 1\n",
++		"reader/started_test.go": "package reader\n\nimport \"testing\"\n\n" +
++			"func TestStartedByName(test *testing.T) {\n\t// Reads: named/whole.txt\n}\n\n" +
++			"func TestPartlyNamed(test *testing.T) {\n\t// Reads: named/part.txt\n}\n\n" +
++			"// TestMentionedOnly is named in this comment and by a part of its name.\n" +
++			"func TestMentionedOnly(test *testing.T) {\n\t// Reads: named/mention.txt\n}\n",
++		"starter/starter_test.go": "package starter\n\nimport \"testing\"\n\n" +
++			"func TestProduct_Start(test *testing.T) {\n" +
++			"\t_ = []string{\"-test.run=TestPartly\", \"\\nTestStartedByName\", \"TestMentioned\"}\n}\n",
++		"reader/once_test.go": "package reader\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\n" +
++			"var guardOnce = sync.OnceValue(func() int {\n\t// Reads: once/guard.txt\n\treturn 1\n})\n\n" +
++			"var productOnce = sync.OnceValue(func() int {\n\t// Reads: once/product.txt\n\treturn 1\n})\n\n" +
++			"var calledOnce = sync.OnceValue(func() func() int {\n" +
++			"\t// Reads: once/called.txt\n\treturn nil\n}())\n\n" +
++			"func TestOnce(test *testing.T) {\n\tguardOnce()\n\tproductOnce()\n\t_ = calledOnce\n}\n\n" +
++			"func TestProduct_Once(test *testing.T) {\n\tproductOnce()\n}\n",
++		"reader/other_sync_test.go": "package reader\n\n" +
++			"import (\n\tsync \"example.com/standin/eager\"\n\t\"testing\"\n)\n\n" +
++			"var eagerOnce = sync.OnceValue(func() int {\n\t// Reads: once/eager.txt\n\treturn 1\n})\n\n" +
++			"func TestEager(test *testing.T) {\n\t_ = eagerOnce\n}\n",
++		"broken/broken_test.go": "package broken\n\nimport \"testing\"\n\n" +
++			"func TestGuard(test *testing.T) {\n\t// Reads: broken/guard.txt\n}\n",
++		"broken/unparsed_test.go": "package broken\n\nfunc {\n",
++	}
++	var paths []string
++	for name, text := range files {
++		file := filepath.Join(root, filepath.FromSlash(name))
++		if makeError := os.MkdirAll(filepath.Dir(file), 0o755); makeError != nil {
++			test.Fatal(makeError)
++		}
++		if writeError := os.WriteFile(file, []byte(text), 0o644); writeError != nil {
++			test.Fatal(writeError)
++		}
++		paths = append(paths, name)
++	}
++	slices.Sort(paths)
++	return root, paths
++}
++
++// Each comment's class is what reaches the declaration it sits in, read as a reference graph: a helper a product test
++// names in a table of funcs is Product though no call of it is written there. Mutant: a graph of calls alone, where
++// only the function a call expression names is reached, leaves tabledHelper reached by TestTabled alone, a Guard.
++// Mutant: a TestProduct_ test read as a guard test makes product/test.txt a Guard. Mutants of the once rule: every
++// var's initializer run at the start makes once/guard.txt Product; any argument taken for a function not yet called
++// makes once/called.txt a Guard; and a sync of another name's package taken for the standard library's makes
++// once/eager.txt one. Mutants of the names in strings: none read, and named/whole.txt is a Guard; the start in a -run
++// pattern unread, and named/part.txt is one.
++func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
++	test.Parallel()
++	root, paths := classFixture(test)
++	comments, commentsError := commentsIn(root, paths)
++	if commentsError != nil {
++		test.Fatal(commentsError)
++	}
++	got := map[string][]Class{}
++	for _, comment := range comments {
++		got[comment.Declaration.Glob] = append(got[comment.Declaration.Glob], comment.Class)
++	}
++	want := map[string][]Class{
++		"nontest/data.txt":        {NonTest},
++		"guard/test.txt":          {Guard},
++		"guard/helper.txt":        {Guard},
++		"guard/listed.txt":        {Guard},
++		"mixed/*.txt":             {Guard, Product},
++		"product/test.txt":        {Product},
++		"product/tabled.txt":      {Product},
++		"product/shared.txt":      {Product},
++		"product/main.txt":        {Product},
++		"product/initializer.txt": {Product},
++		"once/guard.txt":          {Guard},
++		"once/product.txt":        {Product},
++		"once/called.txt":         {Product},
++		"once/eager.txt":          {Product},
++		"named/whole.txt":         {Product},
++		"named/part.txt":          {Product},
++		"named/mention.txt":       {Guard},
++		"unknown/unreached.txt":   {Unknown},
++		"unknown/between.txt":     {Unknown},
++		"broken/guard.txt":        {Unknown},
++	}
++	for glob, classes := range want {
++		if !slices.Equal(got[glob], classes) {
++			test.Errorf("%s's comments are %v, want %v", glob, got[glob], classes)
++		}
++	}
++	if len(got) != len(want) {
++		test.Errorf("the comments declare %d globs, want %d: %v", len(got), len(want), got)
++	}
++}
++
++// A reads line gets a guard-only line only when every comment that declares it is a Guard: mixed/*.txt, which a
++// product test declares too, gets none, and neither does a comment in non-test code, one the AST can't place or one in
++// a package a file of which doesn't parse. Mutant: non-test code read as a Guard writes nontest/data.txt's mark.
++func TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare(test *testing.T) {
++	test.Parallel()
++	root, paths := classFixture(test)
++	lines, linesError := linesOf(root, paths)
++	if linesError != nil {
++		test.Fatal(linesError)
++	}
++	var marked []string
++	for _, line := range lines {
++		if line.GuardOnly {
++			marked = append(marked, line.GuardOnlyString())
++		}
++	}
++	want := []string{
++		"guard-only reader guard/helper.txt",
++		"guard-only reader guard/listed.txt",
++		"guard-only reader guard/test.txt",
++		"guard-only reader named/mention.txt",
++		"guard-only reader once/guard.txt",
++	}
++	if !slices.Equal(marked, want) {
++		test.Errorf("guard-only lines:\n%s\nwant:\n%s", strings.Join(marked, "\n"), strings.Join(want, "\n"))
++	}
++}
++
++// Render writes each guard-only line after every reads line, in the lines' order and with the mode's word, and drops
++// the guard-only lines the file held, as it drops its reads lines. Mutant: guard-only lines left unwritten.
++func TestRenderWritesEachGuardOnlyLineAfterTheReadsLinesInPlaceOfTheOldOnes(test *testing.T) {
++	test.Parallel()
++	existing := "# The reads lines are generated.\nreads old a.txt\nguard-only old a.txt\nmode guard-reads\n"
++	lines := []Line{
++		{Package: "new", Declaration: reads_comment.Declaration{Mode: reads_comment.Contents, Glob: "c.txt"}},
++		{
++			Package:     "new",
++			Declaration: reads_comment.Declaration{Mode: reads_comment.Paths, Glob: "d/*"},
++			GuardOnly:   true,
++		},
++		{
++			Package:     "new",
++			Declaration: reads_comment.Declaration{Mode: reads_comment.Generated, Glob: "e.json"},
++			GuardOnly:   true,
++		},
++	}
++	want := "# The reads lines are generated.\nmode guard-reads\n" +
++		"reads new c.txt\nreads new d/* paths\nreads new e.json generated\n" +
++		"guard-only new d/* paths\nguard-only new e.json generated\n"
++	if rendered := string(Render([]byte(existing), lines)); rendered != want {
++		test.Errorf("rendered:\n%s\nwant:\n%s", rendered, want)
++	}
++	for _, line := range []string{"guard-only a b", "  guard-only\ta b paths"} {
++		if !IsGuardOnlyLine(line) || IsReadsLine(line) {
++			test.Errorf("%q isn't read as a guard-only line alone", line)
++		}
++	}
++	for _, line := range []string{"reads a b", "# guard-only a b", "guard-onlyx a b", ""} {
++		if IsGuardOnlyLine(line) {
++			test.Errorf("%q is read as a guard-only line", line)
++		}
++	}
++}
+diff --git a/go/internal/reads_lines/spelled_tests.go b/go/internal/reads_lines/spelled_tests.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..e4f6ab152b21ccd4c9b0f856d786ee203c74458f
+--- /dev/null
++++ b/go/internal/reads_lines/spelled_tests.go
+@@ -0,0 +1,115 @@
++package reads_lines
++
++import (
++	"go/scanner"
++	"go/token"
++	"os"
++	"path/filepath"
++	"regexp"
++	"slices"
++	"strconv"
++	"strings"
++)
++
++var (
++	// spelledName is the name of a function go test runs, or the start of one, inside a string.
++	spelledName = regexp.MustCompile(`\b(?:Test|Benchmark|Fuzz|Example)[\pL\pN_]*`)
++	// runFlag is go test's -run or a test binary's -test.run inside a string, and the pattern written after it there.
++	runFlag = regexp.MustCompile(`(?:^|[^\w-])-(?:test\.)?run(?:$|[= ]+['"]?([^\s'"]*))`)
++)
++
++// spelledTests are the names of tests a tree's Go files write in string literals. A run can start a test by such a
++// name where no identifier names it, in another package too: a product test that builds a package's test binary and
++// runs it with -test.run=^TestDriver$ makes every read TestDriver makes. So a test spelled here is a product root, and
++// its reads keep their lines joined. It says too much, a name in an error message among them, which only joins.
++type spelledTests struct {
++	// whole are the names as written.
++	whole map[string]bool
++	// starts are the names that match every test whose name one starts, as a -run pattern does: those in a pattern,
++	// and, since a pattern can be put together from pieces, every name in the strings of a file that puts one
++	// together, but for a kind's word alone (kindWords), which names no test there.
++	starts []string
++	// unnamed are the files that put a pattern together and name no test in any string, so nothing here says what they
++	// start. TestEveryRunPatternSaysWhatItStarts holds each to a reason.
++	unnamed []string
++}
++
++// kindWords are the words that start every test's name of a kind, by themselves the name of a field, a JSON key or a
++// prefix to look for rather than of a test.
++var kindWords = []string{"Test", "Benchmark", "Fuzz", "Example", productPrefix}
++
++// spelledTestsIn reads the string literals of names, Go files repository-relative and read under root, comments left
++// out. A file that doesn't scan as Go is read as far as the scanner gets.
++func spelledTestsIn(root string, names []string) (spelledTests, error) {
++	spelled := spelledTests{whole: map[string]bool{}}
++	starts := map[string]bool{}
++	for _, name := range names {
++		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
++		if readError != nil {
++			return spelledTests{}, readError
++		}
++		found := spelledInFile(name, source)
++		for _, each := range found.names {
++			spelled.whole[each] = true
++		}
++		for _, each := range found.starts {
++			if !starts[each] {
++				starts[each] = true
++				spelled.starts = append(spelled.starts, each)
++			}
++		}
++		if found.assembles && len(found.starts) == 0 {
++			spelled.unnamed = append(spelled.unnamed, name)
++		}
++	}
++	return spelled, nil
++}
++
++// fileSpelling is what one file's strings spell: the names in them, those that match every test they start, and whether
++// a pattern there is put together from pieces, one that names no test after its flag and isn't ^$, which matches none.
++type fileSpelling struct {
++	names     []string
++	starts    []string
++	assembles bool
++}
++
++// spelledInFile is what the string literals of source, the Go file name, spell.
++func spelledInFile(name string, source []byte) fileSpelling {
++	var spelled fileSpelling
++	var reader scanner.Scanner
++	reader.Init(token.NewFileSet().AddFile(name, -1, len(source)), source, nil, 0)
++	for {
++		_, kind, literal := reader.Scan()
++		if kind == token.EOF {
++			break
++		}
++		if kind != token.STRING {
++			continue
++		}
++		text, unquoteError := strconv.Unquote(literal)
++		if unquoteError != nil {
++			text = literal
++		}
++		spelled.names = append(spelled.names, spelledName.FindAllString(text, -1)...)
++		for _, flag := range runFlag.FindAllStringSubmatch(text, -1) {
++			named := spelledName.FindAllString(flag[1], -1)
++			spelled.starts = append(spelled.starts, named...)
++			spelled.assembles = spelled.assembles || len(named) == 0 && flag[1] != "^$"
++		}
++	}
++	if spelled.assembles {
++		for _, each := range spelled.names {
++			if !slices.Contains(kindWords, each) {
++				spelled.starts = append(spelled.starts, each)
++			}
++		}
++	}
++	return spelled
++}
++
++// names says a string spells the test called name, whole or by its start.
++func (spelled spelledTests) names(name string) bool {
++	return spelled.whole[name] || slices.ContainsFunc(spelled.starts, func(start string) bool {
++		return strings.HasPrefix(name, start)
++	})
++}
+diff --git a/go/internal/reads_lines/spelled_tests_test.go b/go/internal/reads_lines/spelled_tests_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..25351d62ee6bc65edaa835d42cbc8f791c6136f7
+--- /dev/null
++++ b/go/internal/reads_lines/spelled_tests_test.go
+@@ -0,0 +1,102 @@
++package reads_lines
++
++import (
++	"maps"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/adamic/go/tests/helpers/tracked"
++)
++
++// A run pattern starts the tests it names, whole or by their start. One put together from pieces starts what the file's
++// other strings name, but for a kind's word alone; one that matches nothing starts nothing; a word that only ends in
++// -run is no flag. Mutant: a pattern from pieces not told, and TestTable's names start nothing.
++func TestARunPatternStartsTheTestsItsFileNames(test *testing.T) {
++	test.Parallel()
++	for _, row := range []struct {
++		name      string
++		source    string
++		starts    []string
++		assembles bool
++	}{
++		{"a name after the flag", `var a = "-test.run=^TestOne$"`, []string{"TestOne"}, false},
++		{
++			"a command's words",
++			"var a = `go test -run 'TestTwo|TestThree' ./x`",
++			[]string{"TestTwo", "TestThree"},
++			false,
++		},
++		{
++			"a name elsewhere in the command",
++			"var a = `echo \"Test\"; go test -run '^TestOne$' ./x`",
++			[]string{"TestOne"},
++			false,
++		},
++		{
++			"a pattern from pieces",
++			"var pins = []string{\"TestTable\", \"Test\"}\nvar a = \"-test.run=^\" + pins[0] + \"$\"",
++			[]string{"TestTable"},
++			true,
++		},
++		{"the flag alone", "var a = []string{\"-run\", pattern}", nil, true},
++		{"a pattern that matches nothing", `var a = "-test.run=^$"`, nil, false},
++		{"another flag's end", `var a, b = "--dry-run", "TestOne"`, nil, false},
++		{"a comment", "// go test -run TestOne\nvar a = 1", nil, false},
++	} {
++		spelled := spelledInFile("standin.go", []byte("package standin\n\n"+row.source+"\n"))
++		if !slices.Equal(spelled.starts, row.starts) || spelled.assembles != row.assembles {
++			test.Errorf("%s: starts %q, from pieces %t, want %q and %t", row.name, spelled.starts, spelled.assembles,
++				row.starts, row.assembles)
++		}
++	}
++}
++
++// Every file of the tree that puts a run pattern together from pieces and names no test in a string is here, with why
++// no product run starts a test through it that the lines need. A new one is red until someone reads what it starts.
++// Mutant: the files that name no test not told, and every row here is stale.
++func TestEveryRunPatternSaysWhatItStarts(test *testing.T) {
++	test.Parallel()
++	reasons := map[string]string{}
++	for _, row := range []string{
++		"go/command/adamic_gate/resume.go: the old gate's own command, over whole packages",
++		"go/command/steward/gate/gate_fixture/tool_runs.go: a message that says how to record a tool's runs",
++		"go/command/steward/product_recipes/cmd/cover/run.go: a command run by hand in a job, over product tests " +
++			"alone, each a root by its own name",
++		"go/command/steward/unit_key/build_sites/site.go: the table of the go command's flags that take a value",
++		"go/compiler/build_cache/cmd/product_identity/main.go: a command that runs product tests, each a root by " +
++			"its own name",
++		"go/compiler/native/regexp_witness_closure_test.go: its mutants, ordinary tests that start an ordinary test " +
++			"of their own package by a name in testdata/regexp-witness-closure-mutants.json",
++	} {
++		name, reason, _ := strings.Cut(row, ": ")
++		reasons[name] = reason
++	}
++	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
++	if absolutePathError != nil {
++		test.Fatal(absolutePathError)
++	}
++	// Reads: *.go
++	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
++	if pathsError != nil {
++		test.Fatal(pathsError)
++	}
++	spelled, spelledError := spelledTestsIn(root, slices.DeleteFunc(paths, func(name string) bool {
++		return !strings.HasSuffix(name, ".go") || slices.Contains(strings.Split(name, "/"), "testdata")
++	}))
++	if spelledError != nil {
++		test.Fatal(spelledError)
++	}
++	for _, name := range spelled.unnamed {
++		if reasons[name] == "" {
++			test.Errorf("%s puts a -run pattern together from pieces and names no test in a string, so nothing says "+
++				"what it starts: write the names whole in the file, or say here why no product run needs them", name)
++		}
++	}
++	for _, name := range slices.Sorted(maps.Keys(reasons)) {
++		if !slices.Contains(spelled.unnamed, name) {
++			test.Errorf("%s has a reason here and doesn't need one", name)
++		}
++	}
++}
+diff --git a/go/internal/regexp/capture_facts_test.go b/go/internal/regexp/capture_facts_test.go
+index 1faa6ba45045a450dc4625208871aa8e9524d5a2..c3d40d9bbaa5dc345496cf5916c9fdd6790f9334 100644
+--- a/go/internal/regexp/capture_facts_test.go
++++ b/go/internal/regexp/capture_facts_test.go
+@@ -278,6 +278,11 @@ func TestProduct_CaptureFactsOptionalMutant(test *testing.T) {
+ 
+ func captureFactsOptionalMutant(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/internal/split/codegen_test.go b/go/internal/split/codegen_test.go
+index a2d59e3fe24fda436bc6715fc6c68f89823ef909..dc195ee6917021be97ff71ab6a57516694e70099 100644
+--- a/go/internal/split/codegen_test.go
++++ b/go/internal/split/codegen_test.go
+@@ -95,6 +95,7 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
+ func runAnalyzeOracleFixtures(test *testing.T, shard int) {
+ 	count := 0
+ 	// Reads: go/tests/oracle/testdata/*
++	// Reads: go/tests/typescript/host/fs_directory.a
+ 	walkError := filepath.WalkDir("../../tests/oracle/testdata", func(
+ 		path string,
+ 		entry os.DirEntry,
+diff --git a/go/internal/split/main_test.go b/go/internal/split/main_test.go
+index 245cdf4ec389f6025d9c2fe121c4b0889cadfb49..c62256ce0d83541e9dbbd6a7169a2abf20d7c842 100644
+--- a/go/internal/split/main_test.go
++++ b/go/internal/split/main_test.go
+@@ -13,6 +13,12 @@ import (
+ func jsonTypes(test testing.TB) string {
+ 	test.Helper()
+ 	// Reads: go/tests/oracle/node/json_types.go
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
+ }
+ func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }
+diff --git a/go/internal/unicode_properties/shards_test.go b/go/internal/unicode_properties/shards_test.go
+index 27ba5ff9f3c89f5d593177005e337e19fc58ac84..3abe5ce96805531b6ec2dd6d4b5b15a1d76f7126 100644
+--- a/go/internal/unicode_properties/shards_test.go
++++ b/go/internal/unicode_properties/shards_test.go
+@@ -426,6 +426,12 @@ var unicodeShardPlants = map[string]build_cache.Mutation{
+ // (build_cache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
+ func unicodeShardPlantBinary(test testing.TB, plant string) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	return build_cache.GoTestMutated(
+ 		test,
+ 		"",
+diff --git a/go/internal/worker/products_test.go b/go/internal/worker/products_test.go
+index 0d2fa04a5195960fd9d67d2e041b36d7d70aa1a9..25d5322a57505d94503fc9b90f5ee3d252c5ecdf 100644
+--- a/go/internal/worker/products_test.go
++++ b/go/internal/worker/products_test.go
+@@ -54,6 +54,12 @@ func activeMutation(test *testing.T) *workerMutation {
+ 
+ func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	if build {
+ 		if mutant == nil {
+ 			return build_cache.AdamicBuiltElsewhere(test)
+diff --git a/go/internal/worker/wasm/products_test.go b/go/internal/worker/wasm/products_test.go
+index e6547ee4095289133c891ad980ed0ae44ce9a575..5497267315b553763260decf80ab4e158e332412 100644
+--- a/go/internal/worker/wasm/products_test.go
++++ b/go/internal/worker/wasm/products_test.go
+@@ -34,6 +34,12 @@ func wasiClang(test *testing.T) string {
+ // built ahead. The harness and each planted mutant still run in every test.
+ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+diff --git a/go/progress/adapted_tree/adaptedtree.go b/go/progress/adapted_tree/adaptedtree.go
+index a297b25f0bc01eea902e13f73ee79516a7ffb477..707bdf5de728d37360062d195d5b7d7fe044dbc2 100644
+--- a/go/progress/adapted_tree/adaptedtree.go
++++ b/go/progress/adapted_tree/adaptedtree.go
+@@ -277,6 +277,7 @@ func repositoryRoot(test testing.TB) string {
+ 		test.Fatal(workingDirectoryError)
+ 	}
+ 	for {
++		// Reads: go.mod
+ 		content, readError := os.ReadFile(filepath.Join(directory, "go.mod"))
+ 		if readError == nil && strings.HasPrefix(string(content), "module "+modulePath+"\n") {
+ 			return directory
+diff --git a/go/progress/adapted_tree/census/census_test.go b/go/progress/adapted_tree/census/census_test.go
+index 606b17830211bc640c0347cde6d2ddb49c81d2ad..e6da17233b58daf358dcd8d00842bdff5f7e3883 100644
+--- a/go/progress/adapted_tree/census/census_test.go
++++ b/go/progress/adapted_tree/census/census_test.go
+@@ -31,6 +31,11 @@ var buildcacheSlice = []string{
+ // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	// Its key reads the go.mod of each cohere module go.work uses, which the submodule's commit holds.
+ 	// Reads: libraries/cohere
+ 	return build_cache.GoExports(test, "./go/progress/adapted_tree")
+diff --git a/go/progress/census/latent/overlay_gate_test.go b/go/progress/census/latent/overlay_gate_test.go
+index e146eb62abf917ded2c0d71bb5ddd8f14fb5284f..69eca0e5e2d883c472e7a1406599a34000ee5d07 100644
+--- a/go/progress/census/latent/overlay_gate_test.go
++++ b/go/progress/census/latent/overlay_gate_test.go
+@@ -34,6 +34,12 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
+ 	// TestTheOverlaysImportsAreInItsInputs holds the two to those sources. The measurements, tests and generator
+ 	// inputs that are outside that closure are keyed below.
+ 	// Reads: go/progress/census/module_format/*.go
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goInputsError := build_cache.GoInputs(
+ 		latentOverlayBinary,
+ 		"./go/compiler/lower ./go/progress/census/module_format",
+@@ -46,12 +52,13 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
+ 	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
+ 	// Its patterns list the folder and folders under it, so a file added or removed there moves the key.
+ 	// Reads paths: go/progress/census/latent/*
++	// Reads: go/progress/census/latent/declared/*.go
+ 	// Reads: go/progress/census/latent/import_clean/*.go
+ 	// Reads: go/progress/census/latent/refusal_rewrite/*.go
+ 	// Reads: go/progress/census/latent/replay/main.go.txt
+ 	// Reads: go/progress/census/latent/state_copy/*.go
+ 	// Reads: go/progress/census/latent/statement_rewrite/*.go
+-	// Reads: go/progress/census/latent/timing/timing.go
++	// Reads: go/progress/census/latent/timing/*.go
+ 	for _, pattern := range []string{
+ 		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "import_clean/*.go",
+ 		"refusal_rewrite/*.go", "refusal_rewrite/cmd/*.go", "replay/main.go.txt",
+diff --git a/go/progress/census/latent/state_copy/main_test.go b/go/progress/census/latent/state_copy/main_test.go
+index d2ef4a764b885b13394fc552d98a8abbaf175548..704394aa9a8eb6045d7309d0c6d76b6996a53f72 100644
+--- a/go/progress/census/latent/state_copy/main_test.go
++++ b/go/progress/census/latent/state_copy/main_test.go
+@@ -87,6 +87,11 @@ func TestUnknownForeignPointerFailsLoudly(test *testing.T) {
+ // statecopy is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
+ func statecopy(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(test, "statecopy", "./go/progress/census/latent/state_copy", nil, "GOWORK=off")
+ }
+ 
+diff --git a/go/progress/census/latent/statement_rewrite/main_test.go b/go/progress/census/latent/statement_rewrite/main_test.go
+index 76e314b008d3a83874d8e3f3b3a34216649c6800..9f9ba93f7a1eda3069ec17e7f8a6dee812fd92b2 100644
+--- a/go/progress/census/latent/statement_rewrite/main_test.go
++++ b/go/progress/census/latent/statement_rewrite/main_test.go
+@@ -160,6 +160,11 @@ func TestStatementRewriteReadsMainStatements(test *testing.T) {
+ // statementrewrite is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
+ func statementrewrite(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: libraries/cohere
+ 	return build_cache.GoBuild(
+ 		test,
+ 		"statementrewrite",
+diff --git a/go/progress/census/scan-all/products_test.go b/go/progress/census/scan-all/products_test.go
+index d23ecb74c99a79f06b3f6c46b0552788c6d1b1d2..2fc0b140a291966b7d8c9086b129abfd059dc418 100644
+--- a/go/progress/census/scan-all/products_test.go
++++ b/go/progress/census/scan-all/products_test.go
+@@ -16,6 +16,12 @@ import (
+ // lookup work: no Go build or go run is needed to fetch a settled product.
+ func scanAllProduct(test *testing.T, instrumented bool) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs, goInputsError := build_cache.GoInputs(
+ 		"scan-all-probe",
+ 		"./go/compiler/lower",
+@@ -25,12 +31,12 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
+ 	if goInputsError != nil {
+ 		test.Fatal(goInputsError)
+ 	}
+-	// This lists the whole folder, so a file added or removed there moves the key.
+-	// Reads paths: go/progress/census/latent/refusal_rewrite/*
+ 	// make_overlay.py puts the latent census's folder first on python3's path and takes declared.py from it. python3
+ 	// lists that folder for each module it imports, and a file there can stand in for one of the standard library.
+ 	// Reads paths: go/progress/census/latent/*
+ 	// Reads: go/progress/census/latent/*.py
++	// The product is keyed by the whole folder, so any file edited, added or removed there moves its key.
++	// Reads: go/progress/census/latent/refusal_rewrite/*
+ 	inputs.Files = append(inputs.Files,
+ 		"go/progress/census/scan-all/products_test.go",
+ 		"go/progress/census/scan-all/make_overlay.py",
+diff --git a/go/progress/lane/shards_test.go b/go/progress/lane/shards_test.go
+index c7ae6fb12c929fbb49c8959896ab64c23fc9187b..0a3705c829065eade9f1580ccfa4ee9feeb3e425 100644
+--- a/go/progress/lane/shards_test.go
++++ b/go/progress/lane/shards_test.go
+@@ -127,6 +127,8 @@ func runManifestShard(test *testing.T, name string) {
+ 	// adapted_tree.Product keys the tree through build_cache, which lists what the checkout tracks with git ls-files
+ 	// and diff-files, and git reads the root .gitattributes to compare a file whose stat changed.
+ 	// Reads: .gitattributes
++	// The product is made from the checkout adapted_tree finds by its go.mod.
++	// Reads: go.mod
+ 	tree := filepath.Join(adapted_tree.Product(test), "tree")
+ 	root := repositoryRoot(test)
+ 	selected, manifestUnitError := manifestUnit(filepath.Join(root, "go/progress/lane/shards.json"), name)
+diff --git a/go/tests/oracle/count_products/census_test.go b/go/tests/oracle/count_products/census_test.go
+index 10358f3dec438e478fadf57c78337df0cc557853..6759913cc5f10d7ff1d740201145c063bcb45f2d 100644
+--- a/go/tests/oracle/count_products/census_test.go
++++ b/go/tests/oracle/count_products/census_test.go
+@@ -23,6 +23,11 @@ const importPath = lean_census.ModulePath + "/go/tests/oracle/count_products"
+ // (TestProduct_CountProductsCensusExports), so the census type-checks with real types.
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
+ 	return build_cache.GoExports(test, "./go/tests/oracle/count_products")
+ }
+ 
+@@ -103,6 +108,7 @@ func censusOf(test *testing.T, entries []string) []string {
+ 		Exports:  exports, Tree: tree, TestsBuildLean: false,
+ 	}
+ 	// Findings walks every folder of the tree for a //go:linkname, so a file added or removed anywhere moves the key.
++	// Reads: *.go
+ 	// Reads paths: *
+ 	findings, findingsError := census.Findings()
+ 	if findingsError != nil {
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index 480be901b103898ea86f8d54be028bb725b50951..015af537e655dc7f754a56949e7627e52a2fe57e 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -222,7 +222,11 @@ func moveSourceInputs() build_cache.Inputs {
+ 	// Reads: go/compiler/*
+ 	// Reads: go/internal/*
+ 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
++	// Its modules are the root's.
+ 	// Reads: go.work
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work.sum
+ 	// Reads: libraries/cohere
+ 	return build_cache.Inputs{
+ 		Name:      "moves-source",
+diff --git a/go/tests/oracle/oracle_test.go b/go/tests/oracle/oracle_test.go
+index 571eadff63d40a1afacf45b26e9270638695220a..f1c7c7737809179c8227c65daecfd09039917bcc 100644
+--- a/go/tests/oracle/oracle_test.go
++++ b/go/tests/oracle/oracle_test.go
+@@ -48,6 +48,7 @@ const repository = "../../.."
+ // Reads: go/compiler/load/testdata/0.1/compile/08_results.ts
+ // Reads: go/compiler/load/testdata/0.1/compile/09_tree.ts
+ // Reads: go/compiler/load/testdata/0.1/compile/10_unicode.ts
++// Reads: go/tests/typescript/host/fs_directory.a
+ var fixtures = []struct {
+ 	path   string
+ 	lowers bool
+diff --git a/go/tests/oracle/program_region_source_test.go b/go/tests/oracle/program_region_source_test.go
+index 42bda768d2fe01c92209e4db5bc5a39d6cf63ca3..36be1feba2ffec45103a4f4c6fffd95616eada98 100644
+--- a/go/tests/oracle/program_region_source_test.go
++++ b/go/tests/oracle/program_region_source_test.go
+@@ -9,6 +9,7 @@ import (
+ 
+ func programRegionSource(test *testing.T) string {
+ 	test.Helper()
++	// Reads: adamic/language/source.json
+ 	inputs, build := program_source.Request(test, "../../..")
+ 	return build_cache.Product(test, inputs, build)
+ }
+diff --git a/go/tests/typescript/fixtures/products_test.go b/go/tests/typescript/fixtures/products_test.go
+index ebc614146c6f4ded16f1455bef557ac9fd6056b8..ca976c75545ab4d804c3fbdcc9ec5482f00fcae2 100644
+--- a/go/tests/typescript/fixtures/products_test.go
++++ b/go/tests/typescript/fixtures/products_test.go
+@@ -101,6 +101,12 @@ func fixtureHookInputs(test fixtureTesting, repository string) build_cache.Input
+ 	if inputs, ok := fixtureHookKeys.inputs[repository]; ok {
+ 		return inputs
+ 	}
++	// The product's key reads the module files go selects versions by, so an edit to one can move it.
++	// Reads: go.mod
++	// Reads: go.sum
++	// Reads: go.work
++	// Reads: go.work.sum
++	// Reads: libraries/cohere
+ 	inputs := fixtureHookInputsEnvironment(test, repository, nil)
+ 	if fixtureHookKeys.inputs == nil {
+ 		fixtureHookKeys.inputs = map[string]build_cache.Inputs{}

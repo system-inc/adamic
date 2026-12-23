@@ -1,0 +1,83 @@
+// A scaffold probe, never landed: `order_check <order|reverse|alone>` keys every package and prints a JSON line each,
+// its key, its parts and the floor's whole verdict on it, in package order.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"slices"
+	"sync"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func open() *unit_key.Keyer {
+	root, _ := os.Getwd()
+	executors, _ := os.ReadFile(reads_lines.ExecutorsPath)
+	compilerMap, _ := os.ReadFile(compiler_census.MapPath)
+	order, _ := os.ReadFile(unit_key.ProductOrderPath)
+	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+		BaseExecutors: executors, CandidateExecutors: executors, BaseCompilerMap: compilerMap,
+		CandidateCompilerMap: compilerMap, BaseProductOrder: order, CandidateProductOrder: order,
+	})
+	if openError != nil {
+		fmt.Fprintln(os.Stderr, openError)
+		os.Exit(1)
+	}
+	return keyer
+}
+
+func main() {
+	how := os.Args[1]
+	shared := open()
+	packages := shared.Packages()
+	lines := make([][]byte, len(packages))
+	key := func(keyer *unit_key.Keyer, index int) {
+		result, keyError := keyer.Key(unit_key.Shared{
+			Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure",
+		}, unit_key.Unit{Package: packages[index]})
+		if keyError != nil {
+			fmt.Fprintln(os.Stderr, packages[index], keyError)
+			os.Exit(1)
+		}
+		lines[index], _ = json.Marshal(map[string]any{
+			"package": packages[index], "key": result.Key, "wide": len(result.Wide), "verdict": result.BuildSites,
+			"parts": result.Parts, "names": result.ReadNames,
+		})
+	}
+	indexes := []int{}
+	for index := range packages {
+		indexes = append(indexes, index)
+	}
+	switch how {
+	case "reverse":
+		slices.Reverse(indexes)
+		fallthrough
+	case "order":
+		for _, index := range indexes {
+			key(shared, index)
+		}
+	case "alone":
+		var waiting sync.WaitGroup
+		slots := make(chan bool, 8)
+		for _, index := range indexes {
+			waiting.Add(1)
+			slots <- true
+			go func() {
+				defer waiting.Done()
+				key(open(), index)
+				<-slots
+			}()
+		}
+		waiting.Wait()
+	default:
+		os.Exit(2)
+	}
+	for _, line := range lines {
+		fmt.Println(string(line))
+	}
+}
