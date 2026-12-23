@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/at_once.go
++++ b/go/command/steward/mutants/at_once.go
+@@ -71,3 +71,3 @@
+ 	for index, each := range rows {
+-		if atOnce == 1 || strings.Contains(each.run, settlingCall) {
++		if atOnce >= 1 || strings.Contains(each.run, settlingCall) {
+ 			alone[index] = true
