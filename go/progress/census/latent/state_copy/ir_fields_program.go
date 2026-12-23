@@ -1107,6 +1107,11 @@ var irProgramFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"Program.WriteWheres": {
+		"[]string",
+		deepIr,
+		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
+	},
 	"Program.MainModules": {
 		"[]MainModule",
 		deepIr,

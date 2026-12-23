@@ -111,62 +111,86 @@ console.log(String(none.v) + String(some.v) + String(held.v));
 `},
 }
 
-func heldFieldPath(test *testing.T, source string) string {
+// heldFieldPath is the program in a file of its own, main and the extension, after the prelude.
+func heldFieldPath(test *testing.T, extension, source string) string {
 	test.Helper()
-	path := filepath.Join(test.TempDir(), "main.ts")
+	path := filepath.Join(test.TempDir(), "main"+extension)
 	if writeError := os.WriteFile(path, []byte(heldFieldPrelude+source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return path
 }
 
-// Native stops where a field held bare is read through a wider type, in the form Adamic ruled, after everything
-// Node printed; JavaScript answers as Node does. Mutant: the same program built without the guard
-// (EmitOptions.UnguardedFieldReads) doesn't stop that way.
+// heldFieldStops requires native to stop at path in form, saying verb and key, after stdout and everything Node
+// printed up to there, JavaScript to answer as Node does, and the same program built without its guards
+// (EmitOptions.UnguardedFieldReads) not to stop that way.
+func heldFieldStops(test *testing.T, path, form, verb, guard, key, stdout string) {
+	test.Helper()
+	truth := onNode(test, path)
+	if truth.exitCode != 0 || !strings.HasPrefix(string(truth.stdout), stdout) {
+		test.Fatalf("source Node: %s", optionsBaseShown(truth))
+	}
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
+	}
+	if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
+		test.Errorf("javascript: %s", difference)
+	}
+	stop := regexp.MustCompile("^adamic: panic: main\\.(ts|a):[1-9][0-9]*:[1-9][0-9]*: " +
+		regexp.QuoteMeta(form+" ("+verb+" '"+key+"')") + "\n$")
+	got, _ := natively(test, program)
+	if got.exitCode != 70 || string(got.stdout) != stdout || !stop.Match(got.stderr) {
+		test.Fatalf("native: %s", optionsBaseShown(got))
+	}
+	directory := test.TempDir()
+	options := native_runtime.Options{Sanitize: true}
+	code := native.CWithOptions(program, native.EmitOptions{Options: options, UnguardedFieldReads: true})
+	if strings.Contains(code, guard+"(") {
+		test.Fatal("the mutant still holds the guard")
+	}
+	if buildError := native.Build(code, filepath.Join(directory, "unguarded"), options); buildError != nil {
+		test.Fatal(buildError)
+	}
+	// The command is made in the call that runs it, so the build floor reads its program.
+	output, runError := exec.CommandContext(
+		test.Context(),
+		filepath.Join(directory, "unguarded"),
+	).CombinedOutput()
+	var exited *exec.ExitError
+	if runError != nil && !errors.As(runError, &exited) {
+		test.Fatal(runError)
+	}
+	if strings.Contains(string(output), form) {
+		test.Fatalf("without the guard it still stops the same way: %s", output)
+	}
+}
+
+// heldFieldAgrees requires both backends to answer as Node does.
+func heldFieldAgrees(test *testing.T, path string) {
+	test.Helper()
+	truth := onNode(test, path)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
+	}
+	got, _ := natively(test, program)
+	answers := map[string]run{"native": got, "javascript": onJavaScriptBackend(test, program)}
+	for backend, answer := range answers {
+		if difference := disagreement(truth, answer); difference != "" {
+			test.Errorf("%s: %s: %s", backend, difference, optionsBaseShown(answer))
+		}
+	}
+}
+
+// Native stops where a field held bare is read through a wider type, in the form Adamic ruled.
 func TestAFieldHeldBareIsNotFollowedAsAnAddress(test *testing.T) {
 	test.Parallel()
 	for _, pin := range heldFieldPins {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			path := heldFieldPath(test, pin.source)
-			truth := onNode(test, path)
-			if truth.exitCode != 0 || !strings.HasPrefix(string(truth.stdout), pin.stdout) {
-				test.Fatalf("source Node: %s", optionsBaseShown(truth))
-			}
-			program, loweredError := lowered(test, path)
-			if loweredError != nil {
-				test.Fatalf("Lower: %v", loweredError)
-			}
-			if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
-				test.Errorf("javascript: %s", difference)
-			}
-			stop := regexp.MustCompile("^adamic: panic: main\\.ts:[1-9][0-9]*:[1-9][0-9]*: " +
-				regexp.QuoteMeta(ir.FieldHeldBareStop+" (reading '"+pin.key+"')") + "\n$")
-			got, _ := natively(test, program)
-			if got.exitCode != 70 || string(got.stdout) != pin.stdout || !stop.Match(got.stderr) {
-				test.Fatalf("native: %s", optionsBaseShown(got))
-			}
-			directory := test.TempDir()
-			options := native_runtime.Options{Sanitize: true}
-			code := native.CWithOptions(program, native.EmitOptions{Options: options, UnguardedFieldReads: true})
-			if strings.Contains(code, "adamic_field_held_boxed(") {
-				test.Fatal("the mutant still holds the guard")
-			}
-			if buildError := native.Build(code, filepath.Join(directory, "unguarded"), options); buildError != nil {
-				test.Fatal(buildError)
-			}
-			// The command is made in the call that runs it, so the build floor reads its program.
-			output, runError := exec.CommandContext(
-				test.Context(),
-				filepath.Join(directory, "unguarded"),
-			).CombinedOutput()
-			var exited *exec.ExitError
-			if runError != nil && !errors.As(runError, &exited) {
-				test.Fatal(runError)
-			}
-			if strings.Contains(string(output), ir.FieldHeldBareStop) {
-				test.Fatalf("without the guard it still stops the same way: %s", output)
-			}
+			path := heldFieldPath(test, ".ts", pin.source)
+			heldFieldStops(test, path, ir.FieldHeldBareStop, "reading", "adamic_field_held_boxed", pin.key, pin.stdout)
 		})
 	}
 }
@@ -177,19 +201,7 @@ func TestAFieldHeldBoxedIsRead(test *testing.T) {
 	for _, control := range heldFieldControls {
 		test.Run(control.name, func(test *testing.T) {
 			test.Parallel()
-			path := heldFieldPath(test, control.source)
-			truth := onNode(test, path)
-			program, loweredError := lowered(test, path)
-			if loweredError != nil {
-				test.Fatalf("Lower: %v", loweredError)
-			}
-			got, _ := natively(test, program)
-			answers := map[string]run{"native": got, "javascript": onJavaScriptBackend(test, program)}
-			for backend, answer := range answers {
-				if difference := disagreement(truth, answer); difference != "" {
-					test.Errorf("%s: %s: %s", backend, difference, optionsBaseShown(answer))
-				}
-			}
+			heldFieldAgrees(test, heldFieldPath(test, ".ts", control.source))
 		})
 	}
 }

@@ -85,6 +85,35 @@ var fieldNaming = map[string]string{
 	"ViewFieldContract":    "describes a checked view's field",
 }
 
+// fieldStoring is every IR struct among those that stores into an object's field, and whether native asks how the
+// object holds it first. A store into a slot another way than the object holds it frees bits that aren't an address.
+var fieldStoring = map[string]string{
+	"SetProperty": "asked (writeProperty): a plain write, a compound one, ++, a keyed write, a destructuring " +
+		"target, a class field's initializer and an accessor's store are each this statement",
+	"LogicalAssignment": "asked where it writes a field: ||=, &&= and ??=",
+	"ObjectLiteral": "a fresh object takes its own shape, and a spread's copy with a field replaced is built as " +
+		"it runs, by the value's kind (object_spread.c)",
+	"Field":          "a literal's own field, stored as ObjectLiteral says",
+	"MakeError":      "writes a fresh Error's own fields",
+	"JsonDecodeNode": "writes the fields of the object it makes, whose shape is built from the same schema",
+	"RecordCoalesce": "stores into a record, whose values are all one kind",
+	"MapSet":         "stores a map's entry, held as the map's declared type",
+	"WeakMapSet":     "stores a weak map's entry, held as the map's declared type",
+	"WeakSetAdd":     "stores a weak set's entry",
+}
+
+// fieldNotStoring is every other one: none stores into a field.
+var fieldNotStoring = []string{
+	"Accessor", "BoundMethod", "CheckedCast", "Binding", "Class", "CollectionIterator", "Delegate", "DispatchCheck",
+	"DynamicKeyedFunction", "DynamicKeyedProperty", "DynamicKeyedStop", "DynamicProperty", "Export", "ForOf",
+	"Function", "GeneratedType", "HasAccessor", "HasOwn", "HasProperty", "JsonDecodeField", "JsonField",
+	"JsonSchema", "Labeled", "LibraryGlobal", "Local", "MapDelete", "MapForEach", "MapGet", "MapHas", "MapKeys",
+	"MapNew", "Method", "NativeType", "NodeHostCall", "ObjectKeys", "OwnFunction", "PhantomMember", "Property",
+	"RecordEntry", "RegExpGroup", "RegExpProgram", "RegExpProperty", "RegExpReplacementGroup", "ViewArrayUse",
+	"ViewContract", "ViewFieldContract", "WeakCollectionDelete", "WeakCollectionHas", "WeakCollectionNew",
+	"WeakMapGet", "floatBits", "generatedTypeWire", "mapEntry",
+}
+
 // fieldNamingMembers are the member names a struct names a field or an object by.
 var fieldNamingMembers = []string{
 	"Name", "Field", "Key", "Keys", "Names", "KeyNames", "Property", "Member", "Discriminant", "Object", "Pattern",
@@ -92,7 +121,7 @@ var fieldNamingMembers = []string{
 }
 
 // A new IR operation that names a field or an object fails here until someone says whether native's read of it
-// is guarded, and why.
+// is guarded, whether it stores into a field, and why.
 func TestEveryIrFieldReadIsDecided(test *testing.T) {
 	test.Parallel()
 	// Reads: go/compiler/ir/*
@@ -132,6 +161,11 @@ func TestEveryIrFieldReadIsDecided(test *testing.T) {
 	for name := range found {
 		if _, decided := fieldNaming[name]; !decided {
 			test.Errorf("ir.%s names a field or an object: say whether native's read of it is guarded", name)
+		}
+	}
+	for name := range found {
+		if _, storing := fieldStoring[name]; storing == slices.Contains(fieldNotStoring, name) {
+			test.Errorf("ir.%s names a field or an object: say in one list whether it stores into a field", name)
 		}
 	}
 	for name := range fieldNaming {

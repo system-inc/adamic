@@ -45,7 +45,30 @@ var heldKindBits = map[string]uint8{
 
 // runtimeHeldFieldKinds are the fields the runtime's own shapes hold, a Stats', a match's, an iterator's result and
 // the rest, each with the kinds it's held as. TestRuntimeHeldFieldKindsAreListed reads them out of the runtime.
-var runtimeHeldFieldKinds = map[string]uint8{}
+var runtimeHeldFieldKinds = map[string]uint8{
+	"#compare": heldReference, "#compiler": heldReference, "#identity": heldNumber, "#locale": heldReference,
+	"#message": heldReference, "#time": heldNumber, "0": heldNumber | heldBoolean | heldReference,
+	"1": heldNumber | heldBoolean | heldReference, "__program": heldNumber, "atime": heldReference,
+	"atimeMs": heldNumber, "birthtime": heldReference, "birthtimeMs": heldNumber, "blksize": heldNumber,
+	"blocks": heldNumber, "body": heldReference, "bytes": heldReference, "clearMarks": heldReference,
+	"clearMeasures": heldReference, "close": heldReference, "code": heldReference, "ctime": heldReference,
+	"ctimeMs": heldNumber, "dev": heldNumber, "done": heldBoolean, "dotAll": heldBoolean,
+	"duration": heldNumber, "entryType": heldReference, "errno": heldNumber, "filename": heldReference,
+	"finalized": heldNumber, "flags": heldReference, "gid": heldNumber, "global": heldBoolean,
+	"groups": heldReference, "hasIndices": heldBoolean, "heapUsed": heldNumber, "ignoreCase": heldBoolean,
+	"index": heldNumber, "indices": heldReference, "ino": heldNumber, "input": heldReference,
+	"iterator": heldReference, "key": heldNumber, "kind": heldReference, "lastIndex": heldNumber,
+	"mark": heldReference, "measure": heldReference, "message": heldReference, "mode": heldNumber,
+	"mtime": heldReference, "mtimeMs": heldNumber, "multiline": heldBoolean, "name": heldReference,
+	"names": heldReference, "next": heldReference, "nlink": heldNumber, "nodeKind": heldNumber,
+	"now": heldReference, "offset": heldNumber, "on": heldReference, "part": heldNumber, "path": heldReference,
+	"planned": heldBoolean, "rdev": heldNumber, "regex": heldReference, "set": heldBoolean,
+	"setBlocking": heldReference, "size": heldNumber, "source": heldReference, "startTime": heldNumber,
+	"status": heldNumber, "sticky": heldBoolean, "string": heldReference, "symbolName": heldReference,
+	"symbolicLink": heldBoolean, "syscall": heldReference, "text": heldReference, "timeOrigin": heldNumber,
+	"type": heldNumber | heldReference, "uid": heldNumber, "unicode": heldBoolean, "unicodeSets": heldBoolean,
+	"value": heldNumber | heldBoolean | heldReference,
+}
 
 // holdBoxed is slot, a field of object read as a union, marked for settleHeldReads. name is the field's name as a C
 // expression and names what it can be. where is the read's site, file:line:column. The object and the slot are written

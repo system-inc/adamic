@@ -119,19 +119,20 @@ var runtimeNotYetKeyless = map[string]string{
 const runtimeNotYetKeylessPrefix = "adamic: panic: "
 
 // runtimeNotYetNativeForms is the closed allowlist of the stops native makes alone, each said as
-// "adamic: panic: <file>:<line>:<column>: <form> (reading 'key')", and the ruling that made it. The JavaScript
-// backend holds one value one way, so it has nothing to stop at: its run must equal Node's whole. A field held
-// as a bare number or boolean, read through a wider type, is the one such (Adamic, Dec 23, #nsg2vpm; lifted by
-// #wrgk8wr): the program is valid and Node is right, and how the object holds the field can't be known before
-// the read.
+// "adamic: panic: <file>:<line>:<column>: <form> (reading 'key')", or (writing 'key') for a write's, and the ruling
+// that made it. The JavaScript backend holds one value one way, so it has nothing to stop at: its run must equal
+// Node's whole. A field held as a bare number or boolean, read through a wider type, is one (Adamic, Dec 23,
+// #nsg2vpm), and a field held another way, written through a wider type, the other (#20e582f), both lifted by
+// #wrgk8wr: the program is valid and Node is right, and how the object holds the field can't be known before then.
 var runtimeNotYetNativeForms = map[string]string{
-	ir.FieldHeldBareStop: "#nsg2vpm",
+	ir.FieldHeldBareStop:    "#nsg2vpm",
+	ir.FieldHeldWrittenStop: "#20e582f",
 }
 
 // runtimeNotYetSitedMessage is a sited stop's whole stderr: the one anchored site, then the form and the key it
-// was reading. The file is the display name relative to the entry's directory, never a machine's path.
+// was reading or writing. The file is the display name relative to the entry's directory, never a machine's path.
 var runtimeNotYetSitedMessage = regexp.MustCompile(
-	`^adamic: panic: [^/\n:][^\n:]*\.(?:a|ts):[1-9][0-9]*:[1-9][0-9]*: (.+?) \(reading '[^\n]*'\)\n$`,
+	`^adamic: panic: [^/\n:][^\n:]*\.(?:a|ts):[1-9][0-9]*:[1-9][0-9]*: (.+?) \((reading|writing) '[^\n]*'\)\n$`,
 )
 
 // taskReference is a task named as the lists name one, #id.
@@ -146,7 +147,9 @@ func runtimeNotYetForm(stderr string) (string, string, bool) {
 		return "", "", false
 	}
 	if message := runtimeNotYetSitedMessage.FindStringSubmatch(stderr); message != nil {
-		if ruling, allowed := runtimeNotYetNativeForms[message[1]]; allowed {
+		// Only the write's form says it was writing.
+		ruling, allowed := runtimeNotYetNativeForms[message[1]]
+		if allowed && (message[2] == "writing") == (message[1] == ir.FieldHeldWrittenStop) {
 			return message[1], ruling, true
 		}
 	}
