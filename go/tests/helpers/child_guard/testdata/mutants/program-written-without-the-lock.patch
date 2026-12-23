@@ -1,0 +1,10 @@
+--- a/go/tests/helpers/child_guard/write_program.go
++++ b/go/tests/helpers/child_guard/write_program.go
+@@ -16,6 +16,6 @@
+ // enough, and lets tests write their programs at the same time. Trying again on `ETXTBSY` would only hide the race.
+ func WriteProgram(path string, contents []byte) error {
+ 	syscall.ForkLock.RLock()
+-	defer syscall.ForkLock.RUnlock()
++	syscall.ForkLock.RUnlock()
+ 	return os.WriteFile(path, contents, 0o755)
+ }

@@ -1,8 +1,6 @@
 package build_cache
 
 import (
-	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // compilerReportBuild is a real clang and a build platform whose triple isn't that clang's default, linux on the arch
@@ -104,23 +103,11 @@ func TestACompilerReportReadsTheBuildsTriplesConfigFromItsSystemDirectory(test *
 // copyExecutable copies the program at from to to, executable.
 func copyExecutable(test *testing.T, from, to string) {
 	test.Helper()
-	source, openError := os.Open(from)
-	if openError != nil {
-		test.Fatal(openError)
+	contents, readError := os.ReadFile(from)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	defer func() {
-		if closeError := source.Close(); closeError != nil {
-			test.Error(closeError)
-		}
-	}()
-	destination, openError := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
-	if openError != nil {
-		test.Fatal(openError)
-	}
-	if _, copyError := io.Copy(destination, source); copyError != nil {
-		test.Fatal(errors.Join(copyError, destination.Close()))
-	}
-	if closeError := destination.Close(); closeError != nil {
-		test.Fatal(closeError)
+	if writeError := child_guard.WriteProgram(to, contents); writeError != nil {
+		test.Fatal(writeError)
 	}
 }

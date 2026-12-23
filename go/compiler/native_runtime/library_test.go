@@ -18,6 +18,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // buildLogLine is a line BuildLog writes: kind, name, key12 or -, outcome, seconds, as go/compiler/native's build log
@@ -222,7 +223,7 @@ func TestRuntimeCacheConcurrentBuilders(test *testing.T) {
 		quote(log),
 		quote(compiler),
 	)
-	if writeError := os.WriteFile(wrapper, []byte(script), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(wrapper, []byte(script)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	files := []RuntimeFile{{"answer.c", []byte("int answer(void) { return 42; }\n")}}
@@ -688,7 +689,7 @@ for argument in "$@"; do case "$argument" in *.c) rules="$rules${rules:+
 printf '%s' "$rules"
 `
 	compiler := filepath.Join(directory, "clang")
-	if writeError := os.WriteFile(compiler, []byte(script), 0o755); writeError != nil {
+	if writeError := child_guard.WriteProgram(compiler, []byte(script)); writeError != nil {
 		test.Fatal(writeError)
 	}
 	var files []RuntimeFile

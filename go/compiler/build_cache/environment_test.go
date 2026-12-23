@@ -17,13 +17,7 @@ func hostileHome(test *testing.T) (home, marker string) {
 	home = test.TempDir()
 	marker = filepath.Join(home, "git-ran-the-homes-program")
 	program := filepath.Join(home, "program.sh")
-	if writeError := os.WriteFile(
-		program,
-		[]byte("#!/bin/sh\ntouch "+marker+"\nprintf 'token\\0'\ncat\n"),
-		0o755,
-	); writeError != nil {
-		test.Fatal(writeError)
-	}
+	writeExecutable(test, program, "#!/bin/sh\ntouch "+marker+"\nprintf 'token\\0'\ncat\n")
 	configuration := "[core]\n\tautocrlf = true\n\tfsmonitor = " + program + "\n" +
 		"[filter \"hostile\"]\n\tclean = " + program + "\n\tsmudge = " + program + "\n" +
 		"[alias]\n\tls-files = status\n"
@@ -91,10 +85,7 @@ func TestAToolIsTheProgramToolchainResolves(test *testing.T) {
 			"'\necho \"resources: " +
 			filepath.Dir(bin) +
 			"/lib\"\n"
-		write(test, bin, "adamic-fake-tool", script)
-		if changeModeError := os.Chmod(filepath.Join(bin, "adamic-fake-tool"), 0o755); changeModeError != nil {
-			test.Fatal(changeModeError)
-		}
+		writeExecutable(test, filepath.Join(bin, "adamic-fake-tool"), script)
 	}
 	fake(filepath.Join(directory, "bin"), "1.0")
 	fake(filepath.Join(elsewhere, "bin"), "2.0")
@@ -238,15 +229,11 @@ func TestASandboxDeclaresWhereToolsAndProductsLive(test *testing.T) {
 // Not parallel: test.Setenv.
 func TestAToolReportsUnderTheEnvironmentItsBuildRunsIn(test *testing.T) {
 	bin := filepath.Join(test.TempDir(), "bin")
-	write(
+	writeExecutable(
 		test,
-		bin,
-		"adamic-fake-tool",
+		filepath.Join(bin, "adamic-fake-tool"),
 		"#!/bin/sh\necho \"adamic-fake-tool, setting ${ADAMIC_FAKE_SETTING:-unset}\"\n",
 	)
-	if changeModeError := os.Chmod(filepath.Join(bin, "adamic-fake-tool"), 0o755); changeModeError != nil {
-		test.Fatal(changeModeError)
-	}
 	test.Setenv("ADAMIC_TOOLS", filepath.Dir(bin))
 	test.Setenv("ADAMIC_SANDBOX", "")
 	test.Setenv("ADAMIC_FAKE_SETTING", "the caller's")
