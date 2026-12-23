@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_run_paths/list_form.go
++++ b/go/command/steward/whole_run_paths/list_form.go
+@@ -120,9 +120,6 @@
+ 		if !isName {
+ 			return nil, fmt.Errorf("it holds %v where a member's name belongs", token)
+ 		}
+-		if _, isHeld := held[name]; isHeld {
+-			return nil, fmt.Errorf("it says %q twice", name)
+-		}
+ 		var value json.RawMessage
+ 		if valueError := decoder.Decode(&value); valueError != nil {
+ 			return nil, valueError

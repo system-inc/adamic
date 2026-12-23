@@ -21,4 +21,9 @@
         "go.work",
         "go.work.sum",
     ],
+    "neverJudge": {
+        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
+        "endings": ["_test.go", ".md", ".patch"],
+        "folders": ["testdata"],
+    },
 }

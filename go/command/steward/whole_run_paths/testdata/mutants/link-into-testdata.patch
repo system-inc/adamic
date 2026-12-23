@@ -1,0 +1,13 @@
+diff --git a/go/command/steward/whole_suite/testdata/x.go b/go/command/steward/whole_suite/testdata/x.go
+new file mode 100644
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/x.go
+@@ -0,0 +1 @@
++package whole_suite
+diff --git a/go/command/steward/whole_suite/x.go b/go/command/steward/whole_suite/x.go
+new file mode 120000
+--- /dev/null
++++ b/go/command/steward/whole_suite/x.go
+@@ -0,0 +1 @@
++testdata/x.go
+\ No newline at end of file
