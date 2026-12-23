@@ -19,7 +19,7 @@ import (
 // Node reads the source independently of both backends.
 func TestAsyncCompilerSuspensionsMatchNode(test *testing.T) {
 	test.Parallel()
-	compilerConcurrencyMatchesNode(test, "async.a", `async function decorate(text: string): Promise<string> {
+	compilerConcurrencyMatchesNode(test, `async function decorate(text: string): Promise<string> {
 const first = await Promise.resolve(text + '-one');
 await Promise.resolve();
 const second = await Promise.resolve(first + '-two');
@@ -37,7 +37,7 @@ console.log(String(version));
 
 func TestParallelCompilerSharedReferencesMatchNode(test *testing.T) {
 	test.Parallel()
-	compilerConcurrencyMatchesNode(test, "parallel.a", `import { parallelMap } from 'adamic';
+	compilerConcurrencyMatchesNode(test, `import { parallelMap } from 'adamic';
 const lookup: ReadonlyMap<string, string> = new Map([['a', 'value-' + 'a'], ['b', 'value-' + 'b']]);
 const pick = (item: string, index: number): string => (lookup.get(item) ?? 'missing') + ':' + index;
 function summarize(item: string, index: number): string { return pick(item, index); }
@@ -46,21 +46,22 @@ console.log(parallelMap(items, summarize).join('|'));
 `, "value-a:0|value-b:1\n")
 }
 
-func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected string) {
+func compilerConcurrencyMatchesNode(test *testing.T, source, expected string) {
 	test.Helper()
 	directory := test.TempDir()
-	path := filepath.Join(directory, name)
+	path := filepath.Join(directory, "program.a")
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	loader, absolutePathError := filepath.Abs(filepath.Join("..", "..", "tests", "oracle", "node", "node.mjs"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	run := func(environment []string, name string, arguments ...string) leak_check.Run {
-		return timerRun(test, environment, name, arguments...)
-	}
-	witness := run(nil, "node", "--disable-warning=ExperimentalWarning", loader, path)
+	// Each program is named in its own call, which is how the build floor reads it.
+	witness := timerRun(
+		test,
+		nil,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"../../tests/oracle/node/node.mjs",
+		path,
+	)
 	if witness.ExitCode != 0 || string(witness.Stdout) != expected || len(witness.Stderr) != 0 {
 		test.Fatalf("source Node: %+v", witness)
 	}
@@ -76,7 +77,14 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 	if writeError := os.WriteFile(backend, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	got := run(nil, "node", "--disable-warning=ExperimentalWarning", loader, backend)
+	got := timerRun(
+		test,
+		nil,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"../../tests/oracle/node/node.mjs",
+		backend,
+	)
 	if got.ExitCode != witness.ExitCode ||
 		!bytes.Equal(got.Stdout, witness.Stdout) ||
 		!bytes.Equal(got.Stderr, witness.Stderr) {
@@ -87,17 +95,14 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	got = run([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary)
+	got = timerRun(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary)
 	if got.ExitCode != witness.ExitCode ||
 		!bytes.Equal(got.Stdout, witness.Stdout) ||
 		!bytes.Equal(got.Stderr, witness.Stderr) {
 		test.Fatalf("ASan/UBSan native %+v differs from Node %+v", got, witness)
 	}
-	report, checkError := leak_check.Check(
-		leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(directory, "counted"), Execute: run},
-	)
-	if checkError != nil || report != "" {
-		test.Fatalf("leak check: %v %s", checkError, report)
+	if report := leak_check.Report(test, code, binary); report != "" {
+		test.Fatalf("leak check: %s", report)
 	}
 	test.Log("source Node, JavaScript, ASan/UBSan native and leak check agree")
 }
@@ -108,7 +113,6 @@ func TestAsyncOrdinaryCallableArgumentsMatchNode(test *testing.T) {
 	test.Parallel()
 	compilerConcurrencyMatchesNode(
 		test,
-		"async_arguments.a",
 		`async function describe(value: string = "fallback", ...rest: string[]): Promise<string> {
  const count = arguments.length;
  await Promise.resolve();
