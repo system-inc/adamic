@@ -260,8 +260,8 @@ func freshGoCache(test *testing.T) func() string {
 	}
 }
 
-// buildFreshTemplate builds the template with go's flags. Whether or not the build works, the answer names the directory
-// that was made, for the caller to remove.
+// buildFreshTemplate builds the template with go's flags. Whether or not the build works, the answer names the
+// directory that was made, for the caller to remove.
 func buildFreshTemplate(flags []string) (freshGoTemplate, error) {
 	directory, temporaryDirectoryError := os.MkdirTemp("", "buildcache-fresh-template-")
 	if temporaryDirectoryError != nil {
