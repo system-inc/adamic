@@ -9,6 +9,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/catalog"
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 )
 
 // The toolchain explain names is the one the go command selects from go.mod: its toolchain line over its go line.
@@ -57,7 +58,7 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
-	project, projectError := projectAt(root)
+	project, projectError := projectAt(root, whole_suite.NewSuite(whole_suite.Block))
 	if projectError != nil {
 		test.Fatal(projectError)
 	}
@@ -72,12 +73,13 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 
 // Verify runs side by side only the steps that read the tree: Box, Plan, Renames and Records; Vet, DarwinVet, Darwin
 // and CohereCheck; Catalog and CatalogApply. The library starts each run of consecutive Alongside steps of one phase
-// together, so the table is every step in order, its phase and whether it runs alongside. Every other step runs alone.
+// together, so the table is every step in order, its phase and whether it runs alongside. Every other step runs alone,
+// Products and Tests the last two, so nothing comes between the products settled and the tests that read them.
 func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
-	project, projectError := projectAt(root)
+	project, projectError := projectAt(root, whole_suite.NewSuite(whole_suite.Block))
 	if projectError != nil {
 		test.Fatal(projectError)
 	}
@@ -104,6 +106,7 @@ func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 		{"Mutants", report.PhaseTest, false},
 		{"AdmissionDelta", report.PhaseTest, false},
 		{"Adaptation", report.PhaseTest, false},
+		{"Products", report.PhaseTest, false},
 		{"Tests", report.PhaseTest, false},
 	}
 	got := make([]declared, 0, len(project.Verify.Steps))
