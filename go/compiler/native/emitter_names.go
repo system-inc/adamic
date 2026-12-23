@@ -87,6 +87,10 @@ func (nativeEmitter *emitter) semanticKey(value reflect.Value, visiting map[int]
 			if field == "DirectError" && value.Type() == reflect.TypeOf(ir.Throw{}) {
 				continue
 			}
+			// A binding's site is set only where native may stop at it, so other helpers keep their identities.
+			if field == "Where" && value.Type() == reflect.TypeOf(ir.Binding{}) && child.String() == "" {
+				continue
+			}
 			// Zero nullish metadata leaves preexisting helper identities unchanged.
 			if (field == "Nullish" || field == "ElementNullish") && child.Int() == 0 {
 				continue

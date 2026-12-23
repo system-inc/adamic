@@ -41,13 +41,18 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 			)
 		} else {
 			slot := nativeEmitter.temporary()
-			nativeEmitter.line(
-				"adamic_value *%s = adamic_object_optional_field(%s, %s, &%s);",
-				slot,
-				receiver,
-				key,
-				nativeEmitter.cache(),
-			)
+			lookup := fmt.Sprintf("adamic_object_optional_field(%s, %s, &%s)", receiver, key, nativeEmitter.cache())
+			if storage == ir.Union {
+				names, where := []string{write.Name}, ""
+				if expression.Key != nil {
+					names = expression.KeyNames
+				}
+				if read, isProperty := expression.Read.(ir.Property); isProperty {
+					where = read.ViewWhere
+				}
+				lookup = nativeEmitter.holdBoxed(receiver, lookup, key, names, where)
+			}
+			nativeEmitter.line("adamic_value *%s = %s;", slot, lookup)
 			field := unslotted(storage, slot+"->"+member(storage))
 			if storage.IsReference() {
 				left = nativeEmitter.own(

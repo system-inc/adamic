@@ -93,6 +93,12 @@ type emitter struct {
 	fieldOffsets  map[string]int
 	uniformShapes map[string][]string
 
+	// heldReads are the field reads held as a union, settled once every shape is declared, and bareFields
+	// the names those shapes hold bare (held_field_reads.go).
+	heldReads           []heldRead
+	bareFields          map[string]bool
+	unguardedFieldReads bool
+
 	// initialized is every global main declares, in the order their declarations run: modules in
 	// ECMAScript's order, and each module's from the top.
 	initialized []int
@@ -717,6 +723,15 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 				slot = fmt.Sprintf("(%s == NULL ? NULL : %s)", object, slot)
 			}
 		}
+		if expression.Of == ir.Union && !expression.Absent {
+			slot = nativeEmitter.holdBoxed(
+				object,
+				slot,
+				cString(expression.Name),
+				[]string{expression.Name},
+				expression.ViewWhere,
+			)
+		}
 		field := unslotted(expression.Of, fmt.Sprintf("%s->%s", slot, member(expression.Of)))
 		if expression.Of.IsMaybe() {
 			if expression.Readiness != "" && !expression.Absent {
@@ -747,6 +762,15 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			)
 			if expression.Optional {
 				lookup = fmt.Sprintf("(%s == NULL ? NULL : %s)", object, lookup)
+			}
+			if expression.Of == ir.Union {
+				lookup = nativeEmitter.holdBoxed(
+					object,
+					lookup,
+					cString(expression.Name),
+					[]string{expression.Name},
+					expression.ViewWhere,
+				)
 			}
 			nativeEmitter.line("adamic_value *%s = %s;", slot, lookup)
 			if expression.Readiness != "" {

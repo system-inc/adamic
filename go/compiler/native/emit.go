@@ -45,6 +45,10 @@ type EmitOptions struct {
 	// ladder's releases run on programs whose checks would otherwise be written in place. Only
 	// CWithOptions reads it.
 	LadderEveryStatement bool
+
+	// UnguardedFieldReads, for tests, writes every field read held as a union as its slot alone, so what
+	// the guard costs and changes can be read beside it (held_field_reads.go). Only CWithOptions reads it.
+	UnguardedFieldReads bool
 }
 
 // CWithOptions includes source metadata only for a debug build.
@@ -72,6 +76,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	if len(options) > 0 {
 		emitter.debug = options[0].Options.Debug
 		emitter.ladderEveryStatement = options[0].LadderEveryStatement
+		emitter.unguardedFieldReads = options[0].UnguardedFieldReads
 	}
 	// Suspension ownership is decided by function, not by program (#kha2ea0): each plan leaves out the
 	// bodies of functions that suspend (Function.Suspends), whose locals live in frame cells its entries
@@ -389,7 +394,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		"\tadamic_start(argc, argv);\n"+emitter.shapeChecks(),
 		1,
 	))
-	return unmarked(resolveSourceLines(builder.String(), "main.c"))
+	return unmarked(resolveSourceLines(emitter.settleHeldReads(builder.String()), "main.c"))
 }
 
 // mainParts groups main's statements, each one top-level statement's C (the last what main's scope

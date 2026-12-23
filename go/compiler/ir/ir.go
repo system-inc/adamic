@@ -545,6 +545,9 @@ type (
 type Binding struct {
 	Local int
 	Field string
+	// Where is the name's site, file:line:column, set only where it's read as a union, for native's stop
+	// (field_stops.go).
+	Where string
 }
 
 // Case is one switch case: the constants it matches, and what it runs.
