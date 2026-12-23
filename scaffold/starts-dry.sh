@@ -25,10 +25,9 @@ fork() { printf '%s clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) 
 python3 -I - "$TMPDIR/started.jsonl" << 'PYTHON' || { echo KIT FAIL; exit 1; }
 import json, sys
 said = {(row["by"], row["program"], row.get("inPlace", False)): (row["times"], row["paths"]) for row in map(json.loads, open(sys.argv[1]))}
-flow, built = '/tmp/go-buildN/b001/flow.test', '/tmp/TestItN/001/built'
+flow, built = '/tmp/go-buildN/bN/flow.test', '/tmp/TestItN/N/built'
 want = {(flow, '/usr/bin/env', False), ('/usr/bin/env', '/usr/bin/git', True), (flow, '/bin/sh', False),
         ('/bin/sh', '/usr/bin/sed', False), (flow, built, False), (built, '/usr/bin/true', False)}
-want = {(by.replace('b001', 'bN'), program.replace('b001', 'bN').replace('/001/', '/N/'), place) for by, program, place in want}
 print(*sorted(said), sep='\n')
 print('PASS starts' if set(said) == want else 'FAIL starts, wanted %s' % sorted(want))
 sys.exit(0 if set(said) == want else 1)
