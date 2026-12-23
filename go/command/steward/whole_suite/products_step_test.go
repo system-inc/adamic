@@ -313,17 +313,21 @@ func TestAnEditToEitherStepsScriptMovesEveryKey(test *testing.T) {
 	change := gate.Change{Base: fixture.base, Candidate: fixture.base,
 		Repository: filepath.Join(fixture.made.Root, ".git")}
 	held := map[string]string{}
+	const edit = "# edited\n"
 	for _, row := range []struct {
-		name string
-		edit func(scripts *suiteScripts)
+		name  string
+		edits suiteScripts
 	}{
-		{"nothing", func(*suiteScripts) {}},
-		{"the whole recipe", func(scripts *suiteScripts) { scripts.Whole += "# edited\n" }},
-		{"Products' script", func(scripts *suiteScripts) { scripts.Products += "# edited\n" }},
-		{"Tests' script", func(scripts *suiteScripts) { scripts.Tests += "# edited\n" }},
+		{"nothing", suiteScripts{}},
+		{"the whole recipe", suiteScripts{Whole: edit}},
+		{"Products' script", suiteScripts{Products: edit}},
+		{"Tests' script", suiteScripts{Tests: edit}},
 	} {
-		scripts := keyedScripts
-		row.edit(&scripts)
+		scripts := suiteScripts{
+			Whole:    keyedScripts.Whole + row.edits.Whole,
+			Products: keyedScripts.Products + row.edits.Products,
+			Tests:    keyedScripts.Tests + row.edits.Tests,
+		}
 		inputs, inputsError := gateInputsOf(change, scripts)
 		if inputsError != nil {
 			test.Fatal(inputsError)
