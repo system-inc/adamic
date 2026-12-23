@@ -44,9 +44,6 @@ type walkScope struct {
 	inputs []walkInputs
 	// filesUses are the places the function uses a product's Files other than to give it a value.
 	filesUses []walkFilesUse
-	// roots are what collect read, and changedLocals changedLocal's answers by name, made when one is first asked for.
-	roots         []ast.Node
-	changedLocals map[string]string
 }
 
 // A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment,
@@ -159,7 +156,6 @@ func (scope *walkScope) local(name string) *walkLocal {
 // collect reads a body for its calls, its returns, and every declaration and assignment of a name, keeping the stack
 // of function literals each sits in.
 func (scope *walkScope) collect(root ast.Node) {
-	scope.roots = append(scope.roots, root)
 	var literals []*ast.FuncLit
 	var stack []ast.Node
 	ast.Inspect(root, func(node ast.Node) bool {
@@ -818,9 +814,7 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
 			case value.Why != "":
 				return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
 			}
-			if followed.changed == "" {
-				followed.changed = scope.changedLocal(typed.Name)
-			}
+			followed.local = true
 			return followed
 		}
 		if typed.Name == "nil" && scope.predeclared("nil") {
@@ -929,8 +923,8 @@ func (scope *walkScope) variadicList(call *ast.CallExpr, index int, place *ast.F
 	}
 	list.partial = spreadList.partial || spreadList.parameter >= 0
 	list.opaque = spreadList.opaque
-	if spreadList.named && spreadList.changed != "" {
-		spreadList.why = "a list " + spreadList.changed + " does more than read"
+	if spreadList.named && spreadList.local {
+		spreadList.why = "a list written elsewhere that a local holds"
 	}
 	if spreadList.why != "" {
 		// A spread it can't read is one argument, said why.
@@ -1210,6 +1204,9 @@ func (scope *walkScope) constrained(parameters *ast.FieldList) {
 	}
 }
 
+// inputsFields are build_cache.Inputs' fields in their order, held to the type itself by a test.
+var inputsFields = []string{"Name", "Files", "Flags", "Toolchain", "Modules", "Unreached"}
+
 // shapedAsInputs says a struct type has the fields of build_cache.Inputs: a value of it becomes one with no type
 // written, or by a conversion in another package.
 func shapedAsInputs(structure *ast.StructType) bool {
@@ -1219,7 +1216,7 @@ func shapedAsInputs(structure *ast.StructType) bool {
 			names = append(names, name.Name)
 		}
 	}
-	return slices.Equal(names, []string{"Name", "Files", "Flags", "Toolchain", "Modules"})
+	return slices.Equal(names, inputsFields)
 }
 
 // inputsType says a composite literal's type is build_cache.Inputs, written through the file's import of it.
@@ -1307,8 +1304,8 @@ func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
 	if !adds {
 		return Site{}, false
 	}
-	if list.changed != "" {
-		list = walkList{parameter: -1, why: "a list " + list.changed + " does more than read"}
+	if list.local {
+		list = walkList{parameter: -1, why: "a list a local holds"}
 	}
 	site := Site{
 		File:     scope.file.name,

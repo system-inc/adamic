@@ -25,40 +25,28 @@ type walkMention struct {
 // a key of the same name is another's. A local of the same name is noted too: which of the two a name means takes the
 // blocks they sit in, so a variable sharing its name with a local is one the walker doesn't read.
 func (scope *walkScope) mentioned(name *ast.Ident, stack []ast.Node) {
-	if !scope.group.variables[name.Name] {
+	if !scope.group.variables[name.Name] || len(stack) < 2 {
 		return
 	}
-	if scope.declaration == nil && len(stack) > 1 {
-		if spec, isSpec := stack[len(stack)-2].(*ast.ValueSpec); isSpec && declares(spec, name) {
-			return
-		}
-	}
-	if mention, isUse := mentionOf(name, stack); isUse {
-		scope.mentions = append(scope.mentions, mention)
-	}
-}
-
-// mentionOf is how what a name sits in uses it, the name last in stack, and false for a field, a method or a key of
-// the name.
-func mentionOf(name *ast.Ident, stack []ast.Node) (walkMention, bool) {
 	mention := walkMention{name: name}
-	if len(stack) < 2 {
-		return mention, false
-	}
 	switch parent := stack[len(stack)-2].(type) {
 	case *ast.SelectorExpr:
 		if parent.Sel == name {
-			return mention, false
+			return
 		}
 	case *ast.KeyValueExpr:
 		if parent.Key == ast.Expr(name) {
-			return mention, false
+			return
 		}
 	case *ast.Field:
 		if len(stack) > 3 {
 			if _, isStruct := stack[len(stack)-4].(*ast.StructType); isStruct && parent.Type != ast.Expr(name) {
-				return mention, false
+				return
 			}
+		}
+	case *ast.ValueSpec:
+		if scope.declaration == nil && declares(parent, name) {
+			return
 		}
 	case *ast.RangeStmt:
 		mention.read = parent.X == ast.Expr(name)
@@ -67,7 +55,7 @@ func mentionOf(name *ast.Ident, stack []ast.Node) (walkMention, bool) {
 			mention.reader = parent
 		}
 	}
-	return mention, true
+	scope.mentions = append(scope.mentions, mention)
 }
 
 // declares says a declaration is the one that names name, rather than one whose value mentions it.
@@ -211,9 +199,7 @@ func joined(parts []walkList) walkList {
 		if whole.why == "" {
 			whole.why = part.why
 		}
-		if whole.changed == "" {
-			whole.changed = part.changed
-		}
+		whole.local = whole.local || part.local
 		whole.named = whole.named || part.named
 		whole.values = append(whole.values, part.values...)
 	}
