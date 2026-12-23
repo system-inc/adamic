@@ -300,7 +300,7 @@ func refusedBy(refusals []Refusal) []string {
 // names, a look that found nothing asks whether something is there now, and one through a link asks the link too. What
 // the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
 // question of whether it's there; a link's own text left unasked; a child's reads left out; a `..` after a link taken
-// back beside it; a link a `..` came out of left unasked; a pipe written to taken for a file.
+// back beside it; a link a `..` came out of left unasked.
 func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -348,8 +348,6 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 unlinkat(` + at("/tmp/x/l") + `, 0) = 0`, "content lib/a.txt\n"},
 		{"the text of a link in /proc", `201 readlinkat(AT_FDCWD, "/proc/self/exe", 0x7f, 4096) = 20
 201 readlinkat(AT_FDCWD, "/proc/self/fd/3", 0x7f, 4096) = 20`, ""},
-		{"its own error output, a pipe",
-			`201 openat(AT_FDCWD, "/dev/stderr", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3<pipe:[77]>`, ""},
 		{"its own program by /proc", `201 newfstatat(AT_FDCWD, "/proc/self/exe", 0x7f, 0) = 0`, ""},
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
@@ -430,7 +428,8 @@ func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
 // a tracked file the run wrote left unsaid; an open that may make a file taken for one that did; what a run moved left
 // unsaid; a look that found nothing asked whole, or without the folder it ended in; a folder put in another's place
 // left unsaid; a write not followed through the tree's links, or the run's own; a folder never asked whether it's a
-// repository; a look, a write, another package's write or a `..` by way of a link in /proc taken for the machine's own.
+// repository; a look, a write, another package's write or a `..` by way of a link in /proc taken for the machine's own;
+// a pipe written to taken for a file.
 func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -486,6 +485,9 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 			[]string{"040000 c4 lib/deep", "160000 c4 lib/deep"}, nil, ""},
 		{"no repository at a folder another package made one in", missing("deep/.git"), nil,
 			otherWrote("/w/tree/lib/deep/.git"), "Git lib/deep/.git"},
+		{"a file it read, its error output a pipe",
+			`201 openat(AT_FDCWD, "/dev/stderr", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3<pipe:[77]>
+` + reads("a.txt"), []string{"100644 c2 lib/a.txt", "100644 c9 lib/a.txt"}, nil, ""},
 		{"a file by the folder /proc says it's in",
 			`201 newfstatat(AT_FDCWD, "/proc/self/cwd/a.txt", 0x7f, 0) = 0`, nil, nil,
 			"ThroughProcess /proc/self/cwd/a.txt"},
