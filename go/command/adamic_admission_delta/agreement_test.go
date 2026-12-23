@@ -2,12 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // agreementCompiler is a fake head compiler for the agreement mode. Its lowering refuses a program holding the line
@@ -1129,17 +1131,34 @@ func TestAgreementGivesNodeTheJsonTypesTool(test *testing.T) {
 }
 
 // A native build is a compile, so it runs under --compile-timeout, not the runtime's --timeout: slow.a's build sleeps
-// past the runtime limit and well inside the compile limit, and agrees. Before any program builds, one program of a
-// single line builds natively, so a cold build cache makes the runtime's archives once; when that build fails, the run
-// is void, naming it, and no program is judged as if its own build had failed (#x0zh2gq: every native build of a cold
-// box timed out under the runtime limit). Mutants (agreement.mutants.md): the native build under the runtime limit,
-// so slow.a is void; the warm-up's failure ignored, so the run reads every program as failing to build natively.
+// twice the runtime limit, well inside the compile limit, and agrees. Node and the program have to finish inside the
+// runtime limit, so a run where a slow box kept one of them past it is run again with both times doubled. Before any
+// program builds, one program of a single line builds natively, so a cold build cache makes the runtime's archives
+// once; when that build fails, the run is void, naming it, and no program is judged as if its own build had failed
+// (#x0zh2gq: every native build of a cold box timed out under the runtime limit). Mutants (agreement.mutants.md): the
+// native build under the runtime limit, so slow.a is void; the warm-up's failure ignored, so the run reads every
+// program as failing to build natively.
 func TestAgreementNativeBuildsUnderTheCompileLimit(test *testing.T) {
 	test.Parallel()
 	dir, sha, head := agreementFixture(test, []agreementSource{{"corpus/slow.a", "print: 42\nnative: echo 42\n"}})
 	slow := filepath.Join(test.TempDir(), "slow-adamic")
-	writeExecutable(test, slow, "#!/bin/sh\nif [ \"$1\" = build ]; then sleep 2; fi\nexec "+head+" \"$@\"\n")
-	observation, report := agreementCommand(test, dir, sha, slow, "--timeout", "1s", "--compile-timeout", "20s")
+	var observation observation
+	var report agreementReport
+	for limit := time.Second; ; limit *= 2 {
+		writeExecutable(test, slow, fmt.Sprintf(
+			"#!/bin/sh\nif [ \"$1\" = build ]; then sleep %d; fi\nexec %s \"$@\"\n",
+			int((2*limit).Seconds()),
+			head,
+		))
+		observation, report = agreementCommand(test, dir, sha, slow, "--timeout", limit.String())
+		var slowed []string
+		if report.Void && !strings.Contains(report.VoidReason, "native compile") {
+			slowed = append(slowed, report.VoidReason)
+		}
+		if !tooSlow(test, limit, slowed) {
+			break
+		}
+	}
 	if observation.Exit != 0 || report.Agreeing != 1 || report.Void {
 		test.Fatalf(
 			"exit %d, %+v, want slow.a agreeing under the compile limit: %s",

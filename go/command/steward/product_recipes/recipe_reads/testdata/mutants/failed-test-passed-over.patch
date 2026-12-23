@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -92,7 +92,7 @@
+@@ -94,7 +94,7 @@
  	// unheard is what the row says for good of what this run couldn't hear.
  	var unheard []string
  	for _, test := range tests {

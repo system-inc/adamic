@@ -234,9 +234,8 @@ func TestAReadingHoldsOnlyTheListsAnImportCanMean(test *testing.T) {
 }
 
 // A list with an element assigned after it's made isn't the list it was made as: a local's is unread, and an element of
-// a product's own Files is a site no list names, whether it's assigned, copied over, or in a slice of them. Mutants: a
-// local's element assigned and not asked about, and LLocal and LCopied read a/one.txt; an element of Files passed over,
-// and its three sites are missing.
+// a product's own Files is a site no list names, whether it's assigned, copied over, or in a slice of them. Mutant: an
+// element of Files assigned and passed over, and LElement's site is missing.
 func TestBuildSiteAListWithAnElementAssignedIsUnread(test *testing.T) {
 	test.Parallel()
 	source := "package fixture\n\n" + buildSiteFixtureImports + `

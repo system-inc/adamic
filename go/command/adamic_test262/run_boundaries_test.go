@@ -6,6 +6,10 @@ import (
 	"time"
 )
 
+// hangLimit ends a command that never ends on its own. Nothing measures a command against it: a machine running every
+// package at once can take many seconds to start one that finishes in milliseconds.
+const hangLimit = 5 * time.Minute
+
 func TestRunProgramFractionalCpuBudget(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
@@ -32,7 +36,7 @@ func TestRunCommandExactCaptureCapacity(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got := runCommandWithLimit(5*time.Second, nil, 3, "/bin/sh", "-c", testCase.command)
+			got := runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", testCase.command)
 			if got != testCase.want {
 				test.Fatalf("exact capture capacity: got %+v, want %+v", got, testCase.want)
 			}
@@ -55,7 +59,7 @@ func TestRunCommandCaptureLimit(test *testing.T) {
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			if got := runCommandWithLimit(5*time.Second, nil, 3, "/bin/sh", "-c", one.command); got != one.want {
+			if got := runCommandWithLimit(hangLimit, nil, 3, "/bin/sh", "-c", one.command); got != one.want {
 				test.Fatalf("capture overflow: got %+v, want %+v", got, one.want)
 			}
 		})

@@ -6,14 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/javascript"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 	"github.com/system-inc/adamic/go/internal/leak_check"
 )
 
@@ -60,17 +58,7 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 		test.Fatal(absolutePathError)
 	}
 	run := func(environment []string, name string, arguments ...string) leak_check.Run {
-		command, release := bounded_run.Command(10*time.Second, name, arguments...)
-		defer release()
-		command.Env = append(os.Environ(), environment...)
-		var stdout bytes.Buffer
-		var stderr bytes.Buffer
-		command.Stdout, command.Stderr = &stdout, &stderr
-		runError := command.Run()
-		if command.ProcessState == nil {
-			test.Fatalf("running %s: %v", name, runError)
-		}
-		return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
+		return timerRun(test, environment, name, arguments...)
 	}
 	witness := run(nil, "node", "--disable-warning=ExperimentalWarning", loader, path)
 	if witness.ExitCode != 0 || string(witness.Stdout) != expected || len(witness.Stderr) != 0 {

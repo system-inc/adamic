@@ -12,6 +12,10 @@ import (
 	"time"
 )
 
+// hangLimit ends a program that never ends. No measurement here is judged against it: a machine running every package
+// at once can take many seconds to start one that finishes in milliseconds.
+const hangLimit = 5 * time.Minute
+
 // megabytes is a peak as the tests' messages print it.
 func megabytes(bytes int64) string {
 	return fmt.Sprintf("%.1f MB", float64(bytes)/(1<<20))
@@ -42,7 +46,7 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 	// Not parallel: each run's peak is read against the 256 MB this process holds in held until the test's last line,
 	// which a parallel subtest would run after.
 	test.Run("ThroughTheReaper", func(test *testing.T) {
-		result := Run(built, []string{"/bin/echo", "hi"}, "", 20*time.Second, Environment())
+		result := Run(built, []string{"/bin/echo", "hi"}, "", hangLimit, Environment())
 		if result.Failure != "" {
 			test.Fatalf("/bin/echo through the reaper: %s", result.Failure)
 		}
@@ -57,7 +61,7 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 	// Not parallel: each run's peak is read against the 256 MB this process holds in held until the test's last line,
 	// which a parallel subtest would run after.
 	test.Run("Directly", func(test *testing.T) {
-		result := Run("", []string{"/bin/echo", "hi"}, "", 20*time.Second, Environment())
+		result := Run("", []string{"/bin/echo", "hi"}, "", hangLimit, Environment())
 		if result.Failure != "" {
 			test.Fatalf("/bin/echo started directly: %s", result.Failure)
 		}
@@ -133,7 +137,7 @@ func TestARunReadsItsInputOnStandardInput(test *testing.T) {
 	if writeError := os.WriteFile(input, []byte(">ONE Homo sapiens alu\nGGCCGGGCGCGG\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	result := Run("", []string{"/bin/cat"}, input, 20*time.Second, Environment())
+	result := Run("", []string{"/bin/cat"}, input, hangLimit, Environment())
 	if result.Failure != "" || result.Stdout != ">ONE Homo sapiens alu\nGGCCGGGCGCGG\n" {
 		test.Fatalf("cat with an input printed %q, failure %q; want the input back", result.Stdout, result.Failure)
 	}
@@ -141,7 +145,7 @@ func TestARunReadsItsInputOnStandardInput(test *testing.T) {
 		"",
 		[]string{"/bin/cat"},
 		filepath.Join(test.TempDir(), "missing.txt"),
-		20*time.Second,
+		hangLimit,
 		Environment(),
 	)
 	if !strings.HasPrefix(missing.Failure, "its input can't be opened: ") {

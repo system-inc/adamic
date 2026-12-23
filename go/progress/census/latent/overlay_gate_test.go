@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -122,7 +123,9 @@ func TestTheLatentOverlayIsKeyedByThePackageItsSourcesImport(test *testing.T) {
 	test.Parallel()
 	inputs := latentCensusOverlayInputs(test)
 	const file = "go/progress/census/module_format/format.go"
-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, slices.Clone(inputs.Files), func(
+		root string,
+	) (string, error) {
 		return build_cache.Key(root, inputs)
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)

@@ -2,6 +2,7 @@ package product_recipes
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -26,7 +27,7 @@ const ReasonWanted = "<why these don't matter, or which flag holds them>"
 var jobPattern = regexp.MustCompile(`^J-[0-9a-z]{7}$`)
 
 // Refusal is why row can't stand, "" when it can: it names a job that covered it or says why none did, and not both,
-// and its note has no reason left to give.
+// and its note has no reason left to give and gives none for a whole folder at the tree's top.
 func (row CoveredRecipe) Refusal() string {
 	named, reasoned := jobPattern.MatchString(row.Run), strings.TrimSpace(row.Unrun) != ""
 	switch {
@@ -37,6 +38,15 @@ func (row CoveredRecipe) Refusal() string {
 		return "want the job that covered it in run, or in unrun why none did, and not both"
 	case strings.Contains(row.Note, ReasonWanted):
 		return "its note still wants the reason in place of " + ReasonWanted
+	}
+	if _, said, isSaid := strings.Cut(row.Note, ReadBefore); isSaid {
+		named, _, _ := strings.Cut(said, ": ")
+		for _, place := range strings.Split(named, ", ") {
+			if top := strings.TrimSuffix(place, "/"); !strings.Contains(top, "/") && path.Ext(top) == "" {
+				return fmt.Sprintf("its note explains all of %q, a folder at the tree's top, so nothing read later "+
+					"would be asked about: name the folders below it", top)
+			}
+		}
 	}
 	return ""
 }

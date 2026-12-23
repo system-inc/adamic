@@ -1,7 +1,6 @@
 package native
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,29 +22,17 @@ type asyncCountProtocolResult struct {
 
 func asyncCountProtocolRun(test *testing.T, command string, arguments ...string) asyncCountProtocolResult {
 	test.Helper()
-	process, cancel := bounded_run.Command(10*time.Second, command, arguments...)
-	defer cancel()
 	leaks := "0"
 	if goruntime.GOOS == "linux" {
 		leaks = "1"
 	}
-	process.Env = append(
-		os.Environ(),
-		"ASAN_OPTIONS=detect_leaks="+leaks+":halt_on_error=1",
-		"UBSAN_OPTIONS=halt_on_error=1",
+	stdout, stderr, runError := runToExit(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=" + leaks + ":halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
+		command,
+		arguments...,
 	)
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	process.Stdout, process.Stderr = &stdout, &stderr
-	runError := process.Run()
-	exit := 0
-	if runError != nil {
-		if process.ProcessState == nil {
-			test.Fatal(runError)
-		}
-		exit = process.ProcessState.ExitCode()
-	}
-	return asyncCountProtocolResult{stdout.Bytes(), stderr.Bytes(), exit}
+	return asyncCountProtocolResult{stdout, stderr, exitStatus(runError)}
 }
 
 const asyncCountProtocol = `#include "async.h"

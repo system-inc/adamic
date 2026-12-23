@@ -421,7 +421,8 @@ class DeadlineBoundaries(unittest.TestCase):
 
 if sys.platform == 'linux':
     class CompilerSupervisor(unittest.TestCase):
-        # timeout is run_compiler's own deadline, the subject of these tests, not a bound on them.
+        # timeout is run_compiler's own deadline. It is the subject of a test whose compiler has to miss it, and only
+        # ends a hang in one whose compiler has to finish.
         def invoke(self, folder, source, timeout):
             env = dict(os.environ, STAGE3_VERDICT_CASE='fixture', STAGE3_VERDICT_SIDE='reference')
             with (folder / 'stdout').open('wb') as stdout, (folder / 'stderr').open('wb') as stderr:
@@ -449,7 +450,7 @@ if sys.platform == 'linux':
             self.enterContext(patch('signal.pidfd_send_signal', record_pidfd))
             source = """
     import subprocess, sys
-    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(4)'],
+    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],
                              start_new_session=True)
     print(child.pid, flush=True)
     """
@@ -459,7 +460,9 @@ if sys.platform == 'linux':
                 own_pid = child.pid
                 self.addCleanup(self.assertEqual, requests, [('kill', own_pid, signal.SIGTERM)])
                 folder = Path(scratch)
-                result = self.invoke(folder, source, 3)
+                # The compiler finishes and its detached child would outlive it by a minute, so only the reap ends the
+                # child, however long a busy box takes to start them.
+                result = self.invoke(folder, source, 300)
                 self.assertEqual(result.returncode, 0)
                 pid = int((folder / 'stdout').read_text())
                 self.assertFalse(Path(f'/proc/{pid}').exists())
@@ -925,13 +928,17 @@ class OwnershipRuling(unittest.TestCase):
 
 
 class AdmissionFence(unittest.TestCase):
+    # How far off the deadline is for an owner that has to refuse for another reason: far past what a busy machine takes
+    # to reach the refusal, since an owner that found its deadline gone would refuse for that instead.
+    FAR_SECONDS = 300
+
     def test_owner_reports_pidfd_open_failure_cause(self):
         causes = ((errno.ENOSYS, 'the host has no pidfds'),
                   (errno.EMFILE, 'the process reached its descriptor limit'))
         for (code, expected), (_, other) in (causes, causes[::-1]):
             with self.subTest(errno=errno.errorcode[code]), tempfile.TemporaryDirectory() as scratch:
                 receipt = Path(scratch) / 'actual.owner.json'
-                expiry = time.monotonic() + 5
+                expiry = time.monotonic() + self.FAR_SECONDS
                 diagnostic = StringIO()
                 with patch('compiler_process.os.pidfd_open', side_effect=OSError(code, os.strerror(code))), \
                         patch('compiler_process.subprocess.Popen') as launch, \
@@ -958,7 +965,7 @@ class AdmissionFence(unittest.TestCase):
                     return f'Pid:\t{foreign_pid}\n'
                 return read_text(path, *args, **kwargs)
 
-            expiry = time.monotonic() + 5
+            expiry = time.monotonic() + self.FAR_SECONDS
             diagnostics = StringIO()
             supervisor = SimpleNamespace(returncode=0, communicate=lambda **_: (b'0', None))
             with patch.object(Path, 'read_text', read), \

@@ -292,7 +292,9 @@ func TestTheMovesProductsAreKeyedByTheCodeThatBuildsThem(test *testing.T) {
 		"go/tests/oracle/oracle_test.go",
 		"go/tests/oracle/cache_test.go",
 	} {
-		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
+		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, slices.Clone(inputs.Files), func(
+			root string,
+		) (string, error) {
 			return build_cache.Key(root, inputs)
 		}); checkKeyError != nil {
 			test.Error(checkKeyError)

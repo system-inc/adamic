@@ -631,7 +631,8 @@ func TestAProgramReadingAFileBesideItsSourcesIsRefused(test *testing.T) {
 }
 
 // Replacing the generated bindings at the same path changes the IR's key: the
-// environment value alone cannot name the declarations the loader reads.
+// environment value alone cannot name the declarations the loader reads. Editing
+// them behind a link does too, since the loader reads through one.
 func TestAppleBindingsContentsAtTheSamePathMoveTheKey(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
@@ -682,5 +683,16 @@ func TestAppleBindingsContentsAtTheSamePathMoveTheKey(test *testing.T) {
 	}
 	if !slices.Equal(flags, want) {
 		test.Fatalf("binding file flags: got %v, want %v", flags, want)
+	}
+	linked := filepath.Join(directory, "linked")
+	write(linked, "export const value: number;\n")
+	bindings = filepath.Join(directory, "link")
+	if linkError := os.Symlink(linked, bindings); linkError != nil {
+		test.Fatal(linkError)
+	}
+	behind := keyOf(test, inputsOf(test, read, Options{}, under))
+	write(linked, "export const value: string;\n")
+	if keyOf(test, inputsOf(test, read, Options{}, under)) == behind {
+		test.Fatal("different binding contents behind the same link kept the lowering key")
 	}
 }

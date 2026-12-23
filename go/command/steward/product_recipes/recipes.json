@@ -60,6 +60,12 @@
         "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
     },
     {
+        "package": "go/command/steward/unit_key/build_sites",
+        "function": "TestTheInputsFieldsAreTheirTypesOwn",
+        "digest": "a27c0f54c226b4b66c67d962c1a9091775733c4199d28a5638e013dedf08d20a",
+        "unrun": "It builds nothing: it reads the names of build_cache.Inputs' fields."
+    },
+    {
         "package": "go/compiler/bridge/typescript_go",
         "function": "bridgeProductGet",
         "digest": "8a9b86a10d67877c8ec9c44fc7a8851e1c642876cb0834db8a57604bc20c3202",
@@ -425,7 +431,7 @@
     {
         "package": "go/compiler/native/runtime_products",
         "function": "TestNoSettingAnArchiveSaysMissesReaches",
-        "digest": "119943c8ecf36ee4638ebe5bdb754bdd0ef15441a37d7a236ba2df92d7b6872c",
+        "digest": "1c2f7c7c759ff86d92e15f72016b6bc400f6c77558904a004f5792ea449ae88b",
         "unrun": "It builds nothing: it asks for each archive's request and keys it."
     },
     {
@@ -463,7 +469,7 @@
     {
         "package": "go/internal/lowered",
         "function": "inputsOf",
-        "digest": "e674f781478c54b99e13a04d58d32eeb41605f6ef3bc563deeed88347c41ec59",
+        "digest": "e6d85be1a42bdd4746aae975950ed48a2dbf86a9e54cc193a3b86a6883a41b32",
         "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
     },
     {

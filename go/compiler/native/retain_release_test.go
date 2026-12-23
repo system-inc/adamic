@@ -1,19 +1,16 @@
 package native
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 // Observe only calls from the tested inline wrappers, then execute the real slow
@@ -277,30 +274,28 @@ func retainReleaseCheck(test *testing.T, kind string, tsan, mutant bool) {
 		if tsan && mutant {
 			argument = "shared-race"
 		}
-		command, release := bounded_run.Command(10*time.Second, filepath.Join(directory, name), argument)
-		command.Env = append(
-			os.Environ(),
-			"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
-			"UBSAN_OPTIONS=halt_on_error=1",
-			"TSAN_OPTIONS=halt_on_error=1",
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{
+				"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
+				"UBSAN_OPTIONS=halt_on_error=1",
+				"TSAN_OPTIONS=halt_on_error=1",
+			},
+			filepath.Join(directory, name),
+			argument,
 		)
-		var stdout bytes.Buffer
-		var stderr bytes.Buffer
-		command.Stdout, command.Stderr = &stdout, &stderr
-		runError := command.Run()
-		output := stderr.String()
-		release()
+		output := string(stderr)
 		if mutant {
-			if runError == nil || (!strings.Contains(string(output), "must redirect ownership") &&
-				!strings.Contains(string(output), "ThreadSanitizer: data race")) {
+			if runError == nil || (!strings.Contains(output, "must redirect ownership") &&
+				!strings.Contains(output, "ThreadSanitizer: data race")) {
 				test.Fatalf("%s survived or failed differently: %v\n%s", name, runError, output)
 			}
-			test.Logf("%s caught: %s", name, strings.SplitN(string(output), "\n", 2)[0])
+			test.Logf("%s caught: %s", name, strings.SplitN(output, "\n", 2)[0])
 		} else if runError != nil ||
-			stdout.String() != "ownership clean\n" ||
-			strings.Contains(string(output), "ThreadSanitizer:") ||
-			strings.Contains(string(output), "ERROR:") {
-			test.Fatalf("%s: %v\nstdout: %s\nstderr: %s", kind, runError, stdout.String(), output)
+			string(stdout) != "ownership clean\n" ||
+			strings.Contains(output, "ThreadSanitizer:") ||
+			strings.Contains(output, "ERROR:") {
+			test.Fatalf("%s: %v\nstdout: %s\nstderr: %s", kind, runError, stdout, output)
 		}
 	}
 }

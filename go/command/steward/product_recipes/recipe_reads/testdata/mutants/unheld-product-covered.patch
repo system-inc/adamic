@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -115,7 +115,7 @@
+@@ -120,7 +120,7 @@
  	}
  	said := heardIn(through, ran.Builds)
  	notes = append(notes, said.notes()...)
