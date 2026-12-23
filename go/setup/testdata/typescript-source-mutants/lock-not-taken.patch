@@ -1,0 +1,7 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -217,3 +217,3 @@
+ 	(
+-		flock 9 || sandboxedJobFail "couldn't wait for another command's copy of $source" || exit 1
++		true || sandboxedJobFail "couldn't wait for another command's copy of $source" || exit 1
+ 		if [ -e "$copy" ] || [ -L "$copy" ]; then

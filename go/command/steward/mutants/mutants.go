@@ -7,6 +7,7 @@ package mutants
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -38,8 +39,18 @@ var MutantsInputs = gate.Inputs{
 	Note:     "a mutant's run reads whatever its test reads, in a checkout of the candidate with its patch applied",
 }
 
-// treeName is the name of the one directory the step's scratch holds at a time: a mutant's checkout.
+// treeName is the name of a mutant's checkout in the step's scratch, before the place of its row among those run.
 const treeName = "tree"
+
+// temporaryName is the name of a row's temporary directory beside its checkout, before the same place.
+const temporaryName = "tmp"
+
+// jobTemporaryVariable names the temporary directory to go/setup/sandboxed-job.sh, which otherwise gives every command
+// of a job the scratch's one.
+const jobTemporaryVariable = "SANDBOXED_JOB_TMPDIR"
+
+// redOnAnotherTest is the rule of a run that failed without its test's own failure.
+const redOnAnotherTest = "MutantRedOnAnotherTest"
 
 // inTree is the script bash runs a mutant's Run command with: in the mutant's checkout, its first argument, in a
 // bash of its own, as a person runs the command from the root.
@@ -63,12 +74,22 @@ const lastLinesKept = 8
 // the row's patch is applied with git apply, and its Run command runs in bash, with the gate's variables. The mutant
 // holds when the run exits other than 0 and says its test's own failure: Go's `--- FAIL: <test> (` or unittest's
 // `FAIL: <test> (`. A patch that doesn't apply, a run that passes, and a run that fails some other way are each a red
-// at the row's line. The checkout is removed before the next row, so no row sees another's patch.
+// at the row's line. Each checkout is removed as its row ends, and no two rows share one, so no row sees another's
+// patch.
+//
+// Rows run side by side, as many as the machine has room for (rowsAtOnce), but for those that settle products, and a
+// row that doesn't hold there runs again alone before it counts (endRows). The report names the reds in the
+// declarations' order.
 //
 // A change that adds or edits no declaration ends Skipped. A submodule pin no place this box holds, a bash this box
 // can't run, and a run a signal stopped are NotNow, since a box that has them can judge it. A change that can't be
 // read, or a scratch that can't be made, is a refusal.
 func Mutants(stepContext *steward.Context) error {
+	return judge(stepContext, rowsAtOnce)
+}
+
+// judge is the Mutants step with room saying how many rows run side by side.
+func judge(stepContext *steward.Context, room func() (int, error)) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
 		return changeError
@@ -133,7 +154,7 @@ func Mutants(stepContext *steward.Context) error {
 		}
 	}
 	// A row's red stays in the report even when a later row can't be judged here.
-	runReds, runError := runRows(stepContext, change, runnable)
+	runReds, runError := runRows(stepContext, change, runnable, room)
 	for _, finding := range runReds {
 		if findingError := stepContext.Finding(finding); findingError != nil {
 			return findingError
@@ -218,9 +239,15 @@ func declarationsOf(changes []gate.ChangedPath) []gate.ChangedPath {
 	return declarations
 }
 
-// runRows runs each row in its own checkout, in order, and answers a red for each that doesn't hold. A checkout
-// whose submodules the box can't give, or a row the box can't run, ends the step there.
-func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]report.Finding, error) {
+// runRows runs each row in its own checkout, side by side where it can (endRows), and answers a red for each that
+// doesn't hold, in the rows' order. A checkout whose submodules the box can't give, or a row the box can't run, ends
+// the step with the reds of the rows before it.
+func runRows(
+	stepContext *steward.Context,
+	change gate.Change,
+	rows []row,
+	room func() (int, error),
+) ([]report.Finding, error) {
 	if len(rows) == 0 {
 		return nil, nil
 	}
@@ -235,28 +262,47 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 		return nil, steward.Refuse(fmt.Sprintf("no scratch directory for the mutants' checkouts: %v", scratchError))
 	}
 	defer removeScratch(stepContext, scratch)
-	var reds []report.Finding
-	for _, each := range rows {
-		red, rowError := runRow(stepContext, change, root, filepath.Join(scratch, treeName), each)
-		if rowError != nil {
-			return reds, rowError
+	atOnce, atOnceError := room()
+	if atOnceError != nil {
+		return nil, atOnceError
+	}
+	outcomes := endRows(stepContext, rows, atOnce, func(index int) outcome {
+		// What the row leaves in its temporary directory goes when it ends: an adapted TypeScript tree is 84,000 files,
+		// and a job's scratch may hold a million.
+		temporary := filepath.Join(scratch, fmt.Sprintf("%s-%d", temporaryName, index+1))
+		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
+			return outcome{failure: steward.Refuse(fmt.Sprintf("no temporary directory for %s: %v", rows[index].name(),
+				makeError))}
 		}
-		if red != nil {
-			reds = append(reds, *red)
+		defer removeTemporary(stepContext, temporary)
+		red, rowError := runRow(stepContext, change, root, filepath.Join(scratch, fmt.Sprintf("%s-%d", treeName,
+			index+1)), temporary, rows[index])
+		return outcome{red: red, failure: rowError}
+	})
+	var reds []report.Finding
+	for _, ended := range outcomes {
+		if ended.failure != nil {
+			return reds, ended.failure
+		}
+		if ended.red != nil {
+			reds = append(reds, *ended.red)
 		}
 	}
-	return reds, nil
+	// A step ended before a row was run has nothing to say of it.
+	return reds, stepContext.Err()
 }
 
 // runRow runs one row in a checkout of its own at directory, its submodules laid from the tree at root or the
-// history's modules (gate.Worktree.LaySubmodules), removed again before it answers, and answers its red, nil when the
-// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row reads the tree at root
-// only through the links into its submodules, which the copy holds read-only.
+// history's modules (gate.Worktree.LaySubmodules), removed again before it answers, with temporary as its temporary
+// directory, and answers its red, nil when the mutant holds. A submodule pin no place holds ends the step NotNow before
+// the row runs. A row reads the tree at root only through the links into its submodules, which the copy holds
+// read-only.
 func runRow(
 	stepContext *steward.Context,
 	change gate.Change,
 	root string,
 	directory string,
+	temporary string,
 	each row,
 ) (*report.Finding, error) {
 	tree, addError := gate.AddWorktree(change, change.Candidate, directory, nil)
@@ -282,10 +328,12 @@ func runRow(
 			"plants the mutant in this tree", each.name(), each.patch, oneLine(gitError.StandardError))
 		return &red, nil
 	}
+	variables := gate.Variables("")
+	variables["TMPDIR"], variables[jobTemporaryVariable] = temporary, temporary
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
 		Arguments: []string{"-c", inTree, MutantsName, tree.Directory, each.run},
-		Variables: gate.Variables(""),
+		Variables: variables,
 	})
 	if runError != nil {
 		if stepContext.Err() != nil {
@@ -305,11 +353,11 @@ func runRow(
 		red.Message = fmt.Sprintf("%s: with %s applied, `%s` exited 0, so %s doesn't catch the mutant; make the "+
 			"test fail on it, or fix the row", each.name(), each.patch, each.run, each.test)
 	case redOn(ran, each.test):
-		said(stepContext, each, fmt.Sprintf("red on %s", each.test))
+		said(stepContext, each, fmt.Sprintf("red on %s, in %.0f s", each.test, ran.Seconds))
 		return nil, nil
 	default:
 		said(stepContext, each, fmt.Sprintf("its run exited %d without %s's own failure", ran.ExitCode, each.test))
-		red.Rule = "MutantRedOnAnotherTest"
+		red.Rule = redOnAnotherTest
 		red.Message = fmt.Sprintf("%s: with %s applied, `%s` exited %d without a failure line of %s's own, so "+
 			"something else failed (another test, a build, a test name the row misspells): %s", each.name(),
 			each.patch, each.run, ran.ExitCode, each.test, lastLines(ran.Lines()))
@@ -342,11 +390,29 @@ func said(stepContext *steward.Context, each row, what string) {
 }
 
 // removeTree removes a mutant's checkout. One it can't remove is said on the step's output, since a checkout left in
-// the temporary directory changes no verdict, and the next row's checkout is then refused.
+// the temporary directory changes no verdict; a row run again at its place is then refused.
 func removeTree(stepContext *steward.Context, tree gate.Worktree) {
 	if removeError := tree.Remove(); removeError != nil {
 		// Ignored: a log that can't be written loses only what a person reads.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: the checkout %s stays: %v\n", MutantsName, tree.Directory,
+			removeError)
+	}
+}
+
+// removeTemporary removes a row's temporary directory with what the row left in it, a copy of the read-only TypeScript
+// source among it, whose folders are made its owner's to write first. One it can't remove is said on the step's output,
+// since a directory left in the temporary directory changes no verdict.
+func removeTemporary(stepContext *steward.Context, temporary string) {
+	// Ignored: a folder that can't be read or made writable is one the removal then names.
+	_ = filepath.WalkDir(temporary, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError == nil && entry.IsDir() {
+			_ = os.Chmod(path, 0o700)
+		}
+		return nil
+	})
+	if removeError := os.RemoveAll(temporary); removeError != nil {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the temporary directory %s stays: %v\n", MutantsName, temporary,
 			removeError)
 	}
 }
