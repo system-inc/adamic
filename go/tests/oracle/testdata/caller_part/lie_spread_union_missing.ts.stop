@@ -1,0 +1,1 @@
+Refused 6:19 optional property v in { readonly k: number; readonly v?: string | number; } absent from structural source { readonly k: number; readonly w: number; }, which can hide fields
