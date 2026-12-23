@@ -90,7 +90,10 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		// A type parameter, which only its own values fill, or a type that waits on none.
 		return nil
 	}
-	if from.Flags()&checker.TypeFlagsObject != 0 && lowering.unopenedPart(from) && lowering.holdsCallerPart(to) {
+	if from.Flags()&checker.TypeFlagsObject != 0 &&
+		lowering.unopenedPart(from) &&
+		!lowering.overKeys(from) &&
+		lowering.holdsCallerPart(to) {
 		// It lists no property to judge, so a slot's optional one would take what it holds unseen.
 		return &callerPart{source: from, target: to}
 	}
@@ -123,13 +126,17 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 	return walk.members(from, to)
 }
 
-// ownFields reports whether a value is a type parameter's own seen as some of its fields: from as a Pick<T, K>, where
-// { [P in K]: T[P] } reads each P from the T it's given.
+// ownFields reports whether a value is a type parameter's own seen as some of its fields: from as a Pick<T, K> or a
+// Partial<T>, where { [P in K]: T[P] } reads each P from the T it's given.
 func (walk *callerPartWalk) ownFields(from, to *checker.Type) bool {
 	if to.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	template := mappedTemplate(walk.lowering.checker, to)
+	members := walk.lowering.definedMembers(mappedTemplate(walk.lowering.checker, to))
+	if len(members) != 1 {
+		return false
+	}
+	template := members[0]
 	return template.Flags()&checker.TypeFlagsIndexedAccess != 0 &&
 		template.AsIndexedAccessType().ObjectType() == from &&
 		template.AsIndexedAccessType().IndexType() == mappedParameter(walk.lowering.checker, to)

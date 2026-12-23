@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
 --- a/go/compiler/lower/lowering_caller_part.go
 +++ b/go/compiler/lower/lowering_caller_part.go
-@@ -418,7 +418,7 @@
+@@ -423,7 +423,7 @@
  		if part := lowering.callerPartNamed(spread, name); part != nil &&
  			ast.IsExpression(written) &&
  			everywhere &&

@@ -111,13 +111,12 @@ const openedParts = checker.TypeFlagsTypeParameter |
 	checker.TypeFlagsSubstitution
 
 // unopenedPart reports whether a type waits on a type parameter in a way the walk can't read, so that only the same
-// type is shown to fill it: a template over one, say, a mapped type whose keys are a parameter's, { [P in K]: T[P] },
-// which lists no property, or a conditional that may be never.
+// type is shown to fill it: a template over one, say, a mapped type over a parameter's keys, or a conditional that may
+// be never. { [P in K]: T[P] } lists no property, and one over keyof T isn't even an object for every T: tsc makes
+// Partial<string> string, so a {} given as a Partial<T> may be read as one (Adamic on #sh592b6).
 func (lowering *lowering) unopenedPart(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsObject != 0 {
-		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 &&
-			allocationGeneric(lowering.checker, proven) &&
-			mappedKeys(lowering.checker, proven).Flags()&checker.TypeFlagsIndex == 0
+		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven)
 	}
 	if proven.Flags()&checker.TypeFlagsConditional != 0 {
 		return mayBeNever(lowering.checker, proven)
@@ -137,6 +136,12 @@ func waitsOnParameter(proven *checker.Type) bool {
 		return waitsOnParameter(proven.AsStringMappingType().Target())
 	}
 	return proven.Flags()&checker.TypeFlagsInstantiable != 0
+}
+
+// overKeys reports whether a mapped type is over a keyof, so it takes the shape of the type it maps: a primitive's or an
+// array's as much as an object's.
+func (lowering *lowering) overKeys(mapped *checker.Type) bool {
+	return mappedKeys(lowering.checker, mapped).Flags()&checker.TypeFlagsIndex != 0
 }
 
 // requiredKey reports whether a literal type names a property every value of a type must have. A key that's a required
