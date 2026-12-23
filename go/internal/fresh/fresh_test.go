@@ -27,6 +27,7 @@ func freshPrograms(test *testing.T) []string {
 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
 	// Reads: go/tests/oracle/testdata/*.ts
+	// Reads: go/tests/typescript/host/fs_directory.a
 	// Reads: go/tests/oracle/testdata/modules/counter.a
 	// Reads: go/tests/oracle/testdata/modules/format.a
 	// Reads: go/tests/oracle/testdata/modules/main.a
