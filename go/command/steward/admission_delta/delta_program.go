@@ -16,6 +16,8 @@ type deltaProgram struct {
 	HeldStop               bool   `json:"held_stop"`
 	VoidReason             string `json:"void_reason"`
 	MemoryUnsafe           bool   `json:"memory_unsafe"`
+	// Hung says which run didn't finish alone where Node's did, naming both times, and is empty otherwise.
+	Hung string `json:"hung"`
 }
 
 // disagrees says the program's run neither agreed with Node nor passed as a ruled exception, and wasn't void: the
@@ -35,12 +37,15 @@ func (program deltaProgram) judgment() string {
 		return "newly stopped"
 	case !program.Sampled:
 		return "not run on Node"
+	// Asked first, as the red it is: a run can report before there is anything to compare it with.
+	case program.MemoryUnsafe:
+		return "a memory error in its native run"
 	case program.VoidReason != "":
 		return "void, " + program.VoidReason
 	case program.Agree == nil:
 		return "not judged"
-	case program.MemoryUnsafe:
-		return "a memory error in its native run"
+	case program.Hung != "":
+		return program.Hung
 	case *program.Agree:
 		return "agrees with Node"
 	case program.NegativeWitness:
