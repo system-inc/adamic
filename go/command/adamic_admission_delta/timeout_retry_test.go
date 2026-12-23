@@ -23,12 +23,17 @@ const (
 	widestSleeperLimit = time.Minute
 )
 
-// timedOutBeside names the commands that timed out in programs' runs, the first time or alone, other than the ones
-// meant to.
+// timedOutBeside names the commands that timed out in programs' runs, the first time or in the retry alone, other than
+// the ones meant to. TimedOut holds the first run's alone. The retry's are in the reason a retried program is void for,
+// so a command that made the first run and missed the retry is named only there.
 func timedOutBeside(programs []entry, meant ...string) []string {
 	var beside []string
 	for _, program := range programs {
-		for _, command := range program.TimedOut {
+		timedOut := slices.Clone(program.TimedOut)
+		if retried, isTimeout := strings.CutSuffix(program.VoidReason, " timeout"); isTimeout && program.Retried {
+			timedOut = append(timedOut, strings.Split(retried, ", ")...)
+		}
+		for _, command := range timedOut {
 			if !slices.Contains(meant, command) {
 				beside = append(beside, command)
 			}
