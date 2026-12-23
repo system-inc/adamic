@@ -175,7 +175,7 @@ func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
 // out of declaredFiles.
 func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
 	test.Parallel()
-	files := keying{}.inputs().Files
+	files := slices.Clone(keying{}.inputs().Files)
 	for _, want := range append(nativeFiles(), declaredFiles()...) {
 		if !slices.Contains(files, want) {
 			test.Errorf("a shard's key doesn't read %s as a file", want)
