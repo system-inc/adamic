@@ -498,7 +498,8 @@ func (analysis *analysis) value(expression ir.Expression) value {
 		for _, argument := range expression.Arguments {
 			analysis.value(argument)
 		}
-		// Patterns are compiled constants; the runtime object holds only immutable strings.
+		// A literal's pattern is a compiled constant and a wildcard's is a string compiled at run time
+		// (#1vng84t); either way the runtime object holds only immutable strings.
 		return analysis.fresh(anyField, value{})
 	case ir.RegExpCall:
 		return analysis.regexCall(expression)

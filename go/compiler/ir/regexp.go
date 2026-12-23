@@ -20,3 +20,6 @@ type RegExpReplacementGroup struct {
 	Name     string
 	Optional bool
 }
+
+// WildcardRegExpStop is what both backends say for a pattern outside the wildcard grammar.
+const WildcardRegExpStop = "a regular expression outside the wildcard grammar isn't compiled yet"

@@ -750,6 +750,9 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		}
 		return "Promise." + name + "(" + value + ")"
 	case ir.RegExpNew:
+		if expression.Wildcard {
+			return "adamicWildcardRegExp(" + javascriptEmitter.values(expression.Arguments) + ")"
+		}
 		if expression.Arguments != nil {
 			return "new RegExp(" + javascriptEmitter.values(expression.Arguments) + ")"
 		}
