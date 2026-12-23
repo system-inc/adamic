@@ -84,9 +84,12 @@ func (nativeEmitter *emitter) holdBoxed(object, slot, name string, names []strin
 // heldIndex is the number a mark says for read, one for all that settle the same. Instances of one body share a
 // symbol and have to stay one body, so a mark says nothing about when it was written.
 func (nativeEmitter *emitter) heldIndex(read heldRead) int {
-	// A helper the compiler made serves every place that calls it, and one symbol stands for all that do the same
-	// (finishAccessors makes a dispatcher for each site), so its guard names no site.
-	if nativeEmitter.helperBody {
+	// One symbol stands for copies made for different places (a getter's dispatcher for each read by key), so their
+	// guards name none of them.
+	if nativeEmitter.sharedBody {
+		read.where = ""
+	}
+	key := fmt.Sprintf("%q %q %q %q %t", read.name, read.names, read.where, read.wants, read.orBoolean)
 		read.where = ""
 	}
 	key := fmt.Sprintf("%q %q %q %q %t", read.name, read.names, read.where, read.wants, read.orBoolean)

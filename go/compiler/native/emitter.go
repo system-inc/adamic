@@ -98,10 +98,10 @@ type emitter struct {
 	heldReads           []heldRead
 	heldKinds           map[string]uint8
 	unguardedFieldReads bool
-	// heldIndexes numbers each held access by what it says, and helperBody is whether the function being written is
-	// one the compiler made.
+	// heldIndexes numbers each held access by what it says, and sharedBody is whether the function being written is
+	// one of several under one symbol.
 	heldIndexes map[string]int
-	helperBody  bool
+	sharedBody  bool
 
 	// initialized is every global main declares, in the order their declarations run: modules in
 	// ECMAScript's order, and each module's from the top.

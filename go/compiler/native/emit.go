@@ -230,13 +230,20 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	// Bodies first: the shapes and field caches they use are found while they're emitted.
 	bodies := strings.Builder{}
 	emittedBodies := map[string]string{}
+	// A helper the compiler makes once for each place that needs one goes by one symbol for all its copies.
+	copies := map[string]int{}
+	for index, function := range program.Functions {
+		if function.Source.Module == "" {
+			copies[emitter.functionName(index)]++
+		}
+	}
 	for index, function := range program.Functions {
 		// A suspending function has no region version, so it's emitted as the heap one, whatever
 		// version of a fresh function was emitted before it (#kha2ea0: Worker.allocate's region version
 		// left this set, and async_methods' Worker.work was named and signed as a region version).
 		emitter.inRegion = false
-		// A function with no source of its own is a helper the compiler made (emitter_held_field_reads.go).
-		emitter.helperBody = function.Source.Module == ""
+		// Copies under one symbol have to stay one body, so their guards name no site (emitter_held_field_reads.go).
+		emitter.sharedBody = function.Source.Module == "" && copies[emitter.functionName(index)] > 1
 		if function.Async {
 			emitter.resetCounters()
 			bodies.WriteString(emitter.asyncFunction(index))
@@ -278,7 +285,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			}
 		}
 	}
-	emitter.inRegion, emitter.helperBody = false, false
+	emitter.inRegion, emitter.sharedBody = false, false
 	emitter.resetCounters()
 	emitter.indent = 1
 	emitter.asyncMain()

@@ -261,14 +261,14 @@ console.log(String(one.v));
 console.log(String(other.v));
 }
 const plain: Wide = { v: 'plain' };
-`
+` + heldFieldSeenWider
 	first := strings.Count(heldFieldPrelude, "\n") + 2
 	for _, pin := range []struct {
 		name, call, stdout string
 		line               int
 	}{
-		{"first", "both(held, plain);\n", "", first},
-		{"second", "both(plain, held);\n", "plain\n", first + 1},
+		{"first", "if (wide !== undefined) {\n\tboth(wide, plain);\n}\n", "", first},
+		{"second", "if (wide !== undefined) {\n\tboth(plain, wide);\n}\n", "plain\n", first + 1},
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
