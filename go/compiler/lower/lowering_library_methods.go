@@ -751,7 +751,7 @@ func (lowering *lowering) shorthand(property *ast.Node) (ir.Expression, error) {
 	if making != nil {
 		return lowering.neverReadTrap(property.Name(), read, making), nil
 	}
-	return read, nil
+	return lowering.nullableObjectBoundary(property.Name(), read), nil
 }
 
 func (lowering *lowering) stringCall(node *ast.Node, receiver *ast.Node, name string) (ir.Expression, bool, error) {

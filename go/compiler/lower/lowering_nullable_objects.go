@@ -107,11 +107,15 @@ func (lowering *lowering) checkedNullableObject(node *ast.Node, read ir.Expressi
 	return call
 }
 
-// A legacy object-or-null pointer uses `NULL` for null. Normalize it when a
-// contextual tagged slot receives it, evaluating the source only once.
+// A reference that may be null uses `NULL` for null, an object, an array or a
+// function alike. Normalize it when a contextual tagged slot receives it,
+// evaluating the source only once.
 func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) ir.Expression {
-	if value == nil || value.Type() != ir.Object {
+	if value == nil || !value.Type().IsReference() || value.Type() == ir.Weak {
 		return value
+	}
+	if value.Type() == ir.Union {
+		return lowering.nullableReferenceBoundary(node, value)
 	}
 	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
 	if !lowering.includesNull(own) || lowering.includesUndefined(own) {
@@ -129,6 +133,39 @@ func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expres
 		return value
 	}
 	return lowering.boxNullableReference(value)
+}
+
+// nullableReferenceBoundary is nullableObjectBoundary the other way round: a box narrowed to a reference or null, given
+// to a slot that holds one as its pointer. Its null has a tag of its own, which native followed as the reference's
+// address (#54r9nhp).
+func (lowering *lowering) nullableReferenceBoundary(node *ast.Node, value ir.Expression) ir.Expression {
+	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	contextual := lowering.slotType(node)
+	if contextual == nil || !lowering.includesNull(own) || lowering.includesUndefined(own) {
+		return value
+	}
+	held, known := lowering.representation(own)
+	target, targetKnown := lowering.representation(contextual)
+	if !known || !targetKnown || held != target {
+		return value
+	}
+	return lowering.unboxNullableReference(value, held)
+}
+
+// unboxNullableReference converts a box known to hold a reference of a kind, or null, into that reference, whose null is
+// the missing pointer.
+func (lowering *lowering) unboxNullableReference(value ir.Expression, to ir.Type) ir.Expression {
+	if !to.IsReference() || to == ir.Union || to == ir.Weak {
+		return ir.Narrow{Value: value, To: to}
+	}
+	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
+	held := builder.read(builder.parameters[0])
+	return builder.finish("union_to_nullable_reference", ir.Conditional{
+		Condition: ir.IsNull{Value: held},
+		WhenTrue:  ir.Null{Of: to},
+		WhenNot:   ir.Narrow{Value: held, To: to},
+		Of:        to,
+	})
 }
 
 // boxNullableReference converts a reference whose null uses the missing pointer

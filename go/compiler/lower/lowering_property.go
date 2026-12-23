@@ -553,6 +553,23 @@ func (lowering *lowering) fixedFieldRead(
 		)
 		return lowering.optionalScalarRead(node, read, of), nil
 	}
+	if of != ir.Union && of != ir.Weak && of.IsReference() && lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {
+		// A field kept in a box and narrowed to a reference or null: the box's null isn't that reference's.
+		if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
+			if stored, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field)); known && stored == ir.Union {
+				return lowering.unboxNullableReference(lowering.readObjectField(
+					node,
+					ir.Property{
+						Object:   object,
+						Name:     name,
+						Of:       ir.Union,
+						Optional: optional,
+						Class:    lowering.classOf(node),
+					},
+				), of), nil
+			}
+		}
+	}
 	return lowering.defined(node, lowering.readObjectField(
 		node,
 		ir.Property{Object: object, Name: name, Of: of, Optional: optional, Class: lowering.classOf(node)},
