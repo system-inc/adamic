@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/internal/benchmark"
 )
 
 // gameConfiguration is go/performance/game/programs.json, read and checked the way -game reads it.
@@ -175,6 +177,99 @@ func TestEveryEntryIsBuiltAsTheGameBuiltIt(test *testing.T) {
 		if _, listed := file.Crates[crate]; !listed {
 			test.Errorf("Cargo.toml pins %s, which programs.json doesn't", crate)
 		}
+	}
+}
+
+// Every path bench builds from the root it moves to is there. go/performance sits two folders below the
+// root (#bbx919d), and no other test here runs a mode far enough to see a root that's wrong.
+// Not parallel: benchDirectory moves the whole process to the repository's root.
+func TestTheRootBenchMovesToHoldsWhatItReads(test *testing.T) {
+	// Puts the process back where the test started once benchDirectory has moved it.
+	test.Chdir(".")
+	root, directory, benchDirectoryError := benchDirectory()
+	if benchDirectoryError != nil {
+		test.Fatal(benchDirectoryError)
+	}
+	// Reads: go.work
+	// Reads: go/command/adamic/main.go
+	// Reads: go/tests/oracle/node/node.mjs
+	// Reads: go/tests/oracle/node/adamic.mjs
+	for _, path := range []string{
+		filepath.Join(root, "go", "command", "adamic", "main.go"),
+		benchmark.NodeCommand("floor.a", true, root)[2],
+		adamicModule(root),
+		filepath.Join(directory, "game", "programs.json"),
+		filepath.Join(directory, "suites.json"),
+	} {
+		if _, statError := os.Stat(path); statError != nil {
+			test.Errorf("bench reads %s, which isn't there: %v", path, statError)
+		}
+	}
+}
+
+// An entry the game's toolchains can't build ends the run red, naming it: a box with its crates laid
+// under other names built no Rust entry that used one, and the run exited 0 (J-rg3p9ng). Adamic's own
+// build stopping is a gap the report already names, and never does. false and true stand in for the
+// toolchains, so nothing is compiled.
+func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
+	test.Parallel()
+	file := gameConfiguration(test)
+	directory, absoluteError := filepath.Abs(".")
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	selected, selectGameProgramsError := selectGamePrograms(file, "nbody")
+	if selectGameProgramsError != nil {
+		test.Fatal(selectGameProgramsError)
+	}
+	for _, testCase := range []struct {
+		toolchain string
+		want      string
+	}{
+		{"false", "3 of the game's entries have no timing, each with why under the gaps above: " +
+			"nbody go-3, nbody rust-9, nbody rust-3"},
+		{"true", ""},
+	} {
+		builder := gameBuilder{
+			request:   gameRequest{goBinary: testCase.toolchain, rustc: testCase.toolchain},
+			file:      file,
+			directory: directory,
+			root:      filepath.Dir(filepath.Dir(directory)),
+			work:      test.TempDir(),
+			adamic:    "false",
+		}
+		row, rowError := builder.row(selected[0])
+		if rowError != nil {
+			test.Fatal(rowError)
+		}
+		if row.runners[gameAdamic].failure == "" {
+			test.Fatal("Adamic's build with false as adamic read no failure, so this case holds nothing about it")
+		}
+		got := ""
+		if untimed := untimedError([]*gameRow{row}); untimed != nil {
+			got = untimed.Error()
+		}
+		if got != testCase.want {
+			test.Errorf("with %s as go and rustc the run ends %q; want %q", testCase.toolchain, got, testCase.want)
+		}
+	}
+}
+
+// An entry that built and then didn't run, or didn't answer as Node did, has no timing either, and ends
+// the run red the same way. Adamic's and Node's own failures are gaps the report names, and don't.
+func TestAnEntryThatBuiltAndHasNoTimingEndsTheRunRed(test *testing.T) {
+	test.Parallel()
+	row := &gameRow{benchmark: gameProgram{Name: "regexredux"}, runners: []*gameRunner{
+		{name: adamicLanguage, language: adamicLanguage, failure: "its output isn't Node's"},
+		{name: nodeLanguage, language: nodeLanguage, failure: "checking its output, it exit status 1"},
+		{name: "go-5", language: goLanguage, failure: "checking its output, it exit status 127"},
+		{name: "rust-7", language: rustLanguage, failure: "in sample 2 its output wasn't Node's"},
+		{name: "go-timed", language: goLanguage},
+	}}
+	want := "2 of the game's entries have no timing, each with why under the gaps above: " +
+		"regexredux go-5, regexredux rust-7"
+	if untimed := untimedError([]*gameRow{row}); untimed == nil || untimed.Error() != want {
+		test.Errorf("the run ends %v; want %q", untimed, want)
 	}
 }
 

@@ -666,8 +666,12 @@ reads go/internal/worker/wasm go.work
 reads go/internal/worker/wasm go.work.sum
 reads go/internal/worker/wasm go/internal/worker/wasm/* paths
 reads go/internal/worker/wasm libraries/cohere
+reads go/performance go.work
+reads go/performance go/command/adamic/main.go
 reads go/performance go/performance/game/* paths
 reads go/performance go/performance/game/lay-toolchains.sh
+reads go/performance go/tests/oracle/node/adamic.mjs
+reads go/performance go/tests/oracle/node/node.mjs
 reads go/progress/adapted_tree .gitattributes
 reads go/progress/adapted_tree adamic/language/*
 reads go/progress/adapted_tree go.mod
@@ -1152,8 +1156,12 @@ guard-only go/internal/worker go/tests/workers/async/*
 guard-only go/internal/worker go/tests/workers/environment-wasm/*
 guard-only go/internal/worker go/tests/workers/environment/*
 guard-only go/internal/worker go/tests/workers/replay.mjs
+guard-only go/performance go.work
+guard-only go/performance go/command/adamic/main.go
 guard-only go/performance go/performance/game/* paths
 guard-only go/performance go/performance/game/lay-toolchains.sh
+guard-only go/performance go/tests/oracle/node/adamic.mjs
+guard-only go/performance go/tests/oracle/node/node.mjs
 guard-only go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
 guard-only go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
 guard-only go/progress/adapted_tree/census * paths

@@ -1,0 +1,13 @@
+diff --git a/go/setup/push-check.sh b/go/setup/push-check.sh
+index 54687e7685..a70e10fa1c 100755
+--- a/go/setup/push-check.sh
++++ b/go/setup/push-check.sh
+@@ -9,7 +9,7 @@ if ! base=$(git rev-parse --verify -q 'HEAD^1') || ! git rev-parse --verify -q '
+ fi
+ . go/setup/sandboxed-job.sh && sandboxed_repositories || exit 3
+ . go/setup/steps-before-tests.sh || exit 3
+-steps_before_tests "$base" Whole
++steps_before_tests "$base" Short
+ code=$?
+ echo "push-check: exit $code"
+ exit "$code"

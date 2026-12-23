@@ -1,0 +1,13 @@
+diff --git a/go/setup/push-check.sh b/go/setup/push-check.sh
+index 54687e7685..c13be5e32a 100755
+--- a/go/setup/push-check.sh
++++ b/go/setup/push-check.sh
+@@ -3,7 +3,7 @@
+ # main with the pull request merged in, so its first parent is main's side. Loom's push check runs this at HEAD in a job
+ # with history (configuration/IntegrateRepositories.json's pushCheck), and reads the answer from steward's report in the
+ # log. It judges the two sides together and main alone nowhere, so a red says the merge fails, never whose fault it is.
+-if ! base=$(git rev-parse --verify -q 'HEAD^1') || ! git rev-parse --verify -q 'HEAD^2' > /dev/null; then
++if ! base=$(git rev-parse --verify -q 'HEAD^2') || ! git rev-parse --verify -q 'HEAD^2' > /dev/null; then
+ 	echo "push-check: HEAD isn't a merge with both its parents here, so there's no main's side to check against"
+ 	exit 3
+ fi
