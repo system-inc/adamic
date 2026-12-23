@@ -2,6 +2,7 @@
 #include "regexp_compile_v8.h"
 #ifdef ADAMIC_REGEXP_RUNTIME_COMPILER
 #include <string.h>
+#include "regexp_compile_wildcard.h"
 /* Each arena block is owned by a zero-length raw array, whose normal destructor
  * frees its buffer. A reference array owns all blocks; no cache or GC is used. */
 static void regex_runtime_take(void *owner,void *block) {
@@ -70,5 +71,13 @@ adamic_object *adamic_regex_compile_new(adamic_string *pattern,adamic_string *fl
     adamic_array *storage=adamic_array_make(0,adamic_ir_Union);adamic_regex_parse_take_memory(&result,regex_runtime_take,storage);
     adamic_object *regex=adamic_regex_new_owned(program,source,flag_string,storage);
     adamic_release(storage);adamic_release(source);adamic_release(flag_string);return regex;
+}
+adamic_object *adamic_regex_wildcard_new(adamic_string *pattern, adamic_string *flags) {
+    static const char message[] = "a regular expression outside the wildcard grammar isn't compiled yet";
+    wildcard_state state = {(const unsigned char *)pattern->bytes, 0, pattern->length};
+    if ((flags->length != 0 && !(flags->length == 1 && flags->bytes[0] == 'i')) || !grammar(&state)) {
+        adamic_panic(message, sizeof message - 1);
+    }
+    return adamic_regex_compile_new(pattern, flags);
 }
 #endif

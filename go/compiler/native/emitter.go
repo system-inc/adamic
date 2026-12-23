@@ -502,6 +502,11 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			fmt.Sprintf("adamic_object_to_string((const void *)(%s))", nativeEmitter.value(expression.Value)),
 		)
 	case ir.RegExpNew:
+		if expression.Wildcard {
+			pattern := nativeEmitter.value(expression.Arguments[0])
+			flags := nativeEmitter.value(expression.Arguments[1])
+			return nativeEmitter.own(ir.Object, fmt.Sprintf("adamic_regex_wildcard_new(%s, %s)", pattern, flags))
+		}
 		for _, argument := range expression.Arguments {
 			nativeEmitter.value(argument)
 		}

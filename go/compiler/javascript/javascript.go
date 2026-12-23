@@ -480,6 +480,9 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 		// where a default would let a catch take a panic.
 		code = "import { isPanic as adamicIsPanic } from " + runtimeImport + ";\n" + code
 	}
+	if strings.Contains(code, "adamicWildcardRegExp(") {
+		code = wildcardRegExpRuntime() + code
+	}
 	if strings.Contains(code, "adamicWatchFileListener(") {
 		code = nodeWatchFileRuntime + code
 	}

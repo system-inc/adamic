@@ -185,7 +185,7 @@ func (program *Program) GlobalFlagMayThrow(call RegExpCall) bool {
 		return false
 	}
 	made, literal := call.Arguments[0].(RegExpNew)
-	return !literal || !strings.Contains(program.Regexps[made.Index].Flags, "g")
+	return !literal || made.Wildcard || !strings.Contains(program.Regexps[made.Index].Flags, "g")
 }
 
 func (program *Program) HasAsync() bool {
