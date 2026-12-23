@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_type_argument_fit.go
++++ b/go/compiler/lower/lowering_type_argument_fit.go
+@@ -41,7 +41,7 @@
+ 			continue
+ 		}
+ 		found := lowering.elementFit(elementFitKey{own: given, slot: bound})
+-		if found == nil || !lowering.standsForValue(parameter, declaration, map[*ast.Node]bool{}) {
++		if found == nil {
+ 			continue
+ 		}
+ 		return lowering.notYet(site, lowering.elementMismatchWords(
