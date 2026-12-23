@@ -1,0 +1,7 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -258,3 +258,3 @@
+ 		})
+-	case ran.ExitCode == 0:
++	case ran.ExitCode == 0 || ran.ExitCode == timedOutExit:
+ 		return nil

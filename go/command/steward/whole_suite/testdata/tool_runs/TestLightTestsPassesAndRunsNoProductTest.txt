@@ -1,0 +1,18 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["list","-f","{{if or .TestGoFiles .XTestGoFiles}}{{.Module.Path}} {{.ImportPath}}{{end}}","./..."],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":46,"standardErrorBytes":0}
+standin standin/heavy
+standin standin/library
+
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\n. \"$1/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_gate_inputs || exit 90\nfor project in adamic/language/api adamic/language/typescript; do\n\t[ -d \"$project/node_modules\" ] || sandboxed_npm \"$project\" || exit 90\ndone\nlimit=$2 each=$3\nshift 3\nexec timeout --kill-after=30 \"$limit\" go test -json -count=1 -timeout \"${each}s\" -skip '^TestProduct_' \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-light-tests","{{test}}/003/block","600","240","standin/library"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1039,"standardErrorBytes":154}
+{"Time":"2026-12-23T11:27:18.750925799Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-23T11:27:18.752271523Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-23T11:27:18.752314136Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.752335118Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.752337812Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.75234303Z","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.752452974Z","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.001s\n"}
+{"Time":"2026-12-23T11:27:18.752467015Z","Action":"pass","Package":"standin/library","Elapsed":0.002}
+sandboxed-job: the image's TypeScript source copied
+sandboxed-job: npm installed offline in 1 projects
+sandboxed-job: npm installed offline in 1 projects
+

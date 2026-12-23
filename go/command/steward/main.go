@@ -223,6 +223,14 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         adaptation.Adaptation,
 					Description: adaptation.AdaptationDescription,
 				},
+				// LightTests sits after every quick step, so what a change can be told in seconds comes first, and a
+				// merge skips it for Tests, which runs the same tests.
+				{
+					Name:        whole_suite.LightTestsName,
+					Phase:       report.PhaseTest,
+					Run:         whole_suite.LightTests(whole_suite.Block),
+					Description: whole_suite.LightTestsDescription,
+				},
 				{
 					Name:        whole_suite.TestsName,
 					Phase:       report.PhaseTest,

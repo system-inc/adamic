@@ -1,0 +1,7 @@
+--- a/go/command/steward/whole_suite/light_tests.go
++++ b/go/command/steward/whole_suite/light_tests.go
+@@ -66,3 +66,3 @@
+ shift 3
+-exec timeout --kill-after=30 "$limit" go test -json -count=1 -timeout "${each}s" -skip '^TestProduct_' "$@" >&3 3>&-
++exec timeout --kill-after=30 "$limit" go test -json -count=1 -timeout "${each}s" "$@" >&3 3>&-
+ `, environmentExit, environmentScript)
