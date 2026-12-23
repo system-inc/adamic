@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_class.go
++++ b/go/compiler/lower/lowering_class.go
+@@ -61,9 +61,6 @@
+ 		where,
+ 	); nominalTypeArgumentsError != nil {
+ 		return nil, nominalTypeArgumentsError
+-	}
+-	if typeArgumentsError := lowering.typeArgumentsHeldOtherwise(where, declaration, mapper); typeArgumentsError != nil {
+-		return nil, typeArgumentsError
+ 	}
+ 	lowering.instantiated = append(lowering.instantiated, viewType)
+ 	// Every request is judged, hit or miss, before the table is read (predicates_branded.go).

@@ -113,12 +113,16 @@ func (lowering *lowering) instantiateFunctionSignature(
 		substitution[parameterType] = held
 		key += "," + lowering.genericTypeKey(concrete)
 	}
+	mapper := lowering.instanceMapper(declaration, concreteTypes)
+	if typeArgumentsError := lowering.typeArgumentsHeldOtherwise(call, declaration, mapper); typeArgumentsError != nil {
+		return 0, typeArgumentsError
+	}
 	// Every request is judged, hit or miss, before the table is read: a body shared by requests that
 	// differ, an unread parameter's, is judged with that parameter unmapped (lowering_predicates_branded.go).
 	if brandedRequestError := lowering.brandedRequest(
 		key,
 		declaration,
-		lowering.instanceMapper(declaration, concreteTypes),
+		mapper,
 	); brandedRequestError != nil {
 		return 0, brandedRequestError
 	}
@@ -171,7 +175,7 @@ func (lowering *lowering) instantiateFunctionSignature(
 		}
 		lowering.closures = append(append([]int{}, outerClosures...), index)
 	}
-	lowering.typeMapper = lowering.instanceMapper(declaration, concreteTypes)
+	lowering.typeMapper = mapper
 	if refuseInstantiatedMutationError := lowering.refuseInstantiatedMutation(
 		declaration,
 	); refuseInstantiatedMutationError != nil {
