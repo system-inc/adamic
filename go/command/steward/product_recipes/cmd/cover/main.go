@@ -94,6 +94,11 @@ func cover(names []string) (lines []string, settled bool, failed error) {
 	if runError != nil {
 		return nil, false, runError
 	}
+	// Read before the controls' program is planted, which is no file of the tree.
+	reruns, rerunsError := rerunsIn(root)
+	if rerunsError != nil {
+		return nil, false, fmt.Errorf("the packages a merge tests again: %w", rerunsError)
+	}
 	takeAway, plantError := plant(root)
 	if plantError != nil {
 		return nil, false, plantError
@@ -106,6 +111,7 @@ func cover(names []string) (lines []string, settled bool, failed error) {
 	if ranError != nil {
 		return nil, false, ranError
 	}
+	ran.Reruns = reruns
 	var answers []recipe_reads.Answer
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]

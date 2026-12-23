@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/read_before.go
 +++ b/go/command/steward/product_recipes/recipe_reads/read_before.go
-@@ -45,7 +45,7 @@
+@@ -48,7 +48,7 @@
  // taken up a level until there are no more than that or none is deeper than two.
  func placesOf(files []string) []string {
  	places := slices.Sorted(slices.Values(files))

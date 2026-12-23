@@ -67,8 +67,10 @@ func buildsThrough(name string, found Usage, builds []*Build) ([]*Build, []strin
 	return nil, nil
 }
 
-// Ran is what a run's product tests came to: what they built, why each that failed did, and why each that skipped did.
+// Ran is what a run's product tests came to: what they built, why each that failed did, and why each that skipped did,
+// with the reruns the floor lays to the tree's functions (RerunsOf).
 type Ran struct {
+	Reruns  map[string]Rerun
 	Builds  []*Build
 	Failed  map[string]error
 	Skipped map[string]string
@@ -108,6 +110,9 @@ func AnswerFor(
 	name := recipe.Package + "." + recipe.Function
 	for _, each := range unheard {
 		notes = append(notes, "  "+each)
+	}
+	if rerun, isRerun := ran.Reruns[name]; isRerun {
+		notes = append(notes, rerun.note())
 	}
 	through, by := buildsThrough(name, found, ran.Builds)
 	if len(through) == 0 {

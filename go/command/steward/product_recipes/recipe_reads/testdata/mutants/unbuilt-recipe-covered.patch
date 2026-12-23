@@ -1,7 +1,7 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -110,7 +110,7 @@
- 		notes = append(notes, "  "+each)
+@@ -115,7 +115,7 @@
+ 		notes = append(notes, rerun.note())
  	}
  	through, by := buildsThrough(name, found, ran.Builds)
 -	if len(through) == 0 {

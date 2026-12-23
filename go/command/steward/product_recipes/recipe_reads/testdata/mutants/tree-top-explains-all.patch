@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/read_before.go
++++ b/go/command/steward/product_recipes/recipe_reads/read_before.go
+@@ -39,7 +39,7 @@
+ 	places := strings.Split(named, ", ")
+ 	return slices.DeleteFunc(slices.Sorted(maps.Keys(files)), func(file string) bool {
+ 		return slices.ContainsFunc(places, func(place string) bool {
+-			return file == place || strings.Contains(strings.TrimSuffix(place, "/"), "/") && isUnder(file, place)
++			return file == place || isUnder(file, place)
+ 		})
+ 	})
+ }

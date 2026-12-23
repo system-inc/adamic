@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/covered_recipe.go
++++ b/go/command/steward/product_recipes/covered_recipe.go
+@@ -42,7 +42,7 @@
+ 	if _, said, isSaid := strings.Cut(row.Note, ReadBefore); isSaid {
+ 		named, _, _ := strings.Cut(said, ": ")
+ 		for _, place := range strings.Split(named, ", ") {
+-			if top := strings.TrimSuffix(place, "/"); !strings.Contains(top, "/") && path.Ext(top) == "" {
++			if top := strings.TrimSuffix(place, "/"); false && !strings.Contains(top, "/") && path.Ext(top) == "" {
+ 				return fmt.Sprintf("its note explains all of %q, a folder at the tree's top, so nothing read later "+
+ 					"would be asked about: name the folders below it", top)
+ 			}
