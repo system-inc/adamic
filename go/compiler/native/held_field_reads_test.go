@@ -17,8 +17,8 @@ import (
 // bare number as an address. A struct that reads a named field as a union goes through holdBoxed
 // (held_field_reads.go); every other says why it can't.
 var fieldNaming = map[string]string{
-	"Property": "guarded where its type is a union; any other type is read as what the checker proved",
-	"Binding":  "guarded where the local it declares is a union: a for-of tuple pattern's name",
+	"Property":          "guarded where its type is a union; any other type is read as what the checker proved",
+	"Binding":           "guarded where the local it declares is a union: a for-of tuple pattern's name",
 	"LogicalAssignment": "guarded where the field is stored as a union: ||=, &&= and ??= load the slot they write back",
 
 	"CheckedCast":            "reads a discriminant as its own declared kind, a number, a boolean or a string",
