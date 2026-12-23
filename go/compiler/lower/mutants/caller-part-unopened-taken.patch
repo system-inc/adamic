@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -104,7 +104,7 @@
+ 			allocationGeneric(lowering.checker, proven) &&
+ 			mappedKeys(lowering.checker, proven).Flags()&checker.TypeFlagsIndex == 0
+ 	}
+-	return proven.Flags()&checker.TypeFlagsInstantiable != 0 && proven.Flags()&openedParts == 0
++	return proven.Flags()&checker.TypeFlagsInstantiable != 0 && proven.Flags()&openedParts == 0 && false
+ }
+ 
+ // requiredKey reports whether a literal type names a property every value of a type must have. A key that's a required
