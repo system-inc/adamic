@@ -1,0 +1,499 @@
+package receipts
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/compiler/build_cache"
+)
+
+// treeLines are the tree the hand-written runs ran on, as git lists it: a mode, an id and a path, and a link's text.
+const treeLines = `100644 a1 .gitattributes
+100644 b1 go.mod
+040000 c1 lib
+100644 c2 lib/a.txt
+100755 c3 lib/run.sh
+040000 c4 lib/deep
+100644 c5 lib/deep/b.txt
+120000 d1 link.txt lib/a.txt
+120000 d2 folder lib/deep
+120000 d3 away /etc/hosts
+160000 e1 sub
+100644 e2 sub/x.txt`
+
+// treeOf is a table of lines, each line edited by edits: an old text and its new one, "" for a line taken out.
+func treeOf(test *testing.T, id string, edits ...string) *Table {
+	test.Helper()
+	lines := treeLines + "\n"
+	for index := 0; index < len(edits); index += 2 {
+		if edits[index] != "" && !strings.Contains(lines, edits[index]) {
+			test.Fatalf("the tree holds no %q", edits[index])
+		}
+		if edits[index] == "" {
+			lines += edits[index+1] + "\n"
+			continue
+		}
+		lines = strings.Replace(lines, edits[index], edits[index+1], 1)
+	}
+	table := newTable(id)
+	for _, line := range strings.Split(lines, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+		table.add(fields[2], entry{fields[0], fields[1]})
+		if fields[0] == linkMode {
+			table.links[fields[2]] = fields[3]
+		}
+		if fields[0] == submoduleMode {
+			table.repositories[fields[2]] = true
+		}
+	}
+	for _, names := range table.names {
+		slices.Sort(names)
+	}
+	return table
+}
+
+func asked(kindsAndPaths ...string) Questions {
+	questions := Questions{}
+	for _, each := range kindsAndPaths {
+		kind, path, _ := strings.Cut(each, " ")
+		questions[Question{QuestionKind(kind), path}] = true
+	}
+	return questions
+}
+
+// The questions are written sorted, a line each whatever a path holds, and read back as they were. Text that was cut,
+// or that holds what this version doesn't write, is an error and never fewer questions. Mutants: a path left unquoted;
+// a text not written so taken all the same.
+func TestQuestionsReadBackAsTheyWereWritten(test *testing.T) {
+	test.Parallel()
+	questions := asked("there lib/gone.txt", "content lib/a.txt", "names .", "content a\nthere b", `content "q"`)
+	text := questions.Text()
+	want := "content \"\\\"q\\\"\"\ncontent \"a\\nthere b\"\ncontent lib/a.txt\nnames .\nthere lib/gone.txt\n"
+	if text != want {
+		test.Errorf("the questions are written\n%s\nwant\n%s", text, want)
+	}
+	read, readError := ParseQuestions(text)
+	if readError != nil || read.Text() != text || len(read) != len(questions) {
+		test.Errorf("they read back as %v (%v)", read, readError)
+	}
+	for _, broken := range []string{
+		text[:len(text)-1], "content b\ncontent a\n", "what a\n", "content\n", "content \"a\n",
+	} {
+		if _, brokenError := ParseQuestions(broken); brokenError == nil {
+			test.Errorf("%q reads as questions", broken)
+		}
+	}
+}
+
+// A receipt matches another tree only where everything it asked is answered as it was: what a file holds and its mode,
+// a link's text, a folder's names, all that is below one, and that nothing is where nothing was. A change to what it
+// didn't ask leaves it matching. Mutants: a file's mode left out of its answer; a new name in a folder left out; what
+// is there now left unasked where nothing was; the answers of a receipt never compared.
+func TestAReceiptMatchesOnlyWhereEveryAnswerIsTheSame(test *testing.T) {
+	test.Parallel()
+	receipt := ReceiptOf(asked("content lib/a.txt", "content lib/run.sh", "content link.txt", "names lib",
+		"under lib/deep", "there lib/gone.txt", "there sub"), treeOf(test, "t1"))
+	for _, row := range []struct {
+		name    string
+		edits   []string
+		matches bool
+	}{
+		{"nothing changed", nil, true},
+		{"a file it read", []string{"100644 c2 lib/a.txt", "100644 c9 lib/a.txt"}, false},
+		{"a file made runnable", []string{"100644 c2 lib/a.txt", "100755 c2 lib/a.txt"}, false},
+		{"a file taken out", []string{"100644 c2 lib/a.txt\n", ""}, false},
+		{"a link's text", []string{"120000 d1 link.txt", "120000 d9 link.txt"}, false},
+		{"a file added where it listed", []string{"", "100644 f1 lib/new.txt"}, false},
+		{"a name become a folder", []string{"100755 c3 lib/run.sh", "040000 c3 lib/run.sh"}, false},
+		{"a folder it asked whole", []string{"040000 c4 lib/deep", "040000 c9 lib/deep"}, false},
+		{"something where nothing was", []string{"", "100644 f1 lib/gone.txt"}, false},
+		{"a submodule moved, whose folder it only looked for", []string{"160000 e1 sub", "160000 e9 sub"}, true},
+		{"a file it never asked of", []string{"100644 b1 go.mod", "100644 b9 go.mod"}, true},
+	} {
+		matches, matchError := receipt.Matches(treeOf(test, "t2", row.edits...))
+		if matchError != nil || matches != row.matches {
+			test.Errorf("%s: it matches %t (%v), want %t", row.name, matches, matchError, row.matches)
+		}
+	}
+	receipt.Questions = receipt.Questions[:len(receipt.Questions)-1]
+	if matches, matchError := receipt.Matches(treeOf(test, "t1")); matches || matchError == nil {
+		test.Errorf("a receipt whose questions were cut matches %t (%v)", matches, matchError)
+	}
+}
+
+// What the table answers moves exactly when what git prints does, for each shape and each thing a path can be: a file,
+// a runnable one, a link, a folder, a submodule and nothing. So the table may stand for git's own answer. Mutants: a
+// submodule answered without its commit; a file's id left out of what is under it.
+func TestTheTableMovesExactlyWhenGitsAnswerDoes(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	repository.Git("init", "--quiet", "sub")
+	inner := gate_fixture.RepositoryAt(test, filepath.Join(repository.Root, "sub"))
+	inner.Commit(map[string]string{"x.txt": "one"})
+	if linkError := os.Symlink("lib/a.txt", filepath.Join(repository.Root, "link")); linkError != nil {
+		test.Fatal(linkError)
+	}
+	paths := []string{"lib/a.txt", "lib/run.sh", "link", "lib", "sub", "lib/gone.txt"}
+	shapes := [][]string{{"ls-files", "-s", "-v", "-z"}, {"ls-files", "--stage", "-z"}}
+	for _, path := range paths {
+		shapes = append(shapes, []string{"--literal-pathspecs", "ls-files", "-s", "-v", "-z", "--", path})
+	}
+	open := func(commit string) *Table {
+		test.Helper()
+		table, tableError := OpenTable(repository.Root, commit, closure.RunCommand)
+		if tableError != nil {
+			test.Fatal(tableError)
+		}
+		return table
+	}
+	table := open(repository.Commit(map[string]string{"lib/a.txt": "one", "lib/run.sh": "run", "other.txt": "one"}))
+	if table.Kind("sub/x.txt") != EntryFile || table.Kind("link") != EntryLink || table.links["link"] != "lib/a.txt" {
+		test.Fatalf("the table holds %v", table.entries)
+	}
+	printed := map[int]string{}
+	for index, shape := range shapes {
+		printed[index] = repository.Git(shape...)
+	}
+	moved := map[int]int{}
+	for _, change := range []struct {
+		name string
+		make func()
+	}{
+		{"a file", func() { repository.Commit(map[string]string{"lib/a.txt": "two"}) }},
+		{"a mode", func() {
+			if modeError := os.Chmod(filepath.Join(repository.Root, "lib", "run.sh"), 0o755); modeError != nil {
+				test.Fatal(modeError)
+			}
+			repository.Commit(nil)
+		}},
+		{"a link", func() {
+			if linkError := os.Symlink("lib/run.sh", filepath.Join(repository.Root, "link2")); linkError != nil {
+				test.Fatal(linkError)
+			}
+			if renameError := os.Rename(filepath.Join(repository.Root, "link2"), filepath.Join(repository.Root,
+				"link")); renameError != nil {
+				test.Fatal(renameError)
+			}
+			repository.Commit(nil)
+		}},
+		{"a submodule", func() { inner.Commit(map[string]string{"x.txt": "two"}); repository.Commit(nil) }},
+		{"a file where nothing was", func() { repository.Commit(map[string]string{"lib/gone.txt": "here"}) }},
+		{"another file", func() { repository.Commit(map[string]string{"other.txt": "two"}) }},
+	} {
+		change.make()
+		next := open(repository.Git("rev-parse", "HEAD"))
+		for index, shape := range shapes {
+			questions, isShape := GitQuestions(shape, ".", false)
+			if !isShape {
+				test.Fatalf("%q is no shape", shape)
+			}
+			now := repository.Git(shape...)
+			answers := answersOf(questions, table) != answersOf(questions, next)
+			if answers != (now != printed[index]) {
+				test.Errorf("%s: git's answer to %q moved %t, and the table's %t", change.name, shape,
+					now != printed[index], answers)
+			}
+			if now != printed[index] {
+				moved[index]++
+			}
+			printed[index] = now
+		}
+		table = next
+	}
+	for index, shape := range shapes {
+		if moved[index] == 0 {
+			test.Errorf("nothing here moved git's answer to %q, so it's held to nothing", shape)
+		}
+	}
+}
+
+// Only the exact shapes are answered: a flag more, another order, a path that leaves the repository, or a comparison
+// that found a change gets no receipt, and neither does a question whose answer is the commit's. Mutant: a command that
+// only begins as a shape does taken for it.
+func TestOnlyTheExactGitShapesAreAnswered(test *testing.T) {
+	test.Parallel()
+	literal := "--literal-pathspecs ls-files -s -v -z -- "
+	for _, row := range []struct {
+		arguments   string
+		saidNothing bool
+		want        string
+		answered    bool
+	}{
+		{"ls-files -s -v -z", false, "under sub\n", true},
+		{"ls-files --recurse-submodules -z", false, "under sub\n", true},
+		{literal + "a.txt b", false, "under sub/a.txt\nunder sub/b\n", true},
+		{"--literal-pathspecs diff-files --ignore-submodules --name-only -z -- a.txt", true, "", true},
+		{"--literal-pathspecs diff-files --ignore-submodules --name-only -z -- a.txt", false, "", false},
+		{literal + "../../b", false, "", false},
+		{literal + "/etc", false, "", false},
+		{strings.TrimSpace(literal), false, "", false},
+		{"ls-files -s -v -z --others", false, "", false},
+		{"ls-files -v -s -z", false, "", false},
+		{"ls-files -s -v -z -- a.txt", false, "", false},
+		{"rev-parse HEAD", false, "", false},
+		{"status --porcelain", true, "", false},
+	} {
+		questions, answered := GitQuestions(strings.Fields(row.arguments), "sub", row.saidNothing)
+		if answered != row.answered || answered && questions.Text() != row.want {
+			test.Errorf("git %s is answered %t by %q, want %t by %q", row.arguments, answered, questions.Text(),
+				row.answered, row.want)
+		}
+	}
+}
+
+// ranIn is a trace in the tracer's form of one test binary, pid 201, that go, pid 100, ran in /w/tree/lib, with lines.
+func ranIn(test *testing.T, lines string) Recording {
+	test.Helper()
+	recording, readError := ReadRecording(strings.NewReader(`100 execve("/usr/go/bin/go", 0x0, 0x0) = 0
+100 chdir("/w/tree") = 0
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201
+201 chdir("/w/tree/lib") = 0
+201 execve("/tmp/b/lib.test", 0x0, 0x0) = 0 <executed "/tmp/b/lib.test">
+` + lines + `
+201 +++ exited with 0 +++
+100 +++ exited with 0 +++
+`))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if len(recording.Runs) != 1 || recording.Runs[0].Folder != "/w/tree/lib" {
+		test.Fatalf("the trace holds the runs %v, want lib's", recording.Runs)
+	}
+	return recording
+}
+
+// jobOf is the job recording ran in, its tree treeLines' at /w/tree.
+func jobOf(test *testing.T, recording Recording) *Job {
+	test.Helper()
+	return &Job{
+		Root:      "/w/tree",
+		Table:     treeOf(test, "t1"),
+		Wrote:     recording.Wrote,
+		Machine:   []string{"/usr", "/proc"},
+		Temporary: []string{"/tmp"},
+		Cache:     "/tmp/cache",
+	}
+}
+
+// refusedBy is each of refusals as its rule and path.
+func refusedBy(refusals []Refusal) []string {
+	said := []string{}
+	for _, refusal := range refusals {
+		said = append(said, string(refusal.Rule)+" "+refusal.Path)
+	}
+	return said
+}
+
+// Each thing a run does asks its own question: a read, a look and a run ask what the file holds, a listing asks the
+// names, a look that found nothing asks whether something is there now, and one through a link asks the link too. What
+// the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
+// question of whether it's there; a link's own text left unasked; a child's reads left out.
+func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
+	test.Parallel()
+	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
+	for _, row := range []struct{ name, lines, want string }{
+		{"a read", `201 openat(` + at("a.txt") + `, O_RDONLY|O_CLOEXEC) = 3</w/tree/lib/a.txt>`, "content lib/a.txt\n"},
+		{"a look", `201 newfstatat(` + at("a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},
+		{"a look that found nothing", `201 newfstatat(` + at("gone.txt") + `, 0x7f, 0) = -1 ENOENT (No such file)`,
+			"there lib/gone.txt\n"},
+		{"a look below a file", `201 openat(` + at("a.txt/b") + `, O_RDONLY) = -1 ENOTDIR (Not a directory)`,
+			"there lib/a.txt/b\n"},
+		{"a look at a folder", `201 newfstatat(` + at("deep") + `, 0x7f, 0) = 0`, "there lib/deep\n"},
+		{"a listing", `201 openat(` + at("deep") + `, O_RDONLY|O_DIRECTORY) = 3</w/tree/lib/deep>
+201 getdents64(3</w/tree/lib/deep>, 0x7f, 32768) = 80`, "names lib/deep\nthere lib/deep\n"},
+		{"a read through a link", `201 openat(` + at("../link.txt") + `, O_RDONLY) = 3</w/tree/lib/a.txt>`,
+			"content lib/a.txt\ncontent link.txt\n"},
+		{"a read through a linked folder", `201 newfstatat(` + at("../folder/b.txt") + `, 0x7f, 0) = 0`,
+			"content folder\ncontent lib/deep/b.txt\n"},
+		{"a link looked at itself", `201 newfstatat(` + at("../link.txt") + `, 0x7f, AT_SYMLINK_NOFOLLOW) = 0`,
+			"content link.txt\n"},
+		{"a child's read, after it moved", `201 clone(child_stack=NULL, flags=SIGCHLD) = 203
+203 chdir("/w/tree/lib/deep") = 0
+203 execve("/usr/bin/cat", 0x0, 0x0) = 0 <executed "/usr/bin/cat">
+203 openat(AT_FDCWD, "b.txt", O_RDONLY) = 3</w/tree/lib/deep/b.txt>`, "content lib/deep/b.txt\nthere lib/deep\n"},
+		{"a script it ran", `201 clone(child_stack=NULL, flags=SIGCHLD) = 203
+203 execve("/w/tree/lib/run.sh", 0x0, 0x0) = 0 <executed "/w/tree/lib/run.sh">`, "content lib/run.sh\n"},
+		{"what it made in a folder of its own", `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
+201 openat(` + at("/tmp/x/a") + `, O_RDWR|O_CREAT|O_EXCL, 0600) = 3</tmp/x/a>
+201 openat(` + at("/tmp/x/a") + `, O_RDONLY) = 3</tmp/x/a>
+201 newfstatat(` + at("/tmp/x/b") + `, 0x7f, 0) = -1 ENOENT (No such file)`, ""},
+		{"a look into the tree through a link of its own", `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
+201 symlinkat("/w/tree/lib", AT_FDCWD</w/tree/lib>, "/tmp/x/l") = 0
+201 newfstatat(` + at("/tmp/x/l/a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},
+		{"whether its folder is a repository", `201 newfstatat(` + at("../.git") + `, 0x7f, 0) = 0
+201 newfstatat(` + at(".git") + `, 0x7f, 0) = -1 ENOENT (No such file)`, ""},
+	} {
+		recording := ranIn(test, row.lines)
+		questions, refusals := jobOf(test, recording).Judge(recording.Runs[0])
+		if want := "content .gitattributes\n"; len(refusals) > 0 ||
+			strings.Replace(questions.Text(), want, "", 1) != row.want || !strings.Contains(questions.Text(), want) {
+			test.Errorf("%s asks\n%s\nand is refused by %q, want no refusal, and beside .gitattributes\n%s", row.name,
+				questions.Text(), refusedBy(refusals), row.want)
+		}
+	}
+}
+
+// A run gets no receipt where the tree can't answer for what it saw, each by its own rule. Mutants: what the run was
+// shown never held to the table; an untracked file in a listed folder left unsaid; a file another package wrote left
+// unsaid; a look beside the tree's folder left out; an error that says too little taken for nothing there.
+func TestARunTheTreeCantAnswerForGetsNoReceipt(test *testing.T) {
+	test.Parallel()
+	open := func(name string) string {
+		return `201 openat(AT_FDCWD</w/tree/lib>, "` + name + `", O_RDONLY) = 3<` + name + `>`
+	}
+	listing := `201 getdents64(3</w/tree/lib>, 0x7f, 32768) = 80`
+	for _, row := range []struct {
+		name, lines string
+		change      func(job *Job)
+		want        string
+	}{
+		{"an untracked file", open("/w/tree/lib/left.txt"), nil, "Untracked lib/left.txt"},
+		{"an installed package", open("/w/tree/lib/node_modules/p/i.js"), nil, "NodeModules lib/node_modules/p/i.js"},
+		{"a file git holds that wasn't there", `201 openat(AT_FDCWD, "a.txt", O_RDONLY) = -1 ENOENT (No such file)`, nil,
+			"SawOtherwise lib/a.txt"},
+		{"nothing where the job then laid a file",
+			`201 openat(AT_FDCWD, "late.txt", O_RDONLY) = -1 ENOENT (No such file)`,
+			func(job *Job) { job.Untracked = []string{"lib/late.txt"} }, "SawOtherwise lib/late.txt"},
+		{"a file git says is a folder",
+			`201 openat(AT_FDCWD, "deep", O_RDONLY|O_DIRECTORY) = -1 ENOTDIR (Not a directory)`, nil,
+			"SawOtherwise lib/deep"},
+		{"a listed folder with an untracked file", listing, func(job *Job) { job.Untracked = []string{"lib/left/a"} },
+			"ListedUntracked lib/left"},
+		{"a listed folder another package wrote in", listing,
+			func(job *Job) { job.Wrote["/w/tree/lib/t.tmp"] = "other.test" }, "ListedUntracked lib/t.tmp"},
+		{"a file another package wrote", open("/w/tree/lib/a.txt"),
+			func(job *Job) { job.Wrote["/w/tree/lib/a.txt"] = "other.test" }, "WroteTracked lib/a.txt"},
+		{"a file it wrote itself", `201 openat(AT_FDCWD, "a.txt", O_RDWR) = 3</w/tree/lib/a.txt>`, nil,
+			"WroteTracked lib/a.txt"},
+		{"a file it wrote by a second name", `201 linkat(AT_FDCWD, "a.txt", AT_FDCWD, "/tmp/second", 0) = 0
+201 openat(AT_FDCWD, "/tmp/second", O_WRONLY|O_TRUNC) = 3</tmp/second>`, nil, "WroteTracked lib/a.txt"},
+		{"git's own files", open("/w/tree/.git/HEAD"), nil, "Git .git/HEAD"},
+		{"a look beside the tree", `201 newfstatat(AT_FDCWD, "/w/go.work", 0x7f, 0) = -1 ENOENT (No such file)`, nil,
+			"AboveTree /w/go.work"},
+		{"a file of someone's home", open("/home/me/.config"), nil, "Outside /home/me/.config"},
+		{"a file in the temporary folder it didn't make", open("/tmp/theirs"), nil, "Outside /tmp/theirs"},
+		{"a link out of the tree", open("/w/tree/away"), nil, "Outside /etc/hosts"},
+		{"a file it may not read", `201 openat(AT_FDCWD, "a.txt", O_RDONLY) = -1 EACCES (Permission denied)`, nil,
+			"Failed lib/a.txt: EACCES from openat"},
+		{"a mount", `201 mount("/a", "/b", 0x0, 0x0, 0x0) = 0`, nil, "Moved mount"},
+		{"the cache's own", open("/tmp/cache/native-units/u"), nil, "Cache native-units/u"},
+	} {
+		recording := ranIn(test, row.lines)
+		job := jobOf(test, recording)
+		if row.change != nil {
+			row.change(job)
+		}
+		_, refusals := job.Judge(recording.Runs[0])
+		if said := refusedBy(refusals); !slices.Equal(said, []string{row.want}) {
+			test.Errorf("%s is refused by %q, want %q alone", row.name, said, row.want)
+		}
+	}
+}
+
+// A product a run used asks for everything it declares, and for what each product it holds does: its files, its folders
+// whole, every module file, and a go build's folders by their names. One that can't be read back, or holds one that
+// can't, gives no receipt, and one looked for and not found asks nothing. Mutants: the products it holds left alone; a
+// go build's folders left unasked.
+func TestAProductAsksForAllItDeclares(test *testing.T) {
+	test.Parallel()
+	outer, inner, gone := strings.Repeat("1", 64), strings.Repeat("2", 64), strings.Repeat("3", 64)
+	used := func(key string) string {
+		return `201 openat(AT_FDCWD, "/tmp/cache/local/` + key + `/out", O_RDONLY) = 3</tmp/cache/local/` + key + `/out>`
+	}
+	compiler := build_cache.Inputs{
+		Name: "go build ./sub tool", Files: []string{"sub/x.txt"}, Modules: &build_cache.ModuleInputs{Work: true},
+	}
+	reader := build_cache.Inputs{Name: "reader", Files: []string{"lib/deep", "link.txt"}, Flags: []string{"-O2",
+		"product " + compiler.Name + " " + inner}}
+	for _, row := range []struct {
+		name, lines string
+		products    Products
+		want        string
+		refused     []string
+	}{
+		{"one that holds another", used(outer), Products{outer: reader, inner: compiler},
+			"content .gitattributes\ncontent go.mod\ncontent lib/a.txt\ncontent link.txt\ncontent sub/x.txt\nnames sub\n" +
+				"under lib/deep\n", []string{}},
+		{"one whose product can't be read back", used(outer), Products{outer: reader}, "", []string{"Product " + inner}},
+		{"one no record names", used(gone), nil, "", []string{"Product " + gone}},
+		{"one that declares what git doesn't hold", used(outer),
+			Products{outer: {Name: "stray", Files: []string{"lib/left"}}}, "",
+			[]string{"Product stray declares lib/left, which git doesn't hold"}},
+		{"one that wasn't there", `201 newfstatat(AT_FDCWD, "/tmp/cache/local/` + gone + `", 0x7f, 0) = -1 ENOENT (No)`,
+			nil, "content .gitattributes\n", []string{}},
+	} {
+		recording := ranIn(test, row.lines)
+		job := jobOf(test, recording)
+		job.Products = row.products
+		questions, refusals := job.Judge(recording.Runs[0])
+		said := refusedBy(refusals)
+		if !slices.Equal(said, row.refused) || len(said) == 0 && questions.Text() != row.want {
+			test.Errorf("%s asks\n%s\nand is refused by %q, want %q and\n%s", row.name, questions.Text(), said,
+				row.refused, row.want)
+		}
+	}
+}
+
+// The records of a cache give back what a product declared, by the key its folder has on the tree it was built on, and
+// a record of another tree's gives none. Mutant: a record taken with no product under its key.
+func TestAProductsRecordIsReadBackByItsKey(test *testing.T) {
+	root, cache := test.TempDir(), test.TempDir()
+	if makeError := os.MkdirAll(filepath.Join(cache, "local"), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	for name, isKept := range map[string]bool{"kept": true, "gone": false} {
+		record := []byte(`{"Name":"` + name + `","Files":null,"Flags":["-O2"],"Toolchain":null,"Modules":null}`)
+		if writeError := os.WriteFile(filepath.Join(cache, "local", name+".json"), record, 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+		key, keyError := build_cache.Key(root, build_cache.Inputs{Name: name, Flags: []string{"-O2"}})
+		if keyError != nil {
+			test.Fatal(keyError)
+		}
+		if makeError := os.MkdirAll(filepath.Join(cache, "local", key), 0o755); isKept && makeError != nil {
+			test.Fatal(makeError)
+		} else if !isKept {
+			if removeError := os.Remove(filepath.Join(cache, "local", key)); removeError != nil {
+				test.Fatal(removeError)
+			}
+		}
+	}
+	products, productsError := ReadProducts(cache, root)
+	if productsError != nil || len(products) != 1 {
+		test.Fatalf("the cache gives back %v (%v), want one product", products, productsError)
+	}
+	for _, inputs := range products {
+		if inputs.Name != "kept" {
+			test.Errorf("the product read back is %s, want kept", inputs.Name)
+		}
+	}
+}
+
+// A recording that lost anything, or leaves anything unsaid about the tree, gives no run a receipt. Mutant: a trace cut
+// short taken for whole.
+func TestARecordingThatIsntWholeGivesNoReceipt(test *testing.T) {
+	test.Parallel()
+	whole := audit_reads.Trace{Unplaced: []audit_reads.UnplacedRead{{Pid: 9, Path: "/usr/lib/a.so"}}}
+	if refusal, isBroken := NotWhole(whole, "/w/tree"); isBroken {
+		test.Errorf("a whole recording is refused: %v", refusal)
+	}
+	for name, trace := range map[string]audit_reads.Trace{
+		"lost":     {Losses: []string{"12 records"}},
+		"doubted":  {Doubts: []string{"cut short"}},
+		"unread":   {Unread: []audit_reads.UnreadLine{{Number: 3, Text: "what"}}},
+		"unplaced": {Unplaced: []audit_reads.UnplacedRead{{Pid: 9, Path: "/w/tree/lib/a.txt"}}},
+	} {
+		if refusal, isBroken := NotWhole(trace, "/w/tree"); !isBroken || refusal.Rule != RuleNotWhole {
+			test.Errorf("a recording that %s something is refused by %v, %t", name, refusal, isBroken)
+		}
+	}
+}
