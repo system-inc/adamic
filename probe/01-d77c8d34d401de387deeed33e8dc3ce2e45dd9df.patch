@@ -1,0 +1,759 @@
+diff --git a/go/compiler/lower/destructured-parameter.mutants.md b/go/compiler/lower/destructured-parameter.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..958ee36942d23a9c1262d65946c9465a7c3dd6ef
+--- /dev/null
++++ b/go/compiler/lower/destructured-parameter.mutants.md
+@@ -0,0 +1,13 @@
++# A destructured parameter asked whether it's this (#rvqfsw2)
++
++A parameter written as a pattern has no name to read as text, and `Text()` panics on one. Every check for a this
++parameter in `go/compiler/lower` goes through the checker's own `ast.IsThisParameter`, which reads the name only when
++it's an identifier. The helper is in the cohere submodule, so the mutant puts the unguarded read back where
++`functionValue` asks. The pins are `go/tests/oracle/testdata/destructured_parameter`.
++
++Each row is in the machine form verify's Mutants step runs by its name,
++`go/compiler/lower/destructured-parameter.mutants.md:<row>`: its patch applied at the head, the named test goes red.
++
++| Mutant                                                                              | Patch                                                              | Red                                     | Run                                                                                                                                                                                                    | Red rows                                                               |
++| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
++| A pattern's text read to ask whether a function passed by name has a this parameter | `go/compiler/lower/mutants/destructured-parameter-name-read.patch` | `TestDestructuredParameterPassedByName` | `source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api; go test ./go/tests/oracle/ -count=1 -run '^TestDestructuredParameterPassedByName$'` | every program that passes such a function by name: the compiler panics |
+diff --git a/go/compiler/lower/destructured_method_proof.go b/go/compiler/lower/destructured_method_proof.go
+index 668dcb7569ff00ce92676316a8f74dbb34e85e2a..a06c33f9032ac9fc1f73a3a0984620dea32bdd50 100644
+--- a/go/compiler/lower/destructured_method_proof.go
++++ b/go/compiler/lower/destructured_method_proof.go
+@@ -290,7 +290,7 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove
+ 	}
+ 	parameters := function.Parameters()
+ 	// An explicit this parameter is first and consumes no call argument.
+-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
++	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
+ 		return false
+ 	}
+ 	index := -1
+diff --git a/go/compiler/lower/enum_tag_walk.go b/go/compiler/lower/enum_tag_walk.go
+index 2c0cf9d40a4ecde1ff0e088b486391ac78de43f6..3b500a44d49cdf651c3ed30339270c76f8c32647 100644
+--- a/go/compiler/lower/enum_tag_walk.go
++++ b/go/compiler/lower/enum_tag_walk.go
+@@ -268,7 +268,7 @@ func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
+ 	}
+ 	// The first parameter after a `this` declaration, and the argument at the same place.
+ 	parameters := function.Parameters()
+-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
++	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
+ 		parameters = parameters[1:]
+ 	}
+ 	// A default, an optional mark or a rest would let the body test something other than the
+diff --git a/go/compiler/lower/kind_set_body.go b/go/compiler/lower/kind_set_body.go
+index 5589ce7edece46f75982fa346e35ae3d7bc66a0e..df494c6d8f1012bd6bd3920e1f23f3f989e2e700 100644
+--- a/go/compiler/lower/kind_set_body.go
++++ b/go/compiler/lower/kind_set_body.go
+@@ -301,7 +301,7 @@ func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
+ 		return false
+ 	}
+ 	parameters := function.Parameters()
+-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
++	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
+ 		parameters = parameters[1:]
+ 	}
+ 	if len(parameters) != 1 || !ast.IsIdentifier(parameters[0].Name()) {
+diff --git a/go/compiler/lower/lowering_enum_tag_closed_kind.go b/go/compiler/lower/lowering_enum_tag_closed_kind.go
+index 215de1d605e9c8feedc6f8d18109c8b48cf0ba20..002511f3b6000fb0a5c7eb70555da1687244683d 100644
+--- a/go/compiler/lower/lowering_enum_tag_closed_kind.go
++++ b/go/compiler/lower/lowering_enum_tag_closed_kind.go
+@@ -515,10 +515,7 @@ func (lowering *lowering) closedKindFunctionSymbol(function *ast.Node) *ast.Symb
+ // closedKindDeclaresThis is whether a function's first parameter is this.
+ func closedKindDeclaresThis(function *ast.Node) bool {
+ 	parameters := function.Parameters()
+-	return len(parameters) > 0 &&
+-		parameters[0].Name() != nil &&
+-		parameters[0].Name().Kind == ast.KindIdentifier &&
+-		parameters[0].Name().Text() == "this"
++	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
+ }
+ 
+ // closedKindNewOnlyFunctions is, for each function declaration in the program's own files whose this is a
+diff --git a/go/compiler/lower/lowering_expression_calls.go b/go/compiler/lower/lowering_expression_calls.go
+index 995deb386a09aba3b016456122300e13b0b7d800..9f5513b14cd9a992c46b97b13261983142167776 100644
+--- a/go/compiler/lower/lowering_expression_calls.go
++++ b/go/compiler/lower/lowering_expression_calls.go
+@@ -320,7 +320,7 @@ func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expressi
+ 		return ir.Read{Local: held, Of: ir.Closure}, nil
+ 	}
+ 	for _, parameter := range symbol.Declarations()[0].Parameters() {
+-		if parameter.Name().Text() == "this" {
++		if ast.IsThisParameter(parameter) {
+ 			return nil, lowering.notYet(
+ 				parameter,
+ 				"a function with a this parameter used as a value; pass the receiver explicitly or use an arrow",
+diff --git a/go/compiler/lower/lowering_function_rulings.go b/go/compiler/lower/lowering_function_rulings.go
+index 4bd8e2674940d91cc10bf283bc3532fb7f612ac3..8e3e6db1908dc614c9e5bfb06bc94e8f55d7bf1c 100644
+--- a/go/compiler/lower/lowering_function_rulings.go
++++ b/go/compiler/lower/lowering_function_rulings.go
+@@ -84,7 +84,7 @@ func sourceFunctionLength(node *ast.Node) int {
+ 	length := 0
+ 	for _, parameter := range node.Parameters() {
+ 		declaration := parameter.AsParameterDeclaration()
+-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
++		if ast.IsThisParameter(parameter) {
+ 			continue
+ 		}
+ 		if declaration.Initializer != nil || declaration.DotDotDotToken != nil {
+diff --git a/go/compiler/lower/lowering_functions.go b/go/compiler/lower/lowering_functions.go
+index 3d6e2bb6892a40051889fded366f20494ac22e6d..76c4495ab3eba9a9dc3aed05e5537079a104b117 100644
+--- a/go/compiler/lower/lowering_functions.go
++++ b/go/compiler/lower/lowering_functions.go
+@@ -239,7 +239,7 @@ func (lowering *lowering) implementationSignature(index int, declaration *ast.No
+ 		// receiver, so an object literal's value(this: { flags: number }) lowers and agrees with Node
+ 		// (namespace_method_receiver.a). A function expression, a nested declaration, a namespace
+ 		// function and a function used as a value stop sooner, in their own words.
+-		if parameter.Name().Text() == "this" && position < len(declaration.Parameters())-1 {
++		if ast.IsThisParameter(parameter) && position < len(declaration.Parameters())-1 {
+ 			return lowering.notYet(
+ 				parameter,
+ 				"a function or method with a this parameter followed by another parameter (dynamic receivers are not implemented)",
+diff --git a/go/compiler/lower/lowering_generators.go b/go/compiler/lower/lowering_generators.go
+index c6290a54885b662cc8803912e855a34002cab59e..64a5b1bfdb64ebe02484a57351f3cad000de627f 100644
+--- a/go/compiler/lower/lowering_generators.go
++++ b/go/compiler/lower/lowering_generators.go
+@@ -227,7 +227,7 @@ func (lowering *lowering) generatorSignature(function *ir.Function, declaration
+ 			declared.Initializer != nil ||
+ 			declared.QuestionToken != nil ||
+ 			declared.DotDotDotToken != nil ||
+-			parameter.Name().Text() == "this" {
++			ast.IsThisParameter(parameter) {
+ 			return lowering.generatorNotYet(parameter, "with a parameter that isn't a plain required name")
+ 		}
+ 	}
+@@ -692,7 +692,7 @@ func (lowering *lowering) argumentParameter(node *ast.Node) *ast.Node {
+ 	parameter := parameters[position]
+ 	declared := parameter.AsParameterDeclaration()
+ 	if !ast.IsIdentifier(parameter.Name()) ||
+-		parameter.Name().Text() == "this" ||
++		ast.IsThisParameter(parameter) ||
+ 		declared.DotDotDotToken != nil ||
+ 		declared.QuestionToken != nil ||
+ 		declared.Initializer != nil {
+diff --git a/go/compiler/lower/lowering_library_function_expressions.go b/go/compiler/lower/lowering_library_function_expressions.go
+index 7380b43174d0dd0b11be36e2849e8bbfdb5f3e8a..fe22b927b8a25865a322d0b5c7334e2452504df0 100644
+--- a/go/compiler/lower/lowering_library_function_expressions.go
++++ b/go/compiler/lower/lowering_library_function_expressions.go
+@@ -36,7 +36,7 @@ func (lowering *lowering) closureExpression(node *ast.Node) (ir.Expression, erro
+ 		return nil, lowering.notYet(node, "a generic function expression")
+ 	}
+ 	for _, parameter := range node.Parameters() {
+-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
++		if ast.IsThisParameter(parameter) {
+ 			return nil, lowering.notYet(
+ 				parameter,
+ 				"a function expression with a this parameter (dynamic receivers are not implemented)",
+diff --git a/go/compiler/lower/lowering_namespace_value.go b/go/compiler/lower/lowering_namespace_value.go
+index d9df5e4b90ba22d5b9e1130a8614c608efb2655c..d55d5764ed5a898ef1cd543430bd56e67f13cc29 100644
+--- a/go/compiler/lower/lowering_namespace_value.go
++++ b/go/compiler/lower/lowering_namespace_value.go
+@@ -456,7 +456,7 @@ func (lowering *lowering) namespaceDeclaredParameter(call, argument, function *a
+ 	}
+ 	parameters := []*ast.Node{}
+ 	for _, parameter := range function.Parameters() {
+-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
++		if ast.IsThisParameter(parameter) {
+ 			continue
+ 		}
+ 		parameters = append(parameters, parameter)
+diff --git a/go/compiler/lower/lowering_namespaces.go b/go/compiler/lower/lowering_namespaces.go
+index 9cdcf2cc6f037cf18c6f0e5349d108ee44e76af3..9aa501a2610300103ac692e751680b44ee1e26cb 100644
+--- a/go/compiler/lower/lowering_namespaces.go
++++ b/go/compiler/lower/lowering_namespaces.go
+@@ -150,7 +150,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
+ 					}
+ 				}
+ 				for _, parameter := range declaration.Parameters() {
+-					if parameter.Name().Text() == "this" {
++					if ast.IsThisParameter(parameter) {
+ 						return lowering.notYet(
+ 							parameter,
+ 							"an explicit callable-namespace this parameter; pass state explicitly",
+@@ -196,7 +196,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
+ 					}
+ 				}
+ 				for _, parameter := range member.Parameters() {
+-					if parameter.Name().Kind == ast.KindThisKeyword || parameter.Name().Text() == "this" {
++					if ast.IsThisParameter(parameter) {
+ 						return lowering.notYet(
+ 							parameter,
+ 							"an explicit namespace-function this parameter; pass state explicitly",
+diff --git a/go/compiler/lower/lowering_nested_functions.go b/go/compiler/lower/lowering_nested_functions.go
+index daa0b8d92c82b2c0973241301ab837335514833b..7ca4057660f8b15281be3d63754e0f774eff8f57 100644
+--- a/go/compiler/lower/lowering_nested_functions.go
++++ b/go/compiler/lower/lowering_nested_functions.go
+@@ -61,7 +61,7 @@ func (lowering *lowering) nestedDeclarations(nodes []*ast.Node) ([]ir.Statement,
+ 			continue
+ 		}
+ 		for _, parameter := range node.Parameters() {
+-			if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
++			if ast.IsThisParameter(parameter) {
+ 				return nil, lowering.notYet(parameter, "dynamic this in a nested function declaration")
+ 			}
+ 		}
+diff --git a/go/compiler/lower/lowering_never_rest_marker.go b/go/compiler/lower/lowering_never_rest_marker.go
+index 4afeffe6916bc844b5f8aca0a1d1e9e457418eab..b0ea864b1d1f7546ccc98d50ccaca7a3d96b79f9 100644
+--- a/go/compiler/lower/lowering_never_rest_marker.go
++++ b/go/compiler/lower/lowering_never_rest_marker.go
+@@ -166,7 +166,7 @@ func neverRestProgramFile(file *ast.SourceFile) bool {
+ // every argument's position past the parameter it names.
+ func neverRestThisParameter(declaration *ast.Node) bool {
+ 	parameters := declaration.Parameters()
+-	return len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this"
++	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
+ }
+ 
+ // neverRestReferenceIndex finds every read of a function in the program's files, by the symbol it
+diff --git a/go/compiler/lower/lowering_overload_default_cast.go b/go/compiler/lower/lowering_overload_default_cast.go
+index e317e335dc2827c0f060cdf159b622573eab9e2c..a3bc9d45aee3ca9a41482bad4049dddaf5d9e6f8 100644
+--- a/go/compiler/lower/lowering_overload_default_cast.go
++++ b/go/compiler/lower/lowering_overload_default_cast.go
+@@ -91,7 +91,7 @@ func (lowering *lowering) overloadDefaultPair(node *ast.Node) bool {
+ // overloadThisParameter is whether a declaration's first parameter is a this parameter.
+ func overloadThisParameter(declaration *ast.Node) bool {
+ 	parameters := declaration.Parameters()
+-	return len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this"
++	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
+ }
+ 
+ // onlyCalled is whether every reference to symbol in the program's own files, through any alias, is the
+diff --git a/go/compiler/lower/lowering_predicates.go b/go/compiler/lower/lowering_predicates.go
+index a4a0755ed29faf8921c9d4fbdd63c941892dffa8..abfe504afae5a7fa8a97b1966c00d65c5a66b0f1 100644
+--- a/go/compiler/lower/lowering_predicates.go
++++ b/go/compiler/lower/lowering_predicates.go
+@@ -321,7 +321,7 @@ func (lowering *lowering) overloadImplementationParameter(
+ // this parameter, which names the receiver and takes no argument.
+ func overloadArguments(function *ast.Node) []*ast.Node {
+ 	parameters := function.Parameters()
+-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
++	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
+ 		return parameters[1:]
+ 	}
+ 	return parameters
+diff --git a/go/compiler/lower/mutants/destructured-parameter-name-read.patch b/go/compiler/lower/mutants/destructured-parameter-name-read.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..75869354d1d590a0ac01e374201b81ca2bcacdca
+--- /dev/null
++++ b/go/compiler/lower/mutants/destructured-parameter-name-read.patch
+@@ -0,0 +1,12 @@
++diff --git a/go/compiler/lower/lowering_expression_calls.go b/go/compiler/lower/lowering_expression_calls.go
++--- a/go/compiler/lower/lowering_expression_calls.go
+++++ b/go/compiler/lower/lowering_expression_calls.go
++@@ -320,7 +320,7 @@
++ 		return ir.Read{Local: held, Of: ir.Closure}, nil
++ 	}
++ 	for _, parameter := range symbol.Declarations()[0].Parameters() {
++-		if ast.IsThisParameter(parameter) {
+++		if parameter.Name().Text() == "this" {
++ 			return nil, lowering.notYet(
++ 				parameter,
++ 				"a function with a this parameter used as a value; pass the receiver explicitly or use an arrow",
+diff --git a/go/tests/oracle/destructured_parameter_test.go b/go/tests/oracle/destructured_parameter_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4685a2eb9a3bafd7c2160cdaa1852ea5daa35210
+--- /dev/null
++++ b/go/tests/oracle/destructured_parameter_test.go
+@@ -0,0 +1,74 @@
++package oracle
++
++import (
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++// destructuredParameterPrograms is how many programs destructured_parameter holds, each twice, as .a and as .ts.
++const destructuredParameterPrograms = 24
++
++// A parameter written as a pattern has no name to read as text, so asking whether it's the this parameter must not
++// read one (#rvqfsw2). Each program under destructured_parameter is there as .a and as .ts. In most, a function with
++// such a parameter is passed by its name: to map, to a program's own function, into a field and a variable, from
++// inside another function, and from a namespace. The namespace programs, and a function that shares its name with a
++// namespace, also reach the namespace checks, which ask the same of every parameter. A generator's pattern, and a
++// pattern with a default for the whole parameter, stop where they're written. Each .stop file holds the stop whole,
++// or "lowers", and a program that lowers is held to Node on release, sanitized native and JavaScript.
++// go/compiler/lower/destructured-parameter.mutants.md has the mutant.
++func TestDestructuredParameterPassedByName(test *testing.T) {
++	test.Parallel()
++	directory := "go/tests/oracle/testdata/destructured_parameter"
++	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
++	if readDirectoryError != nil {
++		test.Fatal(readDirectoryError)
++	}
++	programs := 0
++	for _, entry := range entries {
++		if extension := filepath.Ext(entry.Name()); extension != ".a" && extension != ".ts" {
++			continue
++		}
++		programs++
++		test.Run(entry.Name(), func(test *testing.T) {
++			test.Parallel()
++			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
++			if absolutePathError != nil {
++				test.Fatal(absolutePathError)
++			}
++			expected, readError := os.ReadFile(absolute + ".stop")
++			if readError != nil {
++				test.Fatal(readError)
++			}
++			program, loweredError := lowered(test, absolute)
++			if stop := strings.TrimSpace(string(expected)); stop != "lowers" || loweredError != nil {
++				if got := callerPartStop(loweredError); got != stop {
++					test.Fatalf("stop: got %q, want %q", got, stop)
++				}
++				return
++			}
++			truth := onNode(test, absolute)
++			if truth.exitCode != 0 || len(truth.stderr) != 0 {
++				test.Fatalf("source on Node: exit %d stderr %q", truth.exitCode, truth.stderr)
++			}
++			sanitized, _ := natively(test, program)
++			for _, backend := range []struct {
++				name string
++				got  run
++			}{
++				{"release", released(test, program)},
++				{"sanitized", sanitized},
++				{"JavaScript", onJavaScriptBackend(test, program)},
++			} {
++				if difference := disagreement(truth, backend.got); difference != "" {
++					test.Fatalf("%s: %s: Node %q, got %q", backend.name, difference, truth.stdout, backend.got.stdout)
++				}
++			}
++		})
++	}
++	// A program lost from the directory must fail here, not shrink the walk.
++	if programs != destructuredParameterPrograms {
++		test.Fatalf("found %d programs, want %d", programs, destructuredParameterPrograms)
++	}
++}
+diff --git a/go/tests/oracle/testdata/destructured_parameter/array_pattern.a b/go/tests/oracle/testdata/destructured_parameter/array_pattern.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..918df784841d9d8a9ab74d5ab2580e583ace8c1f
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/array_pattern.a
+@@ -0,0 +1,3 @@
++function first([a]: readonly [string]): string { return a; }
++const rows: readonly (readonly [string])[] = [['one'], ['two']];
++console.log(rows.map(first).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/array_pattern.a.stop b/go/tests/oracle/testdata/destructured_parameter/array_pattern.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/array_pattern.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts b/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..918df784841d9d8a9ab74d5ab2580e583ace8c1f
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts
+@@ -0,0 +1,3 @@
++function first([a]: readonly [string]): string { return a; }
++const rows: readonly (readonly [string])[] = [['one'], ['two']];
++console.log(rows.map(first).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts.stop b/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/array_pattern.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..96fa965cb9f7f96387243ab787da50c5d6581ebb
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return show.prefix + String(v); }
++namespace show {
++    export const prefix = '#';
++}
++console.log(show({ v: 4660 }) + ' ' + show({ v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a.stop b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..96fa965cb9f7f96387243ab787da50c5d6581ebb
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return show.prefix + String(v); }
++namespace show {
++    export const prefix = '#';
++}
++console.log(show({ v: 4660 }) + ' ' + show({ v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts.stop b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/callable_namespace.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/generator.a b/go/tests/oracle/testdata/destructured_parameter/generator.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d6d8b2ad5f3e38cbfcf127d73e6a6d8f01e77ed
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/generator.a
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++function* each({ v }: Wide): Generator<string> { yield String(v); }
++for (const text of each({ v: 4660 })) {
++    console.log(text);
++}
+diff --git a/go/tests/oracle/testdata/destructured_parameter/generator.a.stop b/go/tests/oracle/testdata/destructured_parameter/generator.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..d84d4444593c0dd7b64992c08f881f36a0f0bde0
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/generator.a.stop
+@@ -0,0 +1 @@
++NotYet 2:16 a generator function with a parameter that isn't a plain required name (#qk8rztp)
+diff --git a/go/tests/oracle/testdata/destructured_parameter/generator.ts b/go/tests/oracle/testdata/destructured_parameter/generator.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d6d8b2ad5f3e38cbfcf127d73e6a6d8f01e77ed
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/generator.ts
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++function* each({ v }: Wide): Generator<string> { yield String(v); }
++for (const text of each({ v: 4660 })) {
++    console.log(text);
++}
+diff --git a/go/tests/oracle/testdata/destructured_parameter/generator.ts.stop b/go/tests/oracle/testdata/destructured_parameter/generator.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..d84d4444593c0dd7b64992c08f881f36a0f0bde0
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/generator.ts.stop
+@@ -0,0 +1 @@
++NotYet 2:16 a generator function with a parameter that isn't a plain required name (#qk8rztp)
+diff --git a/go/tests/oracle/testdata/destructured_parameter/map.a b/go/tests/oracle/testdata/destructured_parameter/map.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdbaf85fbc385db4818937d4eab67338f61296db
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/map.a
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/map.a.stop b/go/tests/oracle/testdata/destructured_parameter/map.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/map.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/map.ts b/go/tests/oracle/testdata/destructured_parameter/map.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdbaf85fbc385db4818937d4eab67338f61296db
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/map.ts
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/map.ts.stop b/go/tests/oracle/testdata/destructured_parameter/map.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/map.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member.a b/go/tests/oracle/testdata/destructured_parameter/namespace_member.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8924220ec5952aa3484632de8eb57686d499559
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member.a
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++namespace Text {
++    export function show({ v }: Wide): string { return String(v); }
++}
++console.log(Text.show({ v: 4660 }) + ' ' + Text.show({ v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member.a.stop b/go/tests/oracle/testdata/destructured_parameter/namespace_member.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts b/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8924220ec5952aa3484632de8eb57686d499559
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++namespace Text {
++    export function show({ v }: Wide): string { return String(v); }
++}
++console.log(Text.show({ v: 4660 }) + ' ' + Text.show({ v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts.stop b/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdd7b04e6609a65de16ae9a8e76adf3d87cfebc4
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number };
++namespace Text {
++    export function show({ v }: Wide): string { return String(v); }
++}
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(Text.show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a.stop b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdd7b04e6609a65de16ae9a8e76adf3d87cfebc4
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number };
++namespace Text {
++    export function show({ v }: Wide): string { return String(v); }
++}
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(Text.show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts.stop b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/namespace_member_value.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/nested.a b/go/tests/oracle/testdata/destructured_parameter/nested.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..57f79a529028a6b3ce4d1744025f2aea19764ee0
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/nested.a
+@@ -0,0 +1,7 @@
++type Wide = { readonly v: string | number };
++function all(wides: readonly Wide[]): string {
++    const mark = '!';
++    function show({ v }: Wide): string { return String(v) + mark; }
++    return wides.map(show).join();
++}
++console.log(all([{ v: 4660 }, { v: 'a' }]));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/nested.a.stop b/go/tests/oracle/testdata/destructured_parameter/nested.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/nested.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/nested.ts b/go/tests/oracle/testdata/destructured_parameter/nested.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..57f79a529028a6b3ce4d1744025f2aea19764ee0
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/nested.ts
+@@ -0,0 +1,7 @@
++type Wide = { readonly v: string | number };
++function all(wides: readonly Wide[]): string {
++    const mark = '!';
++    function show({ v }: Wide): string { return String(v) + mark; }
++    return wides.map(show).join();
++}
++console.log(all([{ v: 4660 }, { v: 'a' }]));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/nested.ts.stop b/go/tests/oracle/testdata/destructured_parameter/nested.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/nested.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/own_function.a b/go/tests/oracle/testdata/destructured_parameter/own_function.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..04a8ec3c68f84719f0fbfd42beaa9b21a64719da
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/own_function.a
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++function apply(use: (wide: Wide) => string, wide: Wide): string { return use(wide); }
++console.log(apply(show, { v: 4660 }) + ' ' + apply(show, { v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/own_function.a.stop b/go/tests/oracle/testdata/destructured_parameter/own_function.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/own_function.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/own_function.ts b/go/tests/oracle/testdata/destructured_parameter/own_function.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..04a8ec3c68f84719f0fbfd42beaa9b21a64719da
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/own_function.ts
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++function apply(use: (wide: Wide) => string, wide: Wide): string { return use(wide); }
++console.log(apply(show, { v: 4660 }) + ' ' + apply(show, { v: 'a' }));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/own_function.ts.stop b/go/tests/oracle/testdata/destructured_parameter/own_function.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/own_function.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/parameter_default.a b/go/tests/oracle/testdata/destructured_parameter/parameter_default.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d9b4c01513b86a6599a41f376ccb79a09895e0f
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/parameter_default.a
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide = { v: 'none' }): string { return String(v); }
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/parameter_default.a.stop b/go/tests/oracle/testdata/destructured_parameter/parameter_default.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fc084e198e57ff5b5003843f0d5d076bc14571c
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/parameter_default.a.stop
+@@ -0,0 +1 @@
++NotYet 2:15 a parameter that isn't a plain name
+diff --git a/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts b/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d9b4c01513b86a6599a41f376ccb79a09895e0f
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide = { v: 'none' }): string { return String(v); }
++const wides: readonly Wide[] = [{ v: 4660 }, { v: 'a' }];
++console.log(wides.map(show).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts.stop b/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fc084e198e57ff5b5003843f0d5d076bc14571c
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/parameter_default.ts.stop
+@@ -0,0 +1 @@
++NotYet 2:15 a parameter that isn't a plain name
+diff --git a/go/tests/oracle/testdata/destructured_parameter/pattern_default.a b/go/tests/oracle/testdata/destructured_parameter/pattern_default.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..4af56e746929956b6dadd720a53ffb425274ffd3
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/pattern_default.a
+@@ -0,0 +1,4 @@
++type Sized = { readonly size?: number; readonly name: string };
++function label({ size = 7, name }: Sized): string { return name + String(size); }
++const sizes: readonly Sized[] = [{ name: 'a' }, { name: 'b', size: 3 }];
++console.log(sizes.map(label).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/pattern_default.a.stop b/go/tests/oracle/testdata/destructured_parameter/pattern_default.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/pattern_default.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts b/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4af56e746929956b6dadd720a53ffb425274ffd3
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts
+@@ -0,0 +1,4 @@
++type Sized = { readonly size?: number; readonly name: string };
++function label({ size = 7, name }: Sized): string { return name + String(size); }
++const sizes: readonly Sized[] = [{ name: 'a' }, { name: 'b', size: 3 }];
++console.log(sizes.map(label).join());
+diff --git a/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts.stop b/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/pattern_default.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/second_parameter.a b/go/tests/oracle/testdata/destructured_parameter/second_parameter.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..b23b2930679991196e040c4b14a491d44bece157
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/second_parameter.a
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function join(prefix: string, { v }: Wide): string { return prefix + String(v); }
++function apply(use: (prefix: string, wide: Wide) => string): string { return use('n', { v: 4660 }) + use('s', { v: 'a' }); }
++console.log(apply(join));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/second_parameter.a.stop b/go/tests/oracle/testdata/destructured_parameter/second_parameter.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/second_parameter.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts b/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b23b2930679991196e040c4b14a491d44bece157
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts
+@@ -0,0 +1,4 @@
++type Wide = { readonly v: string | number };
++function join(prefix: string, { v }: Wide): string { return prefix + String(v); }
++function apply(use: (prefix: string, wide: Wide) => string): string { return use('n', { v: 4660 }) + use('s', { v: 'a' }); }
++console.log(apply(join));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts.stop b/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/second_parameter.ts.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/stored.a b/go/tests/oracle/testdata/destructured_parameter/stored.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..96cd815bfc8fa41d55aec5da1f867590dca36130
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/stored.a
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++const held = { show };
++const chosen: (wide: Wide) => string = show;
++console.log(held.show({ v: 4660 }) + ' ' + chosen({ v: 'a' }) + ' ' + String(held.show === chosen));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/stored.a.stop b/go/tests/oracle/testdata/destructured_parameter/stored.a.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/stored.a.stop
+@@ -0,0 +1 @@
++lowers
+diff --git a/go/tests/oracle/testdata/destructured_parameter/stored.ts b/go/tests/oracle/testdata/destructured_parameter/stored.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..96cd815bfc8fa41d55aec5da1f867590dca36130
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/stored.ts
+@@ -0,0 +1,5 @@
++type Wide = { readonly v: string | number };
++function show({ v }: Wide): string { return String(v); }
++const held = { show };
++const chosen: (wide: Wide) => string = show;
++console.log(held.show({ v: 4660 }) + ' ' + chosen({ v: 'a' }) + ' ' + String(held.show === chosen));
+diff --git a/go/tests/oracle/testdata/destructured_parameter/stored.ts.stop b/go/tests/oracle/testdata/destructured_parameter/stored.ts.stop
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2055dfb8800db3379943503278f3d35129222ff
+--- /dev/null
++++ b/go/tests/oracle/testdata/destructured_parameter/stored.ts.stop
+@@ -0,0 +1 @@
++lowers
