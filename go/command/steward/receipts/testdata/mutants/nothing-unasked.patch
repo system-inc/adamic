@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/table.go
++++ b/go/command/steward/receipts/table.go
+@@ -99,7 +99,7 @@
+ 	kind := held.kind()
+ 	switch question.Kind {
+ 	case QuestionThere:
+-		return string(kind)
++		return ""
+ 	case QuestionNames:
+ 		if kind == EntryFolder {
+ 			return string(kind) + "\n" + strings.Join(table.names[question.Path], "\n")
