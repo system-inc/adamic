@@ -61,11 +61,15 @@ func TestSpreadOverUnionAgrees(test *testing.T) {
 			if !comparable {
 				sanitized = truth
 			}
-			binary := filepath.Join(test.TempDir(), "counted")
-			if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+			built := test.TempDir()
+			if buildError := native.Build(
+				code,
+				filepath.Join(built, "counted"),
+				native_runtime.Options{Count: true},
+			); buildError != nil {
 				test.Fatal(buildError)
 			}
-			counted := execute(test, binary)
+			counted := execute(test, filepath.Join(built, "counted"))
 			if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
 				test.Errorf("counts: %s", report)
 			}
