@@ -120,17 +120,34 @@ func asyncCountMutant(test *testing.T, name, source string, program *ir.Program)
 	return ""
 }
 
+// asyncCountPrograms are the programs asyncCountProgramProduct compiles: the folder of asyncCountPath's, and each one
+// it takes from testdata as it is. Every product of them names them all, so the build floor reads what it's built from.
+func asyncCountPrograms() []string {
+	return []string{
+		"go/tests/oracle/testdata/async_counts",
+		"go/tests/oracle/testdata/async_coverage_discard.a",
+		"go/tests/oracle/testdata/async_coverage_parameters.a",
+		"go/tests/oracle/testdata/async_coverage_reject_eager.a",
+		"go/tests/oracle/testdata/async_coverage_reject_empty.a",
+		"go/tests/oracle/testdata/async_coverage_reject_nested.a",
+		"go/tests/oracle/testdata/async_coverage_typeof.a",
+		"go/tests/oracle/testdata/async_coverage_unions.a",
+		"go/tests/oracle/testdata/async_coverage_values.a",
+		"go/tests/oracle/testdata/async_nested.a",
+		"go/tests/oracle/testdata/async_plain.a",
+		"go/tests/oracle/testdata/async_three.a",
+		"go/tests/oracle/testdata/async_throw.a",
+		"go/tests/oracle/testdata/async_typeof.a",
+	}
+}
+
 func asyncCountProgramProduct(test *testing.T, name string, original bool) string {
 	test.Helper()
 	key := asyncCountPath(name)
 	if original {
 		key = "go/tests/oracle/testdata/" + name + ".a"
 	}
-	path, absolutePathError := filepath.Abs(filepath.Join(repository, key))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	program, loweredError := lowered(test, path)
+	program, loweredError := loweredListed(test, asyncCountPrograms(), key)
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
@@ -150,8 +167,7 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("async-count-%t-%s", original, name),
-		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
-			key,
+		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, asyncCountPrograms(), []string{
 			"go/tests/oracle/async_counts_test.go",
 			"go/tests/oracle/stable_symbols_test.go",
 		}),

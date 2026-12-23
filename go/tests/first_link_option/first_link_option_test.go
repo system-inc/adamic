@@ -1,4 +1,7 @@
-package lower
+// Package first_link_option holds the guard that keeps trap mode out of every build: one command sets lower's
+// Options.FirstLinkTraps, and nothing else in the tree can. It reads every Go file of the tree, so it's a package of
+// its own: go/compiler/lower's key would hold them all beside it, and lower's tests would run in nearly every merge.
+package first_link_option
 
 import (
 	"go/ast"
