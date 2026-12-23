@@ -6,14 +6,14 @@ import (
 	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 )
 
-// Inputs are everything that can change a product. Name is one per build function. Files are repository-relative
-// files and directories, valued by content (a file by its git blob id and exec bit, a directory by every name and file
-// under it, sorted). Flags are every flag and environment value the build reads. Toolchain names the tools, from Tool
-// or runtime.Version(). Modules, when set, are the Go modules a go request's build reaches, valued by their entries on
-// the tree at hand in place of go.mod and go.sum whole (#xywf356); nil keys those as Files, as every product did.
-// Unreached names each of keyedSettings that can't reach the build, with what proves it: the product's keys leave that
-// setting out, so a run that sets it finds the product a run without it built. Only a recipe
-// TestOnlyTheRuntimeArchivesSayASettingCantReachThem lists may say so.
+// Inputs are everything that can change a product. Name is one per build function. Files are repository-relative files
+// and directories, valued by content (a file by its git blob id and exec bit, a directory by every name and file under
+// it, sorted). Flags are every flag and environment value the build reads. Toolchain names the tools, from Tool or
+// runtime.Version(). Modules, when set, are the Go modules a go request's build reaches, valued by their entries on the
+// tree at hand in place of go.mod and go.sum whole (#xywf356); nil keys those as Files, as every product did. Unreached
+// names each of keyedSettings that can't reach the build, with what proves it: the product's keys leave that setting
+// out, so a run that sets it finds the product a run without it built. Only the native runtime's archives are heard to
+// say so (archiveName), and only a recipe TestOnlyTheRuntimeArchivesSayASettingCantReachThem lists may.
 type Inputs struct {
 	Name      string
 	Files     []string
