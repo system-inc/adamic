@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_cast_kind_union_parameter.go b/go/compiler/lower/lowering_cast_kind_union_parameter.go
+--- a/go/compiler/lower/lowering_cast_kind_union_parameter.go
++++ b/go/compiler/lower/lowering_cast_kind_union_parameter.go
+@@ -41,7 +41,7 @@
+ 	}
+ 
+ 	reach := lowering.fixedTagIndex().scan.reach
+-	if reach.escaped[owner] || len(reach.calls[owner]) == 0 || len(reach.dynamic) != 0 {
++	if len(reach.calls[owner]) == 0 || len(reach.dynamic) != 0 {
+ 		return nil
+ 	}
+ 	position := 0

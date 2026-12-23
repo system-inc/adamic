@@ -1,0 +1,15 @@
+diff --git a/go/compiler/lower/lowering_cast_kind_union.go b/go/compiler/lower/lowering_cast_kind_union.go
+--- a/go/compiler/lower/lowering_cast_kind_union.go
++++ b/go/compiler/lower/lowering_cast_kind_union.go
+@@ -144,10 +144,7 @@
+ 		}
+ 		// A union source's property type is the union of its members' literals, so both kinds of source are
+ 		// widened to the base enum alike.
+-		cast.tagType = checker.CheckerGetBaseTypeOfLiteralType(
+-			lowering.checker,
+-			lowering.checker.GetTypeOfSymbol(property),
+-		)
++		cast.tagType = lowering.checker.GetTypeOfSymbol(property)
+ 		return cast, nil
+ 	}
+ 	if vacuous != nil {

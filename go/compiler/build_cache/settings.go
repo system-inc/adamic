@@ -80,6 +80,7 @@ var unkeyedSettings = map[string]string{
 	"ADAMIC_ORACLE_WASI":          "says whether the WebAssembly archives are built at all, each under its own flags",
 	"ADAMIC_RELEASES":             "is where `adamic upgrade` gets a release, and no build runs an upgrade",
 	"ADAMIC_SANDBOX":              "refuses a tool that isn't declared, and changes none that is",
+	"ADAMIC_TAG_FIXED_TRACE":      "has the fixed-tag proof print each stop on stderr once its answer is kept",
 	"ADAMIC_THREADS":              "is how many workers a built program runs, never what one that ends well prints",
 	"ADAMIC_TOOLS":                "is where tools are found, each held by its own report, and <tools> in every key",
 	"ADAMIC_TRACE_REPORT":         "is where a trace's verdict is written",

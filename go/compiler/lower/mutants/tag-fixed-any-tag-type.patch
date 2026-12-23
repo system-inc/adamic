@@ -1,0 +1,23 @@
+diff --git a/go/compiler/lower/tag_write_scanner.go b/go/compiler/lower/tag_write_scanner.go
+--- a/go/compiler/lower/tag_write_scanner.go
++++ b/go/compiler/lower/tag_write_scanner.go
+@@ -138,18 +138,7 @@
+ 		}
+ 		return false
+ 	}
+-	if !tagScanLiteralType(held) {
+-		return false
+-	}
+-	if scan.tagType.Flags()&checker.TypeFlagsUnion != 0 && tagScanLiteralType(scan.tagType) {
+-		for _, member := range scan.tagType.Types() {
+-			if checker.CheckerIsTypeIdenticalTo(scan.checker, held, member) {
+-				return true
+-			}
+-		}
+-		return false
+-	}
+-	return scan.checker.IsTypeAssignableTo(held, scan.tagType)
++	return tagScanLiteralType(held)
+ }
+ 
+ func tagScanLiteralType(held *checker.Type) bool {

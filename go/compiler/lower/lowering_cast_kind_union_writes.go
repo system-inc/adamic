@@ -62,10 +62,12 @@ import (
 // member's literal, and seeing a member that way is refused as widening (adamic/invariant-mutable,
 // WebAssembly's k15); or with no view at all, by Object.assign, which stops on a shape no plain literal proves,
 // or Object.defineProperty, which is refused (Lower's k16 and k17). tsc's tags are readonly besides. All three
-// are pinned in TestKindUnionWriteTagRewriteStops. Every other receiver, a property path, an element, a let
-// (rule 3350 holds a let a call rewrites), a predicate's narrowing, is judged by every literal of the cast
-// proof, as before. Each literal judged still meets
-// every layout carrying it, and reach is asked after, untouched.
+// are pinned in TestKindUnionWriteTagRewriteStops. A receiver that is itself a kind-checked cast is judged by that
+// cast's literals (#db79g62, Adamic's B). A never-assigned parameter whose own union was never tested is judged by
+// the tags its direct callers pass, where the tag is fixed program-wide (#db79g62, engine 1's A,
+// kindUnionParameterTags). Every other receiver, a property path, an element, a let (rule 3350 holds a let a call
+// rewrites), a predicate's narrowing, is judged by every literal of the cast proof, as before. Each literal judged
+// still meets every layout carrying it, and reach is asked after, untouched.
 
 // kindTagCarriers files a declared interface, class or object or intersection alias only when its tag
 // field holds one distinct runtime literal value. Enum aliases with the same value count once. An open
@@ -303,7 +305,9 @@ func (lowering *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, n
 // parentheses aside, a kind-checked cast holds that cast's own literals (#db79g62, Adamic's B): its tag was tested at
 // run time against exactly them, and the only code between that test and the store is the assignment's right side,
 // which kindUnionWriteEffect holds to running nothing that could rewrite the tag. A readonly tag is no such guarantee,
-// since TypeScript's own code holds nodes as Mutable<T>, so it isn't asked.
+// since TypeScript's own code holds nodes as Mutable<T>, so it isn't asked. A receiver that is neither is asked, last,
+// for the tags its direct callers pass it where it's a never-assigned parameter (kindUnionParameterTags, A), which
+// does ask that the tag is written nowhere (tagFixed).
 func (lowering *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*checker.Type {
 	receiver := ast.SkipParentheses(part.AsPropertyAccessExpression().Expression)
 	held := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(receiver)))
@@ -318,29 +322,34 @@ func (lowering *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnio
 	if !lowering.kindUnionReceiverHolds(receiver, held, proof.field) {
 		cast := lowering.kindUnionExpressionCast(receiver)
 		if cast == nil || cast.field != proof.field {
-			return proof.literals
-		}
-		for _, literal := range cast.literals {
-			if !own[literal] {
+			arguments := lowering.kindUnionParameterTags(receiver, own, proof)
+			if len(arguments) == 0 {
 				return proof.literals
 			}
-		}
-		target := part
-		for target.Parent.Kind == ast.KindParenthesizedExpression {
-			target = target.Parent
-		}
-		if target.Parent.Kind != ast.KindBinaryExpression {
-			return proof.literals
-		}
-		assignment := target.Parent.AsBinaryExpression()
-		if assignment.Left != target ||
-			!ast.IsAssignmentOperator(assignment.OperatorToken.Kind) ||
-			lowering.kindUnionWriteEffect(assignment.Right) {
-			return proof.literals
-		}
-		own = map[*checker.Type]bool{}
-		for _, literal := range cast.literals {
-			own[literal] = true
+			own = arguments
+		} else {
+			for _, literal := range cast.literals {
+				if !own[literal] {
+					return proof.literals
+				}
+			}
+			target := part
+			for target.Parent.Kind == ast.KindParenthesizedExpression {
+				target = target.Parent
+			}
+			if target.Parent.Kind != ast.KindBinaryExpression {
+				return proof.literals
+			}
+			assignment := target.Parent.AsBinaryExpression()
+			if assignment.Left != target ||
+				!ast.IsAssignmentOperator(assignment.OperatorToken.Kind) ||
+				lowering.kindUnionWriteEffect(assignment.Right) {
+				return proof.literals
+			}
+			own = map[*checker.Type]bool{}
+			for _, literal := range cast.literals {
+				own[literal] = true
+			}
 		}
 	}
 	var literals []*checker.Type

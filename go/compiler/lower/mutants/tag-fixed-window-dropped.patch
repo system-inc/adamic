@@ -1,0 +1,14 @@
+diff --git a/go/compiler/lower/tag_write_scanner.go b/go/compiler/lower/tag_write_scanner.go
+--- a/go/compiler/lower/tag_write_scanner.go
++++ b/go/compiler/lower/tag_write_scanner.go
+@@ -250,10 +250,6 @@
+ 			return
+ 		}
+ 	}
+-	if scan.inWindow(where, receiver) {
+-		return
+-	}
+-
+ 	reason := "tag write outside construction window"
+ 	if rule == 2 {
+ 		reason = "key may name tag and write can change it"

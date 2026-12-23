@@ -18,6 +18,9 @@ type kindUnion struct {
 	members []*checker.Type
 	// literals are the tag's allowed values, each once, in the members' order.
 	literals []*checker.Type
+	// tagType is every value the source's tag field can be declared over, an enum member widened to its enum, so
+	// tagFixed counts a write to any member of the enum, not only the cast's own.
+	tagType *checker.Type
 }
 
 // kindUnionCast is the judgment castProof makes of a plain interface or a union of plain object
@@ -139,6 +142,12 @@ func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.
 			}
 			continue
 		}
+		// A union source's property type is the union of its members' literals, so both kinds of source are
+		// widened to the base enum alike.
+		cast.tagType = checker.CheckerGetBaseTypeOfLiteralType(
+			lowering.checker,
+			lowering.checker.GetTypeOfSymbol(property),
+		)
 		return cast, nil
 	}
 	if vacuous != nil {
