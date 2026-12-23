@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -213,7 +213,7 @@
+ var productsScript = settingsRead + setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
+ if [ -n "$packages" ]; then
+ 	%[1]selse
+-	echo "suite: every package with tests reuses its pass, so no product had to be built"
++	:
+ fi
+ %[2]s%[3]s || exit %[4]d
+ `, productsStage, settingsKept, stateLeft, environmentExit)
