@@ -259,8 +259,10 @@ reads go/command/steward/unit_key/wide_packages *.py
 reads go/command/steward/unit_key/wide_packages *.sh
 reads go/command/steward/unit_key/wide_packages *go.mod
 reads go/command/steward/unit_key/wide_packages go.work
+reads go/command/steward/unit_key/wide_packages go/*.a
 reads go/command/steward/unit_key/wide_packages go/command/steward/policy/compiler-dependencies.json
 reads go/command/steward/unit_key/wide_packages go/command/steward/policy/executors.txt
+reads go/command/steward/unit_key/wide_packages go/command/steward/policy/generated.json
 reads go/command/steward/unit_key/wide_packages go/command/steward/policy/product-order.json
 reads go/command/steward/whole_run_paths * paths
 reads go/command/steward/whole_run_paths *.go
@@ -944,8 +946,10 @@ guard-only go/command/steward/unit_key/wide_packages *.py
 guard-only go/command/steward/unit_key/wide_packages *.sh
 guard-only go/command/steward/unit_key/wide_packages *go.mod
 guard-only go/command/steward/unit_key/wide_packages go.work
+guard-only go/command/steward/unit_key/wide_packages go/*.a
 guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/compiler-dependencies.json
 guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/executors.txt
+guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/generated.json
 guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/product-order.json
 guard-only go/command/steward/whole_run_paths * paths
 guard-only go/command/steward/whole_run_paths *.go
