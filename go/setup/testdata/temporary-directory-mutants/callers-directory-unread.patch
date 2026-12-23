@@ -1,0 +1,7 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -65,3 +65,3 @@
+ if [ -n "${LOOM_JOB_SCRATCH:-}" ]; then
+-	sandboxedJobTemporary="${SANDBOXED_JOB_TMPDIR:-$sandboxedJobScratch/tmp}"
++	sandboxedJobTemporary="$sandboxedJobScratch/tmp"
+ 	# This shell's alone, so sourcing twice still gets one value and no program it starts takes the name for its own.
