@@ -1,10 +1,6 @@
 --- a/go/compiler/native/agreement_products/agreementproducts.go
 +++ b/go/compiler/native/agreement_products/agreementproducts.go
-@@ -89,6 +89,7 @@
+@@ -89,2 +89,3 @@
  	inputs := build_cache.Inputs{
- 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
- 		Name:  "lower agreement native v3",
 +		Unreached: map[string]string{"ADAMIC_NATIVE_SPLIT": "is never asked of it"},
- 		Files: append(slices.Clone(NativeFiles), "go/compiler/native/agreement_products"),
- 		Flags: append(
- 			native_runtime.Flags(options()),
+ 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
