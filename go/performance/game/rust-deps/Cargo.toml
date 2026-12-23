@@ -1,7 +1,7 @@
 # Every crate the Benchmarks Game's vendored Rust entries name, each pinned to the newest release
 # published before 2025-02-01 that rustc 1.84.1 supports (go/performance/game/README.md says how each was
 # chosen). The library has no code of its own: building it leaves one rlib per crate in
-# target/x86_64-unknown-linux-gnu/release/deps, and `go run ./bench -game -crates <that directory>`
+# target/x86_64-unknown-linux-gnu/release/deps, and `go run ./go/performance -game -crates <that directory>`
 # links each entry against them with --extern, as the game linked against its /opt/src/rust-libs.
 # Build it with the game's rustc, from this directory so .cargo/config.toml applies, for the target
 # by name so build scripts' crates stay apart (go/performance/game/README.md says why):
