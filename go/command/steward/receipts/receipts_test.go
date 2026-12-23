@@ -494,9 +494,10 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 			"ThroughProcess /proc/self/cwd/.."},
 		{"a file removed by the folder /proc says it's in",
 			`201 unlinkat(AT_FDCWD, "/proc/self/cwd/a.txt", 0) = 0`, nil, nil,
-			"ThroughProcess /proc/self/cwd/a.txt"},
+			"ThroughProcess /proc/self/cwd/a.txt; WroteTracked .gitattributes"},
 		{"a file another package may have removed by /proc", reads("a.txt"), nil,
-			otherWrote("/proc/self/cwd/a.txt"), "WroteTracked lib/a.txt"},
+			// It may have been any file, so whatever is asked first is refused.
+			otherWrote("/proc/self/cwd/a.txt"), "WroteTracked .gitattributes"},
 		{"a file another package wrote through a linked folder", reads("deep/b.txt"), nil,
 			otherWrote("/w/tree/folder/b.txt"), "WroteTracked lib/deep/b.txt"},
 		{"a file in a folder another package put in place", reads("deep/b.txt"), nil, otherWrote("/w/tree/lib/deep"),
