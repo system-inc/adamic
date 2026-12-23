@@ -47,6 +47,8 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	// The builder runs the compiler's product, so this product's key holds that one's.
+	compilerInputs := inputs
 	inputs.Name = "worker-json-" + key
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -75,15 +77,19 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 		build_cache.Tool(request.Archiver, "--version"),
 		build_cache.Tool("node", "--version"),
 	)
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	inputs, holdingProductsError := build_cache.HoldingProducts(root, inputs, compilerInputs)
+	if holdingProductsError != nil {
+		test.Fatal(holdingProductsError)
+	}
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}
 	compiler := workerCompilerProduct(test, nil, false)
 	return build_cache.Product(test, inputs, func(directory string) error {
-		root, absolutePathError := filepath.Abs("../../..")
-		if absolutePathError != nil {
-			return absolutePathError
-		}
 		source, readError := os.ReadFile(filepath.Join(root, fixture))
 		if readError != nil {
 			return readError

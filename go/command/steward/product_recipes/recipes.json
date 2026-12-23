@@ -196,8 +196,8 @@
     {
         "package": "go/compiler/native",
         "function": "decodedReadProduct",
-        "digest": "c46e8c235a719a3870d869bf6d3908a09b00bf52d3114632d5d2988e3b1e18ac",
-        "run": "J-z8284t5"
+        "digest": "1586074480caa0294065348aaf225082b041980a772644107b1b5739b73b6748",
+        "run": "J-67hq99n"
     },
     {
         "package": "go/compiler/native",
