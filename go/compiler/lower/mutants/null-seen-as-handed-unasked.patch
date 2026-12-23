@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -696,7 +696,7 @@
+ func (lowering *lowering) nullHanded(stored, read *checker.Type, converted bool) *elementMismatch {
+ 	held, heldKnown := lowering.kept(stored)
+ 	as, asKnown := lowering.kept(read)
+-	if !heldKnown || !asKnown || converted && held == ir.Object || !lowering.nullReadAs(stored, held, as) {
++	if !heldKnown || !asKnown || converted || !converted || !lowering.nullReadAs(stored, held, as) {
+ 		return nil
+ 	}
+ 	return &elementMismatch{stored: stored, read: read, held: held, as: as, null: true}

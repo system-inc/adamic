@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_property.go
++++ b/go/compiler/lower/lowering_property.go
+@@ -565,7 +565,7 @@
+ 		)
+ 		return lowering.optionalScalarRead(node, read, of), nil
+ 	}
+-	if of != ir.Union &&
++	if of == ir.Union &&
+ 		of != ir.Weak &&
+ 		of.IsReference() &&
+ 		lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {

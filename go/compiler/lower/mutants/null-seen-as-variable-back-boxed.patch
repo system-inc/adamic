@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_locals.go
++++ b/go/compiler/lower/lowering_locals.go
+@@ -576,7 +576,7 @@
+ 				matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: held}}
+ 			}
+ 			opened := ir.Expression(ir.Narrow{Value: held, To: narrowed})
+-			orNull := lowering.includesNull(lowering.checker.GetTypeAtLocation(node))
++			orNull := lowering.fieldFitFresh && lowering.includesNull(lowering.checker.GetTypeAtLocation(node))
+ 			if orNull {
+ 				// Narrowed to a reference or null: the box's null passes, and is given as the reference's missing pointer.
+ 				matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsNull{Value: held}}
