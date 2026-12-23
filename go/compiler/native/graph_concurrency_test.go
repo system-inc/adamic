@@ -55,11 +55,10 @@ func graphRuntimeGuard(test *testing.T, source, file, old, changed, diagnostic s
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		stdout, stderr, runError := runToExit(
-			test,
-			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
-			binary,
-		)
+		stdout, stderr, runError := harnessRun{
+			binary:      binary,
+			environment: []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+		}.toExit(test)
 		output := string(stdout) + string(stderr)
 		if mutant {
 			if runError == nil || !strings.Contains(output, diagnostic) {
@@ -241,7 +240,10 @@ func graphRefusalGuard(test *testing.T, source string, mutant bool) {
 		test.Fatal(cachedRuntimeError)
 	}
 	binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-	stdout, stderr, runError := runToExit(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary)
+	stdout, stderr, runError := harnessRun{
+		binary:      binary,
+		environment: []string{"ASAN_OPTIONS=detect_leaks=0"},
+	}.toExit(test)
 	output := string(stdout) + string(stderr)
 	expected := "graph adoption needs a new allocation"
 	if mutant {
@@ -319,11 +321,10 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		stdout, stderr, runError := runToExit(
-			test,
-			[]string{"ADAMIC_THREADS=2", "TSAN_OPTIONS=halt_on_error=1"},
-			binary,
-		)
+		stdout, stderr, runError := harnessRun{
+			binary:      binary,
+			environment: []string{"ADAMIC_THREADS=2", "TSAN_OPTIONS=halt_on_error=1"},
+		}.toExit(test)
 		output := string(stdout) + string(stderr)
 		expected := "a graph region can't cross into parallel work yet"
 		if mutant {
@@ -425,7 +426,7 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		stdout, stderr, runError := runToExit(test, nil, binary)
+		stdout, stderr, runError := harnessRun{binary: binary}.toExit(test)
 		output := string(stdout) + string(stderr)
 		if mutant {
 			if runError == nil || !strings.Contains(output, "Assertion") {
