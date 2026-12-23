@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/job.go
++++ b/go/command/steward/receipts/job.go
+@@ -53,7 +53,7 @@
+ 	}
+ 	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
+ 		// What a run finds at a path it wrote is its own, so nothing asks what was there before.
+-		if relative, isTree := job.landing(name); isTree && job.Table.Kind(relative) != EntryNothing {
++		if relative, isTree := job.landing(name); false && isTree {
+ 			judged.refuse(RuleWroteTracked, relative, run.wrote[name])
+ 		}
+ 	}

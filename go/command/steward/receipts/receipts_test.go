@@ -308,9 +308,12 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 		{"a read", `201 openat(` + at("a.txt") + `, O_RDONLY|O_CLOEXEC) = 3</w/tree/lib/a.txt>`, "content lib/a.txt\n"},
 		{"a look", `201 newfstatat(` + at("a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},
 		{"a look that found nothing", `201 newfstatat(` + at("gone.txt") + `, 0x7f, 0) = -1 ENOENT (No such file)`,
-			"there lib/gone.txt\n"},
+			"there lib\nthere lib/gone.txt\n"},
 		{"a look below a file", `201 openat(` + at("a.txt/b") + `, O_RDONLY) = -1 ENOTDIR (Not a directory)`,
-			"there lib/a.txt/b\n"},
+			"there lib\nthere lib/a.txt\n"},
+		{"a look below a folder that isn't there",
+			`201 newfstatat(` + at("gone/a/b") + `, 0x7f, 0) = -1 ENOENT (No such file)`,
+			"there lib\nthere lib/gone\n"},
 		{"a look at a folder", `201 newfstatat(` + at("deep") + `, 0x7f, 0) = 0`, "there lib/deep\n"},
 		{"a listing", `201 openat(` + at("deep") + `, O_RDONLY|O_DIRECTORY) = 3</w/tree/lib/deep>
 201 getdents64(3</w/tree/lib/deep>, 0x7f, 32768) = 80`, "names lib/deep\nthere lib/deep\n"},
@@ -346,7 +349,10 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
 		{"whether its folder is a repository", `201 newfstatat(` + at("../.git") + `, 0x7f, 0) = 0
-201 newfstatat(` + at(".git") + `, 0x7f, 0) = -1 ENOENT (No such file)`, ""},
+201 newfstatat(` + at(".git") + `, 0x7f, 0) = -1 ENOENT (No such file)`, "repository lib\n"},
+		{"a repository looked for below a file", `201 newfstatat(` + at("a.txt/.git") + `, 0x7f, 0) = -1 ENOTDIR (Not)`,
+			"there lib\nthere lib/a.txt\n"},
+		{"a submodule's repository", `201 newfstatat(` + at("../sub/.git") + `, 0x7f, 0) = 0`, "repository sub\n"},
 	} {
 		recording := ranIn(test, row.lines)
 		questions, refusals := jobOf(test, recording).Judge(recording.Runs[0])
@@ -411,6 +417,94 @@ func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
 	if want := "content .gitattributes\ncontent lib/a.txt\n"; questions.Text() != want || len(refusals) > 0 {
 		test.Errorf("a test beside a settling process asks\n%s\nand is refused by %q, want no refusal, and\n%s",
 			questions.Text(), refusedBy(refusals), want)
+	}
+}
+
+// A receipt asks no less than its run did: where a run would see something else, in another tree or because something
+// in its job changed what it saw, its receipt doesn't match or was never given. Each row is one way it could. Mutants:
+// a tracked file the run wrote left unsaid; an open that may make a file taken for one that did; what a run moved left
+// unsaid; a look that found nothing asked whole, or without the folder it ended in; a folder put in another's place
+// left unsaid; a write not followed through the tree's links, or the run's own; a folder never asked whether it's a
+// repository.
+func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
+	test.Parallel()
+	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
+	missing := func(name string) string { return `201 openat(` + at(name) + `, O_RDONLY) = -1 ENOENT (No such file)` }
+	reads := func(name string) string {
+		return `201 openat(` + at(name) + `, O_RDONLY) = 3</w/tree/lib/` + name + `>`
+	}
+	folder := `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
+`
+	otherWrote := func(name string) func(job *Job) { return func(job *Job) { job.Wrote[name] = "other.test" } }
+	for _, row := range []struct {
+		name, lines string
+		edits       []string
+		change      func(job *Job)
+		// want is the refusal, "" for a run that gets a receipt, which then mustn't match the edited tree.
+		want string
+	}{
+		{"a file it read", reads("a.txt"), []string{"100644 c2 lib/a.txt", "100644 c9 lib/a.txt"}, nil, ""},
+		{"a file read by an open that may make it",
+			`201 openat(` + at("a.txt") + `, O_RDONLY|O_CREAT, 0644) = 3</w/tree/lib/a.txt>`, nil, nil,
+			"WroteTracked lib/a.txt"},
+		{"a file added to, then read",
+			`201 openat(` + at("a.txt") + `, O_WRONLY|O_CREAT|O_APPEND, 0644) = 3</w/tree/lib/a.txt>
+` + reads("a.txt"), nil, nil, "WroteTracked lib/a.txt"},
+		{"a file moved to its own folder, then read",
+			folder + `201 renameat(` + at("a.txt") + `, AT_FDCWD, "/tmp/x/a") = 0
+201 openat(AT_FDCWD, "/tmp/x/a", O_RDONLY) = 3</tmp/x/a>`, nil, nil, "WroteTracked lib/a.txt"},
+		{"a file removed through its own link", folder + `201 symlinkat("/w/tree/lib", AT_FDCWD, "/tmp/x/l") = 0
+201 unlinkat(AT_FDCWD, "/tmp/x/l/a.txt", 0) = 0`, nil, nil, "WroteTracked lib/a.txt"},
+		{"a file's second name moved, then written",
+			folder + `201 linkat(` + at("a.txt") + `, AT_FDCWD, "/tmp/x/a", 0) = 0
+201 renameat(AT_FDCWD, "/tmp/x/a", AT_FDCWD, "/tmp/x/b") = 0
+201 openat(AT_FDCWD, "/tmp/x/b", O_WRONLY) = 3</tmp/x/b>`, nil, nil, "WroteTracked lib/a.txt"},
+		{"a file outside read by an open that may make it",
+			`201 openat(AT_FDCWD, "/srv/me/lock", O_RDONLY|O_CREAT, 0644) = 3</srv/me/lock>`, nil, nil,
+			"Outside /srv/me/lock"},
+		{"a file outside moved to its own folder",
+			folder + `201 renameat(AT_FDCWD, "/srv/me/a", AT_FDCWD, "/tmp/x/a") = 0`,
+			nil, nil, "Outside /srv/me/a"},
+		{"nothing below a folder that isn't there, now a link to one that holds it", missing("gone/b.txt"),
+			[]string{"", "120000 f1 lib/gone deep"}, nil, ""},
+		{"nothing below a folder that isn't there, now a file", missing("gone/b.txt"),
+			[]string{"", "100644 f1 lib/gone"}, nil, ""},
+		{"nothing in a folder, now a link to another", missing("deep/none.txt"),
+			[]string{"040000 c4 lib/deep", "120000 c4 lib/deep ../sub"}, nil, ""},
+		{"nothing below a file, now gone", `201 openat(` + at("a.txt/b") + `, O_RDONLY) = -1 ENOTDIR (Not a directory)`,
+			[]string{"100644 c2 lib/a.txt\n", ""}, nil, ""},
+		{"nothing below a folder another package made", missing("gone/b.txt"), nil, otherWrote("/w/tree/lib/gone"),
+			"SawOtherwise lib/gone/b.txt: the run saw nothing, and the job held something there that git doesn't"},
+		{"no repository at a folder, now a submodule", missing("deep/.git"),
+			[]string{"040000 c4 lib/deep", "160000 c4 lib/deep"}, nil, ""},
+		{"no repository at a folder another package made one in", missing("deep/.git"), nil,
+			otherWrote("/w/tree/lib/deep/.git"), "Git lib/deep/.git"},
+		{"a file another package wrote through a linked folder", reads("deep/b.txt"), nil,
+			otherWrote("/w/tree/folder/b.txt"), "WroteTracked lib/deep/b.txt"},
+		{"a file in a folder another package put in place", reads("deep/b.txt"), nil, otherWrote("/w/tree/lib/deep"),
+			"WroteTracked lib/deep/b.txt"},
+	} {
+		recording := ranIn(test, row.lines)
+		job := jobOf(test, recording)
+		if row.change != nil {
+			row.change(job)
+		}
+		questions, refusals := job.Judge(recording.Runs[0])
+		if said := strings.Join(refusedBy(refusals), "; "); said != row.want {
+			test.Errorf("%s is refused by %q, want %q", row.name, said, row.want)
+			continue
+		}
+		if row.want != "" {
+			continue
+		}
+		receipt := ReceiptOf(questions, job.Table)
+		for _, tree := range []*Table{treeOf(test, "t1"), treeOf(test, "t2", row.edits...)} {
+			isOwn := reflect.DeepEqual(tree, job.Table)
+			if matches, matchError := receipt.Matches(tree); matchError != nil || matches != isOwn {
+				test.Errorf("%s: the receipt of\n%s\nmatches %t (%v), on its own tree %t", row.name, questions.Text(),
+					matches, matchError, isOwn)
+			}
+		}
 	}
 }
 

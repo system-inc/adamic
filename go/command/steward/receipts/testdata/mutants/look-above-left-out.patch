@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -168,7 +168,6 @@
+@@ -213,7 +213,6 @@
  		return
  	}
  	if _, isBeside := within(job.Root, path.Dir(name)); isBeside && !underAny(name, job.Temporary) {

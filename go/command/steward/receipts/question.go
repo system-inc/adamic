@@ -27,11 +27,14 @@ const (
 	// QuestionThere asks what is at a path, nothing among the answers: it was looked for, found or not, or a folder was
 	// opened and never listed.
 	QuestionThere QuestionKind = "there"
+	// QuestionRepository asks what QuestionThere does of a folder, and whether it is a repository's: its .git was looked
+	// for, found or not.
+	QuestionRepository QuestionKind = "repository"
 	// QuestionUnder asks what everything below a path holds: a product declares a folder whole.
 	QuestionUnder QuestionKind = "under"
 )
 
-var questionKinds = []QuestionKind{QuestionContent, QuestionNames, QuestionThere, QuestionUnder}
+var questionKinds = []QuestionKind{QuestionContent, QuestionNames, QuestionRepository, QuestionThere, QuestionUnder}
 
 // A Question is one thing a run asked of the tree, its path from the tree's root, "." for the root.
 type Question struct {

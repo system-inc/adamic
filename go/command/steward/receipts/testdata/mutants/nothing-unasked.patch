@@ -6,6 +6,6 @@
  	case QuestionThere:
 -		return string(kind)
 +		return ""
- 	case QuestionNames:
- 		if kind == EntryFolder {
- 			return string(kind) + "\n" + strings.Join(table.names[question.Path], "\n")
+ 	case QuestionRepository:
+ 		if table.repositories[question.Path] {
+ 			return "Repository"

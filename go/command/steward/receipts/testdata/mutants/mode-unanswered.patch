@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/table.go
 +++ b/go/command/steward/receipts/table.go
-@@ -110,7 +110,7 @@
+@@ -115,7 +115,7 @@
  			return string(kind)
  		}
  	}
@@ -8,4 +8,4 @@
 +	return strings.TrimSpace(string(kind) + " " + held.id)
  }
  
- // mostLinks is how many links one path may go through, the kernel's own bound.
+ // Stop is where a look for name, a path with no link left in it, ends when the tree holds nothing there: the first

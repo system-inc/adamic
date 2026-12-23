@@ -14,6 +14,9 @@ type Run struct {
 	sights  map[lookAt]*sight
 	// made are the paths the run made, or put something at: what it finds at one, or below one, is its own.
 	made map[string]bool
+	// wrote are the paths the run wrote, removed or moved, by the program that did, each where its links lead. A tracked
+	// one among them was no longer what the tree holds, whatever the run then found there.
+	wrote map[string]string
 	// ownLinks are the links it made, each by its text, and secondNames the second names it gave files by a hard link.
 	ownLinks    map[string]string
 	secondNames map[string]string
@@ -27,6 +30,7 @@ func newRun(folder string, program string) *Run {
 		Program:     program,
 		sights:      map[lookAt]*sight{},
 		made:        map[string]bool{},
+		wrote:       map[string]string{},
 		ownLinks:    map[string]string{},
 		secondNames: map[string]string{},
 	}
@@ -47,18 +51,24 @@ func (run *Run) isOwn(name string) bool {
 // followed is spelled with every link the run made itself replaced by where it leads, since the trace names a look
 // through one by the link and never says where it landed.
 func (run *Run) followed(spelled string, last bool) string {
+	return throughLinks(run.ownLinks, spelled, last)
+}
+
+// throughLinks is spelled with every one of links, each by its text, replaced by where it leads, its last part too when
+// last is so.
+func throughLinks(links map[string]string, spelled string, last bool) string {
 	name := spelled
 	for range mostLinks {
 		link := ""
 		for at := name; at != "/" && at != "."; at = path.Dir(at) {
-			if _, isLink := run.ownLinks[at]; isLink && (at != name || last) {
+			if _, isLink := links[at]; isLink && (at != name || last) {
 				link = at
 			}
 		}
 		if link == "" {
 			return name
 		}
-		text := run.ownLinks[link]
+		text := links[link]
 		if !path.IsAbs(text) {
 			text = path.Join(path.Dir(link), text)
 		}

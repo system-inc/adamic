@@ -100,6 +100,11 @@ func (table *Table) Answer(question Question) string {
 	switch question.Kind {
 	case QuestionThere:
 		return string(kind)
+	case QuestionRepository:
+		if table.repositories[question.Path] {
+			return "Repository"
+		}
+		return string(kind)
 	case QuestionNames:
 		if kind == EntryFolder {
 			return string(kind) + "\n" + strings.Join(table.names[question.Path], "\n")
@@ -111,6 +116,20 @@ func (table *Table) Answer(question Question) string {
 		}
 	}
 	return strings.TrimSpace(string(kind) + " " + held.mode + " " + held.id)
+}
+
+// Stop is where a look for name, a path with no link left in it, ends when the tree holds nothing there: the first
+// part that is no folder, a file or nothing at all, and the folder it's looked for in.
+func (table *Table) Stop(name string) (stop string, folder string) {
+	at := "."
+	for _, part := range strings.Split(name, "/") {
+		next := path.Join(at, part)
+		if table.Kind(next) != EntryFolder {
+			return next, at
+		}
+		at = next
+	}
+	return at, path.Dir(at)
 }
 
 // mostLinks is how many links one path may go through, the kernel's own bound.

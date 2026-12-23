@@ -89,7 +89,7 @@ func count(job *receipts.Job, commit string, untracked string, lost string, trac
 	if readError != nil {
 		return readError
 	}
-	job.Untracked = strings.Fields(string(paths))
+	job.Untracked = slices.DeleteFunc(strings.Split(string(paths), "\n"), func(name string) bool { return name == "" })
 	// Ignored: it only says how far this is.
 	fmt.Fprintf(os.Stderr, "%d products read back, %d untracked paths\n", len(job.Products), len(job.Untracked))
 	said, hearError := hear(job, trace, lost)

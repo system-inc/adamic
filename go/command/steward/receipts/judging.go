@@ -36,7 +36,7 @@ func (judged *judging) refuse(rule Rule, name string, by string) {
 func (judged *judging) asks(kind QuestionKind, relative string, by string) {
 	judged.questions[Question{kind, relative}] = true
 	job := judged.job
-	spoiled := job.written[relative]
+	spoiled := job.isWritten(relative)
 	switch kind {
 	case QuestionUnder:
 		spoiled = spoiled || job.writtenBelow[relative]
@@ -59,11 +59,7 @@ func (judged *judging) look(at lookAt, seen *sight) {
 		return
 	}
 	if judged.job.isRepositorys(relative) {
-		// Whether a folder holds a repository is the tree's own shape: its root does, and each submodule.
-		isRepository := path.Base(relative) == ".git" && judged.job.Table.repositories[path.Dir(relative)]
-		if isRepository && (seen.Listed || seen.Failed != "" || seen.Missing) || !isRepository && !seen.Missing {
-			judged.refuse(RuleGit, relative, seen.By)
-		}
+		judged.repository(relative, seen)
 		return
 	}
 	landed := judged.job.Table.Land(relative, !at.Itself)
@@ -81,6 +77,49 @@ func (judged *judging) look(at lookAt, seen *sight) {
 	judged.inside(landed.at, seen)
 }
 
+// repository judges a look at a repository's own files. Whether a folder holds one is the tree's own shape: its root
+// does, and each submodule. So a look for the .git of a folder asks which it is, and any other is refused.
+func (judged *judging) repository(relative string, seen *sight) {
+	above, below, _ := strings.Cut("/"+relative+"/", "/.git/")
+	landed := judged.job.Table.Land(strings.TrimPrefix(above+"/", "/"), true)
+	for _, link := range landed.links {
+		judged.asks(QuestionContent, link, seen.By)
+	}
+	kind := judged.job.Table.Kind(landed.at)
+	isRepository := below == "" && landed.outside == "" && judged.job.Table.repositories[landed.at]
+	isFound := !seen.Missing && !seen.NotFolder
+	// One that wasn't there for this run and that something else in the job made may have been there for a part of it.
+	isMade := !isFound && judged.job.Wrote[path.Join(judged.job.Root, relative)] != ""
+	if landed.outside != "" || isRepository != isFound || isFound && (seen.Listed || seen.Failed != "") || isMade ||
+		seen.NotFolder && kind == EntryFolder {
+		judged.refuse(RuleGit, relative, seen.By)
+		return
+	}
+	switch {
+	case kind != EntryFolder:
+		judged.missing(landed.at, seen)
+	case landed.at != ".":
+		judged.asks(QuestionRepository, landed.at, seen.By)
+	}
+}
+
+// missing judges a look for relative, which the tree holds nothing at. It asks where the look ended, at the first part
+// that is no folder, and what the folder is that part was looked for in: were either anything else, a link that leads
+// on among them, the look could find something, or fail otherwise.
+func (judged *judging) missing(relative string, seen *sight) {
+	stop, folder := judged.job.Table.Stop(relative)
+	kind := judged.job.Table.Kind(stop)
+	if seen.Missing && kind != EntryNothing || seen.NotFolder && kind == EntryNothing {
+		judged.refuse(RuleSawOtherwise, relative+": the run saw "+seen.String()+", and git holds "+string(kind)+" at "+
+			stop, seen.By)
+		return
+	}
+	if folder != "." {
+		judged.asks(QuestionThere, folder, seen.By)
+	}
+	judged.asks(QuestionThere, stop, seen.By)
+}
+
 // inside judges a look that came to relative, a path of the tree with no link left to follow.
 func (judged *judging) inside(relative string, seen *sight) {
 	job := judged.job
@@ -89,8 +128,11 @@ func (judged *judging) inside(relative string, seen *sight) {
 		return
 	}
 	kind := job.Table.Kind(relative)
-	isStrange := !judged.run.isOwn(path.Join(job.Root, relative)) &&
-		slices.Contains(job.strangers[path.Dir(relative)], relative)
+	isStrange := job.isStrange(judged.run, relative)
+	if kind == EntryNothing {
+		stop, _ := job.Table.Stop(relative)
+		isStrange = isStrange || job.isStrange(judged.run, stop)
+	}
 	if kind == EntryNothing && (seen.Exists || seen.Unsure && isStrange) {
 		rule := RuleUntracked
 		if slices.Contains(strings.Split(relative, "/"), "node_modules") {
@@ -108,9 +150,12 @@ func (judged *judging) inside(relative string, seen *sight) {
 		judged.refuse(RuleSawOtherwise, relative+": the run saw "+seen.String()+", and "+held, seen.By)
 		return
 	}
-	if seen.Content && kind != EntryFolder {
+	switch {
+	case kind == EntryNothing:
+		judged.missing(relative, seen)
+	case seen.Content && kind != EntryFolder:
 		judged.asks(QuestionContent, relative, seen.By)
-	} else {
+	default:
 		judged.asks(QuestionThere, relative, seen.By)
 	}
 	if !seen.Listed {

@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/question.go
 +++ b/go/command/steward/receipts/question.go
-@@ -42,7 +42,7 @@
+@@ -45,7 +45,7 @@
  // line is question as a receipt's text holds it.
  func (question Question) line() string {
  	path := question.Path

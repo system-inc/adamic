@@ -193,7 +193,7 @@ func (reader *recordingReader) call(caller *process, line build_cache.TraceLine)
 	}
 	switch {
 	case slices.Contains(changers, call.Name):
-		reader.wrote(caller, name, false)
+		reader.wrote(caller, name, !itself, false)
 	case slices.Contains(makers, call.Name):
 		reader.made(caller, name)
 	case strings.HasPrefix(call.Name, "open") || call.Name == "creat":
@@ -252,9 +252,10 @@ func (reader *recordingReader) opened(caller *process, call build_cache.TraceCal
 	writes := call.Name == "creat" || has("O_WRONLY") || has("O_RDWR") || has("O_TRUNC") || has("O_CREAT")
 	reads := !(call.Name == "creat" || has("O_WRONLY") || has("O_TRUNC"))
 	if caller.run != nil && !has("O_EXCL") {
-		// An open that would make the file never says whether it did. Only one that couldn't was shown the file.
+		// An open that would make the file never says whether it did. Only one that couldn't was shown the file. One
+		// that doesn't empty the file may have found it, whichever way it opened it: it reads it, or adds to it.
 		sure := !has("O_CREAT") && call.Name != "creat"
-		if !sure && has("O_RDWR") && !has("O_TRUNC") {
+		if !sure && call.Name != "creat" && !has("O_TRUNC") {
 			caller.run.saw(name, itself, caller.program, func(seen *sight) { seen.Unsure = true })
 		}
 		for _, at := range []lookAt{{name, itself}, {landed, true}} {
@@ -275,10 +276,10 @@ func (reader *recordingReader) opened(caller *process, call build_cache.TraceCal
 		reader.made(caller, name)
 		return
 	}
-	for _, each := range slices.Compact([]string{name, landed}) {
-		if each != "" {
-			reader.wrote(caller, each, has("O_CREAT") || call.Name == "creat")
-		}
+	makes := has("O_CREAT") || call.Name == "creat"
+	reader.wrote(caller, name, !itself, makes)
+	if landed != "" {
+		reader.wrote(caller, landed, false, makes)
 	}
 }
 
@@ -330,8 +331,15 @@ func (reader *recordingReader) second(caller *process, call build_cache.TraceCal
 		}
 		reader.made(caller, written)
 	default:
-		reader.wrote(caller, name, false)
-		reader.wrote(caller, written, true)
+		if caller.run != nil {
+			// What was moved was there, and the run finds it again where it put it.
+			caller.run.saw(name, true, caller.program, func(seen *sight) { seen.Exists, seen.Content = true, true })
+		}
+		reader.wrote(caller, name, false, false)
+		reader.wrote(caller, written, false, true)
+		if caller.run != nil && caller.run.secondNames[name] != "" {
+			caller.run.secondNames[written] = caller.run.secondNames[name]
+		}
 		if text, isLink := reader.links[name]; isLink {
 			reader.links[written] = text
 			if caller.run != nil && caller.run.ownLinks[name] != "" {
@@ -346,19 +354,46 @@ func (reader *recordingReader) made(caller *process, name string) {
 	if caller.run != nil {
 		caller.run.saw(name, true, caller.program, func(seen *sight) { seen.Missing, seen.Made = true, true })
 	}
-	reader.wrote(caller, name, true)
+	reader.wrote(caller, name, false, true)
 }
 
 // wrote notes that caller wrote name, by whichever name the file has, and whether what is there is its own from now on.
-func (reader *recordingReader) wrote(caller *process, name string, makes bool) {
-	program := caller.program
+// follows says the call wrote what a link at name leads to, and not the link.
+func (reader *recordingReader) wrote(caller *process, name string, follows bool, makes bool) {
+	written := []string{name, reader.target(name, follows)}
 	if caller.run != nil {
 		if first := caller.run.secondNames[name]; first != "" {
-			reader.recording.note(first, program)
-		}
-		if makes {
-			caller.run.made[name] = true
+			written = append(written, first)
 		}
 	}
-	reader.recording.note(name, program)
+	for _, each := range slices.Compact(written) {
+		if caller.run != nil {
+			caller.run.wrote[each] = caller.program
+			if makes {
+				caller.run.made[each] = true
+			}
+		}
+		reader.recording.note(each, caller.program)
+	}
+}
+
+// target is where a write to name goes: through each link a process was heard making, and, where it follows a link at
+// its end, through the ones the tree and the disk hold there too. A link of the tree's on the way is the table's to
+// follow (Job.ready).
+func (reader *recordingReader) target(name string, follows bool) string {
+	at := throughLinks(reader.links, name, follows)
+	if !follows {
+		return at
+	}
+	for range mostLinks {
+		text, isLink := reader.linkAt(at)
+		if !isLink {
+			break
+		}
+		if !path.IsAbs(text) {
+			text = path.Join(path.Dir(at), text)
+		}
+		at = throughLinks(reader.links, path.Clean(text), true)
+	}
+	return at
 }

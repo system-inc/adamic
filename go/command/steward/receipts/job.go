@@ -51,6 +51,12 @@ func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 	if run.Moved != "" {
 		judged.refuse(RuleMoved, run.Moved, "")
 	}
+	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
+		// What a run finds at a path it wrote is its own, so nothing asks what was there before.
+		if relative, isTree := job.landing(name); isTree && job.Table.Kind(relative) != EntryNothing {
+			judged.refuse(RuleWroteTracked, relative, run.wrote[name])
+		}
+	}
 	looks := slices.SortedFunc(maps.Keys(run.sights), func(one lookAt, other lookAt) int {
 		return cmp.Or(strings.Compare(one.Path, other.Path), cmp.Compare(btoi(one.Itself), btoi(other.Itself)))
 	})
@@ -82,8 +88,8 @@ func (job *Job) ready() {
 		strange(path.Clean(relative))
 	}
 	for name := range job.Wrote {
-		relative, isInside := within(name, job.Root)
-		if !isInside || job.isRepositorys(relative) {
+		relative, isTree := job.landing(name)
+		if !isTree {
 			continue
 		}
 		if job.Table.Kind(relative) == EntryNothing {
@@ -96,6 +102,33 @@ func (job *Job) ready() {
 			job.writtenBelow[at] = true
 		}
 	}
+}
+
+// landing is the path of the tree a write to name lands at, through the links the tree holds on the way, and whether it
+// is one: a path outside the tree isn't, nor a repository's own.
+func (job *Job) landing(name string) (string, bool) {
+	relative, isInside := within(name, job.Root)
+	if !isInside || job.isRepositorys(relative) {
+		return "", false
+	}
+	landed := job.Table.Land(relative, false)
+	return landed.at, landed.outside == ""
+}
+
+// isWritten says something in the job wrote relative, or put something else in place of a folder it lies in, as moving
+// one over it does.
+func (job *Job) isWritten(relative string) bool {
+	for at := relative; at != "."; at = path.Dir(at) {
+		if job.written[at] {
+			return true
+		}
+	}
+	return job.written["."]
+}
+
+// isStrange says the job held something at relative that git doesn't, and that run didn't make.
+func (job *Job) isStrange(run *Run, relative string) bool {
+	return !run.isOwn(path.Join(job.Root, relative)) && slices.Contains(job.strangers[path.Dir(relative)], relative)
 }
 
 // LinkAt is what the link at name holds, and whether one is there: as the table has it for a path of the tree git
