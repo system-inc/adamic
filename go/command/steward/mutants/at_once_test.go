@@ -88,8 +88,21 @@ func (rows *crowd) tools() *steward.ToolRunner {
 	}
 }
 
-// verifyCrowd runs Mutants over a change whose declaration holds a row for each of words, atOnce side by side.
+// verifyCrowd runs Mutants over a change whose declaration holds a row for each of words, atOnce side by side, and says
+// why it settles products.
 func verifyCrowd(test *testing.T, rows *crowd, atOnce int, words ...string) gate_fixture.Verified {
+	test.Helper()
+	return verifyCrowdSaying(test, rows, atOnce, settlesBecause+"the test reads one.\n\n", words...)
+}
+
+// verifyCrowdSaying is verifyCrowd with why opening the declaration.
+func verifyCrowdSaying(
+	test *testing.T,
+	rows *crowd,
+	atOnce int,
+	why string,
+	words ...string,
+) gate_fixture.Verified {
 	test.Helper()
 	made := gate_fixture.NewRepository(test)
 	base := made.Commit(fixtureTree())
@@ -98,7 +111,7 @@ func verifyCrowd(test *testing.T, rows *crowd, atOnce int, words ...string) gate
 		declared = append(declared, mutantRow(fmt.Sprintf("M%d", index+1), caughtPath, "TestStandinDouble",
 			fmt.Sprintf("%s: %d", word, index+1)))
 	}
-	candidate := made.Commit(map[string]string{declarationPath: declaration(declared...)})
+	candidate := made.Commit(map[string]string{declarationPath: why + declaration(declared...)})
 	variables := gate_fixture.GoVariables()
 	variables[steward.VariableBaseCommit] = base
 	variables[steward.VariableChangeCommit] = candidate
@@ -238,5 +251,23 @@ func TestMutantsRemovesWhatARowLeaves(test *testing.T) {
 	}
 	if _, statError := os.Lstat(given[1]); !errors.Is(statError, fs.ErrNotExist) {
 		test.Errorf("the last row left %s (%v)", given[1], statError)
+	}
+}
+
+// A row that settles products in a declaration that doesn't say why is red at its line and never runs, so no product is
+// built to find it out, while the row beside it does. A line that opens as one that says why and says nothing is none.
+// Mutant: the reason unasked, and the row settles and passes.
+func TestMutantsIsRedForARowThatSettlesWithoutSayingWhy(test *testing.T) {
+	test.Parallel()
+	for _, why := range []string{"", settlesBecause + "\n\n"} {
+		rows := newCrowd(1)
+		run := verifyCrowdSaying(test, rows, 1, why, settles, holds)
+		if run.ExitCode != 1 || len(run.Findings) != 1 || run.Findings[0].Rule != "MutantSettlesWithoutWhy" {
+			test.Fatalf("%q: verify exited %d with %q, want 1 with the settling row alone\n%s", why, run.ExitCode,
+				gate_fixture.Places(run.Findings), run.Said())
+		}
+		if want := []string{holds + ": 2"}; !slices.Equal(rows.ran, want) {
+			test.Errorf("%q: the rows ran as %q, want %q", why, rows.ran, want)
+		}
 	}
 }
