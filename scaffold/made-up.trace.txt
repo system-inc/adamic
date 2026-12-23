@@ -1,0 +1,16 @@
+100 execve("/usr/local/go/bin/go", 0x0, 0x0) = 0 <executed "/usr/local/go/bin/go">
+100 chdir("/work/adamic") = 0
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201
+201 chdir("/work/adamic/go/internal/flow") = 0
+201 execve("/tmp/go-build1/b001/flow.test", 0x0, 0x0) = 0 <executed "/tmp/go-build1/b001/flow.test">
+201 openat(AT_FDCWD</work/adamic/go/internal/flow>, "/etc/os-release", O_RDONLY|O_CLOEXEC) = 3</etc/os-release>
+201 openat(AT_FDCWD</work/adamic/go/internal/flow>, "/proc/201/maps", O_RDONLY|O_CLOEXEC) = 3</proc/201/maps>
+201 openat(AT_FDCWD</work/adamic/go/internal/flow>, "/proc/202/maps", O_RDONLY|O_CLOEXEC) = 3</proc/202/maps>
+201 +++ exited with 0 +++
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 301
+301 chdir("/work/adamic/go/internal/fresh") = 0
+301 execve("/tmp/go-build1/b002/fresh.test", 0x0, 0x0) = 0 <executed "/tmp/go-build1/b002/fresh.test">
+301 newfstatat(AT_FDCWD</work/adamic/go/internal/fresh>, "/etc/os-release", 0x7ffd, 0) = 0
+301 openat(AT_FDCWD</work/adamic/go/internal/fresh>, "/tmp/scratch.txt", O_RDONLY|O_CLOEXEC) = 3</tmp/scratch.txt>
+301 +++ exited with 0 +++
+100 +++ exited with 0 +++
