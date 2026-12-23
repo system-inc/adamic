@@ -403,6 +403,7 @@ func (state *traceState) leanReads(
 		lastReads[name] = max(lastReads[name], end)
 	}
 	root := cmp.Or(entry.Root, state.facts.root)
+	askWhole(root)
 	for _, declared := range entry.Declared {
 		start := declared
 		if !filepath.IsAbs(start) {

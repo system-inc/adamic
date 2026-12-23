@@ -1,7 +1,10 @@
 package build_cache
 
 import (
+	"os"
+	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -9,15 +12,23 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// trackedFiles is what git tracks in one repository: each tracked path (a file, a symbolic link, or a submodule's
-// gitlink), relative to it, and every directory holding one. all is set when git couldn't say, and then everything
-// counts, as in a tree with no git at all.
+// trackedFiles is what git tracks in one repository, of the paths git was asked for: each tracked path (a file, a
+// symbolic link, or a submodule's gitlink), relative to it, and every directory holding one. Git is asked by path as a
+// key needs one (listLocked), never for every file: a test that uses ten files would otherwise have asked about them
+// all, and any edit of the tree would change git's answer (#q5jy8aw). all is set when git couldn't say, and then
+// everything counts, as in a tree with no git at all. mutex guards every map here, since each grows as git answers.
 type trackedFiles struct {
 	paths, directories map[string]bool
 	all                bool
+	// listed are the paths git was asked for, each a file or a folder with all beneath it: a name at or below one that
+	// git didn't list is untracked, and a name below none was never asked. "." is the whole repository, which a
+	// manifest's listing holds from the start. submodulesListed says the repository's submodules were asked by name.
+	listed           map[string]bool
+	submodulesListed bool
 	// objects are git's ids of the files the index (or an unpacked source's manifest) holds, by path, with their modes;
 	// dirty are those whose working copy differs from the index, so a read set values a clean file by its id without
-	// reading it. taken is when git listed the index, or when the manifest's listing was written.
+	// reading it. taken is when the repository was first met, before git listed any of its index, or when the
+	// manifest's listing was written.
 	objects map[string]gitObject
 	dirty   map[string]bool
 	taken   time.Time
@@ -25,15 +36,227 @@ type trackedFiles struct {
 	// to compare. Its dirty files are asked of git path by path as a key values them (askDirty), never of the whole
 	// tree at once: a repository-wide diff-files stats every tracked file, and a test that values ten files would read,
 	// to a trace of it, as having looked up every file the tree tracks (Keys' condition 1 on #0g4eykb). asked are the
-	// paths git has answered for, under mutex, which guards dirty too.
+	// paths git has answered that for.
 	checkout string
 	mutex    sync.Mutex
 	asked    map[string]bool
 }
 
-// diffFilesBatch is how many paths one diff-files is asked of, so a key valuing thousands of files asks git a few
+// diffFilesBatch is how many paths one of git's runs is asked of, so a key valuing thousands of files asks git a few
 // times, never once a file, and never past the system's bound on a command's arguments.
 const diffFilesBatch = 1000
+
+// newTrackedFiles is a repository git has said nothing of yet, met at taken; checkout is its directory, "" for one a
+// manifest lists.
+func newTrackedFiles(checkout string, taken time.Time) *trackedFiles {
+	return &trackedFiles{
+		paths:       map[string]bool{},
+		directories: map[string]bool{},
+		listed:      map[string]bool{},
+		objects:     map[string]gitObject{},
+		dirty:       map[string]bool{},
+		taken:       taken,
+		checkout:    checkout,
+		asked:       map[string]bool{},
+	}
+}
+
+// repositoryOf is the nearest repository above name at or under root, and name's path from it, or nil when there is
+// none, as in an unpacked source with no manifest.
+func repositoryOf(root, name string) (*trackedFiles, string) {
+	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
+		if files := repositoryAt(at); files != nil {
+			relative, relativePathError := filepath.Rel(at, name)
+			if relativePathError != nil {
+				return nil, ""
+			}
+			return files, filepath.ToSlash(relative)
+		}
+		if at == root {
+			break
+		}
+	}
+	return nil, ""
+}
+
+// holdLocked holds name as tracked, and each folder above it as one that holds a tracked path.
+func (files *trackedFiles) holdLocked(name string) {
+	files.paths[name] = true
+	for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
+		files.directories[parent] = true
+	}
+}
+
+// coveredLocked says git was asked for relative, or for a folder above it, so what it tracks there is known.
+func (files *trackedFiles) coveredLocked(relative string) bool {
+	for at := relative; ; at = path.Dir(at) {
+		if files.listed[at] {
+			return true
+		}
+		if at == "." {
+			return false
+		}
+	}
+}
+
+// entryAboveLocked says a tracked entry sits above relative: a submodule's gitlink, or a symbolic link the name was
+// reached through. Git lists nothing below either, so everything there counts as the entry's. Inside a submodule whose
+// files are there without its git directory (product_identity -elsewhere links cohere's in), the repository above knows
+// the submodule only so.
+func (files *trackedFiles) entryAboveLocked(relative string) bool {
+	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
+		if files.paths[parent] {
+			return true
+		}
+	}
+	return false
+}
+
+// wholeRoots are the trees whose repositories git is asked for whole (askWhole).
+var wholeRoots sync.Map
+
+// askWhole has git asked for each repository at or under root whole from now on. Settling a trace asks for that: a
+// trace, or the closure of the binary that ran it, names thousands of the tree's paths one by one.
+func askWhole(root string) {
+	wholeRoots.Store(root, true)
+}
+
+// askedWhole says the repository at checkout is one git is asked for whole.
+func askedWhole(checkout string) bool {
+	whole := false
+	wholeRoots.Range(func(key, _ any) bool {
+		root, isString := key.(string)
+		whole = isString && (checkout == root || inside(root, checkout))
+		return !whole
+	})
+	return whole
+}
+
+// listLocked asks git what it tracks at and below each of relatives it wasn't asked for yet, many in one run
+// (askGit): a literal path, a file or a folder. A name git tracks nothing at answers nothing, which holds as an answer;
+// a run that fails answers nothing too, and is told apart by its error, after which everything counts (all). A name
+// below a tracked entry is never asked, since git can't say more of it. The caller holds files' mutex.
+func (files *trackedFiles) listLocked(relatives []string) {
+	if files.checkout == "" || files.all {
+		return
+	}
+	wanted := relatives
+	if len(relatives) > 0 && askedWhole(files.checkout) {
+		wanted = []string{"."}
+	}
+	pending := []string{}
+	named := map[string]bool{}
+	for _, relative := range wanted {
+		if !named[relative] && !files.coveredLocked(relative) && !files.entryAboveLocked(relative) {
+			named[relative] = true
+			pending = append(pending, relative)
+		}
+	}
+	for start := 0; start < len(pending); start += diffFilesBatch {
+		batch := pending[start:min(start+diffFilesBatch, len(pending))]
+		lines, gitError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
+		if gitError != nil {
+			files.all = true
+			return
+		}
+		for _, line := range lines {
+			name, object, compared := indexEntry(line)
+			if name == "" {
+				continue
+			}
+			files.objects[name] = object
+			if !compared {
+				files.dirty[name] = true
+			}
+			files.holdLocked(name)
+		}
+		for _, relative := range batch {
+			files.listed[relative] = true
+		}
+	}
+}
+
+// listSubmodulesLocked asks git for the repository's submodules by the paths .gitmodules gives them, so a name inside
+// one is known for the submodule's by its gitlink alone, and no folder above it is listed to find that out. A path it
+// misses costs a walk up (tracksLocked) and changes no answer.
+func (files *trackedFiles) listSubmodulesLocked() {
+	if files.submodulesListed || files.checkout == "" {
+		return
+	}
+	files.submodulesListed = true
+	var modules []byte
+	// Ignored: a repository with no .gitmodules, or one that can't be read, names no submodule here.
+	keying(func() { modules, _ = os.ReadFile(filepath.Join(files.checkout, ".gitmodules")) })
+	submodules := []string{}
+	for _, line := range strings.Split(string(modules), "\n") {
+		setting, value, _ := strings.Cut(line, "=")
+		if strings.TrimSpace(setting) == "path" && filepath.IsLocal(strings.TrimSpace(value)) {
+			submodules = append(submodules, path.Clean(strings.TrimSpace(value)))
+		}
+	}
+	files.listLocked(submodules)
+}
+
+// tracksLocked says whether the tree carries relative: git tracks it, or for a directory a path beneath it, or it sits
+// below a tracked entry (entryAboveLocked). Git answers nothing of a name below an entry, as of one nobody tracks, so
+// for a name it lists nothing at, each folder above is looked at, nearest first, until git tracks something there: the
+// folder itself, an entry the name is below, or a path beneath the folder, which is then no entry. A folder git wasn't
+// asked for is asked for then, after the submodules by name. The caller holds files' mutex.
+func (files *trackedFiles) tracksLocked(relative string, directory bool) bool {
+	files.listLocked([]string{relative})
+	switch {
+	case files.all || files.paths[relative] || files.entryAboveLocked(relative):
+		return true
+	case files.directories[relative]:
+		return directory
+	}
+	for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
+		if !files.directories[parent] && !files.coveredLocked(parent) {
+			files.listSubmodulesLocked()
+			files.listLocked([]string{parent})
+		}
+		switch {
+		case files.all || files.paths[parent] || files.entryAboveLocked(parent):
+			return true
+		case files.directories[parent]:
+			return false
+		}
+	}
+	return false
+}
+
+// objectOf is what the index holds for relative, whether it holds it, and how long the repository's ids are, by any
+// entry git listed.
+func (files *trackedFiles) objectOf(relative string) (object gitObject, held bool, length int) {
+	files.mutex.Lock()
+	defer files.mutex.Unlock()
+	files.listLocked([]string{relative})
+	object, held = files.objects[relative]
+	if held && !files.all {
+		return object, true, len(object.id)
+	}
+	// Git has listed nothing yet, and an untracked file's value still needs the ids' length: any entry says it.
+	if len(files.objects) == 0 {
+		files.listSubmodulesLocked()
+	}
+	if len(files.objects) == 0 {
+		files.listLocked([]string{"."})
+	}
+	for _, any := range files.objects {
+		return gitObject{}, false, len(any.id)
+	}
+	return gitObject{}, false, 40
+}
+
+// askInside asks git for everything a repository tracks when directory is one, for a walk about to go through all of
+// it: the repository above answers for none of its files.
+func askInside(directory string) {
+	if files := repositoryAt(directory); files != nil {
+		files.mutex.Lock()
+		defer files.mutex.Unlock()
+		files.listLocked([]string{"."})
+	}
+}
 
 // dirtyOf says whether relative, a file the index holds, differs from it: git is asked of it alone when no batch has
 // asked of it (askDirty), so an answer never goes unasked.
@@ -89,6 +312,7 @@ func (files *trackedFiles) askLocked(relatives []string) {
 	if files.checkout == "" {
 		return
 	}
+	files.listLocked(relatives)
 	pending := []string{}
 	for _, relative := range relatives {
 		if !files.asked[relative] {
@@ -125,34 +349,42 @@ func (files *trackedFiles) askLocked(relatives []string) {
 	}
 }
 
-// askDirty asks, in as few of git's runs as it can, whether each of names, files under root, differs from the index of
-// the nearest repository above it, before a key values them: a key valuing many files asks git of those files alone.
-// A name no repository's index holds as a file has nothing to ask.
-func askDirty(root string, names []string) {
-	byRepository := map[*trackedFiles][]string{}
+// askListed asks git at once what the nearest repository above each of names, files and folders under root, tracks
+// there, for a caller about to ask Tracked of each.
+func askListed(root string, names []string) {
+	for files, relatives := range byRepository(root, names) {
+		files.mutex.Lock()
+		files.listLocked(relatives)
+		files.mutex.Unlock()
+	}
+}
+
+// byRepository are names, by the nearest repository above each, as its paths; one with none above it is left out.
+func byRepository(root string, names []string) map[*trackedFiles][]string {
+	found := map[*trackedFiles][]string{}
 	for _, name := range names {
-		for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
-			files := repositoryAt(at)
-			if files == nil {
-				if at == root {
-					break
-				}
-				continue
-			}
-			relative, relativePathError := filepath.Rel(at, name)
-			if relativePathError != nil || files.all {
-				break
-			}
-			relative = filepath.ToSlash(relative)
-			if object, held := files.objects[relative]; held && strings.HasPrefix(object.mode, "100") {
-				byRepository[files] = append(byRepository[files], relative)
-			}
-			break
+		if files, relative := repositoryOf(root, name); files != nil {
+			found[files] = append(found[files], relative)
 		}
 	}
-	for files, relatives := range byRepository {
+	return found
+}
+
+// askDirty asks, in as few of git's runs as it can, for each of names, files and folders under root, what the nearest
+// repository above it tracks there, and whether each file differs from that repository's index, before a key values
+// them: a key valuing many files asks git of those files alone. A name no repository's index holds as a file has no
+// difference to ask.
+func askDirty(root string, names []string) {
+	for files, relatives := range byRepository(root, names) {
 		files.mutex.Lock()
-		files.askLocked(relatives)
+		files.listLocked(relatives)
+		held := slices.DeleteFunc(relatives, func(relative string) bool {
+			object, isHeld := files.objects[relative]
+			return !isHeld || !strings.HasPrefix(object.mode, "100")
+		})
+		if !files.all {
+			files.askLocked(held)
+		}
 		files.mutex.Unlock()
 	}
 }

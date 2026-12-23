@@ -442,14 +442,17 @@ func evaluate(root, cache, nameKey string, set readSet, depth int, known product
 	field("buildcache", readsVersion)
 	field("name key", nameKey)
 	result := evaluation{values: make([]string, len(set.Entries)), products: map[string]string{}}
-	// The files the set reads by content are asked of git at once, before each is valued (askDirty).
-	contents := []string{}
+	// What the set reads of the tree is asked of git at once, before any of it is valued (askDirty).
+	named := []string{}
 	for _, entry := range set.Entries {
-		if entry.Kind == "content" && local(entry.Path) {
-			contents = append(contents, filepath.Join(root, filepath.FromSlash(entry.Path)))
+		switch entry.Kind {
+		case "content", "listing", packageListingKind, "exists", "link":
+			if local(entry.Path) {
+				named = append(named, filepath.Join(root, filepath.FromSlash(entry.Path)))
+			}
 		}
 	}
-	askDirty(root, contents)
+	askDirty(root, named)
 	for index, entry := range set.Entries {
 		value, product, entryValueError := entryValue(root, cache, entry, depth, memo)
 		if entryValueError != nil {
@@ -1014,40 +1017,23 @@ func executableAsGit(info fs.FileInfo) bool {
 // nothing but the clock sets a ctime: the edit and the Chtimes each set it to now (Operations' scout, #szswjtc). A
 // file whose ctime can't be read is hashed.
 func cleanObject(root, name string, info fs.FileInfo) (gitObject, int, bool) {
-	for at := filepath.Dir(name); inside(root, at) || at == root; at = filepath.Dir(at) {
-		files := repositoryAt(at)
-		if files == nil {
-			if at == root {
-				break
-			}
-			continue
-		}
-		length := 40
-		for _, any := range files.objects {
-			length = len(any.id)
-			break
-		}
-		relative, relativePathError := filepath.Rel(at, name)
-		if relativePathError != nil || files.all {
-			return gitObject{}, length, false
-		}
-		relative = filepath.ToSlash(relative)
-		object, ok := files.objects[relative]
-		margin := files.taken.Add(-time.Second)
-		changed, known := changeTime(info)
-		// git is asked whether the file differs from the index last, so a file hashed for another reason is never
-		// asked.
-		if !ok ||
-			!strings.HasPrefix(object.mode, "100") ||
-			!info.ModTime().Before(margin) ||
-			!known ||
-			!changed.Before(margin) ||
-			files.dirtyOf(relative) {
-			return gitObject{}, length, false
-		}
-		return object, length, true
+	files, relative := repositoryOf(root, name)
+	if files == nil {
+		return gitObject{}, 40, false
 	}
-	return gitObject{}, 40, false
+	object, held, length := files.objectOf(relative)
+	margin := files.taken.Add(-time.Second)
+	changed, known := changeTime(info)
+	// git is asked whether the file differs from the index last, so a file hashed for another reason is never asked.
+	if !held ||
+		!strings.HasPrefix(object.mode, "100") ||
+		!info.ModTime().Before(margin) ||
+		!known ||
+		!changed.Before(margin) ||
+		files.dirtyOf(relative) {
+		return gitObject{}, length, false
+	}
+	return object, length, true
 }
 
 // blobId is git's id of a blob: sha1 (or sha256, for a repository whose ids are 64 long) of "blob <size>\x00" and
@@ -1102,21 +1088,28 @@ func listing(root, directory string, sources bool) string {
 	if readDirectoryError != nil {
 		return "unreadable: " + readDirectoryError.Error()
 	}
-	var names []string
+	directories := map[string]bool{}
+	paths := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		path := filepath.Join(directory, entry.Name())
 		info, statError := os.Stat(path)
-		isDirectory := statError == nil && info.IsDir()
-		if entry.Name() == ".git" ||
-			sources && !packageSource(entry.Name(), info, statError) ||
-			!Tracked(root, path, isDirectory) {
+		if entry.Name() == ".git" || sources && !packageSource(entry.Name(), info, statError) {
+			continue
+		}
+		directories[path] = statError == nil && info.IsDir()
+		paths = append(paths, path)
+	}
+	askListed(root, paths)
+	var names []string
+	for _, path := range paths {
+		if !Tracked(root, path, directories[path]) {
 			continue
 		}
 		suffix := ""
-		if isDirectory {
+		if directories[path] {
 			suffix = "/"
 		}
-		names = append(names, entry.Name()+suffix)
+		names = append(names, filepath.Base(path)+suffix)
 	}
 	sort.Strings(names)
 	sum := sha256.Sum256([]byte(strings.Join(names, "\n")))
