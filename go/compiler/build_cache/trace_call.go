@@ -36,6 +36,22 @@ func (call TraceCall) Written(directory string) (string, error) {
 	return decodedSecondTarget(call.Name, rest, directory, exactPaths)
 }
 
+// Spelled is the paths Path and Written name as the call spelled them, every `..` left where it stands. Where a `..`
+// after a link leads is the link's to say, so a reader that knows links the disk no longer holds, such as one a test
+// made and removed, follows them itself.
+func (call TraceCall) Spelled(directory string) (string, string, error) {
+	name, rest, decodeError := namedTarget(call.Name, call.Arguments, directory, exactPaths)
+	if call.Name == "symlink" || call.Name == "symlinkat" {
+		// Its first argument is what the link says, not a path the call touches, so it needn't read as one.
+		name, decodeError = "", nil
+	}
+	if decodeError != nil {
+		return "", "", decodeError
+	}
+	written, secondError := namedSecondTarget(call.Name, rest, directory, exactPaths)
+	return name, written, secondError
+}
+
 // A TraceAccess is how a call that succeeded reached the path it names, as readKind tells it.
 type TraceAccess int
 
