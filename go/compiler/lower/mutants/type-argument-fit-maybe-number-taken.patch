@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -348,7 +348,7 @@
+ 			if held, heldKnown := lowering.kept(storedField); !lowering.fieldFitFresh &&
+ 				heldKnown &&
+ 				storedField != viewedField {
+-				if as, asKnown := lowering.kept(viewedField); asKnown && as == ir.Union && !elementReadAs(held, as) {
++				if as, asKnown := lowering.kept(viewedField); asKnown && as == ir.Union && (held == ir.Number || held == ir.Boolean) {
+ 					return &elementMismatch{
+ 						stored: storedField,
+ 						read:   viewedField,

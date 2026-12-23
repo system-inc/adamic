@@ -1,1 +1,1 @@
-NotYet 3:23 a field v of type string | number written over a T's own, which this caller's type holds as string
+NotYet 3:23 a field v of type string | readonly string[] written over a T's own, which this caller's type holds as string

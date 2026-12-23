@@ -89,7 +89,9 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 	if !lowering.slotSet(unwrapped) && patternInitializer(unwrapped) {
 		return ""
 	}
-	own := lowering.checker.GetTypeAtLocation(unwrapped)
+	// In a generic body both are read as this instance makes them, so one caller's answer is never another's.
+	own := lowering.concrete(lowering.checker.GetTypeAtLocation(unwrapped))
+	slot = lowering.concrete(slot)
 	key := elementFitKey{
 		own:     own,
 		slot:    slot,
@@ -97,20 +99,33 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
 		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
 	}
-	found, answered := lowering.elementFits[key]
-	if !answered {
-		lowering.fieldFitFresh = key.fresh
-		found = lowering.elementsSeenAs(own, slot, built, key.shallow, 0, map[[2]*checker.Type]bool{})
-		lowering.fieldFitFresh = false
-		if lowering.elementFits == nil {
-			lowering.elementFits = map[elementFitKey]*elementMismatch{}
-		}
-		lowering.elementFits[key] = found
-	}
+	found := lowering.elementFit(key)
 	if found == nil {
 		return ""
 	}
-	where := "a " + lowering.checker.TypeToString(own) + " where " + lowering.checker.TypeToString(slot) + " goes"
+	return lowering.elementMismatchWords(
+		"a "+lowering.checker.TypeToString(own)+" where "+lowering.checker.TypeToString(slot)+" goes",
+		found,
+	)
+}
+
+// elementFit is elementsSeenAs' answer for a key, walked once.
+func (lowering *lowering) elementFit(key elementFitKey) *elementMismatch {
+	if found, answered := lowering.elementFits[key]; answered {
+		return found
+	}
+	lowering.fieldFitFresh = key.fresh
+	found := lowering.elementsSeenAs(key.own, key.slot, key.built, key.shallow, 0, map[[2]*checker.Type]bool{})
+	lowering.fieldFitFresh = false
+	if lowering.elementFits == nil {
+		lowering.elementFits = map[elementFitKey]*elementMismatch{}
+	}
+	lowering.elementFits[key] = found
+	return found
+}
+
+// elementMismatchWords says how what a value holds is stored otherwise than it's read, after where the two meet.
+func (lowering *lowering) elementMismatchWords(where string, found *elementMismatch) string {
 	switch {
 	case found.stored == nil:
 		return where + ", its containers nested deeper than their elements are judged"
@@ -323,17 +338,17 @@ func (lowering *lowering) fieldsSeenAs(
 			// (#6gwzmjx: { kind, amount: 1 } passed as Held, whose readonly amount is number | string).
 			// readonly lets the field widen, which says nothing of how it's laid out. A side whose
 			// representation can't be named is left to the walks that judge it.
-			// Only a field held unboxed, a number or a boolean, read as a union's box is judged, the class
-			// #6gwzmjx measured: a boolean read as a maybe-boolean and a reference read as a union are other
-			// layouts, judged where they're known (Node's option literals, a union's own arms).
+			// Only a slot read as a union's box is judged, by the one answer elementReadAs has for how it's stored: a
+			// number, a boolean, or either beside undefined was never a box (#6gwzmjx, and Compiler on #gwy340q). A
+			// boolean read as a maybe-boolean and a reference read as a union are other layouts, judged where
+			// they're known (Node's option literals, a union's own arms).
 			storedField, viewedField := lowering.checker.GetTypeOfSymbol(
 				inside,
 			), lowering.checker.GetTypeOfSymbol(field)
 			if held, heldKnown := lowering.kept(storedField); !lowering.fieldFitFresh &&
 				heldKnown &&
-				(held == ir.Number || held == ir.Boolean) &&
 				storedField != viewedField {
-				if as, asKnown := lowering.kept(viewedField); asKnown && as == ir.Union {
+				if as, asKnown := lowering.kept(viewedField); asKnown && as == ir.Union && !elementReadAs(held, as) {
 					return &elementMismatch{
 						stored: storedField,
 						read:   viewedField,
