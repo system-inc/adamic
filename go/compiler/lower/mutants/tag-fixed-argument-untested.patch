@@ -1,0 +1,13 @@
+diff --git a/go/compiler/lower/lowering_cast_kind_union_parameter.go b/go/compiler/lower/lowering_cast_kind_union_parameter.go
+--- a/go/compiler/lower/lowering_cast_kind_union_parameter.go
++++ b/go/compiler/lower/lowering_cast_kind_union_parameter.go
+@@ -66,9 +66,6 @@
+ 		}
+ 		argument := ast.SkipParentheses(arguments[position])
+ 		held := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(argument)))
+-		if !lowering.kindUnionArgumentHolds(argument, held, proof.field) {
+-			return nil
+-		}
+ 		for _, member := range castMembers(held) {
+ 			literal := lowering.fieldLiteral(member, proof.field)
+ 			if literal == nil || !own[literal] {

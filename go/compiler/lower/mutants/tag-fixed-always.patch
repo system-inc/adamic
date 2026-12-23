@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_tag_fixed.go b/go/compiler/lower/lowering_tag_fixed.go
+--- a/go/compiler/lower/lowering_tag_fixed.go
++++ b/go/compiler/lower/lowering_tag_fixed.go
+@@ -140,7 +140,7 @@
+ }
+ 
+ func (lowering *lowering) tagFixed(field string, tagType *checker.Type) bool {
+-	return len(lowering.tagFixedStops(field, tagType)) == 0
++	return true
+ }
+ 
+ func (lowering *lowering) tagFixedStops(field string, tagType *checker.Type) []tagFixedStop {

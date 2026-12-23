@@ -247,6 +247,13 @@ var hostBindingAbsentMembers = map[string]map[string]bool{
 	"node:process.process": {"browser": true, "recordreplay": true},
 }
 
+// hostBindingNonWritingCalls names the host effect axioms the fixed-tag proof spends (tagFixed): each is a module's
+// member a require call reaches, which writes no field of any argument. The reason is kept beside the operation, so
+// adding a host declaration doesn't silently add a proof.
+var hostBindingNonWritingCalls = map[string]string{
+	"source-map-support.install": "Adamic #db79g62: installation writes no argument field",
+}
+
 // hostBindingModelRefusal judges a Provided row's declaration against its model export, since every
 // read of the name routes to the model while the checker types it by the declaration (Compiler's
 // condition on #yewmv46): the declared type may reach only members the model's registration names
