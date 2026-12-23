@@ -302,6 +302,80 @@ func TestAgreementMemoryUnsafe(test *testing.T) {
 	}
 }
 
+// nonHaltingReport is a fake native program's lines for a UBSan runtime error that doesn't halt: the report on stderr,
+// and the program runs on to exit 0 with its stdout whole.
+const nonHaltingReport = "native: echo 'main.c:3:5: runtime error: signed integer overflow' >&2\n" +
+	"native: echo 'SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:3:5' >&2\n"
+
+// A program whose native run agrees with Node in exit and stdout, all outputsAgree compares, and still writes a
+// sanitizer's report is a memory-unsafe disagreement holding the report, never agreeing. Mutant
+// (agreeing-unsafe.mutants.md): an agreeing run's report unread, so ubsan.a reads agreeing.
+func TestAgreementAgreeingRunWithASanitizersReportIsMemoryUnsafe(test *testing.T) {
+	test.Parallel()
+	dir, sha, head := agreementFixture(test, []agreementSource{
+		{"corpus/ubsan.a", agreeingSource + nonHaltingReport},
+		{"corpus/clean.a", agreeingSource},
+	})
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 || report.Agreeing != 1 || report.Disagreeing != 1 || report.MemoryUnsafe != 1 {
+		test.Fatalf(
+			"exit %d, %+v, want clean.a agreeing and ubsan.a a memory-unsafe disagreement: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
+	}
+	if len(report.Disagreements) != 1 ||
+		report.Disagreements[0].Path != "corpus/ubsan.a" ||
+		!report.Disagreements[0].MemoryUnsafe ||
+		report.Disagreements[0].Native.Exit != 0 ||
+		!strings.Contains(report.Disagreements[0].Native.Stderr, "UndefinedBehaviorSanitizer") {
+		test.Fatalf("disagreements %+v, want ubsan.a memory-unsafe with its native run's report", report.Disagreements)
+	}
+	line := stderrLine(observation.Stderr, "disagreeing corpus/ubsan.a:")
+	if !strings.HasSuffix(line, "; memory-unsafe, in a run whose exit and stdout agreed") ||
+		!strings.Contains(line, "exit node 0, javascript 0, native 0") {
+		test.Fatalf("ubsan.a's line: %q in %s", line, observation.Stderr)
+	}
+}
+
+// A ruling never rules a memory error: a ruled backend divergence whose row holds its native run exactly, a
+// sanitizer's report and all, is a memory-unsafe disagreement. Mutant (agreeing-unsafe.mutants.md): a ruled program's
+// report unread, so ruled.a reads ruled and the run exits 0.
+func TestAgreementRuledRunWithASanitizersReportIsMemoryUnsafe(test *testing.T) {
+	test.Parallel()
+	divergences, encodeError := json.Marshal(ruledBackendDivergenceList{
+		Comment: "Adding a row is a ruling routed to @system_adamic",
+		Divergences: []ruledBackendDivergence{{
+			Fixture: "corpus/ruled.a",
+			Ruling:  "Adamic, on #tqm95v6",
+			Reason:  "the backends are ruled to print what the source on Node can't",
+			Node:    &backendOutcome{Stdout: "node\n"},
+			Native: backendOutcome{
+				Stdout: "backends\n",
+				Stderr: "main.c:3:5: runtime error: signed integer overflow\n" +
+					"SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:3:5\n",
+			},
+			JavaScript: backendOutcome{Stdout: "backends\n"},
+		}},
+	})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	dir, sha, head := agreementFixtureWith(test, []agreementSource{
+		{"corpus/ruled.a", ruledSource + nonHaltingReport},
+	}, map[string]string{"go/tests/oracle/testdata/backend_divergences.json": string(divergences)})
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 || report.Ruled != 0 || report.Disagreeing != 1 || report.MemoryUnsafe != 1 {
+		test.Fatalf(
+			"exit %d, %+v, want ruled.a a memory-unsafe disagreement: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
+	}
+}
+
 // --shard k/n keeps the programs whose position in the manifest's order is k-1 modulo n, each path counted once at its
 // first listing, so the shards are disjoint and together cover the corpus, and a shard alone is partial.
 func TestAgreementShardsPartitionTheCorpus(test *testing.T) {
