@@ -1,0 +1,36 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["list","-f","{{if or .TestGoFiles .XTestGoFiles}}{{.Module.Path}} {{.ImportPath}}{{end}}","./..."],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":46,"standardErrorBytes":0}
+standin standin/heavy
+standin standin/library
+
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\n. \"$1/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_gate_inputs || exit 90\nfor project in adamic/language/api adamic/language/typescript; do\n\t[ -d \"$project/node_modules\" ] || sandboxed_npm \"$project\" || exit 90\ndone\nlimit=$2 each=$3\nshift 3\nexec timeout --kill-after=30 \"$limit\" go test -json -count=1 -timeout \"${each}s\" -skip '^TestProduct_' \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-light-tests","{{test}}/003/block","600","240","standin/library"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":3863,"standardErrorBytes":154}
+{"Time":"2026-12-23T11:27:18.748182536Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-23T11:27:18.749416161Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-23T11:27:18.749455921Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749479676Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749483241Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.749486777Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFive"}
+{"Time":"2026-12-23T11:27:18.749487888Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFive","Output":"=== RUN   TestSidesAreFive\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749489541Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFive","Output":"    shape_test.go:8: a square has 4 sides\n","OutputType":"error"}
+{"Time":"2026-12-23T11:27:18.749491684Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFive","Output":"--- FAIL: TestSidesAreFive (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749493146Z","Action":"fail","Package":"standin/library","Test":"TestSidesAreFive","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.749494588Z","Action":"run","Package":"standin/library","Test":"TestEachCorner"}
+{"Time":"2026-12-23T11:27:18.7494956Z","Action":"output","Package":"standin/library","Test":"TestEachCorner","Output":"=== RUN   TestEachCorner\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749497763Z","Action":"run","Package":"standin/library","Test":"TestEachCorner/first"}
+{"Time":"2026-12-23T11:27:18.749500998Z","Action":"output","Package":"standin/library","Test":"TestEachCorner/first","Output":"=== RUN   TestEachCorner/first\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749504153Z","Action":"output","Package":"standin/library","Test":"TestEachCorner/first","Output":"--- PASS: TestEachCorner/first (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749506156Z","Action":"pass","Package":"standin/library","Test":"TestEachCorner/first","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.74950905Z","Action":"run","Package":"standin/library","Test":"TestEachCorner/second"}
+{"Time":"2026-12-23T11:27:18.749510472Z","Action":"output","Package":"standin/library","Test":"TestEachCorner/second","Output":"=== RUN   TestEachCorner/second\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749515159Z","Action":"output","Package":"standin/library","Test":"TestEachCorner/second","Output":"    shape_test.go:13: the second corner is round\n","OutputType":"error"}
+{"Time":"2026-12-23T11:27:18.749521689Z","Action":"output","Package":"standin/library","Test":"TestEachCorner/second","Output":"--- FAIL: TestEachCorner/second (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749524403Z","Action":"fail","Package":"standin/library","Test":"TestEachCorner/second","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.749527067Z","Action":"output","Package":"standin/library","Test":"TestEachCorner","Output":"--- FAIL: TestEachCorner (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.74952909Z","Action":"fail","Package":"standin/library","Test":"TestEachCorner","Elapsed":0}
+{"Time":"2026-12-23T11:27:18.749530762Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749724943Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.001s\n","OutputType":"frame"}
+{"Time":"2026-12-23T11:27:18.749757722Z","Action":"fail","Package":"standin/library","Elapsed":0.002}
+sandboxed-job: the image's TypeScript source copied
+sandboxed-job: npm installed offline in 1 projects
+sandboxed-job: npm installed offline in 1 projects
+

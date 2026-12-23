@@ -1,0 +1,14 @@
+# The packages verify's LightTests step leaves to a merge, a line each: its directory from the root, then why. Every other
+# package with tests runs. One that needs a product built ahead, or takes over a minute, belongs here.
+go/command/adamic needs its runtime products
+go/command/adamic_admission_delta needs the admission compiler, a product
+go/command/adamic_test262 needs the RegExp runner's runtime products
+go/compiler/bridge/typescript_go takes 115 s
+go/compiler/lower takes over 3 minutes
+go/compiler/native needs its runtime products, and takes over 3 minutes
+go/internal/split needs the oracle's compiling fixtures, a product
+go/internal/unicode_properties takes 80 s
+go/internal/worker needs the Workers' products
+go/progress/adapted_tree takes over 3 minutes
+go/progress/lane takes over 3 minutes
+go/tests/oracle takes over 3 minutes

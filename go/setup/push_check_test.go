@@ -36,7 +36,13 @@ git checkout -q --detach change || exit 90
 [ "$MERGED" = no ] || { git checkout -q --detach main && git merge -q --no-ff -m merge change; } || exit 90
 go() {
 	case "$1" in
-		tool) echo "asked $* on $STEWARD_BASE_COMMIT"; echo "Plan Passed 0.1s"; echo "steward-report: r 1/1 e30="; return "$STEWARD" ;;
+		tool)
+			echo "asked $* on $STEWARD_BASE_COMMIT"
+			echo "Plan Passed 0.1s"
+			echo "LightTests: not run: go/heavy, needs a product"
+			echo "steward-report: r 1/1 e30="
+			return "$STEWARD"
+			;;
 		test) return "$WIDE" ;;
 	esac
 }
@@ -81,6 +87,17 @@ func TestPushCheckLeavesStewardsReportInTheLog(test *testing.T) {
 	if !strings.Contains(checked.said, "asked tool steward verify --step Plan ") ||
 		!strings.Contains(checked.said, " on "+checked.main+"\n") {
 		test.Fatalf("the steps weren't asked against main's side, %s:\n%s", checked.main, checked.said)
+	}
+}
+
+// TestPushCheckNamesWhatItDidntRunLast holds that the tests left to a merge are said after all else but the check's
+// end.
+func TestPushCheckNamesWhatItDidntRunLast(test *testing.T) {
+	test.Parallel()
+	checked := checkPush(test, "yes", "0", "0")
+	if !strings.HasSuffix(checked.said, "\n== tests not run here, which a merge runs\ngo/heavy, needs a product\n"+
+		"push-check: exit 0\nended=0\n") {
+		test.Fatalf("the check doesn't end with what it didn't run:\n%s", checked.said)
 	}
 }
 
