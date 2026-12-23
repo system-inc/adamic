@@ -18,7 +18,7 @@ const spreadOverUnionPrograms = 40
 // field: over a number or a boolean held bare, a string, a real box, or undefined where the type says a number or a
 // boolean may be; by a method; two at once; in a loop over its own result; from a source used again after, made for
 // the spread, or a class's instance; and with a value that runs code. Each agrees with Node released, sanitized with
-// the leak check, on the counted build with its counts balanced, and on the JavaScript backend, and its C calls
+// the leak check and on the JavaScript backend, the counted build's counts balance, and its C calls
 // adamic_object_spread_with, which lays the result out from the source's own slots.
 // go/compiler/lower/spread-over-union.mutants.md has the mutant.
 func TestSpreadOverUnionAgrees(test *testing.T) {
