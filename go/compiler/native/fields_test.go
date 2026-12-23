@@ -19,6 +19,8 @@ import (
 
 // Uniform slots hold across structural literals, extra fields, and generic representations.
 // Reordered layouts, including a spread's synthesized undefined layout, must still use lookup.
+// emptyLeft is a plain number so that its spread keeps that layout: over a number that may be undefined, the copy
+// is made at run time instead (#xwhphp3), and a read of one goes by name whatever the layouts are.
 func TestUniformFieldsMatchNode(test *testing.T) {
 	test.Parallel()
 	const source = `class Position {
@@ -55,12 +57,12 @@ const first = { left: 1, right: 2 };
 const reversed = { right: 3, left: 4 };
 const third = { left: 5, right: 6 };
 console.log([pair(first), pair(reversed), pair(third)].join(" "));
-interface Empty { readonly emptyLeft: number | undefined; readonly emptyRight?: number | undefined; }
+interface Empty { readonly emptyLeft: number; readonly emptyRight?: number | undefined; }
 function makeEmpty(): Empty | undefined { return undefined; }
 const empty = makeEmpty();
 const spread = { ...empty, emptyLeft: 7 };
 const full: Empty = { emptyLeft: 8, emptyRight: 9 };
-function show(value: Empty): void { console.log([value.emptyLeft ?? -1, value.emptyRight ?? -2].join(" ")); }
+function show(value: Empty): void { console.log([value.emptyLeft, value.emptyRight ?? -2].join(" ")); }
 show(spread);
 show(full);
 function absent(): Position | undefined { return undefined; }
