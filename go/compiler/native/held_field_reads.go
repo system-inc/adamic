@@ -28,7 +28,7 @@ type heldRead struct {
 // runtimeBareFieldNames are the fields the runtime's own shapes hold bare: a Stats', a match's, an iterator's result
 // and the rest. TestRuntimeBareFieldNamesAreListed reads them out of the runtime's sources.
 var runtimeBareFieldNames = []string{
-	"#compiler", "#identity", "#time", "0", "1", "__program", "atimeMs", "birthtimeMs", "blksize", "blocks",
+	"#identity", "#time", "0", "1", "__program", "atimeMs", "birthtimeMs", "blksize", "blocks",
 	"ctimeMs", "dev", "done", "dotAll", "duration", "errno", "finalized", "gid", "global", "hasIndices", "heapUsed",
 	"ignoreCase", "index", "ino", "key", "lastIndex", "mode", "mtimeMs", "multiline", "nlink", "nodeKind", "offset",
 	"part", "planned", "rdev", "set", "size", "startTime", "status", "sticky", "symbolicLink", "timeOrigin", "type",

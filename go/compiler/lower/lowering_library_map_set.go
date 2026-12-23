@@ -365,10 +365,11 @@ func (lowering *lowering) libraryForOfIterator(
 			if !boxedSlot(of) {
 				return nil, lowering.notYet(binding, "an iterator binding held in more than one word")
 			}
-			bindings = append(
-				bindings,
-				ir.Declare{Local: local, Value: ir.Property{Object: item, Name: strconv.Itoa(index), Of: of}},
-			)
+			property := ir.Property{Object: item, Name: strconv.Itoa(index), Of: of}
+			if of == ir.Union {
+				property.HeldWhere = lowering.program.Where(binding)
+			}
+			bindings = append(bindings, ir.Declare{Local: local, Value: property})
 		}
 	}
 	body, statementError := lowering.statement(node.AsForInOrOfStatement().Statement)

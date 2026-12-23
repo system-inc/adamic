@@ -53,6 +53,34 @@ var fieldNaming = map[string]string{
 	"JsonSchema":           "describes what JSON.stringify and decode walk, which box by the slot's kind",
 	"Labeled":              "names a label",
 	"ViewContract":         "describes a checked view, read through viewField, which boxes by the slot's kind",
+	"ViewArrayUse":         "uses an array through a checked view, never a field's slot",
+
+	"SetProperty":          "writes a field",
+	"MakeError":            "writes an Error's fields",
+	"DispatchCheck":        "checks a method table, reading no field's value",
+	"ObjectKeys":           "reads the names, never a value",
+	"ForOf":                "a tuple pattern's names are Bindings, guarded there",
+	"RecordEntry":          "reads a record's entry, held in the record's own storage by its own kind",
+	"RecordCoalesce":       "reads a record's entry, held in the record's own storage by its own kind",
+	"LibraryGlobal":        "names a global",
+	"NodeHostCall":         "names a host's member, a function the runtime has",
+	"RegExpProgram":        "holds a compiled pattern",
+	"MapNew":               "makes a map, whose entries hold their own declared types",
+	"MapGet":               "reads a map's entry, held as the map's declared type",
+	"MapSet":               "writes a map's entry",
+	"MapHas":               "asks whether a key is there",
+	"MapDelete":            "removes a map's entry",
+	"MapKeys":              "reads a map's keys, held as the map's declared type",
+	"MapForEach":           "walks a map's entries, held as the map's declared types",
+	"CollectionIterator":   "walks a map's or set's entries, held as their declared types",
+	"WeakMapGet":           "reads a weak map's entry, held as the map's declared type",
+	"WeakMapSet":           "writes a weak map's entry",
+	"WeakSetAdd":           "writes a weak set's entry",
+	"WeakCollectionNew":    "makes an empty weak collection",
+	"WeakCollectionHas":    "asks whether a key is there",
+	"WeakCollectionDelete": "removes a weak collection's entry",
+	"mapEntry":             "encodes the IR, and is no operation",
+	"floatBits":            "encodes the IR, and is no operation",
 	"ViewFieldContract":    "describes a checked view's field",
 }
 
@@ -131,8 +159,8 @@ func TestRuntimeBareFieldNamesAreListed(test *testing.T) {
 // runtimeShapesBuiltAsItRuns are the files that build a shape's kinds while the program runs, so its names can't
 // be read out here, and why that needs no name in runtimeBareFieldNames.
 var runtimeShapesBuiltAsItRuns = map[string]string{
-	"object.c":                  "copies a shape that exists",
-	"regexp_compile_bytecode.c": "named capture groups, every one a reference",
+	"object_spread.c":          "copies the kinds of the shapes it spreads, each declared",
+	"regexp_compile_runtime.c": "a regex's named groups and its #compiler, every one a reference",
 }
 
 // bareNamesInRuntime is each name a shape initializer in the runtime's sources holds as a number or a boolean.

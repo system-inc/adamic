@@ -51,6 +51,14 @@ class Sub extends Base { override make(): { readonly v: number } { return held; 
 console.log('before');
 console.log(new Sub().show());
 `, "v", "before\n"},
+	{"keyed", `const wides = new Map<string, Wide>();
+wides.set('a', held);
+const wide = wides.get('a');
+if (wide !== undefined) {
+	console.log('before');
+	console.log(String(wide['v']));
+}
+`, "v", "before\n"},
 	{"logical", `const wide: { v: string | number } = { v: 0 };
 const narrow: { v: number } = { v: 4660 };
 const seen: { v: string | number } = narrow;

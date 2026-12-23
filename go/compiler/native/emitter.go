@@ -677,6 +677,11 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 	case ir.PhantomMember:
 		return nativeEmitter.phantomMember(expression)
 	case ir.Property:
+		// A union read's stop names its site: a view's where there is one, lowering's own where there isn't.
+		where := expression.ViewWhere
+		if where == "" {
+			where = expression.HeldWhere
+		}
 		if expression.MethodTruthiness || expression.SlotDefined {
 			object := nativeEmitter.snapshot(ir.Object, nativeEmitter.value(expression.Object))
 			test := "adamic_object_method_truthy"
@@ -729,7 +734,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 				slot,
 				cString(expression.Name),
 				[]string{expression.Name},
-				expression.ViewWhere,
+				where,
 			)
 		}
 		field := unslotted(expression.Of, fmt.Sprintf("%s->%s", slot, member(expression.Of)))
@@ -769,7 +774,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 					lookup,
 					cString(expression.Name),
 					[]string{expression.Name},
-					expression.ViewWhere,
+					where,
 				)
 			}
 			nativeEmitter.line("adamic_value *%s = %s;", slot, lookup)

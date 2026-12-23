@@ -49,6 +49,9 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 				}
 				if read, isProperty := expression.Read.(ir.Property); isProperty {
 					where = read.ViewWhere
+					if where == "" {
+						where = read.HeldWhere
+					}
 				}
 				lookup = nativeEmitter.holdBoxed(receiver, lookup, key, names, where)
 			}
