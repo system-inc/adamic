@@ -207,6 +207,18 @@ fi
 %[2]s[ -n "$packages" ] || exit 0
 %[3]s`, environmentExit, buildStages, testStage)
 
+// suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
+// two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
+// products settled in from one shell to the next, and an edit to one of those changes what every test sees.
+type suiteScripts struct {
+	Whole    string `json:"whole"`
+	Products string `json:"products"`
+	Tests    string `json:"tests"`
+}
+
+// keyedScripts are the scripts the steps run, as every key holds them.
+var keyedScripts = suiteScripts{Whole: suiteScript, Products: productsScript, Tests: testsScript}
+
 // suiteLinesSaid is how many of the last lines a step's stages said, all but go test's events, the step says on its own
 // output as it ends, so a person reading a run that passed sees how its tree was set up and built.
 const suiteLinesSaid = 20
