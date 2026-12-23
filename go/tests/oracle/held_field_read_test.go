@@ -223,7 +223,7 @@ func TestAFieldHeldBoxedIsRead(test *testing.T) {
 // it doesn't stop that way.
 func TestAFieldHeldBareIsStoppedBehindAGetter(test *testing.T) {
 	test.Parallel()
-	path := heldFieldPath(test, heldFieldBehindGetter+`const wides = new Map<string, Wide>();
+	path := heldFieldPath(test, ".ts", heldFieldBehindGetter+`const wides = new Map<string, Wide>();
 wides.set('a', new Shown());
 wides.set('b', held);
 const shown = wides.get('a');
@@ -272,7 +272,7 @@ const plain: Wide = { v: 'plain' };
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			program, loweredError := lowered(test, heldFieldPath(test, both+pin.call))
+			program, loweredError := lowered(test, heldFieldPath(test, ".ts", both+pin.call))
 			if loweredError != nil {
 				test.Fatalf("Lower: %v", loweredError)
 			}
