@@ -10,13 +10,13 @@
  	suite.settled = settled
  	return nil
  }
-@@ -147,6 +144,9 @@
- 	}
- 	suite.settled = nil
- 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
+@@ -150,6 +147,9 @@
+ 	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
+ 	if countError := countReuse(stepContext, settled.plan); countError != nil {
+ 		return countError
++	}
 +	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
 +		return settleError
-+	}
+ 	}
  	keys := func() (audit_reads.Keys, error) {
  		return suite.keysOf(func() (*unit_key.Keyer, error) {
- 			if settled.plan.keyer != nil {

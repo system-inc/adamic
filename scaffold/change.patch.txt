@@ -78,6 +78,30 @@ index 0000000000..83035fc33f
 + 		return nil
 + 	}
 + 	if countError := stepContext.Count(packagesReusedCount, uint64(len(plan.reused))); countError != nil {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch b/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch
+index c623fed2c2..bd9fb57931 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/products-counted-under-tests.patch
+@@ -10,13 +10,13 @@
+  	suite.settled = settled
+  	return nil
+  }
+-@@ -147,6 +144,9 @@
+- 	}
+- 	suite.settled = nil
+- 	defer settled.scratch.remove(stepContext.StandardOutput, TestsName)
++@@ -150,6 +147,9 @@
++ 	// Counted before the suite runs, so a run a signal cuts off still says what it reused.
++ 	if countError := countReuse(stepContext, settled.plan); countError != nil {
++ 		return countError
+++	}
+ +	if settleError := settle(stepContext, *settled, suite.block); settleError != nil {
+ +		return settleError
+-+	}
++ 	}
+  	keys := func() (audit_reads.Keys, error) {
+  		return suite.keysOf(func() (*unit_key.Keyer, error) {
+- 			if settled.plan.keyer != nil {
 diff --git a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch
 new file mode 100644
 index 0000000000..f8dad82f9e
