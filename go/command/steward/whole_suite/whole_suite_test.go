@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
@@ -203,6 +204,7 @@ func baseTree() map[string]string {
 		"go.mod":                    "module standin\n\ngo 1.22\n",
 		"go/setup/sandboxed-job.sh": sandboxedJobStandIn,
 		setupScript:                 setupPins,
+		whole_run_paths.ListPath:    `{ "wholeRunPaths": ["go/setup/sandboxed-job.sh", "go.mod"] }` + "\n",
 		judgedPath:                  "base\n",
 		"library/shape.go":          shapeSource("4"),
 		"library/shape_test.go":     passingTests,
