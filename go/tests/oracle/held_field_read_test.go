@@ -68,7 +68,7 @@ const wides: (readonly [string | number, string])[] = [];
 wides.push(pair);
 console.log('before');
 for (const [first, second] of wides) {
-	console.log(`${String(first)} ${second}`);
+	console.log(String(first) + ' ' + second);
 }
 `, "0", "before\n"},
 }
@@ -84,14 +84,14 @@ const wide = wides.get('a');
 var heldFieldControls = []struct{ name, source string }{
 	{"boxed", `const own: Wide = { v: 12 };
 const text: Wide = { v: 'text' };
-console.log(`${String(own.v)} ${String(text.v)} ${String(held.v)} ${typeof own.v}`);
+console.log(String(own.v) + String(text.v) + String(held.v) + typeof own.v);
 `},
 	{"narrow", `function show(one: { readonly v: number | undefined }): string { return String(one.v); }
 console.log([held].map(show).join());
 `},
 	{"absent", `const none: { readonly v?: string | number } = {};
 const some: { readonly v?: string | number } = { v: 'some' };
-console.log(`${String(none.v)} ${String(some.v)} ${String(held.v)}`);
+console.log(String(none.v) + String(some.v) + String(held.v));
 `},
 }
 
