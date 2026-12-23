@@ -197,9 +197,10 @@ func words(test *testing.T, file *ast.File) []string {
 // Nothing neverJudge leaves out judges: no file go compiles or embeds into steward is one, the files the sandbox script
 // names aren't (TestEveryChangeToWhatDecidesASkipRunsEveryTest), and what decides a pass names no such file, but for
 // the uses a person has read (namedSafely). An ending or a folder's name reaches files nobody has written yet, so this
-// holds each change and not only today's. It can't see a path put together from parts none of which is such a name. And
-// every entry leaves something out. Mutants: baseline.json, which steward embeds, left out; every .json left out; a
-// file of a testdata folder opened by whole_suite; an entry that names nothing.
+// holds each change and not only today's. It can't see a path put together from parts none of which is such a name. No
+// listed file is a link, since a key would hold where it leads and not what it leads to. And every entry leaves
+// something out. Mutants: baseline.json, which steward embeds, left out; every .json left out; a file of a testdata
+// folder opened by whole_suite; an entry that names nothing; a link into a testdata folder.
 func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
@@ -249,10 +250,39 @@ func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 			test.Errorf("namedSafely has %q, which is there no more or says no why: take it off", use)
 		}
 	}
+	for _, link := range linksBelow(test, list) {
+		test.Errorf("%s is a link, and a key holds where it leads and not what is there, which neverJudge may leave "+
+			"out: put the file itself here", link)
+	}
 	unused := unusedEntries(test, list)
 	if len(unused) > 0 {
 		test.Errorf("neverJudge's %q leave nothing out of any listed folder: take them off", unused)
 	}
+}
+
+// linksBelow are the symbolic links list's entries name or hold below them, in their order.
+func linksBelow(test *testing.T, list List) []string {
+	test.Helper()
+	var links []string
+	for _, entry := range list.Paths {
+		at := filepath.Join(root, filepath.FromSlash(strings.TrimSuffix(entry, "/")))
+		walkError := filepath.WalkDir(at, func(name string, found fs.DirEntry, entryError error) error {
+			if entryError != nil {
+				return entryError
+			}
+			if found.Type()&fs.ModeSymlink != 0 {
+				links = append(links, name)
+			}
+			if found.IsDir() && !strings.HasSuffix(entry, "/") {
+				return filepath.SkipDir
+			}
+			return nil
+		})
+		if walkError != nil {
+			test.Fatal(walkError)
+		}
+	}
+	return links
 }
 
 // unusedEntries are the entries of list's neverJudge that name no file below a listed folder.
