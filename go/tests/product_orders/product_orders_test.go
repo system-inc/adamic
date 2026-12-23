@@ -1,7 +1,6 @@
 // Package product_orders holds the guards that keep product-order.json true to the product tests of
-// go/compiler/native's fs.watch and readiness-source harnesses. They read the order and the scripts that write it, so
-// they're a package of their own: go/compiler/native's key would hold all of go/command/steward/policy's scripts, and
-// its tests would run for an edit to any.
+// go/compiler/native's fs.watch and readiness-source harnesses. They read the order and the scripts that write it, which
+// no other test of go/compiler/native does, so they're a package of their own and its key needs no line for them.
 package product_orders
 
 import (

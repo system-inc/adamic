@@ -908,6 +908,16 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
+        "go/tests/product_orders": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
         "go/tests/typescript/fixtures": [
             "go/compiler/load",
             "go/compiler/lower",
