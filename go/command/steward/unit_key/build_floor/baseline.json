@@ -6229,21 +6229,6 @@
             "package": "github.com/system-inc/adamic/go/progress/census/latent",
             "function": "latentCensusOverlayInputs",
             "callHash": "7b654431c7233213414c71ca0ef6a013065755aa340fa7a5c6363c0b62a13c58"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "asyncCountProgramProduct",
-            "callHash": "b7ee02099551b891d534f67ed2ad16388ee94cd4cb874dd70c5bedbdd4dfa8d9"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "fileSystemWatchProduct",
-            "callHash": "ee8b74a7eeea048ceffc264aea9487de6280050a69475ebf3380a9a73186e943"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "watchFileProduct",
-            "callHash": "3a7733358434745738d8aca65c9bcbaae09fa6b8c7bd2660836b9be5cbefdff1"
         }
     ],
     "ruled": [
