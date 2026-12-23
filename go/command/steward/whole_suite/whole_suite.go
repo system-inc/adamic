@@ -118,7 +118,7 @@ const testStage = `exec go test -exec "bash '$7' '$8' '$PWD'" -json -count=1 -ti
 // as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments), and the test logs' wrapper and folder
 // as $7 and $8 (testLogs' arguments). It is setupStages, productsStage, buildStages and testStage end to end. The two
 // steps run it cut in two, productsScript and testsScript, from those same stages, a contradicted package's second run
-// runs it whole for that package (runAgainScript), and every package's key holds its text (gateInputsOf).
+// runs it whole for that package (runAgainScript), and every package's key holds all three (keyedScripts).
 //
 // Every stage before the tests writes on standard error, so standard output holds go test's events alone, the file
 // descriptor 3 it is moved to. Each stage that fails ends the script with its own exit, so the step tells the box's gap

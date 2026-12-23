@@ -15,6 +15,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/go/command/steward/gate"
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 )
 
@@ -298,4 +299,38 @@ func TestAMergeThatReusesEveryPackageStillBuildsAndVets(test *testing.T) {
 			fixture.base = merge
 		}
 	})
+}
+
+// Every key holds the scripts the steps run, the whole recipe and the two it is cut into, each on its own: an edit to
+// any one of them moves the gate inputs, so no pass made by the old one is reused. Mutants: the script Products runs
+// left out of the key; the script Tests runs left out of it.
+func TestAnEditToEitherStepsScriptMovesEveryKey(test *testing.T) {
+	test.Parallel()
+	if want := (suiteScripts{Whole: suiteScript, Products: productsScript, Tests: testsScript}); keyedScripts != want {
+		test.Fatalf("the keys hold the scripts\n%q\nwant the ones the steps run\n%q", keyedScripts, want)
+	}
+	fixture := newSuiteFixture(test)
+	change := gate.Change{Base: fixture.base, Candidate: fixture.base,
+		Repository: filepath.Join(fixture.made.Root, ".git")}
+	held := map[string]string{}
+	for _, row := range []struct {
+		name string
+		edit func(scripts *suiteScripts)
+	}{
+		{"nothing", func(*suiteScripts) {}},
+		{"the whole recipe", func(scripts *suiteScripts) { scripts.Whole += "# edited\n" }},
+		{"Products' script", func(scripts *suiteScripts) { scripts.Products += "# edited\n" }},
+		{"Tests' script", func(scripts *suiteScripts) { scripts.Tests += "# edited\n" }},
+	} {
+		scripts := keyedScripts
+		row.edit(&scripts)
+		inputs, inputsError := gateInputsOf(change, scripts)
+		if inputsError != nil {
+			test.Fatal(inputsError)
+		}
+		if other, same := held[inputs]; same {
+			test.Errorf("the gate inputs are the same with %s edited as with %s edited", row.name, other)
+		}
+		held[inputs] = row.name
+	}
 }

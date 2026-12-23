@@ -314,7 +314,7 @@ func keyTree(
 	if imageError != nil {
 		return nil, nil, nil, imageError
 	}
-	inputs, inputsError := gateInputsOf(change)
+	inputs, inputsError := gateInputsOf(change, keyedScripts)
 	if inputsError != nil {
 		return nil, nil, nil, inputsError
 	}
@@ -394,11 +394,23 @@ func contentOf(content []byte) ([]byte, error) {
 	return content, nil
 }
 
+// suiteScripts are the scripts a key holds: the whole recipe, which a contradicted package's second run runs, and the
+// two Products and Tests cut it into. Each cut holds lines the whole one doesn't, those that hand the state the
+// products settled in from one shell to the next, and an edit to one of those changes what every test sees.
+type suiteScripts struct {
+	Whole    string `json:"whole"`
+	Products string `json:"products"`
+	Tests    string `json:"tests"`
+}
+
+// keyedScripts are the scripts the steps run, as every key holds them.
+var keyedScripts = suiteScripts{Whole: suiteScript, Products: productsScript, Tests: testsScript}
+
 // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
-// the suite's script whole, whose stages Products and Tests run between them (suiteScript), the variables it runs with
-// but its temporary directories, which name the run's scratch, and the skip census's rows the judged commit holds, by
-// which its skips are held (censusSkips), null where it holds none.
-func gateInputsOf(change gate.Change) (string, error) {
+// the scripts its packages' passes are made by (keyedScripts), the variables they run with but its temporary
+// directories, which name the run's scratch, and the skip census's rows the judged commit holds, by which its skips are
+// held (censusSkips), null where it holds none.
+func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
 	if censusError != nil {
 		return "", censusError
@@ -408,10 +420,10 @@ func gateInputsOf(change gate.Change) (string, error) {
 	delete(variables, "GOTMPDIR")
 	recipe := struct {
 		Scheme    string            `json:"scheme"`
-		Script    string            `json:"script"`
+		Scripts   suiteScripts      `json:"scripts"`
 		Variables map[string]string `json:"variables"`
 		Census    *string           `json:"census"`
-	}{Scheme: verdictScheme, Script: suiteScript, Variables: variables}
+	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables}
 	if held {
 		recipe.Census = new(string(census))
 	}
