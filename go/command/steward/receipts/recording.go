@@ -19,12 +19,15 @@ type Recording struct {
 	Wrote map[string]string
 }
 
-// ReadRecording reads trace, in the format audit_reads.ReadTrace reads. An error is a trace that can't be read at all.
-func ReadRecording(trace io.Reader) (Recording, error) {
+// ReadRecording reads trace, in the format audit_reads.ReadTrace reads. linkAt says what the link at a path holds, for
+// one no run made (Job.LinkAt). An error is a trace that can't be read at all.
+func ReadRecording(trace io.Reader, linkAt func(name string) (string, bool)) (Recording, error) {
 	reader := &recordingReader{
 		recording: Recording{Wrote: map[string]string{}},
 		threads:   map[int]*process{},
 		waiting:   map[int][]build_cache.TraceLine{},
+		links:     map[string]string{},
+		linkAt:    linkAt,
 	}
 	lines := build_cache.NewTraceReader()
 	scanner := bufio.NewScanner(trace)

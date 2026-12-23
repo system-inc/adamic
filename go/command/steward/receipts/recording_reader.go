@@ -23,6 +23,62 @@ type recordingReader struct {
 	threads   map[int]*process
 	waiting   map[int][]build_cache.TraceLine
 	started   bool
+	// links are the links any process was heard making, each by its text, and linkAt says what any other holds.
+	links  map[string]string
+	linkAt func(name string) (string, bool)
+}
+
+// landed is spelled, a path as a call of caller's named it, with each `..` taken as the kernel takes it: out of where
+// the path so far leads, which after a link is the folder the link's target is in. The run asks what such a link holds,
+// since one that leads elsewhere takes the path elsewhere. A link no `..` comes out of stays as it is spelled.
+func (reader *recordingReader) landed(caller *process, spelled string) string {
+	waiting := strings.Split(spelled, "/")
+	if spelled == "" {
+		return ""
+	}
+	if !slices.Contains(waiting, "..") {
+		return path.Clean(spelled)
+	}
+	current, crossed := "/", 0
+	for len(waiting) > 0 {
+		if waiting[0] != ".." {
+			current = path.Join(current, waiting[0])
+			waiting = waiting[1:]
+			continue
+		}
+		text, isLink := reader.linkOf(caller, current)
+		if !isLink || crossed == mostLinks {
+			current = path.Dir(current)
+			waiting = waiting[1:]
+			continue
+		}
+		crossed++
+		if caller.run != nil {
+			caller.run.saw(current, true, caller.program, func(seen *sight) {
+				seen.Exists, seen.Content, seen.Link = true, true, true
+			})
+		}
+		current = path.Dir(current)
+		if path.IsAbs(text) {
+			current = "/"
+		}
+		// The `..` still waits, to be taken out of where the link leads.
+		waiting = append(strings.Split(text, "/"), waiting...)
+	}
+	return current
+}
+
+// linkOf is what the link at name holds, and whether one is there: one a process was heard making, or else as linkAt
+// says.
+func (reader *recordingReader) linkOf(caller *process, name string) (string, bool) {
+	followed := name
+	if caller.run != nil {
+		followed = caller.run.followed(name, false)
+	}
+	if text, isMade := reader.links[followed]; isMade {
+		return text, true
+	}
+	return reader.linkAt(followed)
 }
 
 // take places the thread of line, or holds line until a fork does, and reads its call.
@@ -87,6 +143,10 @@ var makers = []string{"mkdir", "mkdirat", "mknod", "mknodat"}
 func (reader *recordingReader) call(caller *process, line build_cache.TraceLine) {
 	call, failed := line.Call, errorName(line.Call)
 	if moved, isMove, movedError := call.Moved(caller.folder); isMove || movedError != nil {
+		// Ignored: a path that doesn't read is Moved's error too.
+		if spelled, _, _ := call.Spelled(caller.folder); spelled != "" {
+			moved = reader.landed(caller, spelled)
+		}
 		if caller.run != nil && moved != "" {
 			caller.run.saw(moved, false, caller.program, func(seen *sight) { seen.Exists, seen.Folder = true, true })
 		}
@@ -107,11 +167,11 @@ func (reader *recordingReader) call(caller *process, line build_cache.TraceLine)
 		}
 		return
 	}
-	name, nameError := call.Path(caller.folder)
-	written, writtenError := call.Written(caller.folder)
-	if nameError != nil || writtenError != nil || name == "" && written == "" {
+	spelled, spelledSecond, spelledError := call.Spelled(caller.folder)
+	if spelledError != nil || spelled == "" && spelledSecond == "" {
 		return
 	}
+	name, written := reader.landed(caller, spelled), reader.landed(caller, spelledSecond)
 	if call.Name == "execve" || call.Name == "execveat" {
 		reader.executed(caller, name, line.Executed, failed)
 		return
@@ -255,9 +315,12 @@ func (reader *recordingReader) second(caller *process, call build_cache.TraceCal
 	switch {
 	case strings.HasPrefix(call.Name, "symlink"):
 		reader.made(caller, written)
-		if quoted, quoteError := strconv.QuotedPrefix(call.Arguments); quoteError == nil && caller.run != nil {
+		if quoted, quoteError := strconv.QuotedPrefix(call.Arguments); quoteError == nil {
 			if text, textError := strconv.Unquote(quoted); textError == nil {
-				caller.run.ownLinks[written] = text
+				reader.links[written] = text
+				if caller.run != nil {
+					caller.run.ownLinks[written] = text
+				}
 			}
 		}
 	case strings.HasPrefix(call.Name, "link"):
@@ -269,8 +332,9 @@ func (reader *recordingReader) second(caller *process, call build_cache.TraceCal
 	default:
 		reader.wrote(caller, name, false)
 		reader.wrote(caller, written, true)
-		if caller.run != nil {
-			if text, isLink := caller.run.ownLinks[name]; isLink {
+		if text, isLink := reader.links[name]; isLink {
+			reader.links[written] = text
+			if caller.run != nil && caller.run.ownLinks[name] != "" {
 				caller.run.ownLinks[written] = text
 			}
 		}

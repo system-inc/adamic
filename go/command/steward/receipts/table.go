@@ -124,11 +124,12 @@ type landing struct {
 	outside string
 }
 
-// Land follows name through the tree's links, its last part too when last is so. One that goes round, or through more
+// Land follows name through the tree's links, its last part too when last is so. It takes name as it is spelled, since
+// a `..` after a link leads out of where the link goes and not back beside it. One that goes round, or through more
 // links than a path may, lands where it stopped, which is a link.
 func (table *Table) Land(name string, last bool) landing {
 	found := landing{at: "."}
-	waiting := strings.Split(path.Clean(name), "/")
+	waiting := strings.Split(name, "/")
 	for len(waiting) > 0 {
 		part := waiting[0]
 		waiting = waiting[1:]

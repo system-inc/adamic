@@ -258,10 +258,10 @@ func ranIn(test *testing.T, lines string) Recording {
 100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201
 201 chdir("/w/tree/lib") = 0
 201 execve("/tmp/b/lib.test", 0x0, 0x0) = 0 <executed "/tmp/b/lib.test">
-` + lines + `
+`+lines+`
 201 +++ exited with 0 +++
 100 +++ exited with 0 +++
-`))
+`), (&Job{Root: "/w/tree", Table: treeOf(test, "t1")}).LinkAt)
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -297,7 +297,8 @@ func refusedBy(refusals []Refusal) []string {
 // Each thing a run does asks its own question: a read, a look and a run ask what the file holds, a listing asks the
 // names, a look that found nothing asks whether something is there now, and one through a link asks the link too. What
 // the run made itself asks nothing. Mutants: a failed look passed over, as an audit does; a look at a file taken for a
-// question of whether it's there; a link's own text left unasked; a child's reads left out.
+// question of whether it's there; a link's own text left unasked; a child's reads left out; a `..` after a link taken
+// back beside it; a link a `..` came out of left unasked.
 func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -332,6 +333,14 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 newfstatat(` + at("/tmp/x/l/a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},
 		{"a look at each folder the tree lies in", `201 newfstatat(` + at("/") + `, 0x7f, AT_SYMLINK_NOFOLLOW) = 0
 201 newfstatat(` + at("/w") + `, 0x7f, AT_SYMLINK_NOFOLLOW) = 0`, ""},
+		{"a look back out of a linked folder", `201 newfstatat(` + at("../folder/../a.txt") + `, 0x7f, 0) = 0`,
+			"content folder\ncontent lib/a.txt\n"},
+		{"a look back out of a linked folder it moved into", `201 chdir("../folder") = 0
+201 newfstatat(AT_FDCWD, "../a.txt", 0x7f, 0) = 0`, "content folder\ncontent lib/a.txt\nthere lib/deep\n"},
+		{"a look back out of a link of its own", `201 mkdirat(` + at("/tmp/x") + `, 0755) = 0
+201 symlinkat("/w/tree/lib/deep", AT_FDCWD</w/tree/lib>, "/tmp/x/l") = 0
+201 newfstatat(` + at("/tmp/x/l/../a.txt") + `, 0x7f, 0) = 0
+201 unlinkat(` + at("/tmp/x/l") + `, 0) = 0`, "content lib/a.txt\n"},
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
 		{"whether its folder is a repository", `201 newfstatat(` + at("../.git") + `, 0x7f, 0) = 0
@@ -343,6 +352,25 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 			strings.Replace(questions.Text(), want, "", 1) != row.want || !strings.Contains(questions.Text(), want) {
 			test.Errorf("%s asks\n%s\nand is refused by %q, want no refusal, and beside .gitattributes\n%s", row.name,
 				questions.Text(), refusedBy(refusals), row.want)
+		}
+	}
+}
+
+// The table follows a path as it is spelled: a `..` after a link comes out of the folder the link leads to, and the
+// link is one it went through. Mutant: the path tidied before a link is followed.
+func TestAPathIsFollowedAsItIsSpelled(test *testing.T) {
+	test.Parallel()
+	table := treeOf(test, "t1")
+	for _, row := range []struct{ name, at, links, outside string }{
+		{"lib/../go.mod", "go.mod", "", ""},
+		{"folder/../a.txt", "lib/a.txt", "folder", ""},
+		{"folder/../../link.txt", "lib/a.txt", "folder link.txt", ""},
+		{"lib/../../go.work", ".", "", "../go.work"},
+	} {
+		landed := table.Land(row.name, true)
+		if landed.at != row.at || strings.Join(landed.links, " ") != row.links || landed.outside != row.outside {
+			test.Errorf("%s lands at %q through %q, outside at %q, want %q through %q, outside at %q", row.name,
+				landed.at, landed.links, landed.outside, row.at, row.links, row.outside)
 		}
 	}
 }
@@ -362,15 +390,15 @@ func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
 	}
 	recording, readError := ReadRecording(strings.NewReader(`100 execve("/tmp/b/traced", 0x0, 0x0) = 0
 100 chdir("/w/tree") = 0
-` + asksGit("140") + `100 clone(child_stack=NULL, flags=SIGCHLD) = 201
+`+asksGit("140")+`100 clone(child_stack=NULL, flags=SIGCHLD) = 201
 201 chdir("/w/tree/lib") = 0
 201 execve("/tmp/b/lib.test", 0x0, 0x0) = 0 <executed "/tmp/b/lib.test">
 201 openat(AT_FDCWD, "a.txt", O_RDONLY) = 3</w/tree/lib/a.txt>
 201 +++ exited with 0 +++
-` + asksGit("300") + `100 openat(AT_FDCWD, "lib", O_RDONLY|O_DIRECTORY) = 3</w/tree/lib>
+`+asksGit("300")+`100 openat(AT_FDCWD, "lib", O_RDONLY|O_DIRECTORY) = 3</w/tree/lib>
 100 getdents64(3</w/tree/lib>, 0x7f, 32768) = 80
 100 +++ exited with 0 +++
-`))
+`), (&Job{Root: "/w/tree", Table: treeOf(test, "t1")}).LinkAt)
 	if readError != nil {
 		test.Fatal(readError)
 	}

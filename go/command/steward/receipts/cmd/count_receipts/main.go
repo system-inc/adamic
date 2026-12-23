@@ -106,7 +106,7 @@ func count(job *receipts.Job, commit string, untracked string, workers int, trac
 		slots <- struct{}{}
 		go func() {
 			defer func() { <-slots; group.Done() }()
-			read[index], failures[index] = hear(trace)
+			read[index], failures[index] = hear(job, trace)
 		}()
 	}
 	group.Wait()
@@ -156,8 +156,9 @@ func count(job *receipts.Job, commit string, untracked string, workers int, trac
 	return nil
 }
 
-// hear reads the trace at name twice: once for what its runs saw, and once by audit_reads, for whether it's whole.
-func hear(name string) (heard, error) {
+// hear reads the trace at name, one of job's, twice: once for what its runs saw, and once by audit_reads, for whether
+// it's whole.
+func hear(job *receipts.Job, name string) (heard, error) {
 	var said heard
 	for _, isSecond := range []bool{false, true} {
 		unpack := exec.Command("zstd", "-dc", name)
@@ -174,7 +175,7 @@ func hear(name string) (heard, error) {
 			// The audit's own list of reads isn't used, and is let go: a long trace holds millions.
 			said.trace.Runs = nil
 		} else {
-			said.recording, readError = receipts.ReadRecording(text)
+			said.recording, readError = receipts.ReadRecording(text, job.LinkAt)
 		}
 		if anyError := errors.Join(readError, unpack.Wait()); anyError != nil {
 			return said, fmt.Errorf("%s: %w", name, anyError)

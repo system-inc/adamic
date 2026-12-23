@@ -3,6 +3,7 @@ package receipts
 import (
 	"cmp"
 	"maps"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -95,6 +96,20 @@ func (job *Job) ready() {
 			job.writtenBelow[at] = true
 		}
 	}
+}
+
+// LinkAt is what the link at name holds, and whether one is there: as the table has it for a path of the tree git
+// holds, and as the disk does now for any other.
+func (job *Job) LinkAt(name string) (string, bool) {
+	if relative, isInside := within(name, job.Root); isInside {
+		landed := job.Table.Land(relative, false)
+		if landed.outside == "" && job.Table.Kind(landed.at) != EntryNothing {
+			text, isLink := job.Table.links[landed.at]
+			return text, isLink
+		}
+	}
+	text, readError := os.Readlink(name)
+	return text, readError == nil
 }
 
 // isRepositorys says relative is a repository's own, its .git or below it.

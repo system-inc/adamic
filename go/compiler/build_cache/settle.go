@@ -687,53 +687,63 @@ func target(call, arguments, directory string) (string, string, []string) {
 
 // decodedTarget is target with its paths read by decoding, and the error of a path decoding can't read.
 func decodedTarget(call, arguments, directory string, decoding pathDecoding) (string, string, []string, error) {
+	name, rest, decodeError := namedTarget(call, arguments, directory, decoding)
+	if name == "" || decodeError != nil {
+		return "", rest, nil, decodeError
+	}
+	landed, crossed := kernelPath(name)
+	return landed, rest, crossed, nil
+}
+
+// namedTarget is the absolute path a call names as it spelled it, every `.` and `..` left where it stands, and the rest
+// of its arguments, or "". Its error is a path decoding can't read.
+func namedTarget(call, arguments, directory string, decoding pathDecoding) (string, string, error) {
 	base := directory
 	// named is arguments from the path argument on, past a directory argument when the call takes one.
 	named := arguments
 	if atCalls[call] {
 		decoded, length, ok := directoryArgument(arguments)
 		if !ok {
-			return "", arguments, nil, nil
+			return "", arguments, nil
 		}
 		if decoded != "" {
 			var decodeError error
 			if base, decodeError = decoding.descriptor(decoded); decodeError != nil {
-				return "", arguments, nil, decodeError
+				return "", arguments, decodeError
 			}
 		}
 		named = arguments[length:]
 	} else if descriptorPathCalls[call] {
 		_, length, ok := directoryArgument(arguments)
 		if !ok {
-			return "", arguments, nil, nil
+			return "", arguments, nil
 		}
 		named = arguments[length:]
 	} else if !plainCalls[call] && call != "symlink" && call != "symlinkat" {
-		return "", arguments, nil, nil
+		return "", arguments, nil
 	}
 	quotedName, length, ok := quotedArgument(named)
 	if !ok {
-		return "", named, nil, nil
+		return "", named, nil
 	}
 	name, decodeError := decoding.quoted(quotedName)
 	rest := named[length:]
 	if decodeError != nil {
-		return "", rest, nil, decodeError
+		return "", rest, decodeError
 	}
 	if name == "" && strings.Contains(rest, "AT_EMPTY_PATH") {
 		if base == "" {
-			return "", rest, nil, nil
+			return "", rest, nil
 		}
-		return filepath.Clean(base), rest, nil, nil
+		return filepath.Clean(base), rest, nil
 	}
 	if !filepath.IsAbs(name) {
 		if base == "" {
-			return "", rest, nil, nil
+			return "", rest, nil
 		}
 		name = base + string(filepath.Separator) + name
 	}
-	landed, crossed := kernelPath(name)
-	return landed, rest, crossed, nil
+	return name, rest, nil
 }
 
 // kernelPath is name, an absolute path a call named, with its `.` and `..` taken as the kernel takes them: a `..` is
@@ -789,9 +799,23 @@ func secondTarget(call, rest, directory string) string {
 
 // decodedSecondTarget is secondTarget with its path read by decoding, and the error of a path decoding can't read.
 func decodedSecondTarget(call, rest, directory string, decoding pathDecoding) (string, error) {
+	name, decodeError := namedSecondTarget(call, rest, directory, decoding)
+	if name == "" || decodeError != nil {
+		return "", decodeError
+	}
+	if call == "rename" || call == "link" || call == "symlink" {
+		return filepath.Clean(name), nil
+	}
+	landed, _ := kernelPath(name)
+	return landed, nil
+}
+
+// namedSecondTarget is the path a rename, link or symlink writes as the call spelled it, absolute where directory says
+// where a relative one starts, or "" for any other call. Its error is a path decoding can't read.
+func namedSecondTarget(call, rest, directory string, decoding pathDecoding) (string, error) {
+	second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
 	switch call {
 	case "rename", "link", "symlink":
-		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
 		quotedName, _, ok := quotedArgument(second)
 		if !ok {
 			return "", nil
@@ -801,12 +825,11 @@ func decodedSecondTarget(call, rest, directory string, decoding pathDecoding) (s
 			return "", decodeError
 		}
 		if !filepath.IsAbs(name) && directory != "" {
-			name = filepath.Join(directory, name)
+			name = directory + string(filepath.Separator) + name
 		}
-		return filepath.Clean(name), nil
+		return name, nil
 	case "renameat", "renameat2", "linkat", "symlinkat":
-		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
-		name, _, _, decodeError := decodedTarget("openat", second, directory, decoding)
+		name, _, decodeError := namedTarget("openat", second, directory, decoding)
 		return name, decodeError
 	}
 	return "", nil
