@@ -1,9 +1,11 @@
 package parallel_census
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path"
 	"slices"
 	"strconv"
@@ -15,18 +17,27 @@ import (
 // through child_guard.WriteProgram.
 const programWriteReason = "// Not WriteProgram: "
 
+// cantChangeYet is why each file it names keeps the programs it writes another way, by its path: a file no change can
+// touch, so its writes can't say why themselves.
+var cantChangeYet = map[string]string{
+	"go/internal/apple/generate/platform_test.go": "a change under go/internal/apple is merged only with a record " +
+		"made on a Mac, which a pull request can't bring before #4vs808e",
+}
+
 // Every program a test writes is written by child_guard.WriteProgram, or says why not. A test that writes one another
 // way can find it busy when it runs it, once some other test of its package has started a child during the write, and
 // only on a busy machine (#2gkbw83, J-p5gsnyw). A program is known by what is done to it, never by a list: a file
 // written with a mode that lets it run, or written and then given one, whether or not anything here runs it.
 //
 // What it can't see: a program written by a helper that isn't in a _test.go, since only those are read, and one made
-// runnable in another function than wrote it. Mutant: one write moved back to os.WriteFile, red here.
+// runnable in another function than wrote it. Mutants: one write moved back to os.WriteFile, red here; an excuse in
+// cantChangeYet kept once its file needs none, red in TestAFileThatCantChangeIsExcusedOnlyWhileItNeedsIt.
 func TestEveryProgramATestWritesHoldsTheForkLock(test *testing.T) {
 	test.Parallel()
 	// Reads: *_test.go
 	root := parallelCheckRoot(test)
 	programs := 0
+	found := map[string][]programWrite{}
 	walkError := parallelCheckEachFile(root, func(
 		rel string,
 		file *ast.File,
@@ -42,13 +53,15 @@ func TestEveryProgramATestWritesHoldsTheForkLock(test *testing.T) {
 			}
 			return true
 		})
-		for _, write := range programWrites(file, positions, lines) {
-			test.Errorf("%s:%d: %s; write it with child_guard.WriteProgram, or say why not in a comment beginning %q",
-				rel, write.line, write.what, programWriteReason)
+		if writes := programWrites(file, positions, lines); len(writes) > 0 {
+			found[rel] = writes
 		}
 	})
 	if walkError != nil {
 		test.Fatal(walkError)
+	}
+	for _, finding := range programWriteFindings(found, cantChangeYet) {
+		test.Error(finding)
 	}
 	// A walk that finds no program at all isn't reading the tests.
 	if programs == 0 {
@@ -60,6 +73,35 @@ func TestEveryProgramATestWritesHoldsTheForkLock(test *testing.T) {
 type programWrite struct {
 	line int
 	what string
+}
+
+// programWriteFindings is what is wrong with found, each file's writes by its path: every write of a file that excused
+// doesn't name, and every file excused that needs no excuse.
+func programWriteFindings(found map[string][]programWrite, excused map[string]string) []string {
+	var findings []string
+	for _, file := range slices.Sorted(maps.Keys(found)) {
+		if excused[file] != "" {
+			continue
+		}
+		for _, write := range found[file] {
+			findings = append(findings, fmt.Sprintf(
+				"%s:%d: %s; write it with child_guard.WriteProgram, or say why not in a comment beginning %q",
+				file,
+				write.line,
+				write.what,
+				programWriteReason,
+			))
+		}
+	}
+	for _, file := range slices.Sorted(maps.Keys(excused)) {
+		if len(found[file]) == 0 {
+			findings = append(findings, fmt.Sprintf(
+				"%s is in cantChangeYet and writes no program another way: take it off the list",
+				file,
+			))
+		}
+	}
+	return findings
 }
 
 // programWrites is each place in file that writes a program another way than child_guard.WriteProgram and doesn't say
@@ -207,5 +249,25 @@ func TestAWrittenProgramIsKnownByWhatIsDoneToIt(test *testing.T) {
 				test.Fatalf("programs written on lines %v, want %v, of\n%s", got, testCase.want, source)
 			}
 		})
+	}
+}
+
+// A file in cantChangeYet has its writes passed over while it has any, and is named once it has none, so the list can't
+// outlive its reason. Any other file's writes are named, each with its line. Mutant: an excused file that writes none
+// passed over too.
+func TestAFileThatCantChangeIsExcusedOnlyWhileItNeedsIt(test *testing.T) {
+	test.Parallel()
+	excused := map[string]string{"held_test.go": "it can't change", "done_test.go": "it can't change"}
+	found := map[string][]programWrite{
+		"held_test.go":  {{line: 3, what: "os.WriteFile writes a program"}},
+		"other_test.go": {{line: 7, what: "os.WriteFile writes a program"}},
+	}
+	want := []string{
+		"other_test.go:7: os.WriteFile writes a program; write it with child_guard.WriteProgram, or say why not in a " +
+			"comment beginning \"// Not WriteProgram: \"",
+		"done_test.go is in cantChangeYet and writes no program another way: take it off the list",
+	}
+	if got := programWriteFindings(found, excused); !slices.Equal(got, want) {
+		test.Errorf("the findings are %q, want %q", got, want)
 	}
 }
