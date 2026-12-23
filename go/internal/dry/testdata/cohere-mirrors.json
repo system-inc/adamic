@@ -112,6 +112,15 @@
     "retiring_task": "#brf7xmj"
   },
   {
+    "path": "go/compiler/lower/lowering_caller_part.go",
+    "kind": "rule",
+    "rule_id": "adamic/no-indexed-access-write",
+    "counterpart": "libraries/cohere/internal/typescript_language/rules/adamic/no_indexed_access_write.go",
+    "decision": "delete",
+    "reason": "Local soundness judgment duplicates cohere ownership, on a live memory fault. It also stops writes cohere's rule passes: a getter, a compound write, an overload, a yield, a wider view of an array, and a field written over a spread type parameter. Replace the judgment by reference once cohere's rule holds those too.",
+    "retiring_task": "#brf7xmj"
+  },
+  {
     "path": "go/compiler/lower/lowering_widening_slots.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
