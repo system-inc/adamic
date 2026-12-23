@@ -62,8 +62,7 @@ func without(all, others []string) []string {
 
 // No program is in the tree and compared by nobody: a walk of the disk finds the very programs List hands out. One git
 // doesn't track yet is named here too, on a person's machine. The count holds the walk to this tree's root: a wrong
-// root would find few or none. Mutants: a fixture folder missing from List; .tsx files left out of it; the walk below
-// another folder.
+// root would find few or none. Mutants: a fixture folder missing from List; the walk below another folder.
 func TestEveryProgramOfTheTreeIsListed(test *testing.T) {
 	test.Parallel()
 	listed, listError := List(repository)
@@ -132,6 +131,8 @@ func TestUnheldIsWhatNoLineOfLowersMatches(test *testing.T) {
 	}
 }
 
+// The endings and folders that make a file a program, among them ones the tree has no file for today. Mutants: .tsx
+// files left out; a folder that holds no TypeScript yet left out.
 func TestAProgramIsKnownByItsEndingAndItsFolder(test *testing.T) {
 	test.Parallel()
 	for name, want := range map[string]bool{
