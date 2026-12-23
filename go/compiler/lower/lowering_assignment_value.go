@@ -48,6 +48,10 @@ func (lowering *lowering) assignmentValue(node *ast.Node) (ir.Expression, error)
 			Of:     result,
 		}
 	}
+	if lowering.unsetLets[local] {
+		// The value just written may be null, which its slot holds apart from undefined.
+		value = lowering.unsetLetUnboxed(target, value)
+	}
 	if value.Type() == ir.Union && result != ir.Union {
 		value = ir.Narrow{Value: value, To: result}
 	} else {

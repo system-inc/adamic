@@ -547,6 +547,12 @@ func (lowering *lowering) placeholderBindingField(binding *ast.Node, destructure
 // placeholderAllowsUnset is deliberately narrower than acceptsUndefined: a
 // template or a container element is a use as T, even when Node tolerates it.
 func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
+	return lowering.unsetAllowed(original, lowering.placeholderOptional)
+}
+
+// unsetAllowed is whether original, the read of a slot that may be unset, is a test of it or flows into a slot whose
+// type admits takes an unset value for.
+func (lowering *lowering) unsetAllowed(original *ast.Node, admits func(*checker.Type) bool) bool {
 	if comparedWithUndefined(original) || lowering.placeholderNullishTest(original.Parent) {
 		return true
 	}
@@ -581,7 +587,7 @@ func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
 		if parent.AsConditionalExpression().Condition == node {
 			return true
 		}
-		return lowering.placeholderAllowsUnset(parent)
+		return lowering.unsetAllowed(parent, admits)
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
 		if binary.OperatorToken.Kind == ast.KindEqualsToken &&
@@ -601,7 +607,7 @@ func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
 		}
 		if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
 			binary.OperatorToken.Kind == ast.KindBarBarToken {
-			return lowering.placeholderAllowsUnset(parent)
+			return lowering.unsetAllowed(parent, admits)
 		}
 	case ast.KindVariableDeclaration:
 		return parent.AsVariableDeclaration().Initializer == node && lowering.placeholderOrigin(parent.Name()) != ""
@@ -624,7 +630,7 @@ func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
 		return false
 	}
 	contextual := lowering.slotType(node)
-	return contextual != nil && lowering.placeholderOptional(contextual)
+	return contextual != nil && admits(contextual)
 }
 
 // placeholderChainObject reports whether node, a placeholder's read, is the receiver a property access
