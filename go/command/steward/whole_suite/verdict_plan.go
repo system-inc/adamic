@@ -22,6 +22,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/gate"
 	"github.com/system-inc/adamic/go/command/steward/renames"
 	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/compiler_census"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
@@ -401,11 +402,16 @@ func contentOf(content []byte) ([]byte, error) {
 // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
 // the scripts its packages' passes are made by (keyedScripts), the variables they run with but its temporary
 // directories, which name the run's scratch, and the skip census's rows the judged commit holds, by which its skips are
-// held (censusSkips), null where it holds none.
+// held (censusSkips), null where it holds none, and what judges a run besides, steward's own code and the script its
+// tests run under among it, by its git objects (wholeRunObjects).
 func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
 	if censusError != nil {
 		return "", censusError
+	}
+	wholeRun, wholeRunError := wholeRunObjects(change)
+	if wholeRunError != nil {
+		return "", wholeRunError
 	}
 	variables := suiteVariables("")
 	delete(variables, "TMPDIR")
@@ -415,7 +421,8 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 		Scripts   suiteScripts      `json:"scripts"`
 		Variables map[string]string `json:"variables"`
 		Census    *string           `json:"census"`
-	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables}
+		WholeRun  map[string]string `json:"wholeRun"`
+	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables, WholeRun: wholeRun}
 	if held {
 		recipe.Census = new(string(census))
 	}
@@ -425,6 +432,26 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 	}
 	sum := sha256.Sum256(encoded)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// wholeRunObjects are the paths whose change runs every test (whole_run_paths), each by its git object at the commit
+// the run judges. It is the judged commit's and never the base's, so a merge that changes steward writes its passes
+// under keys that hold the steward that made them, and the merge behind it finds them. That lets no change pass itself:
+// Loom reads the list from landed main and gives a merge that changes any of it nothing to reuse.
+func wholeRunObjects(change gate.Change) (map[string]string, error) {
+	content, held, readError := gate.ReadPolicy(change, whole_run_paths.ListPath, contentOf)
+	if readError != nil {
+		return nil, readError
+	}
+	if !held {
+		return nil, fmt.Errorf("%s holds no %s, so nothing says what a pass is judged by", change.Candidate,
+			whole_run_paths.ListPath)
+	}
+	entries, listError := whole_run_paths.Listed(content)
+	if listError != nil {
+		return nil, listError
+	}
+	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
 }
 
 // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
