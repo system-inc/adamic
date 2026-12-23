@@ -1,0 +1,1 @@
+NotYet 5:17 a { readonly v: readonly number[] | null; } where { readonly v: string | readonly number[] | null; } goes: its field v, a readonly number[] | null, keeps null as a missing reference, which means undefined where it's read as string | readonly number[] | null (give it the slot's type where it's made, or copy it into one)

@@ -797,6 +797,9 @@ func (lowering *lowering) elementAccess(node *ast.Node) (ir.Expression, error) {
 		}
 	}
 	if stored == ir.Union && of != stored {
+		if lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {
+			return lowering.unboxNullableReference(property, of), nil
+		}
 		return ir.Narrow{Value: property, To: of}, nil
 	}
 	return property, nil
