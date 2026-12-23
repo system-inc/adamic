@@ -36,12 +36,11 @@ func mapSetRuntimeRun(test *testing.T, mode string) (exit int, stdout, stderr st
 	}
 	binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
 	// A stop is an exit code the caller reads.
-	output, diagnostics, runError := runToExit(
-		test,
-		[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
-		binary,
-		mode,
-	)
+	output, diagnostics, runError := harnessRun{
+		binary:      binary,
+		arguments:   []string{mode},
+		environment: []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+	}.toExit(test)
 	return exitStatus(runError), string(output), string(diagnostics)
 }
 

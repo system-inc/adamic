@@ -60,12 +60,11 @@ func async2RuntimeGuard(test *testing.T, mode, file, old, replacement, diagnosti
 		if _, stop := stops[mode]; stop {
 			leaks = "0"
 		} // The refusal intentionally exits with a live frame.
-		stdout, stderr, runError := runToExit(
-			test,
-			[]string{"ASAN_OPTIONS=detect_leaks=" + leaks + ":halt_on_error=1"},
-			binary,
-			mode,
-		)
+		stdout, stderr, runError := harnessRun{
+			binary:      binary,
+			arguments:   []string{mode},
+			environment: []string{"ASAN_OPTIONS=detect_leaks=" + leaks + ":halt_on_error=1"},
+		}.toExit(test)
 		output := string(stdout) + string(stderr)
 		if stop, stops := stops[mode]; stops && !mutant {
 			if exitStatus(runError) != 70 || !strings.Contains(output, stop) {

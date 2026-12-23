@@ -250,6 +250,18 @@ reads go/command/steward/product_recipes/recipe_reads go/internal/flow/corpus_pr
 reads go/command/steward/product_recipes/recipe_reads go/tests/oracle/record_union_slots_test.go
 reads go/command/steward/unit_key/build_floor go.mod
 reads go/command/steward/unit_key/build_floor go.work
+reads go/command/steward/unit_key/wide_packages * paths
+reads go/command/steward/unit_key/wide_packages *.cjs
+reads go/command/steward/unit_key/wide_packages *.go
+reads go/command/steward/unit_key/wide_packages *.js
+reads go/command/steward/unit_key/wide_packages *.mjs
+reads go/command/steward/unit_key/wide_packages *.py
+reads go/command/steward/unit_key/wide_packages *.sh
+reads go/command/steward/unit_key/wide_packages *go.mod
+reads go/command/steward/unit_key/wide_packages go.work
+reads go/command/steward/unit_key/wide_packages go/command/steward/policy/compiler-dependencies.json
+reads go/command/steward/unit_key/wide_packages go/command/steward/policy/executors.txt
+reads go/command/steward/unit_key/wide_packages go/command/steward/policy/product-order.json
 reads go/command/steward/whole_run_paths * paths
 reads go/command/steward/whole_run_paths *.go
 reads go/command/steward/whole_run_paths .gitmodules
@@ -923,6 +935,18 @@ guard-only go/command/steward/product_recipes/recipe_reads go/internal/flow/corp
 guard-only go/command/steward/product_recipes/recipe_reads go/tests/oracle/record_union_slots_test.go
 guard-only go/command/steward/unit_key/build_floor go.mod
 guard-only go/command/steward/unit_key/build_floor go.work
+guard-only go/command/steward/unit_key/wide_packages * paths
+guard-only go/command/steward/unit_key/wide_packages *.cjs
+guard-only go/command/steward/unit_key/wide_packages *.go
+guard-only go/command/steward/unit_key/wide_packages *.js
+guard-only go/command/steward/unit_key/wide_packages *.mjs
+guard-only go/command/steward/unit_key/wide_packages *.py
+guard-only go/command/steward/unit_key/wide_packages *.sh
+guard-only go/command/steward/unit_key/wide_packages *go.mod
+guard-only go/command/steward/unit_key/wide_packages go.work
+guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/compiler-dependencies.json
+guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/executors.txt
+guard-only go/command/steward/unit_key/wide_packages go/command/steward/policy/product-order.json
 guard-only go/command/steward/whole_run_paths * paths
 guard-only go/command/steward/whole_run_paths *.go
 guard-only go/command/steward/whole_run_paths .gitmodules
