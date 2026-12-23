@@ -72,6 +72,10 @@ console.log(String(c.v));
 `},
 }
 
+// heldFieldFlag is an object that holds v as a boolean.
+const heldFieldFlag = `const one: { readonly v: boolean } = { v: true };
+`
+
 // heldFieldWriteControls are writes the question lets through: each must agree with Node.
 var heldFieldWriteControls = []struct{ name, source string }{
 	// A boolean | undefined is written into a copy that holds a boolean.
@@ -117,10 +121,6 @@ box.set(2);
 console.log(String(box.v) + String(held.v));
 `},
 }
-
-// heldFieldFlag is an object that holds v as a boolean.
-const heldFieldFlag = `const one: { readonly v: boolean } = { v: true };
-`
 
 // Native stops before it writes a field held another way, in the form Adamic ruled.
 func TestAFieldHeldAnotherWayIsNotWritten(test *testing.T) {
