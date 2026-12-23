@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -412,7 +412,7 @@
+ 	for position := range anyRelatedPositions(function, view) {
+ 		handed := lowering.callableParameterTypeAt(view, position)
+ 		taken := lowering.callableParameterTypeAt(function, position)
+-		if len(view.TypeParameters()) > 0 &&
++		if len(view.TypeParameters()) > 0 && lowering.fieldFitFresh &&
+ 			couldContainTypeVariables(lowering.checker, handed) &&
+ 			lowering.mentionsHeld(taken, []ir.Type{ir.Union}, 0, map[*checker.Type]bool{}) {
+ 			return &elementMismatch{stored: handed, read: taken, unnamed: "stored", parameter: true}

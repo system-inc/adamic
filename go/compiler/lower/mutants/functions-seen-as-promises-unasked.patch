@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -281,9 +281,6 @@
+ 			inside, seen := lowering.containers(storedMember), lowering.containers(viewedMember)
+ 			if len(inside) == 0 && len(seen) == 0 {
+ 				if found := lowering.functionsSeenAs(storedMember, viewedMember, depth, visited); found != nil {
+-					return found
+-				}
+-				if found := lowering.heldLaterSeenAs(storedMember, viewedMember, depth, visited); found != nil {
+ 					return found
+ 				}
+ 				if found := lowering.fieldsSeenAs(storedMember, viewedMember, depth, visited); found != nil {

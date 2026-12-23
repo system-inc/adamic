@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -417,7 +417,7 @@
+ 			lowering.mentionsHeld(taken, []ir.Type{ir.Union}, 0, map[*checker.Type]bool{}) {
+ 			return &elementMismatch{stored: handed, read: taken, unnamed: "stored", parameter: true}
+ 		}
+-		if lowering.fieldFitBound {
++		if lowering.fieldFitBound && lowering.fieldFitFresh {
+ 			held, heldKnown := lowering.kept(handed)
+ 			as, asKnown := lowering.kept(taken)
+ 			if heldKnown && asKnown && as == ir.Union && !elementReadAs(held, as) {

@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -424,9 +424,6 @@
+ 				return &elementMismatch{stored: handed, read: taken, held: held, as: as, parameter: true}
+ 			}
+ 		}
+-		if found := lowering.elementsSeenAs(handed, taken, 0, false, depth+1, visited); found != nil {
+-			return found
+-		}
+ 	}
+ 	if literal {
+ 		return nil
