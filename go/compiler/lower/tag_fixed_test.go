@@ -312,6 +312,43 @@ other.kind = SyntaxKind.E;
 	})
 }
 
+// tagFixed doesn't count a derived class's field initializer or parameter property as a write (Adamic on #db79g62).
+// Here Node's tag moves after hand has checked it, and the program stops only at the refusal of this leaving a base
+// constructor. The day that refusal is lifted this goes red, and tagFixed has to count both forms.
+// Mutant: the base constructor refusal never taken.
+func TestTagFixedRestsOnTheBaseConstructorRefusal(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, `enum SyntaxKind { A, B }
+const later: (() => void)[] = [];
+function hand(value: First): void {
+    if (value.kind === SyntaxKind.A) {
+        later.push(() => console.log(String(value.kind)));
+    }
+}
+class First {
+    readonly kind: SyntaxKind = SyntaxKind.A;
+    constructor() {
+        hand(this);
+    }
+}
+class Second extends First {
+    override readonly kind: SyntaxKind.B = SyntaxKind.B;
+}
+const made = new Second();
+console.log(String(made.kind));
+for (const run of later) {
+    run();
+}
+`, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(
+			lowerSourceAsError.Error(),
+			"this escaping a base constructor before derived fields are initialized",
+		) {
+		test.Fatalf("want the base constructor refusal, got %v", lowerSourceAsError)
+	}
+}
+
 func TestTagFixedCompilerInternalExports(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct {

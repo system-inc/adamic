@@ -30,6 +30,8 @@ import (
 //     that enum can reach the receiver.
 //   - An exported declaration marked `@internal` has only the program's callers (internalExportsHaveProgramCallers).
 //   - A named host effect axiom (hostBindingNonWritingCalls).
+//   - A derived class's field initializer or parameter property isn't counted, since `this` can't leave a base
+//     constructor before it runs (Adamic.md#classes.this-escape-in-constructor).
 
 type tagFixedStop struct {
 	node      *ast.Node

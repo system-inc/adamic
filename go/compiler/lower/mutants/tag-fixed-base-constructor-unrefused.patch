@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_class.go b/go/compiler/lower/lowering_class.go
+--- a/go/compiler/lower/lowering_class.go
++++ b/go/compiler/lower/lowering_class.go
+@@ -1138,7 +1138,7 @@ func (lowering *lowering) useOfThis(node *ast.Node) error {
+ 			Fix:   "call super(...) before using this",
+ 		}
+ 	}
+-	if lowering.instance != nil && lowering.instance.constructing && lowering.instance.hasDescendants {
++	if lowering.instance != nil && lowering.instance.constructing && lowering.instance.hasDescendants && lowering.instance == nil {
+ 		if parent := node.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression {
+ 			if field := lowering.checker.GetSymbolAtLocation(
+ 				parent.Name(),
