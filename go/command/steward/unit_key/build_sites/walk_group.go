@@ -5,17 +5,27 @@ import (
 	"go/ast"
 	"go/token"
 	"reflect"
+	"strconv"
 )
 
 // A walkGroup is one package clause's files in a directory: its functions, constants and variables are one namespace.
 type walkGroup struct {
-	importPath     string
-	fileSet        *token.FileSet
-	imported       map[string]*Reading
-	files          []walkFile
-	functions      map[string][]*ast.FuncDecl // plain functions by name, every definition of one
-	constants      map[string]walkConstant
-	variables      map[string]bool
+	importPath string
+	fileSet    *token.FileSet
+	imported   map[string]*Reading
+	files      []walkFile
+	functions  map[string][]*ast.FuncDecl // plain functions by name, every definition of one
+	constants  map[string]walkConstant
+	variables  map[string]bool
+	// definitions is how many times the package's files define each name, as anything but a method. Two files under two
+	// build constraints can each define one, and which a build compiles is the build's to say.
+	definitions map[string]int
+	// ownFiles are the struct types the package declares with a field of their own named Files, but not one shaped as
+	// build_cache.Inputs: a value declared as one is no product's inputs.
+	ownFiles map[string]bool
+	// reachesInputs says the package imports build_cache, or a package that does, however far, so its code can hold a
+	// product's inputs whether or not the file at hand names their type.
+	reachesInputs  bool
 	scopes         []*walkScope
 	wrappers       map[string]Wrapper
 	built          map[string]bool
@@ -37,6 +47,8 @@ type walkGroup struct {
 // fixpoint, since a function becomes a wrapper when it calls one with its own parameter.
 func (group *walkGroup) walk() error {
 	group.variableAssignments = map[string][]walkVariableAssignment{}
+	group.definitions = map[string]int{}
+	group.ownFiles = map[string]bool{}
 	group.addressTaken = map[string]bool{}
 	group.changed = map[string]string{}
 	group.variableLists = map[string]walkList{}
@@ -46,6 +58,7 @@ func (group *walkGroup) walk() error {
 			switch typed := declaration.(type) {
 			case *ast.FuncDecl:
 				if typed.Recv == nil {
+					group.definitions[typed.Name.Name]++
 					group.functions[typed.Name.Name] = append(group.functions[typed.Name.Name], typed)
 				}
 			case *ast.GenDecl:
@@ -53,8 +66,10 @@ func (group *walkGroup) walk() error {
 			}
 		}
 	}
+	group.reachesInputs = group.reaches()
 	for _, held := range group.files {
 		packageScope := newWalkScope(group, held, nil)
+		packageScope.dotImported()
 		for _, declaration := range held.file.Decls {
 			if typed, ok := declaration.(*ast.GenDecl); ok && (typed.Tok == token.VAR || typed.Tok == token.TYPE) {
 				packageScope.collect(typed)
@@ -72,6 +87,7 @@ func (group *walkGroup) walk() error {
 		for _, declaration := range held.file.Decls {
 			if typed, ok := declaration.(*ast.FuncDecl); ok && typed.Body != nil {
 				scope := newWalkScope(group, held, typed)
+				scope.constrained(typed.Type.TypeParams)
 				scope.collect(typed.Body)
 				scope.settle()
 				group.scopes = append(group.scopes, scope)
@@ -119,12 +135,15 @@ func (group *walkGroup) walk() error {
 	}
 }
 
-// declare notes a package-level declaration's constants and variables.
+// declare notes a package-level declaration's constants and variables, and counts every name it defines.
 func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
-	if declaration.Tok != token.CONST && declaration.Tok != token.VAR {
-		return
-	}
 	for _, spec := range declaration.Specs {
+		if typeSpec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec {
+			group.definitions[typeSpec.Name.Name]++
+			if structure, isStruct := typeSpec.Type.(*ast.StructType); isStruct && ownFiles(structure) {
+				group.ownFiles[typeSpec.Name.Name] = true
+			}
+		}
 		valueSpec, isValueSpec := spec.(*ast.ValueSpec)
 		if !isValueSpec {
 			continue
@@ -133,6 +152,7 @@ func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
 			if name.Name == "_" {
 				continue
 			}
+			group.definitions[name.Name]++
 			if declaration.Tok == token.VAR {
 				group.variables[name.Name] = true
 				continue
@@ -144,6 +164,23 @@ func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
 			group.constants[name.Name] = constant
 		}
 	}
+}
+
+// reaches says a file of the group imports build_cache, or a package whose reading reaches it.
+func (group *walkGroup) reaches() bool {
+	for _, held := range group.files {
+		for _, spec := range held.file.Imports {
+			importPath, unquoteError := strconv.Unquote(spec.Path.Value)
+			if unquoteError != nil {
+				continue
+			}
+			imported := group.imported[importPath]
+			if importPath == BuildCacheImport || imported != nil && imported.ReachesInputs {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // initialized notes a package-level variable's initializer as one of its assignments.
