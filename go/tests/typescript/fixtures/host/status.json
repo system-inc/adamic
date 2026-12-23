@@ -228,7 +228,7 @@
         }
     },
     {
-        "file": "14_getCurrentDirectory.a",
+        "file": "14_getCurrentDirectory.ts",
         "platform": "linux",
         "tsc": ["src/compiler/core.ts:1891", "src/compiler/sys.ts:1501"],
         "reason": "TS2591",
@@ -243,7 +243,7 @@
         }
     },
     {
-        "file": "15_getExecutingFilePath.a",
+        "file": "15_getExecutingFilePath.ts",
         "tsc": ["src/compiler/sys.ts:1560", "src/compiler/sys.ts:1498"],
         "reason": "TS2591",
         "node": {
@@ -369,7 +369,7 @@
         }
     },
     {
-        "file": "24_useCaseSensitiveFileNames.a",
+        "file": "24_useCaseSensitiveFileNames.ts",
         "platform": "linux",
         "tsc": [
             "src/compiler/sys.ts:1487",

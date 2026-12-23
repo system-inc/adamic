@@ -23,6 +23,11 @@ returns `42 42 1`, and the one-byte output and changed-source mutants are
 caught. The full tsc oracle and lane are not rerun in this acceptance follow-up;
 A changes no JavaScript and the prior gate evidence is retained.
 
+The four programs beside this page have been `.ts` since Dec 22 2026: each reads a `let` that nothing proves was
+assigned first, which `.a` refuses (Adamic.md#nullability.unset-let). As `.ts` each builds and prints `42 42 1`, as
+Node does, on both backends. What follows names them as they are now, and the refusals and exits it records are the
+older compilers'.
+
 Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Updated p2 compiler repeat
@@ -42,9 +47,9 @@ commands exit 1, before cycle analysis. The exact diagnostics (identical on
 both revisions) are:
 
 ```text
-adamic: /workspace/adamic/adamic/language/adapt/48-memoize/a.a:4:13: Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0
+adamic: /workspace/adamic/adamic/language/adapt/48-memoize/a.ts:4:13: Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0
 exit status 1
-adamic: /workspace/adamic/adamic/language/adapt/48-memoize/b.a:5:13: Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0
+adamic: /workspace/adamic/adamic/language/adapt/48-memoize/b.ts:5:13: Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0
 exit status 1
 ```
 
@@ -190,10 +195,10 @@ NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node adamic/language
 NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node adamic/language/adapt/48-memoize/check-callers.cjs /tmp/memoize-adapted /tmp/memoize-callers-final.json > /tmp/memoize-callers-final.log 2>&1
 NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node adamic/language/adapt/48-memoize/check-callers.cjs /tmp/memoize-adapted /tmp/memoize-callers-mutant-final.json --mutant > /tmp/memoize-callers-mutant-final.log 2>&1
 # Each native build writes its own log and is expected to exit 1:
-go run ./cmd/adamic build adamic/language/adapt/48-memoize/a.a -o /tmp/memoize-a > /tmp/memoize-a-build.log 2>&1
-go run ./cmd/adamic build adamic/language/adapt/48-memoize/b.a -o /tmp/memoize-b > /tmp/memoize-b-build.log 2>&1
-go run ./cmd/adamic build adamic/language/adapt/48-memoize/a-explicit.a -o /tmp/memoize-a-explicit > /tmp/memoize-a-explicit-build.log 2>&1
-go run ./cmd/adamic build adamic/language/adapt/48-memoize/b-explicit.a -o /tmp/memoize-b-explicit > /tmp/memoize-b-explicit-build.log 2>&1
+go run ./cmd/adamic build adamic/language/adapt/48-memoize/a.ts -o /tmp/memoize-a > /tmp/memoize-a-build.log 2>&1
+go run ./cmd/adamic build adamic/language/adapt/48-memoize/b.ts -o /tmp/memoize-b > /tmp/memoize-b-build.log 2>&1
+go run ./cmd/adamic build adamic/language/adapt/48-memoize/a-explicit.ts -o /tmp/memoize-a-explicit > /tmp/memoize-a-explicit-build.log 2>&1
+go run ./cmd/adamic build adamic/language/adapt/48-memoize/b-explicit.ts -o /tmp/memoize-b-explicit > /tmp/memoize-b-explicit-build.log 2>&1
 bash go/progress/oracle/run.sh /tmp/memoize-adapted /tmp/memoize-oracle > /tmp/memoize-oracle.log 2>&1
 bash go/progress/lane/run.sh /tmp/memoize-lane > /tmp/memoize-lane.log 2>&1
 ```
