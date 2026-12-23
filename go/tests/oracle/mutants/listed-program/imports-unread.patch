@@ -1,6 +1,6 @@
 --- a/go/tests/oracle/listed_program_test.go
 +++ b/go/tests/oracle/listed_program_test.go
-@@ -64,7 +64,7 @@
+@@ -77,7 +77,7 @@
  		test.Fatal(absolutePathError)
  	}
  	var files []string

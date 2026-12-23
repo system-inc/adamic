@@ -1,11 +1,11 @@
 --- a/go/tests/oracle/listed_program_test.go
 +++ b/go/tests/oracle/listed_program_test.go
-@@ -32,7 +32,7 @@
- // clean, so a program that leaves its folder by a `..` lies in none.
- func listsProgram(listed []string, program string) bool {
- 	return path.Clean(program) == program && slices.ContainsFunc(listed, func(each string) bool {
--		return program == each || strings.HasPrefix(program, each+"/")
-+		return program == each || strings.HasPrefix(program, each)
- 	})
+@@ -37,7 +37,7 @@
+ 
+ // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
+ func liesInAFolder(listed []string, file string) bool {
+-	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each+"/") })
++	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each) })
  }
  
+ // loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of

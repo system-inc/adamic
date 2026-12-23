@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/load"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 )
 
 // A product's key names the files it's built from, and the build floor reads that list from the recipe's source, so a
@@ -31,22 +32,34 @@ func listedProgram(test *testing.T, listed []string, program string) string {
 // listsProgram says listed names program itself or a folder it lies in, both as paths are written with nothing to
 // clean, so a program that leaves its folder by a `..` lies in none.
 func listsProgram(listed []string, program string) bool {
-	return path.Clean(program) == program && slices.ContainsFunc(listed, func(each string) bool {
-		return program == each || strings.HasPrefix(program, each+"/")
-	})
+	return path.Clean(program) == program && (slices.Contains(listed, program) || liesInAFolder(listed, program))
+}
+
+// liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
+func liesInAFolder(listed []string, file string) bool {
+	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each+"/") })
 }
 
 // loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
 // the tree it loads that the product doesn't name fails the test: an edit to that file would leave the product's key
-// still. An import of one can only come with an edit to a file the product does name, so its recipe runs then.
+// still. So does an import another file could win from outside the folders the product names. Either import can only
+// come with an edit to a file the product does name, so its recipe runs then.
 func loweredListed(test *testing.T, listed []string, program string) (*ir.Program, error) {
 	test.Helper()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, listedProgram(test, listed, program)))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	if unnamed := unnamedFiles(listed, program, filesLoaded(test, path)); len(unnamed) > 0 {
-		test.Fatalf("%s loads %q, which its product doesn't name: name the folder it lies in", program, unnamed)
+	files := filesLoaded(test, path)
+	if unnamed := unnamedFiles(listed, program, files); len(unnamed) > 0 {
+		test.Fatalf("%s loads %q, which its product doesn't name: list their folder", program, unnamed)
+	}
+	open, openImportsError := openImports(repository, listed, files)
+	if openImportsError != nil {
+		test.Fatal(openImportsError)
+	}
+	if len(open) > 0 {
+		test.Fatalf("a new file its product doesn't name could win an import of %s: %q", program, open)
 	}
 	return lowered(test, path)
 }
@@ -77,18 +90,40 @@ func filesLoaded(test *testing.T, at string) []string {
 	return files
 }
 
-// unnamedFiles are those of files the product of program doesn't name: program itself, a file in a folder of listed and
-// one the compiler is built from are named. Another program of listed isn't: a new file could win the import that led
-// to it, and nothing would name that one.
+// unnamedFiles are those of files the product of program doesn't name. A program listed by its own path names itself
+// and nothing else. One in a folder of listed names every file in such a folder, and those the compiler is built from.
 func unnamedFiles(listed []string, program string, files []string) []string {
 	folders := slices.Concat(compiler_inputs.Lowering(), listed)
 	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
-		return file == program || !slices.Contains(folders, file) && listsProgram(folders, file)
+		return file == program || !slices.Contains(listed, program) && liesInAFolder(folders, file)
 	})
 }
 
-// A file a program loads is named by a folder of its product's list, by being the program or by being the compiler's,
-// and not by being another program of the list. Mutant: another program's own entry names it.
+// openImports are the relative imports of files, paths from root, that point at nothing in a folder of listed or the
+// compiler's, each with its file. The files that could win an import lie beside what it points at or beneath it, so
+// `../x`, a listed folder itself, could be won by a new `x.a` beside the folder, which no product names.
+func openImports(root string, listed []string, files []string) ([]string, error) {
+	folders := slices.Concat(compiler_inputs.Lowering(), listed)
+	graph := apple_imports.OnDisk(root)
+	var open []string
+	for _, file := range files {
+		specifiers, specifiersError := graph.Specifiers(file)
+		if specifiersError != nil {
+			return nil, specifiersError
+		}
+		for _, specifier := range specifiers {
+			isRelative := strings.HasPrefix(specifier+"/", "./") || strings.HasPrefix(specifier+"/", "../")
+			if isRelative && !liesInAFolder(folders, path.Join(path.Dir(file), specifier)) {
+				open = append(open, file+" imports "+specifier)
+			}
+		}
+	}
+	return open, nil
+}
+
+// A program in a listed folder may load what lies in one or in the compiler, and not another program of the list. One
+// listed by its own path may load nothing but itself. Mutants: another program's own entry names it; a program listed
+// by its own path loads from the folders too.
 func TestAFileAProgramLoadsIsNamedByItsFolder(test *testing.T) {
 	test.Parallel()
 	listed := []string{"testdata/watch", "testdata/alone.a", "testdata/other.a"}
@@ -99,9 +134,47 @@ func TestAFileAProgramLoadsIsNamedByItsFolder(test *testing.T) {
 		"testdata/deep/x.a",
 		"go/compiler/load/load.go",
 	}
-	want := []string{"testdata/other.a", "testdata/deep/x.a"}
-	if got := unnamedFiles(listed, "testdata/alone.a", files); !slices.Equal(got, want) {
-		test.Errorf("the files no product names are %q, want %q", got, want)
+	for program, want := range map[string][]string{
+		"testdata/watch/first.a": {"testdata/alone.a", "testdata/other.a", "testdata/deep/x.a"},
+		"testdata/alone.a":       files[1:],
+	} {
+		if got := unnamedFiles(listed, program, files); !slices.Equal(got, want) {
+			test.Errorf("the files %s's product doesn't name are %q, want %q", program, got, want)
+		}
+	}
+}
+
+// An import that points at a listed folder itself, or at a program listed by its own path, is open: a new file beside
+// it could win. Mutant: a folder lies in itself.
+func TestAnImportThatANewFileCouldWinIsOpen(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	for file, text := range map[string]string{
+		"testdata/watch/first.a": `import './second.a'; import '../watch/x.a'; import 'node:fs'; import '../watch';`,
+		"testdata/watch/third.a": `export * from '.'; type Told = import('../other').Told; void import('./deep');`,
+		"testdata/alone.a":       `import './alone.a';`,
+	} {
+		name := filepath.Join(root, filepath.FromSlash(file))
+		if makeError := os.MkdirAll(filepath.Dir(name), 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(name, []byte(text), 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	files := []string{"testdata/watch/first.a", "testdata/watch/third.a", "testdata/alone.a"}
+	got, openImportsError := openImports(root, []string{"testdata/watch", "testdata/alone.a"}, files)
+	if openImportsError != nil {
+		test.Fatal(openImportsError)
+	}
+	want := []string{
+		"testdata/watch/first.a imports ../watch",
+		"testdata/watch/third.a imports .",
+		"testdata/watch/third.a imports ../other",
+		"testdata/alone.a imports ./alone.a",
+	}
+	if !slices.Equal(got, want) {
+		test.Errorf("the open imports are %q, want %q", got, want)
 	}
 }
 
