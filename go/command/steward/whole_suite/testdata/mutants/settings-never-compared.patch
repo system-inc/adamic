@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -190,7 +190,7 @@
+ 	echo "suite: every package with tests reuses its pass, so no product had to be built"
+ fi
+ %[2]s%[3]s || exit %[4]d
+-`, productsStage, settingsKept, stateLeft, environmentExit)
++`, productsStage, "", stateLeft, environmentExit)
+ 
+ // settingsRead reads what a shell hands the programs it starts beside its variables, or runs its own words by: the
+ // file mask, the limits, the shell options, both kinds, and the exported functions.
