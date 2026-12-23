@@ -1,0 +1,7 @@
+--- a/go/tests/oracle/emitted_ahead_test.go
++++ b/go/tests/oracle/emitted_ahead_test.go
+@@ -64,3 +64,3 @@
+ 				source, emitError := emitCountProgram(path)
+-				emittedAhead.Store(path, countProgram{source, emitError})
++				emittedAhead.Store(paths[len(paths)-1-slices.Index(paths, path)], countProgram{source, emitError})
+ 			}
