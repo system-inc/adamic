@@ -1,0 +1,16 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -278,13 +278,6 @@
+ // A merge that couldn't look, for want of a list of main's landings, counts neither and says why in a Finding, which
+ // fails nothing.
+ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+-	if plan.unlisted != nil && plan.compared == "" {
+-		return stepContext.Finding(report.Finding{
+-			Rule: PassesUnreadRule,
+-			Message: fmt.Sprintf("every package ran, since no pass can be told to have landed on main: %v",
+-				plan.unlisted),
+-		})
+-	}
+ 	if !plan.mayReuse {
+ 		return nil
+ 	}
