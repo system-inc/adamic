@@ -37,7 +37,9 @@ func (search *callerPartSearch) holds(part *checker.Type) bool {
 	case part.Flags()&checker.TypeFlagsSubstitution != 0:
 		return search.holds(part.AsSubstitutionType().BaseType())
 	case search.lowering.unopenedPart(part):
-		return part.Flags()&checker.TypeFlagsObject == 0 || search.holds(mappedTemplate(search.lowering.checker, part))
+		return part.Flags()&checker.TypeFlagsObject == 0 ||
+			search.lowering.overKeys(part) ||
+			search.holds(mappedTemplate(search.lowering.checker, part))
 	case part.Flags()&checker.TypeFlagsConditional != 0:
 		if search.conditionals == typeNestingLimit {
 			return true

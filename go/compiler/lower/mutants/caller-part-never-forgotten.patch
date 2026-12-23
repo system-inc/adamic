@@ -1,8 +1,8 @@
 diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
 --- a/go/compiler/lower/lowering_caller_part.go
 +++ b/go/compiler/lower/lowering_caller_part.go
-@@ -120,7 +120,7 @@
- 			mappedKeys(lowering.checker, proven).Flags()&checker.TypeFlagsIndex == 0
+@@ -119,7 +119,7 @@
+ 		return proven.ObjectFlags()&checker.ObjectFlagsMapped != 0 && allocationGeneric(lowering.checker, proven)
  	}
  	if proven.Flags()&checker.TypeFlagsConditional != 0 {
 -		return mayBeNever(lowering.checker, proven)
