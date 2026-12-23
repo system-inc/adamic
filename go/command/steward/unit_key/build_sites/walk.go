@@ -41,6 +41,8 @@ func Walk(
 		Wrappers:       map[string]Wrapper{},
 		Built:          map[string]bool{},
 		BuiltVariables: map[string]bool{},
+		Lists:          map[string][]string{},
+		OwnFiles:       map[string]bool{},
 		Functions:      map[string]string{},
 	}
 	copies := map[string][]functionCopy{}
@@ -111,6 +113,7 @@ func Walk(
 			return nil, walkError
 		}
 		reading.Sites = append(reading.Sites, group.sites...)
+		reading.ReachesInputs = reading.ReachesInputs || group.reachesInputs
 		for function, wrapper := range group.wrappers {
 			if _, taken := reading.Wrappers[function]; !taken {
 				reading.Wrappers[function] = wrapper
@@ -122,6 +125,19 @@ func Walk(
 		for variable := range group.builtVariables {
 			reading.BuiltVariables[variable] = true
 		}
+		if strings.HasSuffix(name, "_test") {
+			continue // no package imports an external test package
+		}
+		for declared := range group.ownFiles {
+			if group.definitions[declared] == 1 && !definedElsewhere(groups, name, declared) {
+				reading.OwnFiles[declared] = true
+			}
+		}
+		for function, list := range group.lists() {
+			if !definedElsewhere(groups, name, function) {
+				reading.Lists[function] = list
+			}
+		}
 	}
 	sort.SliceStable(reading.Sites, func(first, second int) bool {
 		if reading.Sites[first].File != reading.Sites[second].File {
@@ -130,6 +146,34 @@ func Walk(
 		return reading.Sites[first].Line < reading.Sites[second].Line
 	})
 	return reading, nil
+}
+
+// definedElsewhere says a package clause of the directory that isn't name's, nor an external test package's, defines
+// the function or the type too: which of them an import means is the build's to say, so neither is read.
+func definedElsewhere(groups map[string]*walkGroup, name, defined string) bool {
+	for other, group := range groups {
+		if other == name || strings.HasSuffix(other, "_test") {
+			continue
+		}
+		// Its files are asked, since a group walked after this one hasn't noted its functions yet.
+		for _, held := range group.files {
+			for _, declaration := range held.file.Decls {
+				switch typed := declaration.(type) {
+				case *ast.FuncDecl:
+					if typed.Recv == nil && typed.Name.Name == defined {
+						return true
+					}
+				case *ast.GenDecl:
+					for _, spec := range typed.Specs {
+						if typeSpec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && typeSpec.Name.Name == defined {
+							return true
+						}
+					}
+				}
+			}
+		}
+	}
+	return false
 }
 
 // A functionCopy is one definition of a named function: a name can be defined in several files, each under its own
