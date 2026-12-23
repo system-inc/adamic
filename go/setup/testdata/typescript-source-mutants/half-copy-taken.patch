@@ -1,0 +1,12 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -211,7 +211,4 @@
+ 		partial=$(mktemp -d "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't make a directory beside $copy" || return 1
+-		cp -a "$source" "$partial/typescript-source" || sandboxedJobFail "copying $source to $partial failed" || return 1
+-		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial/typescript-source")" ||
+-			sandboxedJobFail "couldn't mark the copy in $partial as whole" || return 1
+-		mv "$partial/typescript-source" "$sandboxedJobScratch/" ||
+-			sandboxedJobFail "couldn't move the copy in $partial to $copy" || return 1
++		mkdir "$copy" && echo "$holds" > "$copy.made-$(sandboxedJobInode "$copy")" || return 1
++		cp -a "$source/." "$copy/." || return 1
+ 		rmdir "$partial"
