@@ -14,13 +14,14 @@ go test -count=1 -run '^$' $(printf './%s/ ' "$@") > /dev/null 2>&1
 one() {
   n=$(echo "$1" | sed 's#/#__#g'); began=$SECONDS
   mkfifo "$TMPDIR/pipe-$n"; zstd -q -o "$TMPDIR/traces/$n.trace.zst" < "$TMPDIR/pipe-$n" & packer=$!
-  timeout 600 strace -f --seccomp-bpf --decode-fds=path -q -e signal=none -s 8192 \
+  timeout --kill-after=20 500 strace -f --seccomp-bpf --decode-fds=path -q -e signal=none -s 8192 \
     -e trace=%file,getdents,getdents64,fchdir,clone,clone3,fork,vfork -o "$TMPDIR/pipe-$n" \
     go test -count=1 -timeout 0 "./$1/" > "$TMPDIR/said/$n" 2>&1; code=$?
-  wait "$packer"; [ "$code" != 124 ] || mv "$TMPDIR/traces/$n.trace.zst" "$TMPDIR/said/$n.cut"; echo "TRACED $1 exit $code in $((SECONDS - began)) s, $(stat -c %s "$TMPDIR/traces/$n.trace.zst" 2> /dev/null || echo cut) bytes: $(grep -E '^(ok|FAIL|---? FAIL|--- FAIL)' "$TMPDIR/said/$n" | head -2 | tr '\n' ' ' | cut -c1-160)"
+  wait "$packer"; { [ "$code" != 124 ] && [ "$code" != 137 ]; } || mv "$TMPDIR/traces/$n.trace.zst" "$TMPDIR/said/$n.cut"; echo "TRACED $1 exit $code in $((SECONDS - began)) s, $(stat -c %s "$TMPDIR/traces/$n.trace.zst" 2> /dev/null || echo cut) bytes: $(grep -E '^(ok|FAIL|---? FAIL|--- FAIL)' "$TMPDIR/said/$n" | head -2 | tr '\n' ' ' | cut -c1-160)"
 }
 export -f one; printf '%s\n' "$@" | xargs -P 16 -I{} bash -c 'one {}'
 echo "RECORDED at $SECONDS s"
+for s in "$TMPDIR"/said/*; do grep -qE "^--- FAIL" "$s" 2> /dev/null && { echo "RED $(basename "$s")"; grep -vE "^(ok|=== )" "$s" | head -14 | cut -c1-300; }; done
 python3 -I scaffold/git_shapes.py "$root" "$TMPDIR"/traces/*.zst; echo "SHAPED at $SECONDS s"
 git ls-files -o > "$TMPDIR/untracked"
 for sub in libraries/cohere libraries/cohere/libraries/typescript_go; do git -C "$sub" ls-files -o | sed "s#^#$sub/#"; done >> "$TMPDIR/untracked"
