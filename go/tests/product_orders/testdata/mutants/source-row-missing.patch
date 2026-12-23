@@ -1,0 +1,10 @@
+--- a/go/command/steward/policy/product-order.json
++++ b/go/command/steward/policy/product-order.json
+@@ -760,7 +760,6 @@
+             "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+         ],
+         "go/compiler/native TestProduct_SourcesSanitized": [],
+-        "go/compiler/native TestProduct_SourcesRelease": [],
+         "go/compiler/native TestProduct_SourcesCounted": [],
+         "go/compiler/native TestProduct_SourceMutantPredicate": [],
+         "go/compiler/native TestProduct_SourceMutantLiveness": [],
