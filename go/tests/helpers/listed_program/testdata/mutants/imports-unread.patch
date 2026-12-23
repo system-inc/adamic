@@ -1,7 +1,7 @@
---- a/go/tests/oracle/listed_program_test.go
-+++ b/go/tests/oracle/listed_program_test.go
+--- a/go/tests/helpers/listed_program/listed_program.go
++++ b/go/tests/helpers/listed_program/listed_program.go
 @@ -77,7 +77,7 @@
- 		test.Fatal(absolutePathError)
+ 		return nil, fmt.Errorf("%s doesn't load: %w", program, loadError)
  	}
  	var files []string
 -	for _, file := range loaded.SourceFiles() {

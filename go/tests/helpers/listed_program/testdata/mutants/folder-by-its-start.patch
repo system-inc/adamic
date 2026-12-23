@@ -1,6 +1,6 @@
---- a/go/tests/oracle/listed_program_test.go
-+++ b/go/tests/oracle/listed_program_test.go
-@@ -37,7 +37,7 @@
+--- a/go/tests/helpers/listed_program/listed_program.go
++++ b/go/tests/helpers/listed_program/listed_program.go
+@@ -66,7 +66,7 @@
  
  // liesInAFolder says a folder of listed is above file, a clean path. A folder doesn't lie in itself.
  func liesInAFolder(listed []string, file string) bool {
@@ -8,4 +8,4 @@
 +	return slices.ContainsFunc(listed, func(each string) bool { return strings.HasPrefix(file, each) })
  }
  
- // loweredListed is program checked and lowered, as lowered does it, for a recipe whose product names listed. A file of
+ // filesLoaded are the files of the tree at root that program loads, itself and every module it imports, one it only

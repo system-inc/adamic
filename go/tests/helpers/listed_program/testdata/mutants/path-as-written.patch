@@ -1,6 +1,6 @@
---- a/go/tests/oracle/listed_program_test.go
-+++ b/go/tests/oracle/listed_program_test.go
-@@ -32,7 +32,7 @@
+--- a/go/tests/helpers/listed_program/listed_program.go
++++ b/go/tests/helpers/listed_program/listed_program.go
+@@ -61,7 +61,7 @@
  // listsProgram says listed names program itself or a folder it lies in, both as paths are written with nothing to
  // clean, so a program that leaves its folder by a `..` lies in none.
  func listsProgram(listed []string, program string) bool {
