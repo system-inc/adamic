@@ -86,8 +86,8 @@
     {
         "package": "go/compiler/bridge/typescript_go",
         "function": "fetchBridgeProduct",
-        "digest": "c202ba181712ac80b1a6c6ab0819cb39e3fa27596c502a5239e4b63219ecdb6a",
-        "run": "J-z8284t5"
+        "digest": "cf8a1f22a34fe0e183951330d4722d83f68df5943f21f3ef83c251c9e13f79fd",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/compiler/compiler_inputs",
@@ -412,9 +412,17 @@
     },
     {
         "package": "go/compiler/native/agreement_products",
+        "function": "NativeInputs",
+        "digest": "8e4cee21da9cbc893086a25429d431c4e63131b0d02c3d893d69fbc66d017764",
+        "run": "J-s1ra5hm",
+        "note": "Held by content, which a run says it doesn't hold: the product \"lower agreement C v1\", by the flag C=, the sha256 of the C it reads. Most edits of the compiler emit the same C, and its key would build every native again."
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
         "function": "Product",
-        "digest": "ed4118fbfe71f293b9243a08bd036a3fd40db96af10e26adc31b153128786bca",
-        "run": "J-6mkr84d"
+        "digest": "7dd708a56e70d19a5dbe9aeaccf4d4896c2b26b29b4e62c66f496b5a881f5592",
+        "run": "J-s1ra5hm",
+        "note": "Held by content, which a run says it doesn't hold: the product \"lower agreement C v1\", by the flag C=, the sha256 of the C it reads. Most edits of the compiler emit the same C, and its key would build every native again."
     },
     {
         "package": "go/compiler/native/agreement_products",
@@ -457,6 +465,12 @@
         "function": "TestAProgramRegionKeysItsArchiveApart",
         "digest": "bab48b32b66bfc167c3c86a3aa83316e93863ff2b803ab4b970ceac5b86c2482",
         "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "TestAnAgreementNativeHoldsItsArchiveByKeyAndItsCByContent",
+        "digest": "205e439386e521ec7238d3eb2810eb0d38ba7b666c74ca412d57e1caf524e6b7",
+        "unrun": "It builds nothing: it reads an agreement native's inputs and keys a stand-in for its archive."
     },
     {
         "package": "go/compiler/native/runtime_products",
@@ -524,7 +538,8 @@
         "package": "go/internal/program_source",
         "function": "Inputs",
         "digest": "7fa9bee5fda61e36e1e397f5c13cb2eec1c217191ea7f944ca8d547fe653bd1e",
-        "run": "J-j46k7h6"
+        "run": "J-s1ra5hm",
+        "note": "Read before the build: go/command/adamic/testdata, go/performance/parallel_files.a, go/progress/drivers/scanner, go/tests/oracle/testdata, go/tests/typescript/fixtures, go/tests/typescript/host, go/tests/typescript/interface_downcasts, go/tests/typescript/namespaces, go/tests/typescript/parser: by the tests that ask for the corpus, and none goes into it: it is made from the TypeScript commit a flag names."
     },
     {
         "package": "go/internal/program_source",
@@ -541,14 +556,20 @@
     {
         "package": "go/internal/worker",
         "function": "computeCorpusProduct",
-        "digest": "24b5b0eaf85310c2b7e2b31f14d1505c35a9ea6bbd9263e783cbac98fc0b8737",
-        "run": "J-z8284t5"
+        "digest": "5f64b40690e7bf579889c06128277c4e291fcb86925decfb68e9f8c2752a9e1d",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/internal/worker",
         "function": "findWorkerProduct",
         "digest": "5b01fcb4892b8f27f5455b63b7556eab4a4ff595c0fb3c32e707c84e3071cadb",
         "run": "J-z8284t5"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "holdingRead",
+        "digest": "bc25949b96349bf0463f6051605a49cee147f385c874ebcdcd39e76700763aac",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/internal/worker",
@@ -559,14 +580,14 @@
     {
         "package": "go/internal/worker",
         "function": "workerJsonProduct",
-        "digest": "558b1939ff5155e4543c5bbd5aa1aa148f32672335f23416ea3f31c889c456d9",
-        "run": "J-z8284t5"
+        "digest": "960a39dbe8818b1cd570a848bc67d31ee7de4f28c4576c9489daa5ea47e50689",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/internal/worker",
         "function": "workerWasmInputs",
-        "digest": "832b52bb61661e53407a353c8b16423872b0bff6edfcbf850fb85bd176f9b26e",
-        "run": "J-z8284t5"
+        "digest": "1efcde69b1a7e00f5d2b94ca4da4e24af1b3fdd2d2b5dd228abad5a6ae589fd8",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/internal/worker",
@@ -607,8 +628,8 @@
     {
         "package": "go/internal/worker/wasm",
         "function": "integrationInputs",
-        "digest": "9e82f0f7e8fa7205a6e1dfe256561fc556407452d7a24d5f581d3d531d9fbb04",
-        "run": "J-z8284t5"
+        "digest": "240a180644f1f3f7a75cf25e96d1d6d2a82a7c25113d7a604550b614ad739b60",
+        "run": "J-s1ra5hm"
     },
     {
         "package": "go/internal/worker/wasm",
@@ -694,15 +715,36 @@
     {
         "package": "go/tests/oracle",
         "function": "countKeptMeasurements",
-        "digest": "f412ca53d646984db526ccd9b28d5b5ae2519bda3938e5efb73ed07d2bd53eb1",
-        "run": "J-z8284t5",
+        "digest": "239318650734b9937e32a814e0d4af14e872dc614a01b0b2e024a629519b6e27",
+        "run": "J-s1ra5hm",
         "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: each row is made from them, and a flag holds the digest of what it runs."
     },
     {
         "package": "go/tests/oracle",
+        "function": "countKeptReads",
+        "digest": "60cde614a74e1e7413b8c6a1763bc0700b61729f8b8c1f0506d282df7829fb0c",
+        "run": "J-s1ra5hm",
+        "note": "Read before the build: go/command/adamic/testdata, go/performance/parallel_files.a, go/progress/drivers/scanner, go/tests/oracle/testdata, go/tests/typescript/fixtures, go/tests/typescript/host, go/tests/typescript/interface_downcasts, go/tests/typescript/namespaces, go/tests/typescript/parser: only to lower each kept row and choose which products it reads, each held by its own key; a flag of what's built holds the digest of what the row runs."
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countMeasurements",
+        "digest": "dd66b995dd064ed5b5e272fdfc3db4e111fc51906064aed8691801f0c5100395",
+        "run": "J-s1ra5hm",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows, or of what each kept row runs."
+    },
+    {
+        "package": "go/tests/oracle",
         "function": "countRowsFile",
-        "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
-        "run": "J-z8284t5",
+        "digest": "c312040859e7674c487f13824c595a16b423ae9333a956ad58255f09b2788975",
+        "run": "J-s1ra5hm",
+        "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countRowsInputs",
+        "digest": "342b3917072ccb68934e7746218ff7dd9de9fdb6d5786f742a505121a02eca2d",
+        "run": "J-s1ra5hm",
         "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
     },
     {
@@ -715,8 +757,8 @@
         "package": "go/tests/oracle",
         "function": "holding",
         "digest": "fa4dbef08d31e6ba9d0bf32b20c5bea01f685ec4aa12d1b2ee522f834b2fda94",
-        "run": "J-j46k7h6",
-        "note": "Not heard: go/tests/oracle TestProduct_MovesNativeMalloc, only built on a Mac."
+        "run": "J-s1ra5hm",
+        "note": "Not heard: go/tests/oracle TestProduct_MovesNativeMalloc, only built on a Mac. Read before the build: go/command/adamic/testdata, go/performance/parallel_files.a, go/progress/drivers/scanner, go/tests/oracle/testdata, go/tests/typescript/fixtures, go/tests/typescript/host, go/tests/typescript/interface_downcasts, go/tests/typescript/namespaces, go/tests/typescript/parser: each kept row is made from them, and a flag beside the keys this adds holds the digest of what it runs."
     },
     {
         "package": "go/tests/oracle",
@@ -728,8 +770,8 @@
         "package": "go/tests/oracle",
         "function": "linkedArchive",
         "digest": "a41b495af6fdc616f19fcd11abb2e34ad8f705fed01abc5167698a3f86a80eaa",
-        "run": "J-j46k7h6",
-        "note": "Not heard: go/tests/oracle TestProduct_MovesNativeMalloc, only built on a Mac."
+        "run": "J-s1ra5hm",
+        "note": "Not heard: go/tests/oracle TestProduct_MovesNativeMalloc, only built on a Mac. Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: only to choose which archives a row's C links, and each archive's inputs name the features it's built with."
     },
     {
         "package": "go/tests/oracle",
@@ -868,9 +910,15 @@
     {
         "package": "go/tests/oracle/count_products",
         "function": "Product",
-        "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
-        "run": "J-z8284t5",
+        "digest": "648284e7a31b8bf4c903ed8f18131636f681e4c2935a15ea7611e77b2c149dd0",
+        "run": "J-s1ra5hm",
         "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows."
+    },
+    {
+        "package": "go/tests/oracle/count_products",
+        "function": "TestProductRefusesAReadProductLeftOut",
+        "digest": "d29b9e2fde56d674888e0738e61d6756c467884d22e8ef9f27d76ae7a6ad016e",
+        "unrun": "It builds nothing: it hands Product the wrong count of products and is refused."
     },
     {
         "package": "go/tests/oracle/count_products",
