@@ -469,6 +469,10 @@ sandboxed_npm() {
 # products' directory beside the runs' output.
 sandboxed_products() {
 	[ $# -gt 0 ] || sandboxedJobFail "sandboxed_products names no package" || return 1
+	# A drill, never to be merged (#60ke6gg): the suite's own copy of one recording is spoiled after its package was
+	# keyed, so a real pass of main's is wrong and the merge has to say so.
+	local spoiled=go/command/adamic_stock_js/testdata/tool_runs/TestStockJsComparesEmittedJavaScriptByItsTree.txt
+	[ ! -f "$spoiled" ] || sed -i 's/"exitCode":0/"exitCode":1/' "$spoiled" || return 1
 	[ "${ADAMIC_BUILD_CACHE-}" != find ] ||
 		sandboxedJobFail "ADAMIC_BUILD_CACHE=find is the settle's own find pass, never a caller's: the waves would build nothing" ||
 		return 1
