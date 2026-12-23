@@ -6,6 +6,6 @@
  	if shared == "" {
 -		if compares {
 +		if compares && shared != "" {
- 			verdictsSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
+ 			planSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
  				"nothing of the passes main holds", runReason)
  		}
