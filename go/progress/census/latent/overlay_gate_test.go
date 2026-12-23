@@ -34,6 +34,12 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	// TestTheOverlaysImportsAreInItsInputs holds the two to those sources. The measurements, tests and generator
 	// inputs that are outside that closure are keyed below.
 	// Reads: go/progress/census/module_format/*.go
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(
 		latentOverlayBinary,
 		"./go/compiler/lower ./go/progress/census/module_format",
@@ -46,12 +52,13 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
 	// Its patterns list the folder and folders under it, so a file added or removed there moves the key.
 	// Reads paths: go/progress/census/latent/*
+	// Reads: go/progress/census/latent/declared/*.go
 	// Reads: go/progress/census/latent/import_clean/*.go
 	// Reads: go/progress/census/latent/refusal_rewrite/*.go
 	// Reads: go/progress/census/latent/replay/main.go.txt
 	// Reads: go/progress/census/latent/state_copy/*.go
 	// Reads: go/progress/census/latent/statement_rewrite/*.go
-	// Reads: go/progress/census/latent/timing/timing.go
+	// Reads: go/progress/census/latent/timing/*.go
 	for _, pattern := range []string{
 		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "import_clean/*.go",
 		"refusal_rewrite/*.go", "refusal_rewrite/cmd/*.go", "replay/main.go.txt",

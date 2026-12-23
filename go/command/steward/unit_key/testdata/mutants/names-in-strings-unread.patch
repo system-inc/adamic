@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/reference_graph.go
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -156,7 +156,7 @@
+ 				}
+ 			} else {
+ 				node.root = rootOf(declaration.Name.Name, testFile)
+-				if node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
++				if false && node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
+ 					node.root = productRoot
+ 				}
+ 			}

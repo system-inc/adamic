@@ -89,6 +89,8 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 	copied := func(plant func(planted string)) string {
 		test.Helper()
 		planted := test.TempDir()
+		// Reads: go.sum
+		// Reads: go.work
 		for _, name := range slices.Concat(inputs.Files, graph) {
 			start := filepath.Join(root, filepath.FromSlash(name))
 			walkError := filepath.WalkDir(start, func(path string, entry fs.DirEntry, pathError error) error {
