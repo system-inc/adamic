@@ -619,6 +619,61 @@ func (lowering *lowering) builtAsHeld(literal *ast.Node, slot *checker.Type) boo
 		lowering.recordLiteralElement(literal) == nil
 }
 
+// callerPartUnboxed is a value of the caller's own, given where the caller's type is promised. A body reads it as the
+// type parameter's bound holds it, so for T extends { readonly v: string | number } from.v is a union's box, and a
+// T['v'] that's a string in this instance takes the string itself (#3zggwzt). Only a value the walk shows to be the
+// caller's is taken out of its box, and the box is tested as it's opened, so a value that isn't what the type argument
+// says stops there and never reaches native as another kind's address. null and undefined have a box of their own each,
+// and are given as the slot holds them.
+func (lowering *lowering) callerPartUnboxed(node *ast.Node, value ir.Expression) (ir.Expression, error) {
+	if lowering.typeMapper == nil || value.Type() != ir.Union {
+		return value, nil
+	}
+	slot := lowering.slotType(node)
+	if slot == nil || !lowering.holdsCallerPart(slot) {
+		return value, nil
+	}
+	held, known := lowering.representation(slot)
+	if !known || held == ir.Union || held == ir.Weak || lowering.newCallerPartWalk().value(node, slot) != nil {
+		return value, nil
+	}
+	promised := lowering.concrete(slot)
+	switch held.Present() {
+	case ir.Number, ir.Boolean, ir.String, ir.Object, ir.Record, ir.Array, ir.Map, ir.Closure:
+	default:
+		return nil, lowering.notYet(node, "the caller's own value as "+
+			lowering.checker.TypeToString(slot)+
+			", which this caller's type makes "+
+			lowering.checker.TypeToString(promised)+
+			" and its bound holds in a box")
+	}
+	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
+	boxed := builder.read(builder.parameters[0])
+	opened := fit(ir.Narrow{
+		Value:   boxed,
+		To:      held.Present(),
+		Checked: true,
+		Message: "a caller's own value isn't the " + lowering.checker.TypeToString(promised) + " its type argument says",
+	}, held)
+	if lowering.includesNull(promised) {
+		opened = ir.Conditional{
+			Condition: ir.IsNull{Value: boxed},
+			WhenTrue:  ir.Null{Of: held},
+			WhenNot:   opened,
+			Of:        held,
+		}
+	}
+	if lowering.includesUndefined(promised) {
+		opened = ir.Conditional{
+			Condition: ir.IsUndefined{Value: boxed},
+			WhenTrue:  fit(ir.Undefined{}, held),
+			WhenNot:   opened,
+			Of:        held,
+		}
+	}
+	return builder.finish("caller_part_unboxed", opened), nil
+}
+
 // callerPartRefused is the stop. A value typed as wide as the constraint may be the caller's own, read somewhere the
 // walk doesn't follow, so it's not yet; anything narrower is one the body made, and is refused.
 func (lowering *lowering) callerPartRefused(node *ast.Node, found *callerPart) error {
