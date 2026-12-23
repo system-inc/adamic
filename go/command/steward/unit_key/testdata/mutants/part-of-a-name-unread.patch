@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/spelled_tests.go
++++ b/go/internal/reads_lines/spelled_tests.go
+@@ -93,7 +93,7 @@
+ 		spelled.names = append(spelled.names, spelledName.FindAllString(text, -1)...)
+ 		for _, flag := range runFlag.FindAllStringSubmatch(text, -1) {
+ 			named := spelledName.FindAllString(flag[1], -1)
+-			spelled.starts = append(spelled.starts, named...)
++			spelled.starts = append(spelled.starts, named[:0]...)
+ 			spelled.assembles = spelled.assembles || len(named) == 0 && flag[1] != "^$"
+ 		}
+ 	}

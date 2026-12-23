@@ -222,7 +222,11 @@ func moveSourceInputs() build_cache.Inputs {
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Its modules are the root's.
 	// Reads: go.work
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work.sum
 	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name:      "moves-source",
