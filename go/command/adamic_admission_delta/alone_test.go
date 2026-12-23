@@ -133,27 +133,19 @@ func TestAHangWhereNodeFinishedIsRed(test *testing.T) {
 	test.Run("node slower than the ordinary limit", func(test *testing.T) {
 		test.Parallel()
 		limit := firstSleeperLimit
-		dir, _, base, head := commandFixture(test)
 		// Node and the JavaScript backend take half as long again as the ordinary limit, and the native program hangs.
 		script := fmt.Sprintf("setTimeout(() => console.log('42'), %d);\n", (limit + limit/2).Milliseconds())
-		if writeError := os.WriteFile(
-			filepath.Join(dir, "go/tests/oracle/node/node.mjs"),
-			[]byte(script),
-			0o644,
-		); writeError != nil {
-			test.Fatal(writeError)
-		}
-		for _, gitArguments := range [][]string{{"add", "go/tests/oracle/node/node.mjs"}, {"commit", "-qm", "slow"}} {
-			if _, gitError := git(dir, gitArguments...); gitError != nil {
-				test.Fatal(gitError)
-			}
-		}
+		dir, sha, head := agreementFixtureWith(test,
+			[]agreementSource{{"corpus/input.a", "console.log('42');\n"}},
+			map[string]string{"go/tests/oracle/node/node.mjs": script},
+		)
 		writeExecutable(test, head, nativeHead("sleep 1000"))
 		run := invokeCommand(test, dir,
-			"--base", "HEAD",
-			"--base-binary", base,
+			"--base", sha,
+			"--head", sha,
+			"--base-binary", filepath.Join(dir, "base"),
 			"--head-binary", head,
-			"--corpus", "corpus",
+			"--manifest", filepath.Join(dir, "manifest.json"),
 			"--json",
 			"--timeout", limit.String(),
 			"--alone-timeout", (3 * limit).String(),

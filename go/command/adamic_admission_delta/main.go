@@ -720,7 +720,7 @@ func run(arguments []string) error {
 	}
 	result.Phases["manifest_and_verification"] = time.Since(phaseStarted).Seconds()
 	phaseStarted = time.Now()
-	classifyPrograms(headTree, baseLower, headLower, result.Programs, *workers, *compileLimit)
+	lowerProgram := classifyPrograms(headTree, baseLower, headLower, result.Programs, *workers, *compileLimit)
 	// A delta's native builds are release builds, under the run's own limit.
 	retries := &aloneRetries{
 		runLimit:   max(*aloneTimeout, *limit),
@@ -728,7 +728,7 @@ func run(arguments []string) error {
 		lowerLimit: max(*aloneBuildTimeout, *compileLimit),
 		budget:     *aloneTotal,
 	}
-	retries.lowerAgain(headTree, baseLower, headLower, result.Programs)
+	retries.lowerAgain(result.Programs, lowerProgram)
 	judge := platformJudge{root: root, base: result.Base, head: result.Head, revisions: map[string]*revisionImports{}}
 	var voids []string
 	for index := range result.Programs {

@@ -55,20 +55,19 @@ type runTimeouts struct {
 	names, hung []string
 }
 
-// runLimit is what command, a run of a program, may take.
-func (runner *programRunner) runLimit(command string) time.Duration {
-	if runner.alone != nil {
-		return runner.alone.bound(command, runner.alone.run)
+// next readies the limit the next command's call reads, limit or a native build's compileLimit, when a run alone is
+// in progress: what command may take of its long limit. Outside one it changes nothing, so the workers, which run at
+// once, only ever read them.
+func (runner *programRunner) next(command string) {
+	switch {
+	case runner.alone == nil:
+	case command == "native compile":
+		runner.compileLimit = runner.alone.bound(command, runner.alone.build)
+	case command == "javascript compile":
+		runner.limit = runner.alone.bound(command, runner.alone.build)
+	default:
+		runner.limit = runner.alone.bound(command, runner.alone.run)
 	}
-	return runner.limit
-}
-
-// buildLimit is what command, a JavaScript compile or a native build, may take, ordinary outside a run alone.
-func (runner *programRunner) buildLimit(command string, ordinary time.Duration) time.Duration {
-	if runner.alone != nil {
-		return runner.alone.bound(command, runner.alone.build)
-	}
-	return ordinary
 }
 
 // observe runs one program, a path in head or an absolute one, on Node and both backends, its outputs named by name
@@ -92,31 +91,28 @@ func (runner *programRunner) observe(
 		}
 		nodeEnvironment = []string{"ADAMIC_JSON_TYPES=" + tool}
 	}
+	runner.next("node")
 	node = executeWith(
 		runner.headTree,
-		runner.runLimit("node"),
+		runner.limit,
 		nodeEnvironment,
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		filepath.Join(runner.headTree, "go/tests/oracle/node/node.mjs"),
 		source,
 	)
-	jsCompile = execute(
-		runner.headTree,
-		runner.buildLimit("javascript compile", runner.limit),
-		runner.compiler,
-		"js",
-		path,
-	)
+	runner.next("javascript compile")
+	jsCompile = execute(runner.headTree, runner.limit, runner.compiler, "js", path)
 	jsPath := filepath.Join(runner.scratch, name+".mjs")
 	javascript = observation{Exit: -1, Error: "JavaScript compilation failed"}
 	if jsCompile.Exit == 0 && jsCompile.Error == "" {
 		if observeError = os.WriteFile(jsPath, []byte(jsCompile.Stdout), 0o600); observeError != nil {
 			return
 		}
+		runner.next("javascript")
 		javascript = execute(
 			runner.headTree,
-			runner.runLimit("javascript"),
+			runner.limit,
 			"node",
 			"--disable-warning=ExperimentalWarning",
 			filepath.Join(runner.headTree, "go/tests/oracle/node/node.mjs"),
@@ -125,15 +121,17 @@ func (runner *programRunner) observe(
 	}
 	jsCompile.Stdout = ""
 	nativePath := filepath.Join(runner.scratch, name)
+	runner.next("native compile")
 	nativeCompile = execute(
 		runner.headTree,
-		runner.buildLimit("native compile", runner.nativeCompileLimit()),
+		runner.nativeCompileLimit(),
 		runner.compiler,
 		append([]string{"build", path, "-o", nativePath}, runner.nativeFlags...)...,
 	)
 	native = observation{Exit: -1, Error: "native compilation failed"}
 	if nativeCompile.Exit == 0 && nativeCompile.Error == "" {
-		native = executeWith(runner.headTree, runner.runLimit("native"), runner.nativeEnvironment, nativePath)
+		runner.next("native")
+		native = executeWith(runner.headTree, runner.limit, runner.nativeEnvironment, nativePath)
 	}
 	return
 }
@@ -211,7 +209,7 @@ func (runner *programRunner) attempt(
 		return
 	}
 	runner.stillTimedOutRuns++
-	if node.Error != "" || node.WallSeconds > runner.limit.Seconds() {
+	if node.Error != "" || node.WallSeconds > runner.alone.ordinary.Seconds() {
 		return
 	}
 	for _, command := range timeouts.names {
@@ -359,7 +357,8 @@ func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
 	if leakDetectionOnError != nil {
 		return observation{}, leakDetectionOnError
 	}
-	leak := executeWith(runner.headTree, runner.runLimit("native leak"), env, nativeBinary)
+	runner.next("native leak")
+	leak := executeWith(runner.headTree, runner.limit, env, nativeBinary)
 	if leak.Error != "" && leak.Error != "timeout" && leak.Error != "crash" {
 		return leak, fmt.Errorf("the native leak run didn't run: %s", leak.Error)
 	}

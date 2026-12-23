@@ -284,7 +284,7 @@ func runAgreement(agreement agreementRun) error {
 	// Head lowers each program once: with one compiler given as both, a program's class is accepted-by-both,
 	// refused-by-both, or a compiler failure.
 	progress("head's compiler is built; classifying %d programs on %d workers", len(programs), agreement.workers)
-	classifyPrograms(headTree, lower, lower, programs, agreement.workers, agreement.compileLimit)
+	lowerProgram := classifyPrograms(headTree, lower, lower, programs, agreement.workers, agreement.compileLimit)
 	// Its native builds are sanitized and have their own ordinary limit, the compile limit.
 	retries := &aloneRetries{
 		runLimit:   max(agreement.aloneTimeout, agreement.limit),
@@ -292,7 +292,7 @@ func runAgreement(agreement agreementRun) error {
 		lowerLimit: max(agreement.aloneBuild, agreement.compileLimit),
 		budget:     agreement.aloneBudget,
 	}
-	retries.lowerAgain(headTree, lower, lower, programs)
+	retries.lowerAgain(programs, lowerProgram)
 	accepted := 0
 	for _, record := range programs {
 		if record.Class == "accepted-by-both" {
