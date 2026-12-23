@@ -29,7 +29,7 @@ const (
 // that changes places with another moves a pin as an added one does. A row has the key leave out a start the floor
 // can't read, so one that is new, or whose call hash is, needs the accept of the keys seat. A call no one can write so
 // the floor reads it is excused in unit_key/wide_packages instead, which only costs runs.
-const baselineRows = "73821f42ff158bca53fe3d01a17ed305a762e989f8e37715590fa1023756c9ea"
+const baselineRows = "bc3a2f8393f4ebe4cabe3e479c049355c0323e42319c12ff9c76f1971e8ff33e"
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
