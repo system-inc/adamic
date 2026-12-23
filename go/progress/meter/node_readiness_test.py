@@ -4,7 +4,28 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import node_readiness
 from node_readiness import run_roots
+
+# Ends a program that never ends. Nothing measures a program against it: a machine running every package at once can
+# take many seconds to start Node and minutes to run tsc, and one that finishes is waited on until it does.
+HANG_SECONDS = 300
+# run_roots' two limits, Node's and tsc's, for roots whose programs all finish.
+FINISHES = {'timeout': HANG_SECONDS, 'build_timeout': HANG_SECONDS}
+
+
+def stop_only(root, asked):
+    """node_readiness.command with the limit run_roots asks for held to root's own program, the one that never ends.
+    Every other command, which has to finish, gets HANG_SECONDS. asked collects the limit each run of root was given."""
+    command = node_readiness.command
+
+    def limited(args, log, timeout):
+        if Path(args[-1]).name == root.with_suffix('.js').name:
+            asked.append(timeout)
+            return command(args, log, timeout)
+        return command(args, log, HANG_SECONDS)
+
+    return patch('node_readiness.command', limited)
 
 
 class NodeReadinessTests(unittest.TestCase):
@@ -24,7 +45,10 @@ class NodeReadinessTests(unittest.TestCase):
                 (tree / name).write_text(source)
             roots = [tree / name for name in ('clean.ts', 'cycle.ts', 'exit.ts', 'timeout.ts')]
             logs = Path(temporary) / 'logs'
-            results = run_roots(tree, roots, logs, timeout=1)
+            asked = []
+            with stop_only(roots[-1], asked):
+                results = run_roots(tree, roots, logs, timeout=1)
+            self.assertEqual(asked, [1])
             clean, cycle, exited, timed_out = [results[str(root)] for root in roots]
             self.assertEqual(clean['build_exit'], 0, (logs / 'build.log').read_text())
             self.assertEqual(clean['exit'], 0, clean)
@@ -50,7 +74,7 @@ class NodeReadinessTests(unittest.TestCase):
                 'throw new Error("verbatim import ran"); export const enum Flag { Yes = 1 }\n')
             root = tree / 'main.ts'
             root.write_text('import {Flag} from "./flags.js"; export type OnlyAType = Flag;\n')
-            result = run_roots(tree, [root], tree / 'logs')[str(root)]
+            result = run_roots(tree, [root], tree / 'logs', **FINISHES)[str(root)]
             self.assertEqual(result['build_exit'], 0)
             self.assertTrue(result['throws'], result)
             self.assertEqual(result['exit'], 1)
@@ -61,7 +85,7 @@ class NodeReadinessTests(unittest.TestCase):
             tree = Path(temporary)
             root = tree / 'main.ts'
             root.write_text('const = broken;\n')
-            result = run_roots(tree, [root], tree / 'logs')[str(root)]
+            result = run_roots(tree, [root], tree / 'logs', **FINISHES)[str(root)]
             self.assertNotEqual(result['build_exit'], 0)
             self.assertFalse(result['throws'])
             self.assertIsNone(result['exit'])
