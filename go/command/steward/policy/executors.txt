@@ -337,7 +337,6 @@ reads go/compiler/load/projects go/tests/typescript/host/fs_directory.a
 reads go/compiler/load/projects tsconfig.json
 reads go/compiler/lower * paths
 reads go/compiler/lower *.a
-reads go/compiler/lower *.go
 reads go/compiler/lower adamic/language/source.json
 reads go/compiler/lower go.mod
 reads go/compiler/lower go.sum
@@ -778,6 +777,8 @@ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtur
 reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/*/tsconfig.json
 reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
 reads go/tests/cohere_settings tsconfig.json
+reads go/tests/first_link_option * paths
+reads go/tests/first_link_option *.go
 reads go/tests/helpers/corpus_files .gitignore
 reads go/tests/helpers/tracked .gitignore
 reads go/tests/oracle Adamic.md
@@ -995,7 +996,6 @@ guard-only go/compiler/load go/internal/*
 guard-only go/compiler/load libraries/cohere
 guard-only go/compiler/lower * paths
 guard-only go/compiler/lower *.a
-guard-only go/compiler/lower *.go
 guard-only go/compiler/lower go/compiler/ir/*.go
 guard-only go/compiler/lower go/compiler/load/node_fs_file_system.a
 guard-only go/compiler/lower go/compiler/lower/lowering_first_link_refusals.go
@@ -1220,6 +1220,8 @@ guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-f
 guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/*/tsconfig.json
 guard-only go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
 guard-only go/tests/cohere_settings tsconfig.json
+guard-only go/tests/first_link_option * paths
+guard-only go/tests/first_link_option *.go
 guard-only go/tests/oracle Adamic.md
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.ts
