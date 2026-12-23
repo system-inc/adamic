@@ -64,12 +64,13 @@ func TestMainPartsCutBetweenStatements(test *testing.T) {
 func TestAHeldReadLeavesMainsPartsNamed(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	source := `interface Wide { v: string | number }
-const held: { v: number } = { v: 1 };
-const wide: Wide = held;
+	source := `type Wide = { readonly v: string | number };
+const held: { readonly v: number } = { v: 1 };
+const wides = new Map<string, Wide>();
+wides.set('a', held);
 console.log('before');
-console.log(String(wide.v));
-console.log(String(wide.v));
+console.log(String(wides.get('a')?.v));
+console.log(String(wides.get('a')?.v));
 `
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
