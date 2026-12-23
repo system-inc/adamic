@@ -73,9 +73,14 @@ func main() {
     }
     if LATENT {
         encoder.Encode(map[string]any{"measurement":"measured on a checker-rejected program", "status":"measurement", "checker_rejected":true, "latent_mode":map[bool]string{true:"full",false:"first-error"}[os.Getenv("LATENT_FULL")=="1"]})
-        encoder.Encode(map[string]any{"measurement":"measured on a checker-rejected program", "file":file, "findings":[]any{
+        findings := []any{
             map[string]any{"measurement":"measured on a checker-rejected program", "kind":"NotYet", "where":file+":1:1", "reason":"compiled with "+compiler.Name, "text":"compiler provenance"},
-        }})
+        }
+        // One unit's scoped tail, stopped or panicked at a pass, on a day a test plants one.
+        if kind := os.Getenv("METER_TAIL"); kind != "" {
+            findings = append(findings, map[string]any{"measurement":"measured on a checker-rejected program", "phase":"tail", "pass":"finishWeakHeapReads", "kind":kind, "unit":file+":1:1", "where":file+":1:1", "reason":"a planted tail", "text":"a planted tail"})
+        }
+        encoder.Encode(map[string]any{"measurement":"measured on a checker-rejected program", "file":file, "findings":findings})
     } else {
         kind := "accepted"
         diagnostics := []string{}
@@ -116,7 +121,7 @@ class CompilerSelectionTests(unittest.TestCase):
         self.env.pop('STAGE3_METER_LATENT', None)
         self.env.pop('STAGE3_METER_MAIN_REF', None)
         self.env.pop('STAGE3_METER_AREA_REF', None)
-        for name in ('METER_ASSIGNABLE', 'METER_RELATION_END', 'METER_RELATION_TRAILER'):
+        for name in ('METER_ASSIGNABLE', 'METER_RELATION_END', 'METER_RELATION_TRAILER', 'METER_TAIL'):
             self.env.pop(name, None)
         self.command('git', 'init', '-b', 'main')
         source = Path(__file__).resolve().parent
@@ -198,13 +203,13 @@ class CompilerSelectionTests(unittest.TestCase):
             self.assertEqual(tree['tree_commit'], self.main)
         return run, report
 
-    def measure_red(self):
-        """Run a day whose relation budget isn't ok: its record is whole and only its exit is red."""
+    def measure_red(self, code=3):
+        """Run a day whose record is whole and whose exit alone is red: 3 for a relation budget that isn't ok."""
         path = self.root / 'meter.log'
         with path.open('w') as log:
             result = subprocess.run(['bash', 'go/progress/meter/twice-daily.sh'], cwd=self.repository,
                                     env=self.env, stdout=log, stderr=log)
-        self.assertEqual(result.returncode, 3, path.read_text())
+        self.assertEqual(result.returncode, code, path.read_text())
         run, = (self.repository / 'go/progress/meter/runs').iterdir()
         for name in ('report.json', 'report.md', 'README.md', 'timing.json'):
             self.assertTrue((run / name).exists(), name + ' missing: the record stopped before the exit')
@@ -251,6 +256,19 @@ class CompilerSelectionTests(unittest.TestCase):
         self.assertEqual(result['relation_budget']['status'], 'unknown')
         self.assertIsNone(result['relation_budget']['assignable'])
         self.assertIn('relation budget unknown:', log)
+
+    def test_a_panicked_scoped_tail_fails_the_day_s21g570(self):
+        self.env['METER_TAIL'] = 'panic'
+        run, result, log = self.measure_red(1)
+        self.assertEqual(result['trees']['main']['latent_lowering']['scoped_tail_panics'], {'finishWeakHeapReads': 1})
+        self.assertIn('scoped tail panicked in the per-file pass: finishWeakHeapReads on 1 units', log)
+        self.assertIn('Scoped tail: 0 units stopped; PANICKED on 1 units (finishWeakHeapReads: 1)', (run / 'report.md').read_text())
+
+    def test_a_stopped_scoped_tail_is_counted_and_passes_s21g570(self):
+        self.env['METER_TAIL'] = 'NotYet'
+        run, result = self.measure()
+        self.assertEqual(result['trees']['main']['latent_lowering']['scoped_tail_stops'], {'finishWeakHeapReads': 1})
+        self.assertIn('Scoped tail: 1 units stopped (finishWeakHeapReads: 1).', (run / 'report.md').read_text())
 
     def test_default_uses_checkout_compiler_for_both_trees(self):
         run, result = self.measure()

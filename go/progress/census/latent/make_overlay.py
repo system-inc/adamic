@@ -76,9 +76,8 @@ def rewritten(package, header, tool):
 rewritten(lower, 'func (lowering *lowering) statement(',
           lambda source, output: [str(territory / 'statement_rewrite'), str(source), str(output)])
 overlay('go/compiler/lower/latent_relation_overflow.go', (territory / 'relation_overflow.go.txt').read_text())
-# Relation stream test templates belong to the tool package in the overlay.
-for template in sorted(territory.glob('relation_*_test.go.txt')):
-    overlay('go/progress/census/latent/tool/' + template.name.removesuffix('.txt'), template.read_text())
+# The relation stream's tests call the driver's own writer, so they belong to the tool package in the overlay.
+overlay('go/progress/census/latent/tool/relation_overflow_test.go', (territory / 'relation_overflow_test.go.txt').read_text())
 # The in-process census tests call the measurement API this overlay writes (load.LatentLoad, lower.LatentFile), which
 # no build of the plain tree has, so each is kept as .go.txt and joins the package here, where that API exists.
 for test in ('relation_view_cast', 'deferred_census', 'family111_census', 'family125_census', 'scoped_tail_census'):
@@ -90,12 +89,7 @@ overlay('go/compiler/lower/latent_full.go', (territory / 'full.go.txt').read_tex
 overlay('go/compiler/lower/latent_units.go', (territory / 'units.go.txt').read_text())
 overlay('go/compiler/lower/latent_witness.go', (territory / 'witness.go.txt').read_text())
 overlay('libraries/cohere/libraries/typescript_go/tsc/internal/checker/latent_witness.go', (territory / 'witness_checker.go.txt').read_text())
-if '--witness-tests' in sys.argv[3:]:
-    # Production lower tests exercise entry points removed by the guarded overlay.
-    # Keep main's overlaid tests and add the in-process witness test.
-    for test in (repository / 'go/compiler/lower').glob('*_test.go'):
-        replace[str(test)] = ''
-    overlay('go/compiler/lower/latent_witness_test.go', (territory / 'witness_test.go.txt').read_text())
+overlay('go/compiler/lower/latent_witness_test.go', (territory / 'witness_test.go.txt').read_text())
 # Execute the deferred-probe guard against main's real preflight and state copier.
 overlay('go/compiler/lower/latent_deferred_probe_test.go', (territory / 'deferred_probe_test.go.txt').read_text())
 # Compile the tested recorder into the overlay, including per-ref source snapshots.
@@ -250,4 +244,8 @@ subprocess.run(['go', 'run', str(territory / 'import_clean'),
                 *sorted(set(replace.values()) - {''})], check=True, cwd=territory)
 
 (scratch / 'overlay.json').write_text(json.dumps({'Replace': replace}, indent=2) + '\n')
+# lower's own tests call entry points the overlay removes, so lower's test binary is built over this one, where the only
+# tests of lower are the overlay's.
+own_tests = {str(test): '' for test in (repository / 'go/compiler/lower').glob('*_test.go') if str(test) not in replace}
+(scratch / 'overlay-tests.json').write_text(json.dumps({'Replace': {**replace, **own_tests}}, indent=2) + '\n')
 print(scratch / 'overlay.json')

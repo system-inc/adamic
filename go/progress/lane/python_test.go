@@ -491,6 +491,11 @@ func TestFirstStopsDiffPython(test *testing.T) {
 	runPython(test, "go/progress/census/firststops", "test_fsdiff")
 }
 
+func TestFirstStopsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "go/progress/census/firststops", "test_firststops")
+}
+
 func TestFirstStopsVsFirstLinkPython(test *testing.T) {
 	test.Parallel()
 	runPython(test, "go/progress/census/firststops", "test_vsfirstlink")
