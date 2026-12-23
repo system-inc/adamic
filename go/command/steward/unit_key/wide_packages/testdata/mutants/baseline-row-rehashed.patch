@@ -1,0 +1,7 @@
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -6,3 +6,3 @@
+             "function": "TestVersionNamesCommitGoAndClang",
+-            "callHash": "bf9a55c3f20b6ec4e219ed97e0706aa2ee0d7dd767a2d3d6a84a4e46a1e47d41"
++            "callHash": "0f9a55c3f20b6ec4e219ed97e0706aa2ee0d7dd767a2d3d6a84a4e46a1e47d41"
+         },

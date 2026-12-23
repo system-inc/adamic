@@ -1,0 +1,7 @@
+--- a/go/command/steward/unit_key/wide_packages/wide_packages.go
++++ b/go/command/steward/unit_key/wide_packages/wide_packages.go
+@@ -130,3 +130,3 @@
+ 	for _, importPath := range slices.Sorted(maps.Keys(excused)) {
+-		if !needed[importPath] {
++		if false {
+ 			findings = append(findings, fmt.Sprintf(
