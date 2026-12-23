@@ -431,7 +431,7 @@
     {
         "package": "go/compiler/native/runtime_products",
         "function": "TestNoSettingAnArchiveSaysMissesReaches",
-        "digest": "119943c8ecf36ee4638ebe5bdb754bdd0ef15441a37d7a236ba2df92d7b6872c",
+        "digest": "1c2f7c7c759ff86d92e15f72016b6bc400f6c77558904a004f5792ea449ae88b",
         "unrun": "It builds nothing: it asks for each archive's request and keys it."
     },
     {
@@ -469,7 +469,7 @@
     {
         "package": "go/internal/lowered",
         "function": "inputsOf",
-        "digest": "e674f781478c54b99e13a04d58d32eeb41605f6ef3bc563deeed88347c41ec59",
+        "digest": "e6d85be1a42bdd4746aae975950ed48a2dbf86a9e54cc193a3b86a6883a41b32",
         "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
     },
     {
