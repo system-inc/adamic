@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/mutants.go
++++ b/go/command/steward/mutants/mutants.go
+@@ -148,3 +148,3 @@
+ 			}
+-			if settlesUnsaid(each, contents[declared.CandidateBlob]) {
++			if false && settlesUnsaid(each, contents[declared.CandidateBlob]) {
+ 				reds = append(reds, report.Finding{
