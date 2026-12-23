@@ -126,7 +126,7 @@ are retained separately from request samples; variants rotate during both passes
 ## What a sample means
 
 Native and Adamic-JS use the same generated `.a` driver, which reads the corpus
-with `readTextFile`, calls the original handler in nested K/corpus loops and prints
+with `File.readText`, calls the original handler in nested K/corpus loops and prints
 one final digest. Node-source runs that exact driver with the repository's oracle
 hooks, never Adamic's lowering. Adamic-JS also uses this bootstrap to resolve its
 `adamic` runtime import; emitted `.mjs` is executed without type stripping. Wasm builds the original entry as a reactor with

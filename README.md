@@ -124,7 +124,7 @@ console.log(`next year Ahra is ${age + 1}`);
 
 `tsc` accepts this, and Node prints `next year Ahra is NaN`. In a `.a` file Adamic refuses the `!` and says what to write instead. In a `.ts` file the `!` becomes a checked unwrap, and the program stops with exit `70` instead of printing a wrong answer.
 
-A `.a` file imports only `.a` files, `'adamic'` and `adamic:` modules, so nothing a `.a` file reaches is unproven. Moving a file to `.a` is renaming it and letting the compiler say what breaks.
+A `.a` file imports only `.a` files and `adamic:` modules, so nothing a `.a` file reaches is unproven. Moving a file to `.a` is renaming it and letting the compiler say what breaks.
 
 ### Exit Codes
 

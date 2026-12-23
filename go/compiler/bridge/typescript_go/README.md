@@ -15,7 +15,7 @@ go build -o /tmp/adamic ./go/command/adamic
 An Adamic program imports these declarations from `adamic`:
 
 ```ts
-import { tsgoProgram, tsgoQuery, tsgoRelease } from 'adamic';
+import { tsgoProgram, tsgoQuery, tsgoRelease } from 'adamic:bridge/Tsgo';
 
 const program = tsgoProgram('/path/tsconfig.json', ['/path/source.ts']);
 const answer = tsgoQuery(program, '/path/source.ts', 42);
