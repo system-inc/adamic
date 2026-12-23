@@ -84,7 +84,9 @@ var reaper string
 // work times as its runtime starting does, so the best of its n runs beats the slowest of m floor runs
 // by chance alone, n!m!/(n+m)! of the time: 1 in 252 at five of each, which gave such a program a
 // number that often, and 1 in 15,504 at five against fifteen. A floor run takes milliseconds, so the
-// floor is timed more often than the programs are.
+// floor is timed more often than the programs are. The programs' own runs count too: at one of them
+// it's still 1 in 16, at two 1 in 136 and at three 1 in 816, so so few rounds or samples are a smoke
+// test.
 const floorRuns = 15
 
 // floorsPerRound spreads at least floorRuns floor runs over the rounds, so the floor meets the same

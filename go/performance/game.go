@@ -200,6 +200,7 @@ type gameResult struct {
 // its slowest finished run, the other end of the range gameCall reads.
 type gameCell struct {
 	name         string
+	language     string
 	best         measurement
 	slowest      measurement
 	instructions string
@@ -394,7 +395,8 @@ func measureGame(request gameRequest) error {
 				}
 			}
 		}
-		// Few samples still time each floor floorRuns times, so luck doesn't pass an entry that does no work.
+		// Few samples still time each floor floorRuns times. An entry that does no work can still pass by luck
+		// with few samples of its own; floorRuns says how often.
 		for range floorsPerRound(request.samples) {
 			for _, position := range gameOrder(sample, len(floors)) {
 				floor := floors[position]
@@ -452,22 +454,7 @@ func measureGame(request gameRequest) error {
 			fmt.Sprintf("%s %s to %s", floor.language, seconds(bestOf(floor.runs).elapsed), seconds(slowest.elapsed)),
 		)
 	}
-	results := []gameResult{}
-	for _, row := range rows {
-		result := gameResult{benchmark: row.benchmark}
-		for _, runner := range row.runners {
-			cell := gameCell{name: runner.name, instructions: instructionsText(runner)}
-			if runner.failure != "" {
-				cell.best = measurement{failure: runner.failure}
-				cell.slowest = cell.best
-			} else {
-				cell.best = judge(bestOfEach(runner.runs), floorSlowest[runner.language], resolution)
-				cell.slowest = slowestOf(runner.runs)
-			}
-			result.cells = append(result.cells, cell)
-		}
-		results = append(results, result)
-	}
+	results := judgeRows(rows, floorSlowest, resolution)
 
 	printReport(
 		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n",
@@ -483,21 +470,43 @@ func measureGame(request gameRequest) error {
 	printGameReport(&report, file, results)
 	printReport("%s", report.String())
 	printReport("\nload after: %s\n", loadAverage())
-	return untimedError(rows)
+	return untimedError(results)
+}
+
+// judgeRows is each program's runners as the report prints them, each judged against its language's
+// floor or carrying the failure that makes it a gap.
+func judgeRows(rows []*gameRow, floorSlowest map[string]measurement, resolution time.Duration) []gameResult {
+	results := []gameResult{}
+	for _, row := range rows {
+		result := gameResult{benchmark: row.benchmark}
+		for _, runner := range row.runners {
+			cell := gameCell{name: runner.name, language: runner.language, instructions: instructionsText(runner)}
+			if runner.failure != "" {
+				cell.best = measurement{failure: runner.failure}
+				cell.slowest = cell.best
+			} else {
+				cell.best = judge(bestOfEach(runner.runs), floorSlowest[runner.language], resolution)
+				cell.slowest = slowestOf(runner.runs)
+			}
+			result.cells = append(result.cells, cell)
+		}
+		results = append(results, result)
+	}
+	return results
 }
 
 // untimedError names every Go or Rust entry with no timing, or is nil when each has one: its build
-// stopped, it wouldn't run, or its output wasn't Node's. A program Adamic can't build yet is a gap the
-// report names and expects, but the game's own entry going untimed means the box or the run is missing
-// something the measurement needs, and a run that leaves it out mustn't read as a pass (J-rg3p9ng
-// exited 0 with no crate found).
-func untimedError(rows []*gameRow) error {
+// stopped, it wouldn't run, its output wasn't Node's, or it ran no slower than its floor. A program
+// Adamic can't build yet is a gap the report names and expects, but the game's own entry going untimed
+// means the box or the run is missing something the measurement needs, and a run that leaves it out
+// mustn't read as a pass (J-rg3p9ng exited 0 with no crate found).
+func untimedError(results []gameResult) error {
 	untimed := []string{}
-	for _, row := range rows {
-		for _, runner := range row.runners {
-			entry := runner.language == goLanguage || runner.language == rustLanguage
-			if entry && runner.failure != "" {
-				untimed = append(untimed, row.benchmark.Name+" "+runner.name)
+	for _, result := range results {
+		for _, cell := range result.cells {
+			entry := cell.language == goLanguage || cell.language == rustLanguage
+			if entry && cell.best.failure != "" {
+				untimed = append(untimed, result.benchmark.Name+" "+cell.name)
 			}
 		}
 	}

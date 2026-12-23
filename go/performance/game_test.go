@@ -245,8 +245,11 @@ func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
 		if row.runners[gameAdamic].failure == "" {
 			test.Fatal("Adamic's build with false as adamic read no failure, so this case holds nothing about it")
 		}
+		for _, runner := range row.ready() {
+			runner.runs = []measurement{timed(time.Second)}
+		}
 		got := ""
-		if untimed := untimedError([]*gameRow{row}); untimed != nil {
+		if untimed := untimedError(judgeRows([]*gameRow{row}, floorsOf(time.Millisecond), 0)); untimed != nil {
 			got = untimed.Error()
 		}
 		if got != testCase.want {
@@ -255,8 +258,9 @@ func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
 	}
 }
 
-// An entry that built and then didn't run, or didn't answer as Node did, has no timing either, and ends
-// the run red the same way. Adamic's and Node's own failures are gaps the report names, and don't.
+// An entry that built and then didn't run, didn't answer as Node did, or ran no slower than its floor
+// has no timing either, and ends the run red the same way. Adamic's and Node's own failures are gaps the
+// report names, and don't.
 func TestAnEntryThatBuiltAndHasNoTimingEndsTheRunRed(test *testing.T) {
 	test.Parallel()
 	row := &gameRow{benchmark: gameProgram{Name: "regexredux"}, runners: []*gameRunner{
@@ -264,13 +268,24 @@ func TestAnEntryThatBuiltAndHasNoTimingEndsTheRunRed(test *testing.T) {
 		{name: nodeLanguage, language: nodeLanguage, failure: "checking its output, it exit status 1"},
 		{name: "go-5", language: goLanguage, failure: "checking its output, it exit status 127"},
 		{name: "rust-7", language: rustLanguage, failure: "in sample 2 its output wasn't Node's"},
-		{name: "go-timed", language: goLanguage},
+		{name: "go-timed", language: goLanguage, runs: []measurement{timed(time.Second)}},
+		{name: "rust-floor", language: rustLanguage, runs: []measurement{timed(time.Millisecond)}},
 	}}
-	want := "2 of the game's entries have no timing, each with why under the gaps above: " +
-		"regexredux go-5, regexredux rust-7"
-	if untimed := untimedError([]*gameRow{row}); untimed == nil || untimed.Error() != want {
+	want := "3 of the game's entries have no timing, each with why under the gaps above: " +
+		"regexredux go-5, regexredux rust-7, regexredux rust-floor"
+	if untimed := untimedError(judgeRows([]*gameRow{row}, floorsOf(time.Millisecond), 0)); untimed == nil ||
+		untimed.Error() != want {
 		test.Errorf("the run ends %v; want %q", untimed, want)
 	}
+}
+
+// floorsOf is every language's floor at one duration.
+func floorsOf(duration time.Duration) map[string]measurement {
+	floors := map[string]measurement{}
+	for _, language := range []string{adamicLanguage, nodeLanguage, goLanguage, rustLanguage} {
+		floors[language] = timed(duration)
+	}
+	return floors
 }
 
 // timed is a finished run of one duration, every figure from it.

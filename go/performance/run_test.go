@@ -67,8 +67,8 @@ func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 	}
 }
 
-// The default mode's floor is timed often enough that luck doesn't pass a program with no work, however
-// few rounds are asked for.
+// The default mode times its floor at least fifteen times, however few rounds are asked for. From about
+// five rounds that makes luck passing a program with no work rare; floorRuns says the odds below that.
 func TestTheFloorIsTimedFifteenTimesAtAnyRounds(test *testing.T) {
 	test.Parallel()
 	for rounds := 1; rounds <= 40; rounds++ {
