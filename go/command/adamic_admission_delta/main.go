@@ -65,6 +65,8 @@ type entry struct {
 	RuledRuntimeStop       bool         `json:"ruled_runtime_stop"`
 	RuledBackendDivergence bool         `json:"ruled_backend_divergence"`
 	RepairAgree            *bool        `json:"repair_agree,omitempty"`
+	// RepairNative is a negative witness's repair's native run, kept only when it shows a memory error.
+	RepairNative *observation `json:"repair_native,omitempty"`
 	Sampled                bool         `json:"sampled"`
 	VoidReason             string       `json:"void_reason,omitempty"`
 	// TimedOut is every runtime command of this program's run, or its repair's, that hit its timeout, before the
@@ -82,6 +84,8 @@ type report struct {
 	NegativeWitnessCount        int                `json:"negative_witness_count"`
 	AcceptedWitnesses           int                `json:"accepted_witnesses"`
 	NodeAgreements              int                `json:"node_agreements"`
+	// MemoryUnsafePaths names every program whose run, or whose repair's run, shows a memory error. Each fails.
+	MemoryUnsafePaths []string `json:"memory_unsafe_paths"`
 	RuntimeNotYetCount          int                `json:"runtime_notyet_count"`
 	RuledRuntimeStops           int                `json:"ruled_runtime_stops"`
 	RuledRuntimeStopPaths       []string           `json:"ruled_runtime_stop_paths"`
@@ -485,6 +489,7 @@ func run(arguments []string) error {
 		PendingRuntimeStops:         []string{},
 		RuledBackendDivergencePaths: []string{},
 		HeldStopPaths:               []string{},
+		MemoryUnsafePaths:           []string{},
 		Verdict:                     "pass",
 		Phases:                      map[string]float64{},
 		Workers:                     *workers,
@@ -781,37 +786,42 @@ func run(arguments []string) error {
 		if judgeProgramError != nil {
 			return judgeProgramError
 		}
-		if *record.Agree {
-			result.NodeAgreements++
-		}
-		if record.NegativeWitness {
-			result.AcceptedWitnesses++
-		}
-		if stale {
-			result.StaleRuntimeStops = append(result.StaleRuntimeStops, record.Path)
-			result.Verdict = "fail"
-		}
-		if record.RuledRuntimeStop {
-			result.RuledRuntimeStops++
-			result.RuledRuntimeStopPaths = append(result.RuledRuntimeStopPaths, record.Path)
-		}
-		if record.RuledBackendDivergence {
-			result.RuledBackendDivergences++
-			result.RuledBackendDivergencePaths = append(result.RuledBackendDivergencePaths, record.Path)
-		}
-		// A disagreement no other ruling passes is a held stop when a test holds it at its row's path with the row's
-		// exact stderr, judged as the agreement mode judges a checked stop, so a stop the daily passes never fails
-		// the gate, nor the other way round.
-		if !*record.Agree && !record.ruled() && heldStops.holds(
-			record.Path,
-			headTree,
-			*record.Node,
-			*record.JavaScript,
-			*record.Native,
-		) {
-			record.HeldStop = true
-			result.HeldStops++
-			result.HeldStopPaths = append(result.HeldStopPaths, record.Path)
+		// A memory error is counted as no agreement and no ruling, and disagrees fails it below.
+		if record.memoryError() != nil {
+			result.MemoryUnsafePaths = append(result.MemoryUnsafePaths, record.Path)
+		} else {
+			if *record.Agree {
+				result.NodeAgreements++
+			}
+			if record.NegativeWitness {
+				result.AcceptedWitnesses++
+			}
+			if stale {
+				result.StaleRuntimeStops = append(result.StaleRuntimeStops, record.Path)
+				result.Verdict = "fail"
+			}
+			if record.RuledRuntimeStop {
+				result.RuledRuntimeStops++
+				result.RuledRuntimeStopPaths = append(result.RuledRuntimeStopPaths, record.Path)
+			}
+			if record.RuledBackendDivergence {
+				result.RuledBackendDivergences++
+				result.RuledBackendDivergencePaths = append(result.RuledBackendDivergencePaths, record.Path)
+			}
+			// A disagreement no other ruling passes is a held stop when a test holds it at its row's path with the row's
+			// exact stderr, judged as the agreement mode judges a checked stop, so a stop the daily passes never fails
+			// the gate, nor the other way round.
+			if !*record.Agree && !record.ruled() && heldStops.holds(
+				record.Path,
+				headTree,
+				*record.Node,
+				*record.JavaScript,
+				*record.Native,
+			) {
+				record.HeldStop = true
+				result.HeldStops++
+				result.HeldStopPaths = append(result.HeldStopPaths, record.Path)
+			}
 		}
 		if record.disagrees() {
 			if record.VoidReason != "" {
@@ -874,6 +884,7 @@ func run(arguments []string) error {
 	sort.Strings(result.DarwinPaths)
 	sort.Strings(result.CrashFixedPaths)
 	result.DarwinCount = len(result.DarwinPaths)
+	sort.Strings(result.MemoryUnsafePaths)
 	// summary is the run's counts and named programs for stderr, written at once below, so a stderr that can't take
 	// them fails the run rather than leaving a reader a summary cut short.
 	var summary strings.Builder
@@ -907,6 +918,14 @@ func run(arguments []string) error {
 			crashesFixed[path].Corpus,
 			crashesFixed[path].Class,
 		)
+	}
+	// A memory error is printed with the whole report its run wrote.
+	fmt.Fprintf(&summary, "memory errors: %d\n", len(result.MemoryUnsafePaths))
+	for _, record := range result.Programs {
+		if native := record.memoryError(); native != nil {
+			line, where := record.memoryErrorRecord()
+			fmt.Fprintf(&summary, "%s%s\n%s\n", disagreementLine(line, true), where, strings.TrimRight(native.Stderr, "\n"))
+		}
 	}
 	// admitted counts every corpus, not the diff alone, so each admitted program is named with how it was judged:
 	// a caller that prints only the diff's rows can't then show fewer than the count (#1zscjp1, J-1x881sm).
@@ -1052,6 +1071,8 @@ func admittedJudgment(record entry) string {
 		return "void, " + record.VoidReason
 	case record.Agree == nil:
 		return "not judged"
+	case record.memoryError() != nil:
+		return "a memory error in its native run"
 	case *record.Agree:
 		return "agrees with Node"
 	case record.NegativeWitness:
@@ -1156,8 +1177,33 @@ func (record entry) ruled() bool {
 	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence || record.HeldStop
 }
 
-// disagrees says a judged run neither agrees with Node nor passes as a ruled exception. Whether it is charged or void
-// is VoidReason's to say.
+// nativePasses says a native run may pass: it did what it was held to, held, and shows no sanitizer's report and no
+// signal. Every road to a pass asks here, in every mode, so no agreement and no ruling passes a memory error.
+func nativePasses(held bool, native observation) bool {
+	return held && !memoryUnsafe(native)
+}
+
+// memoryError is the native run, the program's or else its repair's, that shows a memory error, or nil.
+func (record entry) memoryError() *observation {
+	if record.Native != nil && !nativePasses(true, *record.Native) {
+		return record.Native
+	}
+	return record.RepairNative
+}
+
+// memoryErrorRecord is record with the run memoryError names as its native run, for the line that prints it, and the
+// words that say it was the repair's.
+func (record entry) memoryErrorRecord() (entry, string) {
+	where := ""
+	if record.memoryError() == record.RepairNative {
+		where = ", in its repair's run"
+	}
+	record.Native = record.memoryError()
+	return record, where
+}
+
+// disagrees says a judged run neither agrees with Node nor passes as a ruled exception, or shows a memory error.
+// Whether it is charged or void is VoidReason's to say.
 func (record entry) disagrees() bool {
-	return record.Agree != nil && !*record.Agree && !record.ruled()
+	return record.Agree != nil && (record.memoryError() != nil || !*record.Agree && !record.ruled())
 }

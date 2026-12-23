@@ -168,7 +168,14 @@ on an unrun program. `admitted: 0` is explicit for equal admission sets.
 `admitted` counts every corpus, not the diff alone, so the run names each program it counts: JSON lists them in
 `admitted_paths`, and stderr prints `admitted: N`, then a line each, `admitted <path> (<corpus>): <judgment>`,
 where the judgment is `agrees with Node`, `disagrees with Node`, a ruled negative witness, run-time stop or
-backend divergence, `void, <why>`, or `not run on Node, omitted by the budget` (#1zscjp1).
+backend divergence, `a memory error in its native run`, `void, <why>`, or
+`not run on Node, omitted by the budget` (#1zscjp1).
+
+A native run with a sanitizer's report or a signal never passes, in any mode, whatever else agrees (#3f6q7nm). The
+delta fails such a program though it agrees with Node in exit and stdout, or matches a ruling; it counts it as no
+agreement and no ruling, names it in `memory_unsafe_paths`, prints `memory errors: N`, and prints each one's line with
+the whole report, and it is never void. A negative witness's repair is held to the same: one with a report proves
+nothing, so `repair_agree` is false, its run is kept as `repair_native`, and the witness is refused.
 
 The admission projection, `compiler_inputs.Admission()` in
 `go/compiler/compiler_inputs/compilerinputs_table.go`, names the repository paths whose

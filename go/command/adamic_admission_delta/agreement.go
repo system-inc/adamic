@@ -440,7 +440,7 @@ func runAgreement(agreement agreementRun) error {
 				}
 			}
 			switch {
-			case (*record.Agree || record.ruled()) && memoryUnsafe(*record.Native):
+			case record.memoryError() != nil && (*record.Agree || record.ruled() || record.RepairNative != nil):
 				// A program about to pass, agreeing or ruled, is read for a memory error first, as the pending and
 				// disagreeing cases below read theirs. Agreeing compares exit and stdout alone, so a UBSan runtime
 				// error that doesn't halt agrees with Node, and no ruling rules a memory error. A held stop needs no
@@ -453,15 +453,19 @@ func runAgreement(agreement agreementRun) error {
 					Corpus:            record.Corpus,
 					Node:              *record.Node,
 					JavaScript:        *record.JavaScript,
-					Native:            *record.Native,
+					Native:            *record.memoryError(),
 					JavaScriptCompile: *record.JavaScriptCompile,
 					NativeCompile:     *record.NativeCompile,
 					MemoryUnsafe:      true,
 				})
-				line := disagreementLine(*record, true)
-				if *record.Agree {
+				shown, where := record.memoryErrorRecord()
+				line := disagreementLine(shown, true)
+				switch {
+				case where != "":
+					line += where
+				case *record.Agree:
 					line += ", in a run whose exit and stdout agreed"
-				} else {
+				default:
 					line += ", in a run a ruling would have passed"
 				}
 				lines = append(lines, line)

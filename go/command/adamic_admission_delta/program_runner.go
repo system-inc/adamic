@@ -262,7 +262,11 @@ func (runner *programRunner) judgeProgram(
 			}
 			record.Retried = record.Retried || len(repairFirst) > 0
 			repairStill = repairTimedOut
-			repairAgree := outputsAgree(repairNode, repairJavaScript, repairNative)
+			// A repair with a memory error proves nothing, however its output reads.
+			repairAgree := nativePasses(outputsAgree(repairNode, repairJavaScript, repairNative), repairNative)
+			if !nativePasses(true, repairNative) {
+				record.RepairNative = &repairNative
+			}
 			record.RepairAgree = &repairAgree
 			record.NegativeWitness = repairAgree
 		}
@@ -289,7 +293,8 @@ func (runner *programRunner) judgeProgram(
 		record.RuledBackendDivergence = true
 	}
 	record.Agree = &agree
-	if record.disagrees() {
+	// A memory error is never void: the report is evidence whatever else timed out.
+	if record.disagrees() && record.memoryError() == nil {
 		var reasons []string
 		reasons = append(reasons, still...)
 		for _, command := range repairStill {
