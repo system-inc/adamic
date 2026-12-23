@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
 --- a/go/compiler/lower/lowering_caller_part.go
 +++ b/go/compiler/lower/lowering_caller_part.go
-@@ -150,7 +150,7 @@
+@@ -175,7 +175,7 @@
  		return false
  	}
  	property := lowering.checker.GetPropertyOfType(constraint, name)

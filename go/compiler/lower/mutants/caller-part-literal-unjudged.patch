@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_object.go b/go/compiler/lower/lowering_object.go
+--- a/go/compiler/lower/lowering_object.go
++++ b/go/compiler/lower/lowering_object.go
+@@ -15,7 +15,7 @@
+ 	if spreadError := lowering.callerPartSpread(node); spreadError != nil {
+ 		return nil, spreadError
+ 	}
+-	if mappedError := lowering.callerPartMapped(node); mappedError != nil {
++	if mappedError := lowering.callerPartMapped(node); mappedError != nil && false {
+ 		return nil, mappedError
+ 	}
+ 	if element := lowering.recordLiteralElement(node); element != nil {
