@@ -241,7 +241,8 @@ func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
 		toolchain string
 		want      string
 	}{
-		{"false", "3 of the game's entries didn't build, so they have no timing, each with why under the gaps above: nbody go-3, nbody rust-9, nbody rust-3"},
+		{"false", "3 of the game's entries didn't build, so they have no timing, " +
+			"each with why under the gaps above: nbody go-3, nbody rust-9, nbody rust-3"},
 		{"true", ""},
 	} {
 		builder := gameBuilder{
