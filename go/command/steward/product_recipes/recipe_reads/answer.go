@@ -148,10 +148,37 @@ func AnswerFor(
 	if len(said.products) == 1 && said.products[0] == controlProduct {
 		unheard = append(unheard, plantedNote)
 	}
+	explanation := explanationOf(recipe, rows)
+	unsaid := unexplained(said.before, explanation)
+	switch {
+	case len(unsaid) > 0:
+		unheard = append(unheard, product_recipes.ReadBefore+
+			strings.Join(placesOf(slices.Collect(maps.Keys(said.before))), ", ")+": "+product_recipes.ReasonWanted)
+	case len(said.before) > 0:
+		unheard = append(unheard, explanation)
+		notes = append(notes, "  Its row explains what its test read before the build, so check it still holds. "+
+			explanation)
+	}
 	covered.Note = strings.Join(unheard, " ")
 	pasted, pastingError := pastingOf(covered, rows)
 	if pastingError != nil {
 		return Answer{}, pastingError
+	}
+	if len(unsaid) > 0 {
+		lines := []string{
+			fmt.Sprintf("Not settled: %s declares every file its build was heard to read, but its test read %s "+
+				"before it\nasked for the build, and its row doesn't say why that does no harm.", called(recipe),
+				counted(len(unsaid), "file")),
+			"If the build is made from them, add them to its Files, or hold what was read in a flag, push, and run " +
+				"this again.\nIf it isn't, say so in its row, in place of " + product_recipes.ReasonWanted + ":",
+		}
+		lines = append(lines, said.beforeListed(unsaid)...)
+		if explanation != "" {
+			lines = append(lines, "  Its row says of others: "+explanation)
+		}
+		return Answer{Rows: withRow(rows, covered), Lines: slices.Concat(lines, []string{
+			"In " + product_recipes.RecipesPath + ":", pasted.where, pasted.text,
+		}, notes)}, nil
 	}
 	return Answer{Settled: true, Rows: withRow(rows, covered), Lines: slices.Concat([]string{
 		"Covered: " + called(recipe) + " declares every file it was heard to read.",

@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -176,7 +176,7 @@
+@@ -174,7 +174,7 @@
  				found := productPlace.FindStringSubmatch(kept)
  				built := opened[label]
  				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&
