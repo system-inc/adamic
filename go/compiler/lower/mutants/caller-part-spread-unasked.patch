@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_object.go b/go/compiler/lower/lowering_object.go
+--- a/go/compiler/lower/lowering_object.go
++++ b/go/compiler/lower/lowering_object.go
+@@ -12,7 +12,7 @@
+ // that can't land in the slot the spread brings for it (spreadOverwrite) makes the literal a SpreadWith one,
+ // whose result's shape is built at run time.
+ func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
+-	if spreadError := lowering.callerPartSpread(node); spreadError != nil {
++	if spreadError := lowering.callerPartSpread(node); spreadError != nil && false {
+ 		return nil, spreadError
+ 	}
+ 	if element := lowering.recordLiteralElement(node); element != nil {

@@ -1,0 +1,1 @@
+Refused 10:34 a value of type { lives: number; } given as T["pet"], a part of the caller's type argument, which may hold something narrower
