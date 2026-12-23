@@ -1,17 +1,6 @@
-// Package whole_run_paths holds steward/Verify.jsonc's wholeRunPaths to what decides which tests a merge may skip
-// (#qm55c1n). A merge that changes any of it runs every test, since the steward doing the skipping would be the changed
-// one, and Loom reads the list from landed main (#ctemke5). A person writes the list, so this is what keeps it whole:
-// each package go links into steward, the sandbox script the tests run under and what that names, and the files that
-// say which modules go builds with.
-//
-// A file every key holds from both the base and the change needs no place on the list, since an edit to it moves the
-// keys it bears on by itself: go/command/steward/policy's executors.txt, compiler-dependencies.json and
-// product-order.json (whole_suite's policyOf). They are on it all the same, under go/command/steward/: an entry is one
-// file or a whole folder, so it can't leave some of a folder out, and running every test for them is only slower.
 package whole_run_paths
 
 import (
-	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -27,7 +16,6 @@ import (
 )
 
 const (
-	listPath    = "steward/Verify.jsonc"
 	stewardPath = "go/command/steward"
 	sandboxPath = "go/setup/sandboxed-job.sh"
 	module      = "github.com/system-inc/adamic"
@@ -49,24 +37,14 @@ func read(test *testing.T, relative string) string {
 	return string(contents)
 }
 
-// listed are the entries of listPath's wholeRunPaths. The file is laid out as cohere writes it: a comma may follow
-// the last member, and a comment has its line to itself. Anything else json can't read is red.
+// listed are the entries of ListPath's wholeRunPaths, as every key reads them (Listed).
 func listed(test *testing.T) []string {
 	test.Helper()
-	var lines []string
-	for _, line := range strings.Split(read(test, listPath), "\n") {
-		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
-			lines = append(lines, line)
-		}
+	entries, listError := Listed([]byte(read(test, ListPath)))
+	if listError != nil {
+		test.Fatalf("%v, and a merge would skip on a changed steward's word", listError)
 	}
-	plain := regexp.MustCompile(`,(\s*[\]}])`).ReplaceAllString(strings.Join(lines, "\n"), "$1")
-	var list struct {
-		WholeRunPaths []string `json:"wholeRunPaths"`
-	}
-	if decodeError := json.Unmarshal([]byte(plain), &list); decodeError != nil {
-		test.Fatalf("%s: %v", listPath, decodeError)
-	}
-	return list.WholeRunPaths
+	return entries
 }
 
 // covers says entries hold place, a file, a folder or a submodule from the root, as Loom reads them: one that ends in a
@@ -193,9 +171,6 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
 	// Reads: go/setup/*.sh
 	// Reads paths: *
 	entries, held := listed(test), submodules(test)
-	if len(entries) == 0 {
-		test.Fatalf("%s names no path in wholeRunPaths, and a merge would skip on a changed steward's word", listPath)
-	}
 	for place, by := range linked(test) {
 		// A folder of a submodule changes only as the submodule's commit does.
 		for _, submodule := range held {
@@ -205,13 +180,13 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
 		}
 		if !covers(entries, place) {
 			test.Errorf("go links %s into steward, through %s, and no entry of %s's wholeRunPaths covers it: a change "+
-				"to it could decide which tests run, so add it", place, by, listPath)
+				"to it could decide which tests run, so add it", place, by, ListPath)
 		}
 	}
 	for _, place := range slices.Concat(scriptNames(test), moduleFiles) {
 		if !covers(entries, place) {
 			test.Errorf("%s decides what the tests run with, and no entry of %s's wholeRunPaths covers it: add it",
-				place, listPath)
+				place, ListPath)
 		}
 	}
 	for index, entry := range entries {
