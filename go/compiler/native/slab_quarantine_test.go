@@ -189,7 +189,7 @@ func slabQuarantineOffLibrary(test *testing.T, compiler, original string, flags 
 func buildHarnessWithLibrary(test *testing.T, source string, flags []string, compiler, library string) string {
 	test.Helper()
 	directory := test.TempDir()
-	main, binary := filepath.Join(directory, "main.c"), filepath.Join(directory, "harness")
+	main, binary := filepath.Join(directory, "main.c"), filepath.Join(directory, harnessName)
 	if writeError := os.WriteFile(main, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
