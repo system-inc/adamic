@@ -30,7 +30,7 @@ func init() {
 }
 
 // recordUnionSlotsInputs are what the product is built from: the compiler, both programs and the test code that lowers
-// them. Its flags and tools are each variant's, which recordUnionSlotsProduct adds.
+// them. recordUnionSlotsProduct has it hold the archive each variant links.
 func recordUnionSlotsInputs() build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
@@ -80,16 +80,7 @@ func recordUnionSlotsProduct(test *testing.T) string {
 		{"counted", native_runtime.Options{Count: true}},
 	}
 	for _, variant := range variants {
-		request, runtimeRequestForError := native_runtime.RuntimeRequestFor(variant.options)
-		if runtimeRequestForError != nil {
-			test.Fatal(runtimeRequestForError)
-		}
-		inputs.Flags = append(inputs.Flags, request.Portable...)
-		inputs.Toolchain = append(
-			inputs.Toolchain,
-			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			build_cache.Tool(request.Archiver, "--version"),
-		)
+		inputs = holding(test, inputs, linkedArchive(test, variant.options, nil))
 	}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		for _, name := range []string{"null", "presence"} {
@@ -104,6 +95,9 @@ func recordUnionSlotsProduct(test *testing.T) string {
 				return loweredError
 			}
 			code := native.C(program)
+			if featuresError := turnsOnNamed(code, nil); featuresError != nil {
+				return featuresError
+			}
 			for _, variant := range variants {
 				if buildError := native.Build(
 					code,

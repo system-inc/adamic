@@ -22,6 +22,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/leak_check"
+	"github.com/system-inc/adamic/go/internal/program_source"
 	"github.com/system-inc/adamic/go/tests/oracle/count_products"
 )
 
@@ -471,10 +472,12 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		}
 		file := countRowsFile(test, shard, encoded)
 		archives := make([]string, len(sets))
+		read := []build_cache.Inputs{countRowsInputs(shard, encoded)}
 		for index, set := range sets {
 			archives[index] = countArchive(test, set)
+			read = append(read, linkedArchive(test, native_runtime.Options{Count: true}, set))
 		}
-		maps.Copy(measured, countMeasurementsIn(test, count_products.Product(test, file, root, archives)))
+		maps.Copy(measured, countMeasurementsIn(test, count_products.Product(test, file, root, archives, read...)))
 	}
 	if len(kept) > 0 {
 		maps.Copy(measured, countKeptMeasurements(test, shard, kept))
@@ -555,17 +558,21 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 // #egjbcre). It's keyed by the bytes it holds, so building it only writes them.
 func countRowsFile(test *testing.T, shard int, encoded []byte) string {
 	test.Helper()
-	inputs := build_cache.Inputs{
+	directory := build_cache.Product(test, countRowsInputs(shard, encoded), func(directory string) error {
+		return os.WriteFile(filepath.Join(directory, "rows.json"), encoded, 0o644)
+	})
+	return filepath.Join(directory, "rows.json")
+}
+
+// countRowsInputs key shard's rows file by the bytes it holds.
+func countRowsInputs(shard int, encoded []byte) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "count-measurement rows",
 		Flags: []string{
 			fmt.Sprintf("shard %d of %d", shard, countProductShards),
 			fmt.Sprintf("rows %x", sha256.Sum256(encoded)),
 		},
 	}
-	directory := build_cache.Product(test, inputs, func(directory string) error {
-		return os.WriteFile(filepath.Join(directory, "rows.json"), encoded, 0o644)
-	})
-	return filepath.Join(directory, "rows.json")
 }
 
 // countArchive is the directory of the counted runtime archive a program turning on the features of set links, the one
@@ -630,6 +637,7 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 	for _, each := range kept {
 		inputs.Flags = append(inputs.Flags, each.key+" "+countDigest(test, each.key, each.runs))
 	}
+	inputs = holding(test, inputs, countKeptReads(test, kept)...)
 	return countMeasurementsIn(test, build_cache.Product(test, inputs, func(directory string) error {
 		var rows strings.Builder
 		for _, each := range kept {
@@ -637,6 +645,43 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 		}
 		return os.WriteFile(filepath.Join(directory, "rows.tsv"), []byte(rows.String()), 0o644)
 	}))
+}
+
+// countKeptReads are the products the measures of kept read: the counted archive of each set of features the C a row
+// runs turns on, a program region's and the ordinary one, and for a parse row the binary it runs and the corpus that
+// binary parses.
+func countKeptReads(test *testing.T, kept []keptCount) []build_cache.Inputs {
+	test.Helper()
+	var read []build_cache.Inputs
+	seen := map[string]bool{}
+	for _, each := range kept {
+		features := native_runtime.Features(each.runs)
+		if set := strings.Join(features, " "); !seen[set] {
+			seen[set] = true
+			for _, region := range []bool{false, true} {
+				read = append(
+					read,
+					linkedArchive(test, native_runtime.Options{ProgramRegion: region, Count: true}, features),
+				)
+			}
+		}
+		for _, enabled := range []bool{false, true} {
+			if each.key != "Program region: "+programParseCountRelative(enabled) {
+				continue
+			}
+			binary, inputsError := programParseBuildInputs(
+				repositoryRoot(test),
+				enabled,
+				false,
+				linkedArchive(test, native_runtime.Options{ProgramRegion: enabled, Count: true}, features),
+			)
+			if inputsError != nil {
+				test.Fatal(inputsError)
+			}
+			read = append(read, binary, program_source.Inputs(test, repository))
+		}
+	}
+	return read
 }
 
 // countMeasurementsIn is the rows a product's rows.tsv holds, by key: a line each, its key, a tab and its row.
