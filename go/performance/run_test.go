@@ -24,8 +24,13 @@ func benchFixture(test *testing.T, name, source string) []string {
 
 // A benchmark whose work vanished, the way a loop the optimizer deleted does, runs no slower than
 // its runtime starting with nothing to do. The harness must refuse its number, and still report one
-// for a program that does real work. Each round times the floor, the empty loop and the busy loop in
+// for a program that does real work. The rounds time the floor, the empty loop and the busy loop in
 // turn, so load on a shared machine falls on all three alike.
+//
+// The floor and the empty loop do the same work, so which run is slower is chance: the best of five
+// empty loops beats the slowest of five floors 1 time in 252, and a test of five each failed that
+// often. floorRuns of each makes it 1 in 155 million. The busy loop takes fifty times as long as the
+// floor, so five runs of it are plenty.
 // Not parallel: it times whole processes against a floor, which a sibling test beside it would load.
 func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 	floorProgram := benchFixture(test, "floor.mjs", "console.log(0);\n")
@@ -38,10 +43,12 @@ func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 	var floors []measurement
 	var empties []measurement
 	var busies []measurement
-	for range 5 {
+	for round := range floorRuns {
 		floors = append(floors, run(floorProgram, hangLimit))
 		empties = append(empties, run(empty, hangLimit))
-		busies = append(busies, run(busy, hangLimit))
+		if round%3 == 0 {
+			busies = append(busies, run(busy, hangLimit))
+		}
 	}
 	floor := slowestOf(floors)
 	if floor.failure != "" {
@@ -57,6 +64,17 @@ func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 	}
 	if judged := judge(bestOf(busies), floor, resolution); judged.failure != "" {
 		test.Fatalf("real work was refused against a floor of up to %s: %s", seconds(floor.elapsed), judged.failure)
+	}
+}
+
+// The default mode times its floor at least fifteen times, however few rounds are asked for. From about
+// five rounds that makes luck passing a program with no work rare; floorRuns says the odds below that.
+func TestTheFloorIsTimedFifteenTimesAtAnyRounds(test *testing.T) {
+	test.Parallel()
+	for rounds := 1; rounds <= 40; rounds++ {
+		if timed := rounds * floorsPerRound(rounds); timed < 15 {
+			test.Errorf("%d rounds time the floor %d times; want at least 15", rounds, timed)
+		}
 	}
 }
 

@@ -22,9 +22,10 @@
 // argument for Adamic and Node, as the holdout ports read it, and on standard input for Go and Rust,
 // with 0 as their argument, as the game runs them.
 //
-// Each sample runs the four floors, a program that only prints in each language, then each
-// program's runners, in an order rotated one place every two samples and reversed on odd samples,
-// so no runner always follows the same one. Every native binary gets fresh pages before each sample
+// Each sample runs the four floors, a program that only prints in each language, as often as it takes
+// to time each at least floorRuns times over the samples, then each program's runners, in an order
+// rotated one place every two samples and reversed on odd samples, so no runner always follows the
+// same one. Every native binary gets fresh pages before each sample
 // and every run an ADAMIC_BENCH_PAD of random length, as in compare.go. Each runner's wall, user and
 // system time and peak resident set are each its own best of -samples runs, and a best within its
 // language's floor is refused, as run.go refuses one. When perf can count, instructions:u come from
@@ -199,6 +200,7 @@ type gameResult struct {
 // its slowest finished run, the other end of the range gameCall reads.
 type gameCell struct {
 	name         string
+	language     string
 	best         measurement
 	slowest      measurement
 	instructions string
@@ -393,11 +395,15 @@ func measureGame(request gameRequest) error {
 				}
 			}
 		}
-		for _, position := range gameOrder(sample, len(floors)) {
-			floor := floors[position]
-			result := runFrom(floor.command, "", request.timeout, padded(random, nil)...)
-			floor.runs = append(floor.runs, result)
-			printProgress("sample %d floor %s: %s\n", sample+1, floor.language, short(result))
+		// Few samples still time each floor floorRuns times. An entry that does no work can still pass by luck
+		// with few samples of its own; floorRuns says how often.
+		for range floorsPerRound(request.samples) {
+			for _, position := range gameOrder(sample, len(floors)) {
+				floor := floors[position]
+				result := runFrom(floor.command, "", request.timeout, padded(random, nil)...)
+				floor.runs = append(floor.runs, result)
+				printProgress("sample %d floor %s: %s\n", sample+1, floor.language, short(result))
+			}
 		}
 		for _, row := range rows {
 			ready := row.ready()
@@ -448,11 +454,33 @@ func measureGame(request gameRequest) error {
 			fmt.Sprintf("%s %s to %s", floor.language, seconds(bestOf(floor.runs).elapsed), seconds(slowest.elapsed)),
 		)
 	}
+	results := judgeRows(rows, floorSlowest, resolution)
+
+	printReport(
+		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n",
+		resolution,
+		strings.Join(floorCells, ", "),
+	)
+	printReport(
+		"%d interleaved samples: each runs the four floors, often enough to time each at least 15 times in all, then each program's runners, in an order rotated one place every two samples and reversed on odd samples, so no runner always follows the same one. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. Each figure is its own best of the runs: wall clock, user and system time across every thread, and peak resident set. Adamic over an entry is Adamic's best wall time over the entry's, below 1.00x where Adamic's best is faster. A call is made on each runner's fastest to slowest run, never its best alone: Adamic is faster only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. Every runner's output was checked against Node's byte for byte before any time counted, and on every run. An entry that runs several threads uses every CPU this box has, where the game's had four.\n",
+		request.samples,
+	)
+	printReport("instructions: %s\n\n", instructionsNote)
+	var report bytes.Buffer
+	printGameReport(&report, file, results)
+	printReport("%s", report.String())
+	printReport("\nload after: %s\n", loadAverage())
+	return untimedError(results)
+}
+
+// judgeRows is each program's runners as the report prints them, each judged against its language's
+// floor or carrying the failure that makes it a gap.
+func judgeRows(rows []*gameRow, floorSlowest map[string]measurement, resolution time.Duration) []gameResult {
 	results := []gameResult{}
 	for _, row := range rows {
 		result := gameResult{benchmark: row.benchmark}
 		for _, runner := range row.runners {
-			cell := gameCell{name: runner.name, instructions: instructionsText(runner)}
+			cell := gameCell{name: runner.name, language: runner.language, instructions: instructionsText(runner)}
 			if runner.failure != "" {
 				cell.best = measurement{failure: runner.failure}
 				cell.slowest = cell.best
@@ -464,36 +492,21 @@ func measureGame(request gameRequest) error {
 		}
 		results = append(results, result)
 	}
-
-	printReport(
-		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n",
-		resolution,
-		strings.Join(floorCells, ", "),
-	)
-	printReport(
-		"%d interleaved samples: each runs the four floors, then each program's runners, in an order rotated one place every two samples and reversed on odd samples, so no runner always follows the same one. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. Each figure is its own best of the runs: wall clock, user and system time across every thread, and peak resident set. Adamic over an entry is Adamic's best wall time over the entry's, below 1.00x where Adamic's best is faster. A call is made on each runner's fastest to slowest run, never its best alone: Adamic is faster only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. Every runner's output was checked against Node's byte for byte before any time counted, and on every run. An entry that runs several threads uses every CPU this box has, where the game's had four.\n",
-		request.samples,
-	)
-	printReport("instructions: %s\n\n", instructionsNote)
-	var report bytes.Buffer
-	printGameReport(&report, file, results)
-	printReport("%s", report.String())
-	printReport("\nload after: %s\n", loadAverage())
-	return untimedError(rows)
+	return results
 }
 
 // untimedError names every Go or Rust entry with no timing, or is nil when each has one: its build
-// stopped, it wouldn't run, or its output wasn't Node's. A program Adamic can't build yet is a gap the
-// report names and expects, but the game's own entry going untimed means the box or the run is missing
-// something the measurement needs, and a run that leaves it out mustn't read as a pass (J-rg3p9ng
-// exited 0 with no crate found).
-func untimedError(rows []*gameRow) error {
+// stopped, it wouldn't run, its output wasn't Node's, or it ran no slower than its floor. A program
+// Adamic can't build yet is a gap the report names and expects, but the game's own entry going untimed
+// means the box or the run is missing something the measurement needs, and a run that leaves it out
+// mustn't read as a pass (J-rg3p9ng exited 0 with no crate found).
+func untimedError(results []gameResult) error {
 	untimed := []string{}
-	for _, row := range rows {
-		for _, runner := range row.runners {
-			entry := runner.language == goLanguage || runner.language == rustLanguage
-			if entry && runner.failure != "" {
-				untimed = append(untimed, row.benchmark.Name+" "+runner.name)
+	for _, result := range results {
+		for _, cell := range result.cells {
+			entry := cell.language == goLanguage || cell.language == rustLanguage
+			if entry && cell.best.failure != "" {
+				untimed = append(untimed, result.benchmark.Name+" "+cell.name)
 			}
 		}
 	}
