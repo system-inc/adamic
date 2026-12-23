@@ -204,11 +204,12 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 		}},
 	} {
 		plan := verdictPlan{}
-		step := steward.Step{Name: ProductsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+		planning := func(stepContext *steward.Context) error {
 			plan = planReuse(stepContext, verdictPlan{keys: keys}, shared, row.history)
 			return nil
-		}}
-		run := verifyOnTheRoad(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, noTools(test))
+		}
+		steps := []steward.Step{{Name: ProductsName, Phase: report.PhaseTest, Run: planning}}
+		run := verifyOnTheRoad(fixture, steps, report.RunReasonIntegrate, merge, noTools(test))
 		said := []string{}
 		for line := range strings.Lines(run.StandardOutput) {
 			if planned, isPlan := strings.CutPrefix(line, "Products: verdicts: "); isPlan {
