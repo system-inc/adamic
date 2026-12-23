@@ -34,8 +34,8 @@ func listText(paths json.RawMessage, never json.RawMessage) []byte {
 // A changed file runs every test by the rules Loom reads the list by, held by the one table both read, and a text off
 // the form is no list, those a table of JSON can't hold among them. A change renames a file under both its names, and
 // each is a path of its own to both readers. Mutants: a path an entry names alone left out by neverJudge; a folder's
-// name matched by how it opens; an ending with nothing in it taken; a member said twice read by its last; a listed
-// folder neverJudge leaves nothing of taken.
+// name matched by how it opens; a pattern taken as an entry; a member said twice read by its last; a listed folder
+// neverJudge leaves nothing of taken.
 func TestTheListIsReadAsLoomReadsIt(test *testing.T) {
 	test.Parallel()
 	content, readError := os.ReadFile(filepath.Join("testdata", "never-judge.json"))
