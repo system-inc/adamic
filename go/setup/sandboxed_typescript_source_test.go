@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -140,11 +141,47 @@ func TestSandboxedTypescriptSourceIsCopiedOnceAJob(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	said, passed := box.call(test, "", box.source, "1")
-	if !passed || !strings.Contains(said, "used again") {
+	if !passed || strings.Contains(said, "source copied in") {
 		test.Fatalf("the second command didn't use the first's copy:\n%s", said)
 	}
 	if held := box.holds(test); held != "between first second" {
 		test.Errorf("the copy holds %q, want the first command's, with the file put in it", held)
+	}
+}
+
+// Commands that ask at once share one copy: the first waits inside its cp until the other has asked, and the other
+// waits for it, so the source is copied once and no copy nobody uses is left. Mutant: the lock not taken, and both
+// copy.
+func TestSandboxedTypescriptSourceIsCopiedOnceForTwoAtOnce(test *testing.T) {
+	test.Parallel()
+	box := newTypescriptSourceBox(test)
+	asking := `echo > "$LOOM_JOB_SCRATCH/asked-$$"
+cp() {
+	echo > "$LOOM_JOB_SCRATCH/copied-$$"
+	for ((tries = 0; tries < 1000; tries++)); do
+		[ "$(ls "$LOOM_JOB_SCRATCH" | grep -c '^asked-')" = 2 ] && break
+		sleep 0.01
+	done
+	sleep 0.3
+	command cp "$@"
+}`
+	said, passed := [2]string{}, [2]bool{}
+	var group sync.WaitGroup
+	for asker := range said {
+		group.Go(func() { said[asker], passed[asker] = box.call(test, asking, box.source, "1") })
+	}
+	group.Wait()
+	if !passed[0] || !passed[1] {
+		test.Fatalf("want both commands given the copy, got:\n%s\nand:\n%s", said[0], said[1])
+	}
+	for pattern, want := range map[string]int{"asked-*": 2, "copied-*": 1, "typescript-source.partial.*": 0} {
+		found, globError := filepath.Glob(filepath.Join(box.scratch, pattern))
+		if globError != nil || len(found) != want {
+			test.Errorf("the scratch holds %q (%v), want %d of %s", found, globError, want, pattern)
+		}
+	}
+	if held := box.holds(test); held != "first second" {
+		test.Errorf("the copy holds %q, want both files", held)
 	}
 }
 
