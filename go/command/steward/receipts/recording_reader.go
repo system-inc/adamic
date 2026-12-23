@@ -2,6 +2,7 @@ package receipts
 
 import (
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,6 +66,9 @@ func errorName(call build_cache.TraceCall) string {
 	return name
 }
 
+// emptyPath matches the arguments of a call whose path is empty: its first text, after a folder's descriptor or not.
+var emptyPath = regexp.MustCompile(`^[^"]*""`)
+
 // movers are the calls that change what paths name.
 var movers = []string{"mount", "umount2", "move_mount", "fsmount", "open_tree", "mount_setattr", "pivot_root", "chroot",
 	"setns"}
@@ -117,6 +121,10 @@ func (reader *recordingReader) call(caller *process, line build_cache.TraceLine)
 		return
 	}
 	itself := stopsAtLink(call)
+	if failed == "ENOENT" && emptyPath.MatchString(call.Arguments) {
+		// An empty path is refused before anything is looked at, and it reads as the folder it's taken from.
+		return
+	}
 	if failed != "" {
 		if caller.run != nil {
 			caller.run.saw(name, itself, caller.program, func(seen *sight) { seen.fail(call, failed) })

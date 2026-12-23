@@ -332,6 +332,8 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 newfstatat(` + at("/tmp/x/l/a.txt") + `, 0x7f, 0) = 0`, "content lib/a.txt\n"},
 		{"a look at each folder the tree lies in", `201 newfstatat(` + at("/") + `, 0x7f, AT_SYMLINK_NOFOLLOW) = 0
 201 newfstatat(` + at("/w") + `, 0x7f, AT_SYMLINK_NOFOLLOW) = 0`, ""},
+		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
+201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
 		{"whether its folder is a repository", `201 newfstatat(` + at("../.git") + `, 0x7f, 0) = 0
 201 newfstatat(` + at(".git") + `, 0x7f, 0) = -1 ENOENT (No such file)`, ""},
 	} {
