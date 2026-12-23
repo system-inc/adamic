@@ -91,7 +91,7 @@ func (lowering *lowering) overloadDefaultPair(node *ast.Node) bool {
 // overloadThisParameter is whether a declaration's first parameter is a this parameter.
 func overloadThisParameter(declaration *ast.Node) bool {
 	parameters := declaration.Parameters()
-	return len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this"
+	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
 }
 
 // onlyCalled is whether every reference to symbol in the program's own files, through any alias, is the

@@ -61,7 +61,7 @@ func (lowering *lowering) nestedDeclarations(nodes []*ast.Node) ([]ir.Statement,
 			continue
 		}
 		for _, parameter := range node.Parameters() {
-			if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
+			if ast.IsThisParameter(parameter) {
 				return nil, lowering.notYet(parameter, "dynamic this in a nested function declaration")
 			}
 		}

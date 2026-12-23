@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_expression_calls.go b/go/compiler/lower/lowering_expression_calls.go
+--- a/go/compiler/lower/lowering_expression_calls.go
++++ b/go/compiler/lower/lowering_expression_calls.go
+@@ -320,7 +320,7 @@
+ 		return ir.Read{Local: held, Of: ir.Closure}, nil
+ 	}
+ 	for _, parameter := range symbol.Declarations()[0].Parameters() {
+-		if ast.IsThisParameter(parameter) {
++		if parameter.Name().Text() == "this" {
+ 			return nil, lowering.notYet(
+ 				parameter,
+ 				"a function with a this parameter used as a value; pass the receiver explicitly or use an arrow",

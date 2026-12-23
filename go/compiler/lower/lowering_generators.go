@@ -227,7 +227,7 @@ func (lowering *lowering) generatorSignature(function *ir.Function, declaration 
 			declared.Initializer != nil ||
 			declared.QuestionToken != nil ||
 			declared.DotDotDotToken != nil ||
-			parameter.Name().Text() == "this" {
+			ast.IsThisParameter(parameter) {
 			return lowering.generatorNotYet(parameter, "with a parameter that isn't a plain required name")
 		}
 	}
@@ -692,7 +692,7 @@ func (lowering *lowering) argumentParameter(node *ast.Node) *ast.Node {
 	parameter := parameters[position]
 	declared := parameter.AsParameterDeclaration()
 	if !ast.IsIdentifier(parameter.Name()) ||
-		parameter.Name().Text() == "this" ||
+		ast.IsThisParameter(parameter) ||
 		declared.DotDotDotToken != nil ||
 		declared.QuestionToken != nil ||
 		declared.Initializer != nil {
