@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -460,9 +460,6 @@
+ 		return censusError
+ 	}
+ 	if ran.ExitCode == 0 {
+-		if untested := untestedFailure(commit, events, plan); untested != nil {
+-			return stepContext.Fail(*untested)
+-		}
+ 		// A Failure the census recorded ends the step Failed though it returns nil.
+ 		return nil
+ 	}
