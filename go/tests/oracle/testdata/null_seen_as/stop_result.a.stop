@@ -1,0 +1,1 @@
+NotYet 5:17 a () => readonly number[] | null where () => string | readonly number[] | null goes: a readonly number[] | null in it keeps null as a missing reference, which means undefined where it's read as string | readonly number[] | null (give it the slot's type where it's made, or copy it into one)

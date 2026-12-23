@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_library_methods.go
++++ b/go/compiler/lower/lowering_library_methods.go
+@@ -741,7 +741,7 @@
+ 	if making != nil {
+ 		return lowering.neverReadTrap(property.Name(), read, making), nil
+ 	}
+-	return lowering.nullableObjectBoundary(property.Name(), read), nil
++	return read, nil
+ }
+ 
+ func (lowering *lowering) stringCall(node *ast.Node, receiver *ast.Node, name string) (ir.Expression, bool, error) {

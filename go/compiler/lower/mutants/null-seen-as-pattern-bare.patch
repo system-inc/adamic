@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_assignments.go
++++ b/go/compiler/lower/lowering_assignments.go
+@@ -412,7 +412,7 @@
+ 			return nil, placeholderDestructuredReadError
+ 		}
+ 		to := lowering.result.Locals[local].Type
+-		assigned := lowering.fitNullable(checked, fieldType, to)
++		assigned := fit(checked, to)
+ 		if assigned.Type() != to {
+ 			return nil, lowering.notYet(
+ 				property,

@@ -64,6 +64,8 @@ type elementMismatch struct {
 	field string
 	// parameter is a function's parameter handed a value otherwise than it takes one (functionsSeenAs).
 	parameter bool
+	// null is a null kept as the missing pointer and read out of a box, where that's undefined (nullReadAs).
+	null bool
 }
 
 // elementsHeldOtherwise is the stop for the value made at node going into slot when a container in it
@@ -141,6 +143,19 @@ func (lowering *lowering) elementMismatchWords(where string, found *elementMisma
 	switch {
 	case found.stored == nil:
 		return where + ", its containers nested deeper than their elements are judged"
+	case found.null:
+		part := "a " + lowering.checker.TypeToString(found.stored) + " in it"
+		if found.field != "" {
+			part = "its field " + found.field + ", a " + lowering.checker.TypeToString(found.stored) + ","
+		} else if found.parameter {
+			part = "a " + lowering.checker.TypeToString(found.stored) + " handed to a function in it"
+		}
+		return where +
+			": " +
+			part +
+			" keeps null as a missing reference, which means undefined where it's read as " +
+			lowering.checker.TypeToString(found.read) +
+			" (give it the slot's type where it's made, or copy it into one)"
 	case found.parameter && found.unnamed != "":
 		return where +
 			": a function in it takes " +
@@ -333,6 +348,9 @@ func (lowering *lowering) elementsSeenAs(
 							return mismatch
 						case !elementReadAs(held, as):
 							return mismatch
+						case lowering.nullReadAs(storedArguments[index], held, as):
+							mismatch.null = true
+							return mismatch
 						}
 						if shallow {
 							continue
@@ -408,6 +426,9 @@ func (lowering *lowering) functionSeenAs(
 	depth int,
 	visited map[[2]*checker.Type]bool,
 ) *elementMismatch {
+	// nullableObjectViewHazard has judged the plain objects of a function handed over by itself, and knows the library
+	// calls that convert one (nullableObjectAdaptedMapCallback).
+	converted := depth == 0 && !lowering.fieldFitBound
 	for position := range anyRelatedPositions(function, view) {
 		handed := lowering.callableParameterTypeAt(view, position)
 		taken := lowering.callableParameterTypeAt(function, position)
@@ -415,6 +436,10 @@ func (lowering *lowering) functionSeenAs(
 			couldContainTypeVariables(lowering.checker, handed) &&
 			lowering.mentionsHeld(taken, []ir.Type{ir.Union}, 0, map[*checker.Type]bool{}) {
 			return &elementMismatch{stored: handed, read: taken, unnamed: "stored", parameter: true}
+		}
+		if lost := lowering.nullHanded(handed, taken, converted); lost != nil {
+			lost.parameter = true
+			return lost
 		}
 		if lowering.fieldFitBound {
 			held, heldKnown := lowering.kept(handed)
@@ -430,9 +455,13 @@ func (lowering *lowering) functionSeenAs(
 	if literal {
 		return nil
 	}
+	given, seen := lowering.checker.GetReturnTypeOfSignature(function), lowering.checker.GetReturnTypeOfSignature(view)
+	if lost := lowering.nullHanded(given, seen, converted); lost != nil {
+		return lost
+	}
 	return lowering.elementsSeenAs(
-		lowering.checker.GetReturnTypeOfSignature(function),
-		lowering.checker.GetReturnTypeOfSignature(view),
+		given,
+		seen,
 		0,
 		false,
 		depth+1,
@@ -453,6 +482,9 @@ func (lowering *lowering) heldLaterSeenAs(
 	}
 	given, seen := lowering.typeArguments(stored), lowering.typeArguments(viewed)
 	for index := 0; index < len(given) && index < len(seen); index++ {
+		if lost := lowering.nullHanded(given[index], seen[index], false); lost != nil {
+			return lost
+		}
 		if found := lowering.elementsSeenAs(given[index], seen[index], 0, false, depth+1, visited); found != nil {
 			return found
 		}
@@ -498,13 +530,17 @@ func (lowering *lowering) fieldsSeenAs(
 				asKnown &&
 				as == ir.Union {
 				held, heldKnown := lowering.kept(storedField)
-				if heldKnown && !elementReadAs(held, as) || !heldKnown && lowering.openInInstance(storedField) {
+				null := heldKnown && lowering.nullReadAs(storedField, held, as)
+				if null ||
+					heldKnown && !elementReadAs(held, as) ||
+					!heldKnown && lowering.openInInstance(storedField) {
 					mismatch := &elementMismatch{
 						stored: storedField,
 						read:   viewedField,
 						held:   held,
 						as:     as,
 						field:  field.Name(),
+						null:   null,
 					}
 					if !heldKnown {
 						mismatch.unnamed = "stored"
@@ -533,6 +569,13 @@ func (lowering *lowering) fieldsSeenAs(
 	for _, info := range lowering.checker.GetIndexInfosOfType(viewed) {
 		for _, own := range lowering.checker.GetIndexInfosOfType(stored) {
 			if own.KeyType() == info.KeyType() {
+				if lost := lowering.nullHanded(
+					own.ValueType(),
+					info.ValueType(),
+					lowering.fieldFitFresh,
+				); lost != nil {
+					return lost
+				}
 				if found := lowering.elementsSeenAs(
 					own.ValueType(),
 					info.ValueType(),
@@ -635,6 +678,28 @@ func elementReadAs(held ir.Type, as ir.Type) bool {
 	return held == as ||
 		held == ir.Number && as == ir.MaybeNumber ||
 		as == ir.Union && held.IsReference() && held != ir.Weak
+}
+
+// nullReadAs reports whether a stored type's null is lost where it's read as another holds it. A reference that may be
+// null, an array or a function, say, is kept as its pointer, null the missing one, and a box's missing pointer is
+// undefined, with null tagged apart. Nothing converts what's shared, so native read a null as undefined (#54r9nhp).
+func (lowering *lowering) nullReadAs(stored *checker.Type, held, as ir.Type) bool {
+	return as == ir.Union &&
+		held != ir.Union &&
+		held != ir.Weak &&
+		held.IsReference() &&
+		lowering.includesNull(stored)
+}
+
+// nullHanded is nullReadAs for a value a function takes or gives back, one read later or a dictionary's, or nil.
+// converted is where a plain object's null is boxed on the way, or judged by another rule.
+func (lowering *lowering) nullHanded(stored, read *checker.Type, converted bool) *elementMismatch {
+	held, heldKnown := lowering.kept(stored)
+	as, asKnown := lowering.kept(read)
+	if !heldKnown || !asKnown || converted && held == ir.Object || !lowering.nullReadAs(stored, held, as) {
+		return nil
+	}
+	return &elementMismatch{stored: stored, read: read, held: held, as: as, null: true}
 }
 
 // heldName names how an element is held, for a stop: a scalar by its type, a union as its box.

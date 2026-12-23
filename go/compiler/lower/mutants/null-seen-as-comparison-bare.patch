@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_expression.go
++++ b/go/compiler/lower/lowering_expression.go
+@@ -1185,8 +1185,7 @@
+ 			lowering.nullHeldBare(right, rightType) && lowering.includesUndefined(leftType) {
+ 			// A reference's null is its missing pointer, which is undefined in a box, and in a reference that may
+ 			// be only undefined, so both are compared as boxes (#54r9nhp).
+-			left = lowering.fitNullable(left, leftType, ir.Union)
+-			right = lowering.fitNullable(right, rightType, ir.Union)
++			left, right = fit(left, ir.Union), fit(right, ir.Union)
+ 		}
+ 	}
+ 	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&

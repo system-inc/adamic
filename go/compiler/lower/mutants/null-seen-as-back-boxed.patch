@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_nullable_objects.go
++++ b/go/compiler/lower/lowering_nullable_objects.go
+@@ -115,7 +115,7 @@
+ 		return value
+ 	}
+ 	if value.Type() == ir.Union {
+-		return lowering.nullableReferenceBoundary(node, value)
++		return value
+ 	}
+ 	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+ 	if !lowering.includesNull(own) || lowering.includesUndefined(own) {

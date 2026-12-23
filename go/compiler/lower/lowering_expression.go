@@ -1177,6 +1177,18 @@ func (lowering *lowering) combine(
 			return test, nil
 		}
 	}
+	if operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken {
+		leftType := lowering.checker.GetTypeAtLocation(node.AsBinaryExpression().Left)
+		rightType := lowering.checker.GetTypeAtLocation(node.AsBinaryExpression().Right)
+		if left.Type() == ir.Union || right.Type() == ir.Union ||
+			lowering.nullHeldBare(left, leftType) && lowering.includesUndefined(rightType) ||
+			lowering.nullHeldBare(right, rightType) && lowering.includesUndefined(leftType) {
+			// A reference's null is its missing pointer, which is undefined in a box, and in a reference that may
+			// be only undefined, so both are compared as boxes (#54r9nhp).
+			left = lowering.fitNullable(left, leftType, ir.Union)
+			right = lowering.fitNullable(right, rightType, ir.Union)
+		}
+	}
 	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&
 		left.Type() != right.Type() {
 		// A pair against what it holds, or against another pair: each made a pair, and compared as one.
