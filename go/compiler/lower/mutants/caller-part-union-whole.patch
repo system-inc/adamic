@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -394,7 +394,7 @@
+ // own property is only one every member has, and an index signature's value where no property has the name.
+ func (lowering *lowering) callerHolds(caller *checker.Type, name string) []*checker.Type {
+ 	members := []*checker.Type{caller}
+-	if caller.Flags()&checker.TypeFlagsUnion != 0 {
++	if caller.Flags()&checker.TypeFlagsUnion != 0 && false {
+ 		members = caller.Types()
+ 	}
+ 	var held []*checker.Type

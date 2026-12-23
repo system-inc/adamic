@@ -15,13 +15,16 @@ type callerPartWalk struct {
 	order  [][2]*checker.Type
 	// givenNesting and promisedNesting guard the two sides, so a generic that grows as it's walked ends.
 	givenNesting, promisedNesting typeNesting
+	// conditionals is how many conditional types are open on the walk's path.
+	conditionals int
 	// reading are the names whose initializers value is reading, so a const made from itself ends.
 	reading map[*ast.Node]bool
 }
 
-// fits finds a caller's part a slot of type to promises that a value of type from isn't shown to give, or one from
-// promises that the slot can write otherwise, or returns nil.
-func (walk *callerPartWalk) fits(from, to *checker.Type) *callerPart {
+// fits finds a caller's part a slot of type promised holds that a value of type given isn't shown to give, or one given
+// holds that the slot can write otherwise, or returns nil.
+func (walk *callerPartWalk) fits(given, promised *checker.Type) *callerPart {
+	from, to := withoutSubstitution(given), withoutSubstitution(promised)
 	if from == nil || to == nil || from == to || from.Flags()&(checker.TypeFlagsNever|checker.TypeFlagsAny) != 0 {
 		return nil
 	}
@@ -70,12 +73,21 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		}
 		return nil
 	}
-	if lowering.isCallerPart(to) {
+	if lowering.isCallerPart(to) || to.Flags()&checker.TypeFlagsIndex != 0 {
 		return walk.gives(from, to)
 	}
+	if to.Flags()&checker.TypeFlagsConditional != 0 {
+		// The caller's type picks the branch, so a value has to fit both.
+		return walk.branches(to, func(branch *checker.Type) *callerPart { return walk.fits(from, branch) })
+	}
+	if lowering.unopenedPart(to) {
+		if !lowering.holdsCallerPart(to) || walk.ownFields(from, to) {
+			return nil
+		}
+		return &callerPart{source: from, target: to}
+	}
 	if to.Flags()&checker.TypeFlagsObject == 0 {
-		// tsc takes only a type parameter's own values into it, and a conditional, a keyof and a template hold no
-		// caller's part to give.
+		// A type parameter, which only its own values fill, or a type that waits on none.
 		return nil
 	}
 	if from.Flags()&checker.TypeFlagsInstantiable != 0 {
@@ -85,7 +97,13 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		}
 		return &callerPart{source: from, target: to}
 	}
+	if from.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 {
+		// Nothing is read from undefined or null, so it gives no part. An implementation that may return one behind an
+		// overload that promises an object is the overload rule's to judge.
+		return nil
+	}
 	if from.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+		// A primitive's own members can fill a part: 'hello' is a { readonly length: T['v'] } to tsc.
 		return &callerPart{source: from, target: to}
 	}
 	enteredFrom, leaveFrom := walk.givenNesting.enter(from)
@@ -99,6 +117,36 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		return walk.elements(from, to)
 	}
 	return walk.members(from, to)
+}
+
+// ownFields reports whether a value is a type parameter's own seen as some of its fields: from as a Pick<T, K>, where
+// { [P in K]: T[P] } reads each P from the T it's given.
+func (walk *callerPartWalk) ownFields(from, to *checker.Type) bool {
+	if to.Flags()&checker.TypeFlagsObject == 0 {
+		return false
+	}
+	template := mappedTemplate(walk.lowering.checker, to)
+	return template.Flags()&checker.TypeFlagsIndexedAccess != 0 &&
+		template.AsIndexedAccessType().ObjectType() == from &&
+		template.AsIndexedAccessType().IndexType() == mappedParameter(walk.lowering.checker, to)
+}
+
+// branches judges both types a conditional can turn out to be, or stops at one that opens into itself for ever.
+func (walk *callerPartWalk) branches(
+	conditional *checker.Type,
+	judge func(branch *checker.Type) *callerPart,
+) *callerPart {
+	if walk.conditionals == typeNestingLimit {
+		return &callerPart{source: conditional, target: conditional}
+	}
+	walk.conditionals++
+	defer func() { walk.conditionals-- }()
+	for _, branch := range conditionalBranches(walk.lowering.checker, conditional) {
+		if found := judge(branch); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 // union relates a value to a union slot. A member that takes the value as it is makes the slot's type true of it,
@@ -128,8 +176,9 @@ func (walk *callerPartWalk) union(from, to *checker.Type) *callerPart {
 	return last
 }
 
-// gives relates a value to the caller's part itself. Only the same part, one of a narrower type parameter or key,
-// or a type parameter bounded by it, is shown to be the caller's.
+// gives relates a value to the caller's part itself, or to a keyof of the caller's type. Only the same part, one of a
+// narrower type parameter or key, or a type parameter bounded by it, is shown to be the caller's, and for a keyof
+// another keyof, which tsc relates by the types they're of, or a key the bound requires.
 func (walk *callerPartWalk) gives(from, to *checker.Type) *callerPart {
 	lowering := walk.lowering
 	switch {
@@ -142,6 +191,12 @@ func (walk *callerPartWalk) gives(from, to *checker.Type) *callerPart {
 	case from.Flags()&checker.TypeFlagsTypeParameter != 0:
 		if constraint := lowering.checker.GetConstraintOfTypeParameter(from); constraint != nil {
 			return walk.fits(constraint, to)
+		}
+	case from.Flags()&checker.TypeFlagsConditional != 0:
+		return walk.branches(from, func(branch *checker.Type) *callerPart { return walk.fits(branch, to) })
+	case to.Flags()&checker.TypeFlagsIndex != 0:
+		if from.Flags()&checker.TypeFlagsIndex != 0 || lowering.requiredKey(from, to.AsIndexType().Target()) {
+			return nil
 		}
 	case lowering.isCallerPart(from):
 		source, target := from.AsIndexedAccessType(), to.AsIndexedAccessType()
@@ -210,6 +265,18 @@ func (walk *callerPartWalk) members(from, to *checker.Type) *callerPart {
 			kind,
 		), lowering.checker.GetSignaturesOfType(to, kind)
 		if len(promised) == 0 || len(given) == 0 {
+			continue
+		}
+		if len(given) == 1 {
+			// One function seen as an overload set is called as each of them.
+			for _, slot := range promised {
+				if libraryGeneric(slot) {
+					continue
+				}
+				if found := walk.signature(given[0], slot); found != nil {
+					return found
+				}
+			}
 			continue
 		}
 		if len(given) != len(promised) {
@@ -318,12 +385,15 @@ func (walk *callerPartWalk) parameters(
 
 // value is fits for a value as it's written: where its type doesn't show the caller's part, each part it's made of
 // is judged against the slot's.
-func (walk *callerPartWalk) value(written *ast.Node, to *checker.Type) *callerPart {
+func (walk *callerPartWalk) value(written *ast.Node, promised *checker.Type) *callerPart {
 	lowering := walk.lowering
-	value := ast.SkipParentheses(written)
+	value, to := ast.SkipParentheses(written), withoutSubstitution(promised)
 	found := walk.fits(lowering.checker.GetTypeAtLocation(value), to)
 	if found == nil {
 		return nil
+	}
+	if to.Flags()&checker.TypeFlagsConditional != 0 {
+		return walk.branches(to, func(branch *checker.Type) *callerPart { return walk.value(value, branch) })
 	}
 	switch value.Kind {
 	case ast.KindSatisfiesExpression, ast.KindNonNullExpression:
@@ -384,6 +454,7 @@ func (walk *callerPartWalk) literal(literal *ast.Node, to *checker.Type, whole *
 	}
 	if to.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
 		libraryReference(to) ||
+		lowering.unopenedPart(to) ||
 		len(lowering.checker.GetIndexInfosOfType(to)) > 0 {
 		return whole
 	}

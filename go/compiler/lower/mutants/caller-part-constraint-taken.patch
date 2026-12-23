@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
 --- a/go/compiler/lower/caller_part_walk.go
 +++ b/go/compiler/lower/caller_part_walk.go
-@@ -151,7 +151,7 @@
+@@ -206,7 +206,7 @@
  			return nil
  		}
  	}
