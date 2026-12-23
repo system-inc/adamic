@@ -614,6 +614,9 @@ type lowering struct {
 	// callerPartHolders is whether a value of each type can hold a caller's part, T[K] over a type parameter
 	// (holdsCallerPart).
 	callerPartHolders map[*checker.Type]bool
+	// callerPartLiterals are the object literals given to a mapped type over keyof T, with each such slot, judged
+	// where the literal is lowered (callerPartMapped).
+	callerPartLiterals map[*ast.Node][]*checker.Type
 
 	// hostBindingViewTypes, once hostBindingViewsKnown, is each Provided host binding's declared type's
 	// symbol by its model export's type, which nodeHostObject judges it as (lowering_host_bindings.go).

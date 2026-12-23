@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
 --- a/go/compiler/lower/lowering_caller_part.go
 +++ b/go/compiler/lower/lowering_caller_part.go
-@@ -122,7 +122,7 @@
+@@ -141,7 +141,7 @@
  	if proven.Flags()&checker.TypeFlagsConditional != 0 {
  		return mayBeNever(lowering.checker, proven)
  	}
