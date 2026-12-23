@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_property.go
++++ b/go/compiler/lower/lowering_property.go
+@@ -531,7 +531,7 @@
+ 		// is the missing pointer, which would read as undefined too.
+ 		if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
+ 			declared := lowering.checker.GetTypeOfSymbol(field)
+-			if stored, known := lowering.representation(declared); known && lowering.nullReadAs(declared, stored, of) {
++			if stored, known := lowering.representation(declared); known && lowering.fieldFitFresh && lowering.nullReadAs(declared, stored, of) {
+ 				return nil, lowering.notYet(node, "?. to a field of type "+
+ 					lowering.checker.TypeToString(declared)+
+ 					", whose null reads as the undefined a missing receiver gives")

@@ -1,0 +1,13 @@
+--- a/go/compiler/lower/lowering_assignments.go
++++ b/go/compiler/lower/lowering_assignments.go
+@@ -185,9 +185,8 @@
+ 	if slotless(of) && !(of == ir.Union && lowering.writable(slot)) {
+ 		return nil, lowering.notYet(where, "a tuple element of type "+lowering.checker.TypeToString(slot))
+ 	}
+-	field := lowering.fitNullable(
++	field := fit(
+ 		ir.Expression(ir.Property{Object: ir.Read{Local: held, Of: ir.Object}, Name: strconv.Itoa(index), Of: of}),
+-		slot,
+ 		to,
+ 	)
+ 	if field.Type() != to {

@@ -107,10 +107,11 @@ func (lowering *lowering) checkedNullableObject(node *ast.Node, read ir.Expressi
 	return call
 }
 
-// A legacy object-or-null pointer uses `NULL` for null. Normalize it when a
-// contextual tagged slot receives it, evaluating the source only once.
+// A reference that may be null uses `NULL` for null, an object, an array or a
+// function alike. Normalize it when a contextual tagged slot receives it,
+// evaluating the source only once.
 func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) ir.Expression {
-	if value == nil || value.Type() != ir.Object {
+	if value == nil || !value.Type().IsReference() || value.Type() == ir.Union || value.Type() == ir.Weak {
 		return value
 	}
 	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
@@ -129,6 +130,46 @@ func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expres
 		return value
 	}
 	return lowering.boxNullableReference(value)
+}
+
+// fitNullable is fit for a value of a type, whose null keeps its own tag where a bare reference is boxed.
+func (lowering *lowering) fitNullable(value ir.Expression, own *checker.Type, to ir.Type) ir.Expression {
+	if _, literal := value.(ir.Null); !literal && to == ir.Union && lowering.nullHeldBare(value, own) {
+		return lowering.boxNullableReference(value)
+	}
+	return fit(value, to)
+}
+
+// nullHeldBare reports whether a value is a reference whose missing pointer is null.
+func (lowering *lowering) nullHeldBare(value ir.Expression, own *checker.Type) bool {
+	return value != nil &&
+		value.Type().IsReference() &&
+		value.Type() != ir.Union &&
+		value.Type() != ir.Weak &&
+		lowering.includesNull(own) &&
+		!lowering.includesUndefined(own)
+}
+
+// unboxNullableReference converts a box the checker narrowed to a reference of a kind, or null, into that reference,
+// whose null is the missing pointer. The box's null has a tag of its own, which native followed as the reference's
+// address (#54r9nhp). An undefined a call has put back since the narrowing would pass for a null, so it stops.
+func (lowering *lowering) unboxNullableReference(value ir.Expression, to ir.Type) ir.Expression {
+	if !to.IsReference() || to == ir.Union || to == ir.Weak {
+		return ir.Narrow{Value: value, To: to}
+	}
+	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
+	held := builder.read(builder.parameters[0])
+	message := "undefined where the checker narrowed it away: a call since the narrowing put it back"
+	builder.body = append(builder.body, ir.If{
+		Condition: ir.IsUndefined{Value: held},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}},
+	})
+	return builder.finish("union_to_nullable_reference", ir.Conditional{
+		Condition: ir.IsNull{Value: held},
+		WhenTrue:  ir.Null{Of: to},
+		WhenNot:   ir.Narrow{Value: held, To: to},
+		Of:        to,
+	})
 }
 
 // boxNullableReference converts a reference whose null uses the missing pointer
