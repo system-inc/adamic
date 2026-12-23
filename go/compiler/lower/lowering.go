@@ -376,8 +376,8 @@ type lowering struct {
 	objectIntersectionPending     []objectIntersectionKey
 	// objectIntersectionReference, set only by a test, makes objectIntersection walk with no kept answer.
 	objectIntersectionReference *objectIntersectionReferenceWalk
-	// elementFits is elementsHeldOtherwise's walk answered once per value type and slot type, so
-	// judging every value handed to a slot costs each pair once (lowering_element_fit.go).
+	// elementFits is elementFit's walk answered once per value type and slot type, so judging every value
+	// handed to a slot, and every type argument, costs each pair once (lowering_element_fit.go).
 	elementFits map[elementFitKey]*elementMismatch
 	// fieldFitFresh is set while elementsHeldOtherwise walks a value whose every object is made right there
 	// (freshObjectValue), so fieldsSeenAs leaves its scalar fields to their own slots.
