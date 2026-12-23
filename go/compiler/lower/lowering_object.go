@@ -15,6 +15,9 @@ func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
 	if spreadError := lowering.callerPartSpread(node); spreadError != nil {
 		return nil, spreadError
 	}
+	if mappedError := lowering.callerPartMapped(node); mappedError != nil {
+		return nil, mappedError
+	}
 	if element := lowering.recordLiteralElement(node); element != nil {
 		return lowering.recordLiteral(node, element)
 	}
