@@ -347,6 +347,43 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 	}
 }
 
+// A run is its test binary and what that starts, and nothing beside it in the trace. traced asks git for the whole
+// repository before its command and again once the tests have ended, to settle what they built. Held as the test's,
+// that listing would move with every edit anywhere. Mutant: what starts once a test has ended taken for its run.
+func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
+	test.Parallel()
+	asksGit := func(pid string) string {
+		return `100 clone(child_stack=NULL, flags=SIGCHLD) = ` + pid + `
+` + pid + ` execve("/usr/bin/git", 0x0, 0x0) = 0 <executed "/usr/bin/git">
+` + pid + ` openat(AT_FDCWD, ".git/index", O_RDONLY) = 3</w/tree/.git/index>
+` + pid + ` openat(AT_FDCWD, "lib/deep/b.txt", O_RDONLY) = 3</w/tree/lib/deep/b.txt>
+` + pid + ` +++ exited with 0 +++
+`
+	}
+	recording, readError := ReadRecording(strings.NewReader(`100 execve("/tmp/b/traced", 0x0, 0x0) = 0
+100 chdir("/w/tree") = 0
+` + asksGit("140") + `100 clone(child_stack=NULL, flags=SIGCHLD) = 201
+201 chdir("/w/tree/lib") = 0
+201 execve("/tmp/b/lib.test", 0x0, 0x0) = 0 <executed "/tmp/b/lib.test">
+201 openat(AT_FDCWD, "a.txt", O_RDONLY) = 3</w/tree/lib/a.txt>
+201 +++ exited with 0 +++
+` + asksGit("300") + `100 openat(AT_FDCWD, "lib", O_RDONLY|O_DIRECTORY) = 3</w/tree/lib>
+100 getdents64(3</w/tree/lib>, 0x7f, 32768) = 80
+100 +++ exited with 0 +++
+`))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if len(recording.Runs) != 1 {
+		test.Fatalf("the trace holds the runs %v, want lib's alone", recording.Runs)
+	}
+	questions, refusals := jobOf(test, recording).Judge(recording.Runs[0])
+	if want := "content .gitattributes\ncontent lib/a.txt\n"; questions.Text() != want || len(refusals) > 0 {
+		test.Errorf("a test beside a settling process asks\n%s\nand is refused by %q, want no refusal, and\n%s",
+			questions.Text(), refusedBy(refusals), want)
+	}
+}
+
 // A run gets no receipt where the tree can't answer for what it saw, each by its own rule. Mutants: what the run was
 // shown never held to the table; an untracked file in a listed folder left unsaid; a file another package wrote left
 // unsaid; a look beside the tree's folder left out; an error that says too little taken for nothing there.
