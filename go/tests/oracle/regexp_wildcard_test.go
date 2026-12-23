@@ -47,7 +47,7 @@ func wildcardBackends(test *testing.T, program *ir.Program, clean bool, depth in
 	}
 	backends["js"] = onJavaScriptBackend(test, program)
 	if depth <= wildcardWASIDepth && wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "wildcard RegExp on wasm32-wasi") {
-		backends["wasi"] = onWASI(test, native.C(program))
+		backends["wasi"] = onWasi(test, native.C(program))
 	}
 	return backends
 }
@@ -141,7 +141,7 @@ func TestWildcardRegExpWASIStackTrap(test *testing.T) {
 	if lowerError != nil {
 		test.Fatal(lowerError)
 	}
-	got := onWASI(test, native.C(program))
+	got := onWasi(test, native.C(program))
 	if got.exitCode <= 0 || len(got.stdout) != 0 || !strings.Contains(string(got.stderr), "RuntimeError: ") {
 		test.Fatalf("wasm32 at depth %d: exit %d, stdout %q, stderr %q; want a trap: a positive exit, no output, and a RuntimeError", depth, got.exitCode, got.stdout, got.stderr)
 	}
@@ -212,7 +212,7 @@ func TestWildcardRegExpStop(test *testing.T) {
 
 func TestWildcardRegExpCommandLineProducer(test *testing.T) {
 	test.Parallel()
-	owner, readError := os.ReadFile("testdata/regexp_wildcard/commandLineParser.ts")
+	owner, readError := os.ReadFile("testdata/regexp_wildcard/commandLineParser.ts.txt")
 	if readError != nil {
 		test.Fatal(readError)
 	}

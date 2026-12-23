@@ -3,7 +3,6 @@ package javascript
 import (
 	"context"
 	"os/exec"
-	"path/filepath"
 	"testing"
 	"time"
 )
@@ -12,13 +11,16 @@ import (
 // exactly what generate.py writes from it, so neither can be edited alone and the backends can't come to disagree.
 func TestWildcardRegExpGeneratedFromGrammar(test *testing.T) {
 	test.Parallel()
-	script, pathError := filepath.Abs("../regexp_wildcard/generate.py")
-	if pathError != nil {
-		test.Fatal(pathError)
-	}
 	deadline, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := exec.CommandContext(deadline, "python3", "-I", script, "--check")
+	// python3 runs the generator, which holds the two recognizers to the grammar they are written from. It looks for
+	// the modules it imports in the script's own folder first, so it lists that folder.
+	// Reads paths: go/compiler/regexp_wildcard/*
+	// Reads: go/compiler/regexp_wildcard/*.py
+	// Reads: go/compiler/regexp_wildcard/grammar.txt
+	// Reads: go/compiler/native_runtime/c/regexp_compile_wildcard.h
+	// Reads: go/compiler/javascript/regexp_wildcard_generated.go
+	command := exec.CommandContext(deadline, "python3", "-I", "../regexp_wildcard/generate.py", "--check")
 	if output, runError := command.CombinedOutput(); runError != nil {
 		test.Fatalf("wildcard recognizer generator: %v\n%s", runError, output)
 	}

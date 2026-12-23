@@ -1,6 +1,6 @@
-diff --git a/go/compiler/javascript/regexp_wildcard.generated.js b/go/compiler/javascript/regexp_wildcard.generated.js
---- a/go/compiler/javascript/regexp_wildcard.generated.js
-+++ b/go/compiler/javascript/regexp_wildcard.generated.js
+diff --git a/go/compiler/javascript/regexp_wildcard_generated.go b/go/compiler/javascript/regexp_wildcard_generated.go
+--- a/go/compiler/javascript/regexp_wildcard_generated.go
++++ b/go/compiler/javascript/regexp_wildcard_generated.go
 @@ -34,7 +34,7 @@ function sub(s, mode) {
          }
          if (take(s, "\\")) {
