@@ -1,0 +1,435 @@
+diff --git a/go/command/steward/unit_key/parts.go b/go/command/steward/unit_key/parts.go
+index b5f1a85c00b9c0cd39d689c64dcd694a5afb5e46..b8f625f21ad03558c6c45cb0bd0ebf61716b2fbf 100644
+--- a/go/command/steward/unit_key/parts.go
++++ b/go/command/steward/unit_key/parts.go
+@@ -73,8 +73,9 @@ type Parts struct {
+ 	Tools map[string]string `json:"tools"`
+ 	// Environment is the unit's ADAMIC_ switches by value (Environment).
+ 	Environment map[string]string `json:"environment"`
+-	// GateInputs is the hash of the gate's own inputs at the base: the steward's build and policy files, never the
+-	// candidate's, so a change can't pass itself through a gate it changed.
++	// GateInputs is the hash of what judges the unit, at the commit the run judges: the step's recipe, and each path
++	// whose change runs every test, steward's own code among them, by its git object. A change can't pass itself
++	// through a gate it changed, since Loom reads those paths' list from landed main and gives it no pass to reuse.
+ 	GateInputs string `json:"gateInputs"`
+ 	// LaunchRuns is what the gate's declaration lets a launcher's unit run, sorted.
+ 	LaunchRuns []string `json:"launchRuns"`
+diff --git a/go/command/steward/whole_run_paths/whole_run_paths.go b/go/command/steward/whole_run_paths/whole_run_paths.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a1b41bc25c7be9472ef7346cb5d1083f55dab2c
+--- /dev/null
++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+@@ -0,0 +1,75 @@
++// Package whole_run_paths reads steward/Verify.jsonc's wholeRunPaths, what decides which tests a merge may skip
++// (#qm55c1n). A merge that changes any of it runs every test, since the steward doing the skipping would be the changed
++// one, and Loom reads the list from landed main (#ctemke5). Every test's key holds each entry by its git object
++// (#99zg2q7), so a pass made by another steward is never found. A person writes the list, and this package's test keeps
++// it whole: each package go links into steward, the sandbox script the tests run under and what that names, and the
++// files that say which modules go builds with.
++//
++// A file every key holds from both the base and the change needs no place on the list, since an edit to it moves the
++// keys it bears on by itself: go/command/steward/policy's executors.txt, compiler-dependencies.json and
++// product-order.json (whole_suite's policyOf). They are on it all the same, under go/command/steward/: an entry is one
++// file or a whole folder, so it can't leave some of a folder out, and running every test for them is only slower.
++package whole_run_paths
++
++import (
++	"encoding/json"
++	"errors"
++	"fmt"
++	"regexp"
++	"strings"
++
++	"github.com/system-inc/adamic/go/command/steward/renames"
++)
++
++// ListPath is the file that holds the list, from the repository's root.
++const ListPath = "steward/Verify.jsonc"
++
++// lastComma is a comma after an array's or an object's last member, which cohere writes and json can't read.
++var lastComma = regexp.MustCompile(`,(\s*[\]}])`)
++
++// Listed are the entries of content's wholeRunPaths, content being ListPath's. The file is laid out as cohere writes
++// it: a comma may follow the last member, and a comment has its line to itself. Anything else json can't read is an
++// error, and so is a list that names nothing, since a run would then hold itself to no steward at all.
++func Listed(content []byte) ([]string, error) {
++	var lines []string
++	for line := range strings.SplitSeq(string(content), "\n") {
++		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
++			lines = append(lines, line)
++		}
++	}
++	plain := lastComma.ReplaceAllString(strings.Join(lines, "\n"), "$1")
++	var list struct {
++		WholeRunPaths []string `json:"wholeRunPaths"`
++	}
++	if decodeError := json.Unmarshal([]byte(plain), &list); decodeError != nil {
++		return nil, fmt.Errorf("%s: %w", ListPath, decodeError)
++	}
++	if len(list.WholeRunPaths) == 0 {
++		return nil, errors.New(ListPath + " names no path in wholeRunPaths")
++	}
++	return list.WholeRunPaths, nil
++}
++
++// Objects are entries at commit, each to its mode, its type and its git object, `040000 tree <id>` for a folder, whose
++// object moves with any byte, name or mode below it, and a submodule's the commit it is pinned at. An entry that ends
++// in a slash is a folder, and any other is a file or a submodule, as Loom reads them. One that names nothing there, or
++// something of the other kind, is an error: left out, an edit to what it meant would move no key.
++func Objects(git renames.Git, commit string, entries []string) (map[string]string, error) {
++	objects := map[string]string{}
++	for _, entry := range entries {
++		place := strings.TrimSuffix(entry, "/")
++		output, listError := git(nil, "ls-tree", "-z", "--full-tree", commit, "--", place)
++		if listError != nil {
++			return nil, fmt.Errorf("%s's %q can't be read at %s: %w", ListPath, entry, commit, listError)
++		}
++		// `<mode> <type> <object>\t<path>`
++		held, named, found := strings.Cut(strings.TrimSuffix(string(output), "\x00"), "\t")
++		words := strings.Fields(held)
++		if !found || named != place || len(words) != 3 || (words[1] == "tree") != strings.HasSuffix(entry, "/") {
++			return nil, fmt.Errorf("%s's entry %q names nothing at %s: a folder ends in a slash, and a file or a "+
++				"submodule doesn't (git says %q)", ListPath, entry, commit, output)
++		}
++		objects[entry] = held
++	}
++	return objects, nil
++}
+diff --git a/go/command/steward/whole_run_paths/whole_run_paths_test.go b/go/command/steward/whole_run_paths/whole_run_paths_test.go
+index 4dc3b3527294bb9cb260707129f812af67bdd8e3..790984f64aac7c1ed33b4ed31faf38b018fdf5ad 100644
+--- a/go/command/steward/whole_run_paths/whole_run_paths_test.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths_test.go
+@@ -1,17 +1,6 @@
+-// Package whole_run_paths holds steward/Verify.jsonc's wholeRunPaths to what decides which tests a merge may skip
+-// (#qm55c1n). A merge that changes any of it runs every test, since the steward doing the skipping would be the changed
+-// one, and Loom reads the list from landed main (#ctemke5). A person writes the list, so this is what keeps it whole:
+-// each package go links into steward, the sandbox script the tests run under and what that names, and the files that
+-// say which modules go builds with.
+-//
+-// A file every key holds from both the base and the change needs no place on the list, since an edit to it moves the
+-// keys it bears on by itself: go/command/steward/policy's executors.txt, compiler-dependencies.json and
+-// product-order.json (whole_suite's policyOf). They are on it all the same, under go/command/steward/: an entry is one
+-// file or a whole folder, so it can't leave some of a folder out, and running every test for them is only slower.
+ package whole_run_paths
+ 
+ import (
+-	"encoding/json"
+ 	"go/ast"
+ 	"go/parser"
+ 	"go/token"
+@@ -27,7 +16,6 @@ import (
+ )
+ 
+ const (
+-	listPath    = "steward/Verify.jsonc"
+ 	stewardPath = "go/command/steward"
+ 	sandboxPath = "go/setup/sandboxed-job.sh"
+ 	module      = "github.com/system-inc/adamic"
+@@ -49,24 +37,14 @@ func read(test *testing.T, relative string) string {
+ 	return string(contents)
+ }
+ 
+-// listed are the entries of listPath's wholeRunPaths. The file is laid out as cohere writes it: a comma may follow
+-// the last member, and a comment has its line to itself. Anything else json can't read is red.
++// listed are the entries of ListPath's wholeRunPaths, as every key reads them (Listed).
+ func listed(test *testing.T) []string {
+ 	test.Helper()
+-	var lines []string
+-	for _, line := range strings.Split(read(test, listPath), "\n") {
+-		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
+-			lines = append(lines, line)
+-		}
+-	}
+-	plain := regexp.MustCompile(`,(\s*[\]}])`).ReplaceAllString(strings.Join(lines, "\n"), "$1")
+-	var list struct {
+-		WholeRunPaths []string `json:"wholeRunPaths"`
++	entries, listError := Listed([]byte(read(test, ListPath)))
++	if listError != nil {
++		test.Fatalf("%v, and a merge would skip on a changed steward's word", listError)
+ 	}
+-	if decodeError := json.Unmarshal([]byte(plain), &list); decodeError != nil {
+-		test.Fatalf("%s: %v", listPath, decodeError)
+-	}
+-	return list.WholeRunPaths
++	return entries
+ }
+ 
+ // covers says entries hold place, a file, a folder or a submodule from the root, as Loom reads them: one that ends in a
+@@ -193,9 +171,6 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
+ 	// Reads: go/setup/*.sh
+ 	// Reads paths: *
+ 	entries, held := listed(test), submodules(test)
+-	if len(entries) == 0 {
+-		test.Fatalf("%s names no path in wholeRunPaths, and a merge would skip on a changed steward's word", listPath)
+-	}
+ 	for place, by := range linked(test) {
+ 		// A folder of a submodule changes only as the submodule's commit does.
+ 		for _, submodule := range held {
+@@ -205,13 +180,13 @@ func TestEveryChangeToWhatDecidesASkipRunsEveryTest(test *testing.T) {
+ 		}
+ 		if !covers(entries, place) {
+ 			test.Errorf("go links %s into steward, through %s, and no entry of %s's wholeRunPaths covers it: a change "+
+-				"to it could decide which tests run, so add it", place, by, listPath)
++				"to it could decide which tests run, so add it", place, by, ListPath)
+ 		}
+ 	}
+ 	for _, place := range slices.Concat(scriptNames(test), moduleFiles) {
+ 		if !covers(entries, place) {
+ 			test.Errorf("%s decides what the tests run with, and no entry of %s's wholeRunPaths covers it: add it",
+-				place, listPath)
++				place, ListPath)
+ 		}
+ 	}
+ 	for index, entry := range entries {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..41ce76d0457ac14b4241267a26e1653a202673ef
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -449,7 +449,7 @@
++ 	if listError != nil {
++ 		return nil, listError
++ 	}
++-	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+++	return whole_run_paths.Objects(change.Git(), change.Candidate, entries[1:])
++ }
++ 
++ // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..f643f02edb495117a2795a574f91176dae9cbf20
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch
+@@ -0,0 +1,12 @@
++--- a/go/command/steward/whole_run_paths/whole_run_paths.go
+++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
++@@ -66,8 +66,7 @@
++ 		held, named, found := strings.Cut(strings.TrimSuffix(string(output), "\x00"), "\t")
++ 		words := strings.Fields(held)
++ 		if !found || named != place || len(words) != 3 || (words[1] == "tree") != strings.HasSuffix(entry, "/") {
++-			return nil, fmt.Errorf("%s's entry %q names nothing at %s: a folder ends in a slash, and a file or a "+
++-				"submodule doesn't (git says %q)", ListPath, entry, commit, output)
+++			continue
++ 		}
++ 		objects[entry] = held
++ 	}
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..80558347bb2dbe0c256b415e1d21ec34553ff506
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -449,7 +449,7 @@
++ 	if listError != nil {
++ 		return nil, listError
++ 	}
++-	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+++	return whole_run_paths.Objects(change.Git(), change.Base, entries)
++ }
++ 
++ // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index 2a2a9abaad9186670abc0ff078839c8f19f18c2c..48a55363e72c04514e6a6a75d6e5855e40404329 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -22,6 +22,7 @@ import (
+ 	"github.com/system-inc/adamic/go/command/steward/gate"
+ 	"github.com/system-inc/adamic/go/command/steward/renames"
+ 	"github.com/system-inc/adamic/go/command/steward/unit_key"
++	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
+ 	"github.com/system-inc/adamic/go/compiler/toolchain"
+ 	"github.com/system-inc/adamic/go/internal/compiler_census"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
+@@ -399,12 +400,17 @@ func contentOf(content []byte) ([]byte, error) {
+ // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
+ // the scripts its packages' passes are made by (keyedScripts), the variables they run with but its temporary
+ // directories, which name the run's scratch, and the skip census's rows the judged commit holds, by which its skips are
+-// held (censusSkips), null where it holds none.
++// held (censusSkips), null where it holds none, and what judges a run besides, steward's own code and the script its
++// tests run under among it, by its git objects (wholeRunObjects).
+ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
+ 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
+ 	if censusError != nil {
+ 		return "", censusError
+ 	}
++	wholeRun, wholeRunError := wholeRunObjects(change)
++	if wholeRunError != nil {
++		return "", wholeRunError
++	}
+ 	variables := suiteVariables("")
+ 	delete(variables, "TMPDIR")
+ 	delete(variables, "GOTMPDIR")
+@@ -413,7 +419,8 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
+ 		Scripts   suiteScripts      `json:"scripts"`
+ 		Variables map[string]string `json:"variables"`
+ 		Census    *string           `json:"census"`
+-	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables}
++		WholeRun  map[string]string `json:"wholeRun"`
++	}{Scheme: verdictScheme, Scripts: scripts, Variables: variables, WholeRun: wholeRun}
+ 	if held {
+ 		recipe.Census = new(string(census))
+ 	}
+@@ -425,6 +432,26 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
+ 	return hex.EncodeToString(sum[:]), nil
+ }
+ 
++// wholeRunObjects are the paths whose change runs every test (whole_run_paths), each by its git object at the commit
++// the run judges. It is the judged commit's and never the base's, so a merge that changes steward writes its passes
++// under keys that hold the steward that made them, and the merge behind it finds them. That lets no change pass itself:
++// Loom reads the list from landed main and gives a merge that changes any of it nothing to reuse.
++func wholeRunObjects(change gate.Change) (map[string]string, error) {
++	content, held, readError := gate.ReadPolicy(change, whole_run_paths.ListPath, contentOf)
++	if readError != nil {
++		return nil, readError
++	}
++	if !held {
++		return nil, fmt.Errorf("%s holds no %s, so nothing says what a pass is judged by", change.Candidate,
++			whole_run_paths.ListPath)
++	}
++	entries, listError := whole_run_paths.Listed(content)
++	if listError != nil {
++		return nil, listError
++	}
++	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
++}
++
+ // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
+ // git, `git rev-list --first-parent <base>`, the first time it is asked. A history that can't answer is the error of
+ // every ask.
+diff --git a/go/command/steward/whole_suite/whole_run_objects.mutants.md b/go/command/steward/whole_suite/whole_run_objects.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..b005087f5c440c8ea65d552811be5744adb0d355
+--- /dev/null
++++ b/go/command/steward/whole_suite/whole_run_objects.mutants.md
+@@ -0,0 +1,11 @@
++# Whole run object mutants
++
++Every test's key holds what judges the run that made its pass: each path of steward/Verify.jsonc's wholeRunPaths by its
++git object at the commit the run judges (#99zg2q7), so a pass made by another steward is never found. Each mutant below
++turns its test red.
++
++| Mutant                                 | Edit                                                                                                                      | Patch                                                                                          | Red                                       | Run                                                                                                                                       |
++| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
++| whole-run-entry-left-out               | The first entry of the list is left out of every key, so an edit to steward's own code keeps the passes the old one made. | `go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch`               | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
++| whole-run-objects-at-the-base          | The objects are read at the base, so a merge that changes steward writes its passes under the old steward's keys.         | `go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch`          | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
++| whole-run-entry-of-nothing-passed-over | An entry that names nothing is passed over, so a folder moved away leaves every key without a word.                       | `go/command/steward/whole_suite/testdata/mutants/whole-run-entry-of-nothing-passed-over.patch` | `TestAnEditToWhatJudgesARunMovesEveryKey` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnEditToWhatJudgesARunMovesEveryKey$' ./go/command/steward/whole_suite/` |
+diff --git a/go/command/steward/whole_suite/whole_run_objects_test.go b/go/command/steward/whole_suite/whole_run_objects_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1431407974974afad1eb971526ea1dd0de6db126
+--- /dev/null
++++ b/go/command/steward/whole_suite/whole_run_objects_test.go
+@@ -0,0 +1,89 @@
++package whole_suite
++
++import (
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/adamic/go/command/steward/gate"
++	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
++)
++
++// Every key holds what judges a run, by its git objects at the commit the run judges: one byte in a listed folder's Go
++// file moves the gate inputs, and so does one in the script the tests run under, a listed file made executable and an
++// entry taken off the list; a file no entry covers moves none; and a merge behind one that changed steward has that
++// one's, so it finds the passes made there. A list that is gone or can't be read, and an entry that names nothing, are
++// errors, and no package is keyed. Mutants: an entry left out; the objects read at the base; an entry that names
++// nothing passed over.
++func TestAnEditToWhatJudgesARunMovesEveryKey(test *testing.T) {
++	test.Parallel()
++	fixture := newSuiteFixture(test)
++	const listed = `{
++    // what judges a run
++    "wholeRunPaths": [
++        "go/command/steward/",
++        "go/setup/sandboxed-job.sh",
++        "libraries/inner",
++        "go.mod",
++    ],
++}
++`
++	const program = "go/command/steward/run.txt"
++	script := baseTree()["go/setup/sandboxed-job.sh"]
++	inputsAt := func(commit string) (string, error) {
++		return gateInputsOf(gate.Change{Base: fixture.base, Candidate: commit,
++			Repository: filepath.Join(fixture.made.Root, ".git")}, keyedScripts)
++	}
++	fixture.base = fixture.made.Commit(map[string]string{whole_run_paths.ListPath: listed, program: "one\n"})
++	last, baseError := inputsAt(fixture.base)
++	if baseError != nil {
++		test.Fatal(baseError)
++	}
++	for _, row := range []struct {
++		name  string
++		files map[string]string
++		moves bool
++	}{
++		{"a file no entry covers", map[string]string{judgedPath: "other\n"}, false},
++		{"a listed folder's file", map[string]string{program: "two\n"}, true},
++		{"nothing listed, behind the change to steward", map[string]string{judgedPath: "behind\n"}, false},
++		{"the script the tests run under", map[string]string{"go/setup/sandboxed-job.sh": script + "#\n"}, true},
++		{"an entry off the list", map[string]string{
++			whole_run_paths.ListPath: strings.Replace(listed, "        \"go.mod\",\n", "", 1)}, true},
++	} {
++		inputs, inputsError := inputsAt(fixture.made.Commit(row.files))
++		if inputsError != nil {
++			test.Fatalf("%s: %v", row.name, inputsError)
++		}
++		if moved := inputs != last; moved != row.moves {
++			test.Errorf("an edit to %s moved the gate inputs: %t, want %t", row.name, moved, row.moves)
++		}
++		last = inputs
++	}
++	fixture.made.Git("update-index", "--chmod=+x", "go/setup/sandboxed-job.sh")
++	fixture.made.Git("commit", "--quiet", "-m", "executable")
++	if inputs, inputsError := inputsAt(fixture.made.Git("rev-parse", "HEAD")); inputsError != nil || inputs == last {
++		test.Errorf("a listed file made executable leaves the gate inputs as they were (%v)", inputsError)
++	}
++	for _, row := range []struct {
++		name string
++		list string
++		says string
++	}{
++		{"a list json can't read", "{ wholeRunPaths }\n", whole_run_paths.ListPath + ": "},
++		{"an empty list", "{ \"wholeRunPaths\": [] }\n", "names no path"},
++		{"an entry that names nothing", `{ "wholeRunPaths": ["go.mod", "go/gone.go"] }`, `"go/gone.go" names nothing`},
++		{"a folder written as a file", `{ "wholeRunPaths": ["go/setup"] }`, `"go/setup" names nothing`},
++	} {
++		commit := fixture.made.Commit(map[string]string{whole_run_paths.ListPath: row.list})
++		if _, inputsError := inputsAt(commit); inputsError == nil || !strings.Contains(inputsError.Error(), row.says) {
++			test.Errorf("%s answered %v, want an error saying %q", row.name, inputsError, row.says)
++		}
++	}
++	fixture.made.Git("rm", "--quiet", whole_run_paths.ListPath)
++	fixture.made.Git("commit", "--quiet", "-m", "no list")
++	if _, inputsError := inputsAt(fixture.made.Git("rev-parse", "HEAD")); inputsError == nil ||
++		!strings.Contains(inputsError.Error(), "holds no "+whole_run_paths.ListPath) {
++		test.Errorf("a tree with no list answered %v, want an error saying so", inputsError)
++	}
++}
+diff --git a/go/command/steward/whole_suite/whole_suite_test.go b/go/command/steward/whole_suite/whole_suite_test.go
+index 0dbc575d35f9086755d610e151101d5c7b4a0621..698fb0b52d75675fe174ff9826244bee7cae9ab2 100644
+--- a/go/command/steward/whole_suite/whole_suite_test.go
++++ b/go/command/steward/whole_suite/whole_suite_test.go
+@@ -17,6 +17,7 @@ import (
+ 	"github.com/system-inc/steward-go/source/steward"
+ 
+ 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
++	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
+ 	"github.com/system-inc/adamic/go/compiler/toolchain"
+ 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+ )
+@@ -202,6 +203,7 @@ func baseTree() map[string]string {
+ 		"go.mod":                    "module standin\n\ngo 1.22\n",
+ 		"go/setup/sandboxed-job.sh": sandboxedJobStandIn,
+ 		setupScript:                 setupPins,
++		whole_run_paths.ListPath:    `{ "wholeRunPaths": ["go/setup/sandboxed-job.sh", "go.mod"] }` + "\n",
+ 		judgedPath:                  "base\n",
+ 		"library/shape.go":          shapeSource("4"),
+ 		"library/shape_test.go":     passingTests,

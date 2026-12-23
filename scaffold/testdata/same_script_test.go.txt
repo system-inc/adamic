@@ -1,0 +1,35 @@
+package whole_suite
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+// The script every key holds is, byte for byte, the one the base's step handed bash, read from the base's recording.
+func TestTheKeysScriptIsTheBases(test *testing.T) {
+	content, readError := os.ReadFile(os.Getenv("BASE_RECORDING"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	lines := bufio.NewScanner(bytes.NewReader(content))
+	lines.Buffer(nil, 1<<20)
+	found := 0
+	for lines.Scan() {
+		var run struct{ Arguments []string }
+		if !bytes.HasPrefix(lines.Bytes(), []byte("{")) || json.Unmarshal(lines.Bytes(), &run) != nil {
+			continue
+		}
+		found++
+		test.Logf("sha256 %x at the base, %x now", sha256.Sum256([]byte(run.Arguments[1])), sha256.Sum256([]byte(suiteScript)))
+		if run.Arguments[1] != suiteScript {
+			test.Errorf("the scripts differ\n%q\n%q", run.Arguments[1], suiteScript)
+		}
+	}
+	if found != 1 {
+		test.Fatalf("the base's recording holds %d runs, want 1", found)
+	}
+}
