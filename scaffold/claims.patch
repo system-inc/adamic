@@ -1,0 +1,1380 @@
+diff --git a/go/command/steward/unit_key/build_sites/site.go b/go/command/steward/unit_key/build_sites/site.go
+index dc2121eb43..18ea91f5a8 100644
+--- a/go/command/steward/unit_key/build_sites/site.go
++++ b/go/command/steward/unit_key/build_sites/site.go
+@@ -85,6 +85,12 @@ type Reading struct {
+ 	// Lists holds the functions (by name) that only return a list of constants, each with its list, so a caller's list
+ 	// of one is read as if it were written there.
+ 	Lists map[string][]string
++	// ReachesInputs says the package imports build_cache, or a package that does, however far, so what it returns can
++	// hold a product's inputs.
++	ReachesInputs bool
++	// OwnFiles holds the struct types the package declares, once each, with a field of their own named Files: a value
++	// declared as one is no product's inputs.
++	OwnFiles map[string]bool
+ 	// Functions holds every named function's source hash: sha256 hex of its exact bytes in the file, from its doc
+ 	// comment's end to its closing brace; methods as "Type.Method".
+ 	Functions map[string]string
+diff --git a/go/command/steward/unit_key/build_sites/walk.go b/go/command/steward/unit_key/build_sites/walk.go
+index 4e19cc6035..1d53c1f437 100644
+--- a/go/command/steward/unit_key/build_sites/walk.go
++++ b/go/command/steward/unit_key/build_sites/walk.go
+@@ -42,6 +42,7 @@ func Walk(
+ 		Built:          map[string]bool{},
+ 		BuiltVariables: map[string]bool{},
+ 		Lists:          map[string][]string{},
++		OwnFiles:       map[string]bool{},
+ 		Functions:      map[string]string{},
+ 	}
+ 	copies := map[string][]functionCopy{}
+@@ -112,6 +113,7 @@ func Walk(
+ 			return nil, walkError
+ 		}
+ 		reading.Sites = append(reading.Sites, group.sites...)
++		reading.ReachesInputs = reading.ReachesInputs || group.reachesInputs
+ 		for function, wrapper := range group.wrappers {
+ 			if _, taken := reading.Wrappers[function]; !taken {
+ 				reading.Wrappers[function] = wrapper
+@@ -126,6 +128,11 @@ func Walk(
+ 		if strings.HasSuffix(name, "_test") {
+ 			continue // no package imports an external test package
+ 		}
++		for declared := range group.ownFiles {
++			if group.definitions[declared] == 1 && !definedElsewhere(groups, name, declared) {
++				reading.OwnFiles[declared] = true
++			}
++		}
+ 		for function, list := range group.lists() {
+ 			if !definedElsewhere(groups, name, function) {
+ 				reading.Lists[function] = list
+@@ -142,8 +149,8 @@ func Walk(
+ }
+ 
+ // definedElsewhere says a package clause of the directory that isn't name's, nor an external test package's, defines
+-// the function too: which of them an import means is the build's to say, so neither list is read.
+-func definedElsewhere(groups map[string]*walkGroup, name, function string) bool {
++// the function or the type too: which of them an import means is the build's to say, so neither is read.
++func definedElsewhere(groups map[string]*walkGroup, name, defined string) bool {
+ 	for other, group := range groups {
+ 		if other == name || strings.HasSuffix(other, "_test") {
+ 			continue
+@@ -151,9 +158,17 @@ func definedElsewhere(groups map[string]*walkGroup, name, function string) bool
+ 		// Its files are asked, since a group walked after this one hasn't noted its functions yet.
+ 		for _, held := range group.files {
+ 			for _, declaration := range held.file.Decls {
+-				typed, isFunction := declaration.(*ast.FuncDecl)
+-				if isFunction && typed.Recv == nil && typed.Name.Name == function {
+-					return true
++				switch typed := declaration.(type) {
++				case *ast.FuncDecl:
++					if typed.Recv == nil && typed.Name.Name == defined {
++						return true
++					}
++				case *ast.GenDecl:
++					for _, spec := range typed.Specs {
++						if typeSpec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && typeSpec.Name.Name == defined {
++							return true
++						}
++					}
+ 				}
+ 			}
+ 		}
+diff --git a/go/command/steward/unit_key/build_sites/walk_changes_test.go b/go/command/steward/unit_key/build_sites/walk_changes_test.go
+new file mode 100644
+index 0000000000..0cd92efe36
+--- /dev/null
++++ b/go/command/steward/unit_key/build_sites/walk_changes_test.go
+@@ -0,0 +1,271 @@
++package build_sites
++
++import (
++	"reflect"
++	"slices"
++	"testing"
++
++	"github.com/system-inc/adamic/go/compiler/build_cache"
++)
++
++// A product's file list is believed only where it's written in place or made there from one no code can change. Each
++// row but the first gives a product a file the walker can't name, or could, through a list it might believe or beside
++// one, so each must leave a site it can't read: one it reads whole would let the package be spared on a key that
++// leaves that file out. The first row is the control, whose one site is read.
++//
++// Mutants: a list a local holds believed, and the rows of a local list read theirs; an assignment whose sides don't
++// pair passed over, and its row does; a use of a product's Files passed over, and the rows of one do; the files given
++// to another type taken for given back, and both its rows do; a constant defined twice read by the last file's, and
++// both its rows do; a file that doesn't name build_cache passed over, and its row does; a range that gives a product
++// its Files, or an element of them, passed over, and its row does; the parentheses kept, and its row does; the
++// package's own append and nil taken for the language's, and their rows do; a type parameter's constraint unread, and
++// its rows do; a struct shaped as the inputs passed over, and its row does; a dot import passed over, and its row
++// does; a function's own type not hiding a package, and its row does.
++func TestBuildSiteAProductsFilesSomethingCanChangeAreUnread(test *testing.T) {
++	test.Parallel()
++	const literal = `in := build_cache.Inputs{Files: []string{"a"}}; `
++	const product = `; build_cache.Product(t, in, nil)`
++	const listing = `type listing struct{ Files []string }`
++	for _, row := range []struct {
++		name string
++		more string            // the package's other declarations
++		body string            // the function's
++		rest map[string]string // the package's other files, whole
++		read bool
++	}{
++		{name: "a list written in place", body: literal + `t.Log()` + product, read: true},
++		{name: "a list a local holds",
++			body: `files := []string{"a"}; in := build_cache.Inputs{Files: files}` + product},
++		{name: "a local handed to a function that writes it", more: `func fill(files []string) { files[0] = "x" }`,
++			body: `files := []string{"a"}; fill(files); in := build_cache.Inputs{Files: files}` + product},
++		{name: "a local under another name", body: `files := []string{"a"}; other := files; other[0] = "x"; ` +
++			`in := build_cache.Inputs{Files: files}` + product},
++		{name: "a local slices.Replace writes", body: `files := []string{"a"}; slices.Replace(files, 0, 1, "x"); ` +
++			`in := build_cache.Inputs{Files: files}` + product},
++		{name: "a local's element's address taken", body: `files := []string{"a"}; at := &files[0]; *at = "x"; ` +
++			`in := build_cache.Inputs{Files: files}` + product},
++		{name: "a local a longer list shares", body: `files := []string{"a"}; other := append(files[:0], "x"); ` +
++			`in := build_cache.Inputs{Files: files}; _ = other` + product},
++		{name: "a function's own list, held by a local and written",
++			more: `func listed() []string { return []string{"a"} }; func fill(files []string) { files[0] = "x" }`,
++			body: `files := listed(); fill(files); in := build_cache.Inputs{Files: files}` + product},
++		{name: "the files given beside an error", more: `func two() ([]string, error) { return []string{"x"}, nil }`,
++			body: literal + `var err error; in.Files, err = two(); _ = err` + product},
++		{name: "the files' address", body: literal + `at := &in.Files; *at = append(*at, "x")` + product},
++		{name: "the files handed to a function that writes them", more: `func fill(files []string) { files[0] = "x" }`,
++			body: literal + `fill(in.Files)` + product},
++		{name: "the files under another name", body: literal + `other := in.Files; other[0] = "x"` + product},
++		{name: "a file's address", body: literal + `at := &(in.Files[0]); *at = "x"` + product},
++		{name: "the files given by a range", body: literal +
++			`for _, in.Files = range [][]string{{"x"}} { t.Log() }` + product},
++		{name: "a file given by a range",
++			body: literal + `for _, in.Files[0] = range []string{"x"} { t.Log() }` + product},
++		{name: "the files in parentheses", more: `var given = []string{"x"}; func init() { given[0] = "y" }`,
++			body: literal + `(in.Files) = given` + product},
++		{name: "a constant each platform defines", body: `in := build_cache.Inputs{Files: []string{root}}` + product,
++			rest: map[string]string{
++				"root_darwin.go": "package fixture\n\nconst root = \"a\"\n",
++				"root_linux.go":  "package fixture\n\nconst root = \"x\"\n",
++			}},
++		{name: "a constant on one platform and a variable on another",
++			body: `in := build_cache.Inputs{Files: []string{root}}` + product,
++			rest: map[string]string{
++				"root_darwin.go": "package fixture\n\nconst root = \"a\"\n",
++				"root_linux.go":  "package fixture\n\nimport \"os\"\n\nvar root = os.Getenv(\"X\")\n",
++			}},
++		{name: "a file that doesn't name build_cache",
++			body: `in := build_cache.Inputs{Files: []string{"a"}}; add(&in)` +
++				product, rest: map[string]string{
++				"add.go": "package fixture\n\nfunc add(in interface{}) {\n\theld := made()\n" +
++					"\theld.Files = append(held.Files, given()...)\n}\n",
++			}},
++		{name: "the package's own append",
++			more: `func append(files []string, more ...string) []string { return other }; ` +
++				`var other = []string{"x"}`,
++			body: `in := build_cache.Inputs{Files: append([]string{"a"}, "b")}` + product},
++		{name: "the package's own nil", more: `var nil = []string{os.Getenv("X")}`,
++			body: `in := build_cache.Inputs{Files: nil}` + product},
++		{name: "a type parameter that is the inputs", body: `in := held()` + product,
++			more: `func held[T build_cache.Inputs]() T { return T{Files: []string{"x"}} }`},
++		{name: "a type parameter an interface holds to the inputs", body: `in := held[build_cache.Inputs]()` + product,
++			more: `type twin build_cache.ModuleInputs; type either interface { twin | build_cache.Inputs }; ` +
++				`func held[T either]() T { return T{Files: []string{"x"}} }`},
++		{name: "a struct with the inputs' own fields", body: `in := build_cache.Inputs(shaped{Files: []string{"x"}})` +
++			product, more: `type shaped struct { Name string; Files, Flags, Toolchain []string; ` +
++			`Modules *build_cache.ModuleInputs; Unreached map[string]string }`},
++		{name: "the files given to another type and written there", more: listing,
++			body: literal + `held := listing{}; held.Files = in.Files; held.Files[0] = "x"` + product},
++		{name: "the files given to another type and handed on",
++			more: listing + `; func fill(files []string) { files[0] = "x" }`,
++			body: literal + `held := listing{}; held.Files = in.Files; fill(held.Files)` + product},
++		{name: "a local given to another type and written there", more: listing,
++			body: `files := []string{"a"}; held := listing{}; held.Files = files; held.Files[0] = "x"; ` +
++				`in := build_cache.Inputs{Files: files}` + product},
++		{name: "a dot import", body: `build_cache.Product(t, made(), nil)`, rest: map[string]string{
++			"made.go": "package fixture\n\nimport . \"" + BuildCacheImport + "\"\n\n" +
++				"func made() Inputs { return Inputs{Files: []string{\"x\"}} }\n",
++		}},
++		{name: "a function's own type under a package's name",
++			more: `type sneaky []string; func (sneaky) Clone() []string { return []string{"x"} }`,
++			body: `type slices = sneaky; in := build_cache.Inputs{Files: slices.Clone(sneaky{"a"})}` + product},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			files := map[string][]byte{"fixture.go": []byte("package fixture\n\n" + buildSiteFixtureImports +
++				"\nimport \"slices\"\n\n" + row.more + "\n\nfunc products(t *testing.T) {\n\t" + row.body + "\n}\n")}
++			for name, source := range row.rest {
++				files[name] = []byte(source)
++			}
++			reading, walkError := Walk("example.com/fixture", files, nil)
++			if walkError != nil {
++				test.Fatal(walkError)
++			}
++			unread := 0
++			for _, site := range reading.Sites {
++				if site.Kind == "Inputs" && site.Unknown != "" {
++					unread++
++				}
++			}
++			switch {
++			case row.read && (unread > 0 || len(reading.Sites) != 1):
++				test.Errorf("the sites are %+v, want one the walker reads", reading.Sites)
++			case !row.read && unread == 0:
++				test.Errorf("every site is read, %+v, and the product gets a file none of them names", reading.Sites)
++			}
++		})
++	}
++}
++
++// The walker tells a struct that can become build_cache.Inputs by its fields' names, so the names it holds are the
++// type's own. Mutant: the list one field short, and a struct with every field of the inputs is taken for another type.
++func TestTheInputsFieldsAreTheirTypesOwn(test *testing.T) {
++	test.Parallel()
++	fields := []string{}
++	for _, field := range reflect.VisibleFields(reflect.TypeFor[build_cache.Inputs]()) {
++		fields = append(fields, field.Name)
++	}
++	if !slices.Equal(inputsFields, fields) {
++		test.Errorf("the walker holds the fields %q, and build_cache.Inputs has %q", inputsFields, fields)
++	}
++}
++
++// A package that imports build_cache only through another can still hold a product's inputs, so its Files assignments
++// are sites too, and one that reaches it nowhere holds none. Mutant: a package's imports asked of build_cache alone,
++// and the first reading holds no site.
++func TestBuildSiteFilesAreAProductsWhereverItsInputsReach(test *testing.T) {
++	test.Parallel()
++	source := []byte("package outer\n\nimport \"example.com/inner\"\n\nfunc add() {\n\tin := inner.Inputs()\n" +
++		"\tin.Files = append(in.Files, \"a\")\n}\n")
++	for reaches, imported := range map[bool]string{true: BuildCacheImport, false: "os"} {
++		inner, innerError := Walk("example.com/inner", map[string][]byte{
++			"inner.go": []byte("package inner\n\nimport _ \"" + imported + "\"\n"),
++		}, nil)
++		if innerError != nil {
++			test.Fatal(innerError)
++		}
++		outer, outerError := Walk("example.com/outer", map[string][]byte{"outer.go": source},
++			map[string]*Reading{"example.com/inner": inner})
++		if outerError != nil {
++			test.Fatal(outerError)
++		}
++		if (len(outer.Sites) == 1) != reaches || outer.ReachesInputs != reaches {
++			test.Errorf("importing %s: reaches %t with the sites %+v, want %t",
++				imported, outer.ReachesInputs, outer.Sites,
++				reaches)
++		}
++	}
++}
++
++// A run's arguments held by a local are unread once an element is assigned, and wherever part of them is written out
++// elsewhere: a function's list can be written like any other when a local holds it. Mutants: a function's list
++// believed though a local holds it, and run's arguments are read as version; an element assigned and not asked about,
++// and assigned's are.
++func TestBuildSiteARunsArgumentsFromAFunctionAreUnreadOnceChanged(test *testing.T) {
++	test.Parallel()
++	source := "package fixture\n\n" + buildSiteFixtureImports + `
++func listed() []string { return []string{"version"} }
++
++func fill(arguments []string) { arguments[0] = "build" }
++
++func run() {
++	arguments := listed()
++	fill(arguments)
++	exec.Command("git", arguments...).Run()
++}
++
++func assigned() {
++	arguments := []string{"version"}
++	arguments[0] = "build"
++	exec.Command("git", arguments...).Run()
++}
++`
++	reading := walkBuildSiteFixture(test, source, nil)
++	if len(reading.Sites) != 2 {
++		test.Fatalf("the sites are %+v, want the two runs", reading.Sites)
++	}
++	for _, site := range reading.Sites {
++		if len(site.Arguments) != 1 || site.Arguments[0].Known {
++			test.Errorf("%s runs with %+v, want its arguments unread", site.Function, site.Arguments)
++		}
++	}
++}
++
++// A field named Files is another type's, and gives no product anything, only where the function's own source proves it:
++// its value is declared once there, as a struct with a Files of its own, or its Files is indexed by a string, as only a
++// map is. Every other one stays a product's, so the rows that prove nothing each keep a site. Mutants: a name declared
++// twice read by its last type; a struct shaped as the inputs taken for another's; an imported type taken for another's
++// whatever it declares; and in each, that row loses its site.
++func TestBuildSiteAnothersFilesAreNoProducts(test *testing.T) {
++	test.Parallel()
++	listed, walkError := Walk("example.com/listed", map[string][]byte{
++		"listed.go": []byte("package listed\n\nimport \"" +
++			BuildCacheImport + "\"\n\ntype Listing struct{ Files []string }\n\ntype Inputs = build_cache.Inputs\n"),
++	}, nil)
++	if walkError != nil {
++		test.Fatal(walkError)
++	}
++	const own = "type listing struct { Files []string }; "
++	for _, row := range []struct {
++		name     string
++		source   string
++		products bool
++	}{
++		{name: "a parameter of the package's own type", source: own + `func use(held *listing) { fill(held.Files) }`},
++		{name: "a receiver of it", source: own + `func (held listing) use() { fill(held.Files) }`},
++		{name: "a literal of it", source: own + `func use() { held := listing{}; fill(held.Files) }`},
++		{name: "a variable of a type written in place", source: `func use() { var held struct { Files []string }; ` +
++			`fill(held.Files) }`},
++		{name: "an assertion of it", source: own + `func use(any interface{}) { held, ok := any.(*listing); ` +
++			`fill(held.Files); _ = ok }`},
++		{name: "an imported type with its own", source: `func use(held listed.Listing) { fill(held.Files) }`},
++		{name: "a map's element", source: `func use() { made().Files["a"] = "b" }`},
++		{name: "a value whose type nothing says",
++			source: `func use() { held := made(); fill(held.Files) }`, products: true},
++		{name: "a name declared twice", source: own + `func use() { { held := made(); fill(held.Files) }; ` +
++			`{ held := listing{}; fill(nil) } }`, products: true},
++		{name: "a type shaped as the inputs",
++			source: `type shaped struct { Name string; Files, Flags, Toolchain []string; ` +
++				`Modules *build_cache.ModuleInputs; Unreached map[string]string }; ` +
++				`func use(held shaped) { fill(held.Files) }`, products: true},
++		{name: "an imported name for the inputs", source: `func use(held listed.Inputs) { fill(held.Files) }`,
++			products: true},
++		{name: "the inputs", source: `func use(held build_cache.Inputs) { fill(held.Files) }`, products: true},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			source := "package fixture\n\n" + buildSiteFixtureImports + "\nimport \"example.com/listed\"\n\n" +
++				row.source +
++				"\n"
++			reading := walkBuildSiteFixture(test, source, map[string]*Reading{"example.com/listed": listed})
++			sites := 0
++			for _, site := range reading.Sites {
++				if site.Function != "" {
++					sites++
++				}
++			}
++			if (sites > 0) != row.products {
++				test.Errorf("the sites are %+v, want a product's: %t", reading.Sites, row.products)
++			}
++		})
++	}
++}
+diff --git a/go/command/steward/unit_key/build_sites/walk_group.go b/go/command/steward/unit_key/build_sites/walk_group.go
+index 21d4b25a39..5c390bb200 100644
+--- a/go/command/steward/unit_key/build_sites/walk_group.go
++++ b/go/command/steward/unit_key/build_sites/walk_group.go
+@@ -5,17 +5,27 @@ import (
+ 	"go/ast"
+ 	"go/token"
+ 	"reflect"
++	"strconv"
+ )
+ 
+ // A walkGroup is one package clause's files in a directory: its functions, constants and variables are one namespace.
+ type walkGroup struct {
+-	importPath     string
+-	fileSet        *token.FileSet
+-	imported       map[string]*Reading
+-	files          []walkFile
+-	functions      map[string][]*ast.FuncDecl // plain functions by name, every definition of one
+-	constants      map[string]walkConstant
+-	variables      map[string]bool
++	importPath string
++	fileSet    *token.FileSet
++	imported   map[string]*Reading
++	files      []walkFile
++	functions  map[string][]*ast.FuncDecl // plain functions by name, every definition of one
++	constants  map[string]walkConstant
++	variables  map[string]bool
++	// definitions is how many times the package's files define each name, as anything but a method. Two files under two
++	// build constraints can each define one, and which a build compiles is the build's to say.
++	definitions map[string]int
++	// ownFiles are the struct types the package declares with a field of their own named Files, but not one shaped as
++	// build_cache.Inputs: a value declared as one is no product's inputs.
++	ownFiles map[string]bool
++	// reachesInputs says the package imports build_cache, or a package that does, however far, so its code can hold a
++	// product's inputs whether or not the file at hand names their type.
++	reachesInputs  bool
+ 	scopes         []*walkScope
+ 	wrappers       map[string]Wrapper
+ 	built          map[string]bool
+@@ -37,6 +47,8 @@ type walkGroup struct {
+ // fixpoint, since a function becomes a wrapper when it calls one with its own parameter.
+ func (group *walkGroup) walk() error {
+ 	group.variableAssignments = map[string][]walkVariableAssignment{}
++	group.definitions = map[string]int{}
++	group.ownFiles = map[string]bool{}
+ 	group.addressTaken = map[string]bool{}
+ 	group.changed = map[string]string{}
+ 	group.variableLists = map[string]walkList{}
+@@ -46,6 +58,7 @@ func (group *walkGroup) walk() error {
+ 			switch typed := declaration.(type) {
+ 			case *ast.FuncDecl:
+ 				if typed.Recv == nil {
++					group.definitions[typed.Name.Name]++
+ 					group.functions[typed.Name.Name] = append(group.functions[typed.Name.Name], typed)
+ 				}
+ 			case *ast.GenDecl:
+@@ -53,8 +66,10 @@ func (group *walkGroup) walk() error {
+ 			}
+ 		}
+ 	}
++	group.reachesInputs = group.reaches()
+ 	for _, held := range group.files {
+ 		packageScope := newWalkScope(group, held, nil)
++		packageScope.dotImported()
+ 		for _, declaration := range held.file.Decls {
+ 			if typed, ok := declaration.(*ast.GenDecl); ok && (typed.Tok == token.VAR || typed.Tok == token.TYPE) {
+ 				packageScope.collect(typed)
+@@ -72,6 +87,7 @@ func (group *walkGroup) walk() error {
+ 		for _, declaration := range held.file.Decls {
+ 			if typed, ok := declaration.(*ast.FuncDecl); ok && typed.Body != nil {
+ 				scope := newWalkScope(group, held, typed)
++				scope.constrained(typed.Type.TypeParams)
+ 				scope.collect(typed.Body)
+ 				scope.settle()
+ 				group.scopes = append(group.scopes, scope)
+@@ -119,12 +135,15 @@ func (group *walkGroup) walk() error {
+ 	}
+ }
+ 
+-// declare notes a package-level declaration's constants and variables.
++// declare notes a package-level declaration's constants and variables, and counts every name it defines.
+ func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
+-	if declaration.Tok != token.CONST && declaration.Tok != token.VAR {
+-		return
+-	}
+ 	for _, spec := range declaration.Specs {
++		if typeSpec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec {
++			group.definitions[typeSpec.Name.Name]++
++			if structure, isStruct := typeSpec.Type.(*ast.StructType); isStruct && ownFiles(structure) {
++				group.ownFiles[typeSpec.Name.Name] = true
++			}
++		}
+ 		valueSpec, isValueSpec := spec.(*ast.ValueSpec)
+ 		if !isValueSpec {
+ 			continue
+@@ -133,6 +152,7 @@ func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
+ 			if name.Name == "_" {
+ 				continue
+ 			}
++			group.definitions[name.Name]++
+ 			if declaration.Tok == token.VAR {
+ 				group.variables[name.Name] = true
+ 				continue
+@@ -146,6 +166,23 @@ func (group *walkGroup) declare(declaration *ast.GenDecl, held walkFile) {
+ 	}
+ }
+ 
++// reaches says a file of the group imports build_cache, or a package whose reading reaches it.
++func (group *walkGroup) reaches() bool {
++	for _, held := range group.files {
++		for _, spec := range held.file.Imports {
++			importPath, unquoteError := strconv.Unquote(spec.Path.Value)
++			if unquoteError != nil {
++				continue
++			}
++			imported := group.imported[importPath]
++			if importPath == BuildCacheImport || imported != nil && imported.ReachesInputs {
++				return true
++			}
++		}
++	}
++	return false
++}
++
+ // initialized notes a package-level variable's initializer as one of its assignments.
+ func (group *walkGroup) initialized(scope *walkScope, spec *ast.ValueSpec) {
+ 	for index, name := range spec.Names {
+diff --git a/go/command/steward/unit_key/build_sites/walk_group_lists.go b/go/command/steward/unit_key/build_sites/walk_group_lists.go
+index 71b25b0d29..35e8821719 100644
+--- a/go/command/steward/unit_key/build_sites/walk_group_lists.go
++++ b/go/command/steward/unit_key/build_sites/walk_group_lists.go
+@@ -14,13 +14,15 @@ func (group *walkGroup) variableList(name string) walkList {
+ 	assignments := group.variableAssignments[name]
+ 	list := walkList{parameter: -1, why: "a package variable"}
+ 	switch {
+-	case len(assignments) != 1 || assignments[0].value == nil || assignments[0].result >= 0 || group.addressTaken[name]:
++	case group.definitions[name] != 1 || len(assignments) != 1 || assignments[0].value == nil ||
++		assignments[0].result >= 0 || group.addressTaken[name]:
+ 	case ast.IsExported(name):
+ 		list.why = "an exported package variable, which any package can change"
+ 	case group.changed[name] != "":
+ 		list.why = "a package variable " + group.changed[name] + " does more than read"
+ 	default:
+ 		list = assignments[0].scope.list(assignments[0].value, assignments[0].place, 0)
++		list.named = list.why == ""
+ 	}
+ 	group.variableLists[name] = list
+ 	return list
+@@ -36,7 +38,7 @@ func (group *walkGroup) functionList(name string) walkList {
+ 	// A function reached from its own list reads as one it can't read, and so does the list.
+ 	group.functionLists[name] = unread
+ 	declarations := group.functions[name]
+-	if len(declarations) != 1 {
++	if len(declarations) != 1 || group.definitions[name] != 1 {
+ 		return unread
+ 	}
+ 	for _, scope := range group.scopes {
+diff --git a/go/command/steward/unit_key/build_sites/walk_lists_test.go b/go/command/steward/unit_key/build_sites/walk_lists_test.go
+index ddedabdfd8..3e412d9e71 100644
+--- a/go/command/steward/unit_key/build_sites/walk_lists_test.go
++++ b/go/command/steward/unit_key/build_sites/walk_lists_test.go
+@@ -234,9 +234,8 @@ func TestAReadingHoldsOnlyTheListsAnImportCanMean(test *testing.T) {
+ }
+ 
+ // A list with an element assigned after it's made isn't the list it was made as: a local's is unread, and an element of
+-// a product's own Files is a site no list names, whether it's assigned, copied over, or in a slice of them. Mutants: a
+-// local's element assigned and not asked about, and LLocal and LCopied read a/one.txt; an element of Files passed over,
+-// and its three sites are missing.
++// a product's own Files is a site no list names, whether it's assigned, copied over, or in a slice of them. Mutant: an
++// element of Files assigned and passed over, and LElement's site is missing.
+ func TestBuildSiteAListWithAnElementAssignedIsUnread(test *testing.T) {
+ 	test.Parallel()
+ 	source := "package fixture\n\n" + buildSiteFixtureImports + `
+diff --git a/go/command/steward/unit_key/build_sites/walk_scope.go b/go/command/steward/unit_key/build_sites/walk_scope.go
+index 2c3dbe7e2c..948c2328fb 100644
+--- a/go/command/steward/unit_key/build_sites/walk_scope.go
++++ b/go/command/steward/unit_key/build_sites/walk_scope.go
+@@ -42,12 +42,15 @@ type walkScope struct {
+ 	runs map[string]token.Pos
+ 	// inputs are the places the function gives a product's Inputs.Files paths (inputsSite).
+ 	inputs []walkInputs
++	// filesUses are the places the function uses a product's Files other than to give it a value.
++	filesUses []walkFilesUse
+ }
+ 
+-// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
+-// a file that imports build_cache, the Files of a build_cache.Inputs composite literal, or the declaration of a type
+-// whose literals give them unseen (holdsInputs). value is what they're given, nil for a declaration and for a literal
+-// that names no field, whose Files are never read by their place in the struct. field is the assignment's
++// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment,
++// the Files of a build_cache.Inputs composite literal, a use of `<inputs>.Files` something can write it through
++// (usedFiles), or the declaration of a type whose literals give them unseen (holdsInputs). value is what they're given,
++// nil where the source doesn't pair one with them: a declaration, a use, an assignment of a call's several results, and
++// a literal that names no field, whose Files are never read by their place in the struct. field is the assignment's
+ // `<inputs>.Files`, nil for any other, and place the innermost function literal it sits in.
+ type walkInputs struct {
+ 	written ast.Node
+@@ -71,7 +74,9 @@ type walkLocal struct {
+ 	literalParameter bool
+ 	rangeVariable    bool
+ 	addressTaken     bool
+-	elementsWritten  bool // some code assigns an element of the list it holds
++	elementsWritten  bool     // some code assigns an element of the list it holds
++	declarations     int      // how many places declare a local of the name
++	declaredType     ast.Expr // the type written at the last of them, nil for none
+ 	assignments      []walkAssignment
+ }
+ 
+@@ -107,6 +112,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
+ 		for _, field := range declaration.Recv.List {
+ 			for _, name := range field.Names {
+ 				scope.local(name.Name).receiver = true
++				scope.declareTyped(name.Name, field.Type)
+ 			}
+ 		}
+ 	}
+@@ -117,6 +123,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
+ 			if position < len(field.Names) {
+ 				scope.parameters[field.Names[position].Name] = index
+ 				scope.local(field.Names[position].Name).parameter = index
++				scope.declareTyped(field.Names[position].Name, field.Type)
+ 			}
+ 			if _, variadic := field.Type.(*ast.Ellipsis); variadic {
+ 				scope.variadic = index
+@@ -129,6 +136,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
+ 			for _, name := range field.Names {
+ 				local := scope.local(name.Name)
+ 				local.assignments = append(local.assignments, walkAssignment{result: -1, why: "a named result"})
++				scope.declareTyped(name.Name, field.Type)
+ 			}
+ 		}
+ 	}
+@@ -177,6 +185,7 @@ func (scope *walkScope) collect(root ast.Node) {
+ 				for _, field := range fields.List {
+ 					for _, name := range field.Names {
+ 						scope.local(name.Name).literalParameter = true
++						scope.declareTyped(name.Name, field.Type)
+ 					}
+ 				}
+ 			}
+@@ -222,6 +231,19 @@ func (scope *walkScope) collect(root ast.Node) {
+ 			if scope.holdsInputs(typed.Type) {
+ 				scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
+ 			}
++			scope.constrained(typed.TypeParams)
++			if scope.declaration != nil || place != nil {
++				// A type a function declares hides a package of its name, whose functions its methods could stand for.
++				local := scope.local(typed.Name.Name)
++				local.assignments = append(local.assignments, walkAssignment{result: -1, place: place, why: "a type"})
++				scope.declareTyped(typed.Name.Name, nil)
++			}
++		case *ast.StructType:
++			if scope.group.reachesInputs && shapedAsInputs(typed) {
++				scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
++			}
++		case *ast.SelectorExpr:
++			scope.usedFiles(typed, stack, place)
+ 		case *ast.SendStmt:
+ 			scope.escaped(typed.Value)
+ 		case *ast.ValueSpec:
+@@ -232,16 +254,7 @@ func (scope *walkScope) collect(root ast.Node) {
+ 			for _, expression := range typed.Lhs {
+ 				scope.writtenElement(typed, expression, place)
+ 			}
+-			if typed.Tok == token.ASSIGN && len(typed.Lhs) == len(typed.Rhs) && scope.importsBuildCache() {
+-				for index, expression := range typed.Lhs {
+-					if field, isField := expression.(*ast.SelectorExpr); isField && field.Sel.Name == "Files" {
+-						scope.inputs = append(
+-							scope.inputs,
+-							walkInputs{written: typed, value: typed.Rhs[index], field: field, place: place},
+-						)
+-					}
+-				}
+-			}
++			scope.givenFiles(typed, typed.Lhs, typed.Rhs, place)
+ 			for index, expression := range typed.Lhs {
+ 				selector, ok := expression.(*ast.SelectorExpr)
+ 				if !ok || selector.Sel.Name != "Dir" {
+@@ -264,9 +277,14 @@ func (scope *walkScope) collect(root ast.Node) {
+ 			}
+ 		case *ast.RangeStmt:
+ 			for _, expression := range []ast.Expr{typed.Key, typed.Value} {
++				if expression != nil {
++					scope.writtenElement(typed, expression, place)
++					scope.givenFiles(typed, []ast.Expr{expression}, nil, place)
++				}
+ 				if name, ok := expression.(*ast.Ident); ok && name.Name != "_" {
+ 					if typed.Tok == token.DEFINE {
+ 						scope.local(name.Name).rangeVariable = true
++						scope.declareTyped(name.Name, nil)
+ 					} else {
+ 						scope.assigned[name.Name] = append(
+ 							scope.assigned[name.Name],
+@@ -376,6 +394,10 @@ func (scope *walkScope) assignment(statement *ast.AssignStmt, place *ast.FuncLit
+ 		if statement.Tok == token.DEFINE {
+ 			local := scope.local(name.Name)
+ 			local.assignments = append(local.assignments, assignment)
++			scope.declareTyped(name.Name, nil)
++			if assignment.value != nil && assignment.result < 0 {
++				local.declaredType = writtenType(assignment.value)
++			}
+ 		} else {
+ 			scope.assigned[name.Name] = append(scope.assigned[name.Name], assignment)
+ 		}
+@@ -409,6 +431,10 @@ func (scope *walkScope) declared(declaration *ast.GenDecl, place *ast.FuncLit) {
+ 			}
+ 			local := scope.local(name.Name)
+ 			local.assignments = append(local.assignments, assignment)
++			scope.declareTyped(name.Name, valueSpec.Type)
++			if valueSpec.Type == nil && assignment.value != nil && assignment.result < 0 {
++				local.declaredType = writtenType(assignment.value)
++			}
+ 		}
+ 	}
+ }
+@@ -446,6 +472,7 @@ func (scope *walkScope) settle() {
+ 		}
+ 	}
+ 	scope.settleMentions()
++	scope.settleFilesUses()
+ }
+ 
+ // returnsBuilt says whether the function returns, and every return's first result is a built path.
+@@ -551,6 +578,9 @@ func (scope *walkScope) identifier(name string, place *ast.FuncLit, depth int) w
+ 		if constant.value == nil {
+ 			return unreadValue("an iota constant")
+ 		}
++		if scope.group.definitions[name] > 1 {
++			return unreadValue("a constant defined more than once")
++		}
+ 		return constant.scope.value(constant.value, nil, depth+1)
+ 	}
+ 	if scope.group.variables[name] {
+@@ -784,9 +814,10 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
+ 			case value.Why != "":
+ 				return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
+ 			}
++			followed.local = true
+ 			return followed
+ 		}
+-		if typed.Name == "nil" {
++		if typed.Name == "nil" && scope.predeclared("nil") {
+ 			return walkList{parameter: -1}
+ 		}
+ 		if _, constant := scope.group.constants[typed.Name]; !constant && scope.group.variables[typed.Name] &&
+@@ -808,10 +839,8 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
+ 		}
+ 		return list
+ 	case *ast.CallExpr:
+-		if function, ok := typed.Fun.(*ast.Ident); ok && function.Name == "append" && len(typed.Args) > 0 {
+-			if _, local := scope.locals["append"]; !local {
+-				return scope.appended(typed, place, depth)
+-			}
++		if scope.builtin(typed, "append") && len(typed.Args) > 0 {
++			return scope.added(scope.list(typed.Args[0], place, depth+1), typed, place, depth)
+ 		}
+ 		importPath, name, own, ok := scope.callee(typed.Fun)
+ 		if ok && !own && importPath == "slices" && name == "Clone" && len(typed.Args) == 1 {
+@@ -835,9 +864,9 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
+ 	return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
+ }
+ 
+-// appended reads append(base, elements...): base's list, then each element, the last a spread when it's written so.
+-func (scope *walkScope) appended(call *ast.CallExpr, place *ast.FuncLit, depth int) walkList {
+-	parts := []walkList{scope.list(call.Args[0], place, depth+1)}
++// added reads append(base, elements...): base's list, then each element, the last a spread when it's written so.
++func (scope *walkScope) added(base walkList, call *ast.CallExpr, place *ast.FuncLit, depth int) walkList {
++	parts := []walkList{base}
+ 	rest := call.Args[1:]
+ 	var spread ast.Expr
+ 	if call.Ellipsis.IsValid() && len(rest) > 0 {
+@@ -894,6 +923,9 @@ func (scope *walkScope) variadicList(call *ast.CallExpr, index int, place *ast.F
+ 	}
+ 	list.partial = spreadList.partial || spreadList.parameter >= 0
+ 	list.opaque = spreadList.opaque
++	if spreadList.named && spreadList.local {
++		spreadList.why = "a list written elsewhere that a local holds"
++	}
+ 	if spreadList.why != "" {
+ 		// A spread it can't read is one argument, said why.
+ 		value := unreadValue(spreadList.why)
+@@ -1144,16 +1176,47 @@ func (scope *walkScope) fillSite(
+ 	return site, parameters
+ }
+ 
+-// importsBuildCache says the scope's file imports build_cache, whose Inputs a `.Files` assignment there gives paths.
+-// The walker reads types by syntax alone, so any value's Files assigned in such a file is read as a product's: one
+-// that isn't names paths the key is then held to, which keys more, never less.
+-func (scope *walkScope) importsBuildCache() bool {
+-	for _, importPath := range scope.file.imports {
+-		if importPath == BuildCacheImport {
+-			return true
++// dotImported notes a dot import of build_cache as a site: its Inputs are then written with nothing that says whose
++// they are.
++func (scope *walkScope) dotImported() {
++	for _, spec := range scope.file.file.Imports {
++		importPath, unquoteError := strconv.Unquote(spec.Path.Value)
++		if unquoteError == nil && importPath == BuildCacheImport && spec.Name != nil && spec.Name.Name == "." {
++			scope.inputs = append(scope.inputs, walkInputs{written: spec})
+ 		}
+ 	}
+-	return false
++}
++
++// constrained reads a function's or a type's own type parameters. One that can be build_cache.Inputs is a site: a
++// literal of it gives a product its Files under the parameter's name. Each hides a package of its name.
++func (scope *walkScope) constrained(parameters *ast.FieldList) {
++	if parameters == nil {
++		return
++	}
++	for _, field := range parameters.List {
++		if scope.holdsInputs(field.Type) {
++			scope.inputs = append(scope.inputs, walkInputs{written: field})
++		}
++		for _, name := range field.Names {
++			local := scope.local(name.Name)
++			local.assignments = append(local.assignments, walkAssignment{result: -1, why: "a type parameter"})
++		}
++	}
++}
++
++// inputsFields are build_cache.Inputs' fields in their order, held to the type itself by a test.
++var inputsFields = []string{"Name", "Files", "Flags", "Toolchain", "Modules", "Unreached"}
++
++// shapedAsInputs says a struct type has the fields of build_cache.Inputs: a value of it becomes one with no type
++// written, or by a conversion in another package.
++func shapedAsInputs(structure *ast.StructType) bool {
++	names := []string{}
++	for _, field := range structure.Fields.List {
++		for _, name := range field.Names {
++			names = append(names, name.Name)
++		}
++	}
++	return slices.Equal(names, inputsFields)
+ }
+ 
+ // inputsType says a composite literal's type is build_cache.Inputs, written through the file's import of it.
+@@ -1169,8 +1232,8 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
+ // holdsInputs says a declared type is build_cache.Inputs under another name, a list, an array, a map or a pointer of
+ // them, or a struct that embeds one, however deep. Code can give such a type's Files with build_cache.Inputs nowhere in
+ // it, here or in a package that imports the type, by a literal or, through an embedded field, as a field of its own, so
+-// the declaration itself is the site, one the walker can't read. A struct's named field is none: its literal writes the
+-// type.
++// the declaration itself is the site, one the walker can't read. An interface that names it is one too, since a type
++// parameter it constrains can be it. A struct's named field is none: its literal writes the type.
+ func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
+ 	switch typed := expression.(type) {
+ 	case *ast.ArrayType:
+@@ -1185,6 +1248,12 @@ func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
+ 		return slices.ContainsFunc(typed.Fields.List, func(field *ast.Field) bool {
+ 			return len(field.Names) == 0 && scope.holdsInputs(field.Type)
+ 		})
++	case *ast.InterfaceType:
++		return slices.ContainsFunc(typed.Methods.List, func(field *ast.Field) bool {
++			return len(field.Names) == 0 && scope.holdsInputs(field.Type)
++		})
++	case *ast.BinaryExpr:
++		return scope.holdsInputs(typed.X) || scope.holdsInputs(typed.Y)
+ 	}
+ 	return scope.inputsType(expression)
+ }
+@@ -1235,6 +1304,9 @@ func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
+ 	if !adds {
+ 		return Site{}, false
+ 	}
++	if list.local {
++		list = walkList{parameter: -1, why: "a list a local holds"}
++	}
+ 	site := Site{
+ 		File:     scope.file.name,
+ 		Line:     scope.group.fileSet.Position(record.written.Pos()).Line,
+@@ -1270,13 +1342,9 @@ func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
+ 	}
+ 	if call, isCall := record.value.(*ast.CallExpr); isCall && record.field != nil && len(call.Args) > 0 &&
+ 		sameField(call.Args[0], record.field) {
+-		if function, isName := call.Fun.(*ast.Ident); isName && function.Name == "append" {
+-			if _, local := scope.locals["append"]; !local {
+-				appended := *call
+-				appended.Args = append([]ast.Expr{&ast.Ident{Name: "nil"}}, call.Args[1:]...)
+-				list := scope.appended(&appended, record.place, 0)
+-				return list, len(list.values) > 0 || list.why != "" || list.partial || list.opaque != ""
+-			}
++		if scope.builtin(call, "append") {
++			list := scope.added(walkList{parameter: -1}, call, record.place, 0)
++			return list, len(list.values) > 0 || list.why != "" || list.partial || list.opaque != ""
+ 		}
+ 		importPath, name, own, resolved := scope.callee(call.Fun)
+ 		if resolved && !own && importPath == "slices" && name == "Clone" && len(call.Args) == 1 {
+@@ -1288,7 +1356,7 @@ func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
+ 
+ // sameField says expression is field: a selector of the same name on the same variable.
+ func sameField(expression ast.Expr, field *ast.SelectorExpr) bool {
+-	selector, isSelector := expression.(*ast.SelectorExpr)
++	selector, isSelector := ast.Unparen(expression).(*ast.SelectorExpr)
+ 	if !isSelector || selector.Sel.Name != field.Sel.Name {
+ 		return false
+ 	}
+diff --git a/go/command/steward/unit_key/build_sites/walk_scope_lists.go b/go/command/steward/unit_key/build_sites/walk_scope_lists.go
+index 8b30585261..3fdba38303 100644
+--- a/go/command/steward/unit_key/build_sites/walk_scope_lists.go
++++ b/go/command/steward/unit_key/build_sites/walk_scope_lists.go
+@@ -1,9 +1,6 @@
+ package build_sites
+ 
+-import (
+-	"fmt"
+-	"go/ast"
+-)
++import "go/ast"
+ 
+ // A list a package writes out once is read wherever it's named: a function that only returns it, and a package-level
+ // variable nothing can change. The rule is by syntax, so it holds a variable to uses that can only read it. Anything
+@@ -74,30 +71,34 @@ func declares(spec *ast.ValueSpec, name *ast.Ident) bool {
+ // readsList says the mention can only read the variable: a range over it, its length, a spread append copies from, or
+ // an argument of one of listReaders. The list append adds to isn't one, since what append returns can share its array.
+ func (scope *walkScope) readsList(mention walkMention) bool {
+-	if mention.reader == nil {
+-		return mention.read
++	return mention.read || scope.readsArgument(mention.reader, mention.name)
++}
++
++// readsArgument says a call can only read the list it's given as argument, and false for no call.
++func (scope *walkScope) readsArgument(call *ast.CallExpr, argument ast.Expr) bool {
++	if call == nil {
++		return false
+ 	}
+-	arguments := mention.reader.Args
+ 	switch {
+-	case scope.builtin(mention.reader, "len"):
++	case scope.builtin(call, "len"):
+ 		return true
+-	case scope.builtin(mention.reader, "append"):
+-		return len(arguments) > 1 && mention.reader.Ellipsis.IsValid() &&
+-			arguments[len(arguments)-1] == ast.Expr(mention.name)
++	case scope.builtin(call, "append"):
++		return len(call.Args) > 1 && call.Ellipsis.IsValid() && call.Args[len(call.Args)-1] == argument
+ 	}
+-	importPath, name, own, resolved := scope.callee(mention.reader.Fun)
++	importPath, name, own, resolved := scope.callee(call.Fun)
+ 	return resolved && !own && importPath == "slices" && listReaders[name]
+ }
+ 
+-// builtin says a call is of the language's own function by that name, which no local or package function hides.
++// builtin says a call is of the language's own function by that name.
+ func (scope *walkScope) builtin(call *ast.CallExpr, name string) bool {
+ 	function, isName := call.Fun.(*ast.Ident)
+-	if !isName || function.Name != name || scope.group.variables[name] {
+-		return false
+-	}
++	return isName && function.Name == name && scope.predeclared(name)
++}
++
++// predeclared says a name is the language's own: nothing the package or the function declares hides it.
++func (scope *walkScope) predeclared(name string) bool {
+ 	_, local := scope.locals[name]
+-	_, declared := scope.group.functions[name]
+-	return !local && !declared
++	return !local && scope.group.definitions[name] == 0
+ }
+ 
+ // settleMentions notes each package-level variable the scope does anything with but read, by the first place it does.
+@@ -106,8 +107,7 @@ func (scope *walkScope) settleMentions() {
+ 		if scope.group.changed[mention.name.Name] != "" || scope.readsList(mention) {
+ 			continue
+ 		}
+-		position := scope.group.fileSet.Position(mention.name.Pos())
+-		scope.group.changed[mention.name.Name] = fmt.Sprintf("%s:%d", scope.file.name, position.Line)
++		scope.group.changed[mention.name.Name] = scope.placeOf(mention.name)
+ 	}
+ }
+ 
+@@ -121,6 +121,9 @@ func (scope *walkScope) writtenElement(written ast.Node, assigned ast.Expr, plac
+ 			target = typed.X
+ 			continue
+ 		case *ast.IndexExpr:
++			if indexedByString(typed) {
++				return // a map's element
++			}
+ 			target, element = typed.X, true
+ 			continue
+ 		case *ast.SliceExpr:
+@@ -131,8 +134,8 @@ func (scope *walkScope) writtenElement(written ast.Node, assigned ast.Expr, plac
+ 				scope.elementsWritten[typed.Name] = true
+ 			}
+ 		case *ast.SelectorExpr:
+-			if element && typed.Sel.Name == "Files" && scope.importsBuildCache() {
+-				scope.inputs = append(scope.inputs, walkInputs{written: written, place: place})
++			if element && scope.productFiles(typed) != nil {
++				scope.inputs = append(scope.inputs, walkInputs{written: written, field: typed, place: place})
+ 			}
+ 		}
+ 		return
+@@ -142,7 +145,9 @@ func (scope *walkScope) writtenElement(written ast.Node, assigned ast.Expr, plac
+ // calledList is the list a resolved call returns: the package's own function's, or an imported package's.
+ func (scope *walkScope) calledList(importPath, name string, own bool) walkList {
+ 	if own {
+-		return scope.group.functionList(name)
++		list := scope.group.functionList(name)
++		list.named = list.why == ""
++		return list
+ 	}
+ 	held := scope.group.imported[importPath]
+ 	if held == nil {
+@@ -152,7 +157,7 @@ func (scope *walkScope) calledList(importPath, name string, own bool) walkList {
+ 	if !found {
+ 		return walkList{parameter: -1, why: "a function result"}
+ 	}
+-	list := walkList{parameter: -1}
++	list := walkList{parameter: -1, named: true}
+ 	for _, text := range texts {
+ 		list.values = append(list.values, knownValue(text))
+ 	}
+@@ -194,6 +199,8 @@ func joined(parts []walkList) walkList {
+ 		if whole.why == "" {
+ 			whole.why = part.why
+ 		}
++		whole.local = whole.local || part.local
++		whole.named = whole.named || part.named
+ 		whole.values = append(whole.values, part.values...)
+ 	}
+ 	return whole
+diff --git a/go/command/steward/unit_key/build_sites/walk_scope_types.go b/go/command/steward/unit_key/build_sites/walk_scope_types.go
+new file mode 100644
+index 0000000000..96ebc1bbff
+--- /dev/null
++++ b/go/command/steward/unit_key/build_sites/walk_scope_types.go
+@@ -0,0 +1,91 @@
++package build_sites
++
++import (
++	"go/ast"
++	"go/token"
++	"slices"
++	"strings"
++)
++
++// A field named Files is a product's unless the source says otherwise, and it says so in two ways: the value it's a
++// field of is declared in its function as a type with a Files of its own, or its Files is indexed by a string, which no
++// list is. A value whose type the function doesn't write is taken for a product's inputs.
++
++// checkoutImports begins the import path of every package of build_cache's module.
++var checkoutImports = strings.TrimSuffix(BuildCacheImport, "go/compiler/build_cache")
++
++// anothersFiles says a field's value isn't a product's inputs, by the one type the function declares it with.
++func (scope *walkScope) anothersFiles(field *ast.SelectorExpr) bool {
++	name, isName := ast.Unparen(field.X).(*ast.Ident)
++	if !isName {
++		return false
++	}
++	local, declared := scope.locals[name.Name]
++	if !declared || local.declarations != 1 || local.declaredType == nil {
++		return false
++	}
++	declaredType := ast.Unparen(local.declaredType)
++	if pointer, isPointer := declaredType.(*ast.StarExpr); isPointer {
++		declaredType = ast.Unparen(pointer.X)
++	}
++	switch typed := declaredType.(type) {
++	case *ast.StructType:
++		return ownFiles(typed)
++	case *ast.Ident:
++		_, isLocal := scope.locals[typed.Name]
++		return !isLocal && scope.group.definitions[typed.Name] == 1 && scope.group.ownFiles[typed.Name]
++	case *ast.SelectorExpr:
++		importPath := scope.imported(typed.X)
++		imported := scope.group.imported[importPath]
++		switch {
++		case importPath == "" || importPath == BuildCacheImport:
++			return false
++		case imported != nil:
++			return !imported.ReachesInputs || imported.OwnFiles[typed.Sel.Name]
++		}
++		// A package outside the checkout imports nothing of it.
++		return !strings.HasPrefix(importPath, checkoutImports)
++	}
++	return false
++}
++
++// ownFiles says a struct type has a field of its own named Files and isn't build_cache.Inputs' shape: a selector takes
++// a struct's own field before one it embeds.
++func ownFiles(structure *ast.StructType) bool {
++	return !shapedAsInputs(structure) && slices.ContainsFunc(structure.Fields.List, func(field *ast.Field) bool {
++		return slices.ContainsFunc(field.Names, func(name *ast.Ident) bool { return name.Name == "Files" })
++	})
++}
++
++// indexedByString says an expression is an index by a constant string, which only a map takes.
++func indexedByString(expression ast.Node) bool {
++	indexed, isIndexed := expression.(*ast.IndexExpr)
++	if !isIndexed {
++		return false
++	}
++	index, isLiteral := indexed.Index.(*ast.BasicLit)
++	return isLiteral && index.Kind == token.STRING
++}
++
++// declareTyped notes a declaration of the local named name with the type written there, nil for none.
++func (scope *walkScope) declareTyped(name string, declaredType ast.Expr) {
++	local := scope.local(name)
++	local.declarations++
++	local.declaredType = declaredType
++}
++
++// writtenType is the type an expression's own syntax gives it: a literal's, a pointer to one's or an assertion's, and
++// nil for any other expression.
++func writtenType(expression ast.Expr) ast.Expr {
++	switch typed := ast.Unparen(expression).(type) {
++	case *ast.CompositeLit:
++		return typed.Type
++	case *ast.TypeAssertExpr:
++		return typed.Type
++	case *ast.UnaryExpr:
++		if literal, isLiteral := ast.Unparen(typed.X).(*ast.CompositeLit); isLiteral && typed.Op == token.AND {
++			return literal.Type
++		}
++	}
++	return nil
++}
+diff --git a/go/command/steward/unit_key/build_sites/walk_scope_uses.go b/go/command/steward/unit_key/build_sites/walk_scope_uses.go
+new file mode 100644
+index 0000000000..df6bab78d0
+--- /dev/null
++++ b/go/command/steward/unit_key/build_sites/walk_scope_uses.go
+@@ -0,0 +1,160 @@
++package build_sites
++
++import (
++	"fmt"
++	"go/ast"
++	"go/token"
++	"slices"
++)
++
++// A list is what it was made as only while nothing can write to it, and Go lets a slice be written through any other
++// name for it. So a product's Files are believed only where they're written in place, or made there from a list no code
++// can change: a function that only returns one, or a package variable every use of which reads it (readsList). A list
++// a local holds is never believed, whatever is done with it, and neither is a product's own Files once anything but a
++// read can reach them.
++
++// A walkFilesUse is a place code uses a product's Files other than to give it a value: the field, the expression as
++// it's used, its parentheses with it, what that sits in, and the innermost function literal.
++type walkFilesUse struct {
++	field  *ast.SelectorExpr
++	used   ast.Expr
++	within []ast.Node
++	place  *ast.FuncLit
++}
++
++// placeOf is where code sits, as "<file>:<line>".
++func (scope *walkScope) placeOf(written ast.Node) string {
++	return fmt.Sprintf("%s:%d", scope.file.name, scope.group.fileSet.Position(written.Pos()).Line)
++}
++
++// productFiles is the `<value>.Files` an expression is, its parentheses off, where the package's code can hold a
++// product's inputs, and nil for anything else. The walker reads types by syntax alone, so any value's Files there is
++// read as a product's: one that isn't names paths the key is then held to, which keys more, never less.
++func (scope *walkScope) productFiles(expression ast.Expr) *ast.SelectorExpr {
++	field, isField := ast.Unparen(expression).(*ast.SelectorExpr)
++	if !isField || field.Sel.Name != "Files" || !scope.group.reachesInputs || scope.imported(field.X) != "" {
++		return nil
++	}
++	return field
++}
++
++// givenFiles notes each product's Files an assignment or a range gives a value: the value beside it, or none where the
++// two sides don't pair (`inputs.Files, err = listed()`), which is a site the walker can't read.
++func (scope *walkScope) givenFiles(written ast.Node, targets, values []ast.Expr, place *ast.FuncLit) {
++	for index, target := range targets {
++		field := scope.productFiles(target)
++		if field == nil {
++			continue
++		}
++		record := walkInputs{written: written, field: field, place: place}
++		if len(targets) == len(values) {
++			record.value = values[index]
++		}
++		scope.inputs = append(scope.inputs, record)
++	}
++}
++
++// usedFiles notes a use of a product's Files that may do more than read it: handed to a function, given to anything
++// under another name, sliced, returned, or its address or an element's taken. Whatever holds it then can give the
++// product a path no other site shows. An assignment to it is givenFiles', and one to an element writtenElement's.
++func (scope *walkScope) usedFiles(field *ast.SelectorExpr, stack []ast.Node, place *ast.FuncLit) {
++	if scope.productFiles(field) == nil {
++		return
++	}
++	used, within := outOfParentheses(field, stack[:len(stack)-1])
++	if len(within) == 0 {
++		return
++	}
++	switch parent := within[len(within)-1].(type) {
++	case *ast.AssignStmt:
++		if slices.Contains(parent.Lhs, used) {
++			return
++		}
++	case *ast.RangeStmt, *ast.BinaryExpr:
++		return // read, compared, or given by givenFiles
++	case *ast.CallExpr:
++		if parent.Fun == used {
++			return // a method of the name
++		}
++	case *ast.IndexExpr:
++		_, above := outOfParentheses(parent, within[:len(within)-1])
++		if len(above) == 0 || !takesAddress(above[len(above)-1]) {
++			return // an element read, or assigned
++		}
++	}
++	if indexedByString(within[len(within)-1]) {
++		return
++	}
++	scope.filesUses = append(
++		scope.filesUses,
++		walkFilesUse{field: field, used: used, within: slices.Clone(within), place: place},
++	)
++}
++
++// outOfParentheses is an expression with the parentheses it sits in, and what those sit in.
++func outOfParentheses(expression ast.Expr, within []ast.Node) (ast.Expr, []ast.Node) {
++	outer, above := expression, within
++	for len(above) > 0 {
++		parenthesized, isParenthesized := above[len(above)-1].(*ast.ParenExpr)
++		if !isParenthesized {
++			break
++		}
++		outer, above = parenthesized, above[:len(above)-1]
++	}
++	return outer, above
++}
++
++func takesAddress(parent ast.Node) bool {
++	unary, isUnary := parent.(*ast.UnaryExpr)
++	return isUnary && unary.Op == token.AND
++}
++
++// settleFilesUses keeps the places that give another type's Files a value out of the scope's inputs (anothersFiles),
++// and makes a site the walker can't read of each use of a product's Files that does more than read it. Both wait until
++// every local is known, since a local hides a package or a builtin of its name.
++func (scope *walkScope) settleFilesUses() {
++	scope.inputs = slices.DeleteFunc(scope.inputs, func(record walkInputs) bool {
++		return record.field != nil && scope.anothersFiles(record.field)
++	})
++	for _, use := range scope.filesUses {
++		parent := use.within[len(use.within)-1]
++		call, _ := parent.(*ast.CallExpr)
++		if scope.anothersFiles(use.field) || scope.copiesItself(use) || scope.addsToItself(use) ||
++			scope.readsArgument(call, use.used) || scope.writesElement(use.field) {
++			continue
++		}
++		scope.inputs = append(scope.inputs, walkInputs{written: parent, field: use.field, place: use.place})
++	}
++}
++
++// writesElement says a place already noted assigns an element of field, whatever slice of it that element is reached
++// through.
++func (scope *walkScope) writesElement(field *ast.SelectorExpr) bool {
++	return slices.ContainsFunc(scope.inputs, func(record walkInputs) bool { return record.field == field })
++}
++
++// copiesItself says a use is the whole value the same field is given back, which adds nothing.
++func (scope *walkScope) copiesItself(use walkFilesUse) bool {
++	statement, isAssignment := use.within[len(use.within)-1].(*ast.AssignStmt)
++	if !isAssignment || statement.Tok != token.ASSIGN || len(statement.Lhs) != len(statement.Rhs) {
++		return false
++	}
++	field := scope.productFiles(statement.Lhs[slices.Index(statement.Rhs, use.used)])
++	return field != nil && sameField(use.field, field)
++}
++
++// addsToItself says a use is the list an append adds to where the same field is given what it returns, which
++// inputsList reads.
++func (scope *walkScope) addsToItself(use walkFilesUse) bool {
++	if len(use.within) < 2 {
++		return false
++	}
++	call, isCall := use.within[len(use.within)-1].(*ast.CallExpr)
++	statement, isAssignment := use.within[len(use.within)-2].(*ast.AssignStmt)
++	if !isCall || !isAssignment || !scope.builtin(call, "append") || len(call.Args) == 0 || call.Args[0] != use.used ||
++		statement.Tok != token.ASSIGN || len(statement.Lhs) != len(statement.Rhs) {
++		return false
++	}
++	field := scope.productFiles(statement.Lhs[slices.Index(statement.Rhs, ast.Expr(call))])
++	return field != nil && sameField(use.field, field)
++}
+diff --git a/go/command/steward/unit_key/build_sites/walk_value.go b/go/command/steward/unit_key/build_sites/walk_value.go
+index 51c5ba24c1..a595c99db3 100644
+--- a/go/command/steward/unit_key/build_sites/walk_value.go
++++ b/go/command/steward/unit_key/build_sites/walk_value.go
+@@ -26,6 +26,10 @@ type walkList struct {
+ 	partial   bool // a parameter of the named function feeds part of it
+ 	opaque    string
+ 	why       string // the list can't be read, and why
++	// local says a local holds the list or part of it, so other code of the function can have written it.
++	local bool
++	// named says part of the list is written out elsewhere, in a function or a package variable.
++	named bool
+ }
+ 
+ // walkDepth bounds a value's reading through locals and constants, so a cycle ends.
+diff --git a/go/compiler/native/source_lines_products_test.go b/go/compiler/native/source_lines_products_test.go
+index 7ad9a17a9d..e6ee9c6649 100644
+--- a/go/compiler/native/source_lines_products_test.go
++++ b/go/compiler/native/source_lines_products_test.go
+@@ -7,6 +7,7 @@ import (
+ 	"os/exec"
+ 	"path/filepath"
+ 	goruntime "runtime"
++	"slices"
+ 	"strings"
+ 	"testing"
+ 
+@@ -121,7 +122,9 @@ func TestADebugReviewProductIsKeyedByItsProgram(test *testing.T) {
+ 	test.Parallel()
+ 	const program = "go/tests/oracle/testdata/review/agree/cwd.a"
+ 	inputs := debugReviewInputs(test, "../../../"+program, 0)
+-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(program, inputs.Files, func(root string) (string, error) {
++	if checkKeyError := compiler_inputs.CheckKeyMovesWith(program, slices.Clone(inputs.Files), func(
++		root string,
++	) (string, error) {
+ 		return build_cache.Key(root, inputs)
+ 	}); checkKeyError != nil {
+ 		test.Fatal(checkKeyError)
+@@ -269,7 +272,7 @@ func TestTheDebugCommandDriverIsKeyedByTheTestBinariesItCopies(test *testing.T)
+ 	}
+ 	inputs := debugProductInputs("debug-command-driver", native_runtime.Options{Debug: true})
+ 	const helper = "go/tests/helpers/child_guard/childguard.go"
+-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, append(inputs.Files, driver.Files...), func(
++	if checkKeyError := compiler_inputs.CheckKeyMovesWith(helper, slices.Concat(inputs.Files, driver.Files), func(
+ 		root string,
+ 	) (string, error) {
+ 		held, inputsError := debugCommandInputs(root)
+diff --git a/go/internal/flow/corpus_products_test.go b/go/internal/flow/corpus_products_test.go
+index a28a298bb9..3117194f67 100644
+--- a/go/internal/flow/corpus_products_test.go
++++ b/go/internal/flow/corpus_products_test.go
+@@ -7,6 +7,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
++	"slices"
+ 	"testing"
+ 
+ 	"github.com/system-inc/adamic/go/compiler/build_cache"
+@@ -46,7 +47,11 @@ func TestAFlowCorpusLoweringIsKeyedByItsProgram(test *testing.T) {
+ 		inputs := flowCorpusRemainderInputs(test, path)
+ 		for _, file := range edited {
+ 			key := func(root string) (string, error) { return build_cache.Key(root, inputs) }
+-			if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, key); checkKeyError != nil {
++			if checkKeyError := compiler_inputs.CheckKeyMovesWith(
++				file,
++				slices.Clone(inputs.Files),
++				key,
++			); checkKeyError != nil {
+ 				test.Errorf("%s: %v", path, checkKeyError)
+ 			}
+ 		}
+diff --git a/go/progress/census/latent/overlay_gate_test.go b/go/progress/census/latent/overlay_gate_test.go
+index c7a0d77263..e146eb62ab 100644
+--- a/go/progress/census/latent/overlay_gate_test.go
++++ b/go/progress/census/latent/overlay_gate_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"os/exec"
+ 	"path"
+ 	"path/filepath"
++	"slices"
+ 	"strconv"
+ 	"strings"
+ 	"testing"
+@@ -115,7 +116,9 @@ func TestTheLatentOverlayIsKeyedByThePackageItsSourcesImport(test *testing.T) {
+ 	test.Parallel()
+ 	inputs := latentCensusOverlayInputs(test)
+ 	const file = "go/progress/census/module_format/format.go"
+-	if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
++	if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, slices.Clone(inputs.Files), func(
++		root string,
++	) (string, error) {
+ 		return build_cache.Key(root, inputs)
+ 	}); checkKeyError != nil {
+ 		test.Fatal(checkKeyError)
+diff --git a/go/tests/oracle/count_products/key_test.go b/go/tests/oracle/count_products/key_test.go
+index bc5ac85b0d..ad9b4db21d 100644
+--- a/go/tests/oracle/count_products/key_test.go
++++ b/go/tests/oracle/count_products/key_test.go
+@@ -175,7 +175,7 @@ func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
+ // out of declaredFiles.
+ func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
+ 	test.Parallel()
+-	files := keying{}.inputs().Files
++	files := slices.Clone(keying{}.inputs().Files)
+ 	for _, want := range append(nativeFiles(), declaredFiles()...) {
+ 		if !slices.Contains(files, want) {
+ 			test.Errorf("a shard's key doesn't read %s as a file", want)
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index f3eedb8089..480be901b1 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -288,7 +288,9 @@ func TestTheMovesProductsAreKeyedByTheCodeThatBuildsThem(test *testing.T) {
+ 		"go/tests/oracle/oracle_test.go",
+ 		"go/tests/oracle/cache_test.go",
+ 	} {
+-		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
++		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, slices.Clone(inputs.Files), func(
++			root string,
++		) (string, error) {
+ 			return build_cache.Key(root, inputs)
+ 		}); checkKeyError != nil {
+ 			test.Error(checkKeyError)
+diff --git a/go/tests/oracle/record_union_slots_test.go b/go/tests/oracle/record_union_slots_test.go
+index 9a4afc75e2..bc2fb4c487 100644
+--- a/go/tests/oracle/record_union_slots_test.go
++++ b/go/tests/oracle/record_union_slots_test.go
+@@ -58,7 +58,9 @@ func TestTheRecordUnionSlotsProductIsKeyedByItsPrograms(test *testing.T) {
+ 		"go/tests/oracle/testdata/records_union_presence.a",
+ 		"go/tests/oracle/record_union_slots_test.go",
+ 	} {
+-		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, inputs.Files, func(root string) (string, error) {
++		if checkKeyError := compiler_inputs.CheckKeyMovesWith(file, slices.Clone(inputs.Files), func(
++			root string,
++		) (string, error) {
+ 			return build_cache.Key(root, inputs)
+ 		}); checkKeyError != nil {
+ 			test.Error(checkKeyError)
