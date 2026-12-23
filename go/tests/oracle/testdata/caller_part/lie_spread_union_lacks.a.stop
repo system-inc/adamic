@@ -1,0 +1,1 @@
+Refused 14:19 optional property v in { readonly kind: string; readonly v?: string; } absent from structural source None, which can hide fields
