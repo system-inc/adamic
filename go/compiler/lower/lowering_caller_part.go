@@ -619,6 +619,33 @@ func (lowering *lowering) builtAsHeld(literal *ast.Node, slot *checker.Type) boo
 		lowering.recordLiteralElement(literal) == nil
 }
 
+// callerPartUnboxed is a value of the caller's own, given where the caller's type is promised. A body reads it as the
+// type parameter's bound holds it, so for T extends { readonly v: string | number } from.v is a union's box, and a
+// T['v'] that's a string in this instance takes the string itself (#3zggwzt). Only a value the walk shows to be the
+// caller's is taken out of its box, since nothing here tests what it holds. A cast's operand keeps its box, which the
+// cast tests.
+func (lowering *lowering) callerPartUnboxed(node *ast.Node, value ir.Expression) ir.Expression {
+	if lowering.typeMapper == nil || value.Type() != ir.Union {
+		return value
+	}
+	parent := node.Parent
+	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
+		parent = parent.Parent
+	}
+	if parent != nil && (parent.Kind == ast.KindAsExpression || parent.Kind == ast.KindTypeAssertionExpression) {
+		return value
+	}
+	slot := lowering.slotType(node)
+	if slot == nil || !lowering.holdsCallerPart(slot) {
+		return value
+	}
+	held, known := lowering.representation(slot)
+	if !known || held == ir.Union || held == ir.Weak || lowering.newCallerPartWalk().value(node, slot) != nil {
+		return value
+	}
+	return ir.Narrow{Value: value, To: held}
+}
+
 // callerPartRefused is the stop. A value typed as wide as the constraint may be the caller's own, read somewhere the
 // walk doesn't follow, so it's not yet; anything narrower is one the body made, and is refused.
 func (lowering *lowering) callerPartRefused(node *ast.Node, found *callerPart) error {
