@@ -54,50 +54,50 @@ func jsonDecodeValidationCases() []jsonDecodeValidationCase {
 	return []jsonDecodeValidationCase{
 		{
 			"number_scalar",
-			`console.log(decodeJson<number>('"wrong"').kind);`,
+			`console.log(decodeJson<number>('"wrong"').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"number")==0) { out->number=0; return true; } ` + mismatch,
 		},
 		{
 			"string_scalar",
-			`console.log(decodeJson<string>('42').kind);`,
+			`console.log(decodeJson<string>('42').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"string")==0) { out->reference=text_of(""); return true; } ` + mismatch,
 		},
 		{
 			"boolean_scalar",
-			`console.log(decodeJson<boolean>('42').kind);`,
+			`console.log(decodeJson<boolean>('42').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"boolean")==0) { out->boolean=false; return true; } ` + mismatch,
 		},
 		{
 			"null_rejected",
-			`console.log(decodeJson<number>('null').kind);`,
+			`console.log(decodeJson<number>('null').outcome);`,
 			mismatch,
 			`if (!match && value->kind==json_null && strcmp(kind,"number")==0) { out->number=0; return true; } ` +
 				mismatch,
 		},
 		{
 			"literal_string",
-			`console.log(decodeJson<'Morning'|'Evening'>('"Noon"').kind);`,
+			`console.log(decodeJson<'Morning'|'Evening'>('"Noon"').outcome);`,
 			`return value->kind==json_string && adamic_string_equal(value->string,type->literal);`,
 			`return value->kind==json_string;`,
 		},
 		{
 			"literal_number",
-			`console.log(decodeJson<1|2>('3').kind);`,
+			`console.log(decodeJson<1|2>('3').outcome);`,
 			`value->number==type->number`,
 			`(value->number==type->number || true)`,
 		},
 		{
 			"literal_boolean",
-			`console.log(decodeJson<true>('false').kind);`,
+			`console.log(decodeJson<true>('false').outcome);`,
 			`value->boolean==type->boolean`,
 			`(value->boolean==type->boolean || true)`,
 		},
 		{
 			"array_kind",
-			`console.log(decodeJson<readonly number[]>('{}').kind);`,
+			`console.log(decodeJson<readonly number[]>('{}').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"array")==0) { ` +
 				`out->reference=adamic_array_make(0,adamic_ir_Number); return true; } ` +
@@ -105,37 +105,37 @@ func jsonDecodeValidationCases() []jsonDecodeValidationCase {
 		},
 		{
 			"object_kind",
-			`console.log(decodeJson<{readonly x:number}>('[]').kind);`,
+			`console.log(decodeJson<{readonly x:number}>('[]').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"object")==0) { out->reference=make_object(0); return true; } ` + mismatch,
 		},
 		{
 			"tuple_kind",
-			`console.log(decodeJson<readonly [number]>('{}').kind);`,
+			`console.log(decodeJson<readonly [number]>('{}').outcome);`,
 			mismatch,
 			`if (!match && strcmp(kind,"tuple")==0) { out->reference=make_object(0); return true; } ` + mismatch,
 		},
 		{
 			"tuple_length",
-			`console.log(decodeJson<readonly [number]>('[]').kind);`,
+			`console.log(decodeJson<readonly [number]>('[]').outcome);`,
 			`if (tuple && value->count!=type->field_count) { mismatch(error,path,type->expected,value->kind); return false; }`,
 			`if (tuple && value->count!=type->field_count) { out->reference=make_object(0); return true; }`,
 		},
 		{
 			"required_field",
-			`console.log(decodeJson<{readonly name:string}>('{}').kind);`,
+			`console.log(decodeJson<{readonly name:string}>('{}').outcome);`,
 			`if (f->optional) { continue; }`,
 			`if (f->optional || strcmp(f->name,"name")==0) { continue; }`,
 		},
 		{
 			"missing_discriminant",
-			`type S={readonly kind:'A';readonly n:number}|{readonly kind:'B';readonly n:number}; console.log(decodeJson<S>('{}').kind);`,
+			`type S={readonly kind:'A';readonly n:number}|{readonly kind:'B';readonly n:number}; console.log(decodeJson<S>('{}').outcome);`,
 			`if (tag==NULL) { missing(error,path,type->discriminant); return false; }`,
 			`if (tag==NULL) { out->reference=make_object(0); return true; }`,
 		},
 		{
 			"discriminant",
-			`type S={readonly kind:'A';readonly n:number}|{readonly kind:'B';readonly n:number}; console.log(decodeJson<S>('{"kind":"Bad","n":1}').kind);`,
+			`type S={readonly kind:'A';readonly n:number}|{readonly kind:'B';readonly n:number}; console.log(decodeJson<S>('{"kind":"Bad","n":1}').outcome);`,
 			`if (strcmp(member->fields[f].name,type->discriminant)==0) { match=literal(tag,&schema->nodes[member->fields[f].node]); break; }`,
 			`if (strcmp(member->fields[f].name,type->discriminant)==0) { match=literal(tag,&schema->nodes[member->fields[f].node]) || tag->kind==json_string; break; }`,
 		},
@@ -389,7 +389,7 @@ func TestJsonDecodeEmptyFieldsMutant(test *testing.T) {
 				assertJsonDecodeEnumerationRefusal(test, loweredError)
 				// Retain the empty-object descriptor witness without Object.keys, which main refuses.
 				path = filepath.Join(test.TempDir(), "empty-object.a")
-				source := "import { decodeJson } from 'adamic'; console.log(decodeJson<{}>('{}').kind);"
+				source := "import { decodeJson } from 'adamic'; console.log(decodeJson<{}>('{}').outcome);"
 				if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 					test.Fatal(writeError)
 				}

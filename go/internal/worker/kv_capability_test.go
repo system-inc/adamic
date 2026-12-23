@@ -146,7 +146,7 @@ func TestWorkerKvImportIsWorkerOnly(test *testing.T) {
 		command := exec.CommandContext(test.Context(), compiler, mode, entry)
 		out, combinedOutputError := command.CombinedOutput()
 		if combinedOutputError == nil ||
-			!strings.Contains(string(out), "adamic/workers") ||
+			!strings.Contains(string(out), "adamic:workers/Kv") ||
 			!strings.Contains(string(out), "compile it with adamic worker") {
 			test.Fatalf("KV %s import: %v: %s", mode, combinedOutputError, out)
 		}
