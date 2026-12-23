@@ -578,7 +578,7 @@ func (lowering *lowering) localRead(node *ast.Node, local int) (ir.Expression, e
 			opened := ir.Expression(ir.Narrow{Value: held, To: narrowed})
 			orNull := lowering.includesNull(lowering.checker.GetTypeAtLocation(node))
 			if orNull {
-				// Narrowed to a reference or null: the box's null passes, and is given as the reference's missing pointer.
+				// Narrowed to a reference or null: the box's null passes, given as the reference's missing pointer.
 				matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsNull{Value: held}}
 				opened = ir.Conditional{
 					Condition: ir.IsNull{Value: held},
