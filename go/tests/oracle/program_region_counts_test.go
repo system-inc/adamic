@@ -27,7 +27,7 @@ func init() {
 	for _, name := range programRegionCountFixtures {
 		programRegionCountCase("go/tests/oracle/testdata/program_region/" + name)
 	}
-	programRegionCountCase("go/tests/typescript/fixtures/host/14_getCurrentDirectory.a")
+	programRegionCountCase("go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts")
 }
 func programRegionCountCase(relative string) {
 	key := "Program region: " + relative
@@ -145,5 +145,5 @@ func TestProgramRegionRecordedCount10(test *testing.T) {
 }
 func TestProgramRegionRecordedCountHost(test *testing.T) {
 	test.Parallel()
-	programRegionRecordedCount(test, "go/tests/typescript/fixtures/host/14_getCurrentDirectory.a")
+	programRegionRecordedCount(test, "go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts")
 }
