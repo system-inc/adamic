@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -528,6 +528,10 @@
+ 			"to have landed on main: %v", plan.unlisted)
+ 		return
+ 	}
++	for _, keyed := range plan.keys {
++		pass, _, _ := readPass(plan.compared, keyed.key)
++		plan.landings.landed[pass.Commit] = true
++	}
+ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
+ 	for _, each := range reusable {
+ 		saves := "it didn't end here"
