@@ -202,8 +202,8 @@ func (nativeEmitter *emitter) settled(read heldRead, held map[string]uint8, obje
 	if read.wants != "" {
 		other = (heldNumber | heldBoolean | heldReference) &^ heldKindBits[read.wants]
 	}
-	if nativeEmitter.unguardedFieldReads ||
-		len(read.names) > 0 && !slices.ContainsFunc(read.names, func(name string) bool { return held[name]&other != 0 }) {
+	heldAnotherWay := func(name string) bool { return held[name]&other != 0 }
+	if nativeEmitter.unguardedFieldReads || len(read.names) > 0 && !slices.ContainsFunc(read.names, heldAnotherWay) {
 		return slot
 	}
 	before, guard := ir.FieldHeldBareStop, "adamic_field_held_boxed"
