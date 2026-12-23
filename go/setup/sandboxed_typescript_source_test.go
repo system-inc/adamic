@@ -34,7 +34,33 @@ func newTypescriptSourceBox(test *testing.T) typescriptSourceBox {
 		}
 	}
 	box.lay(test, box.source)
+	// Read-only as the image's is, and so is each copy, until the test's directory is removed.
+	writable(test, box.source, false)
+	test.Cleanup(func() {
+		entries, readDirectoryError := os.ReadDir(box.scratch)
+		if readDirectoryError != nil {
+			test.Fatal(readDirectoryError)
+		}
+		writable(test, box.source, true)
+		for _, entry := range entries {
+			if entry.IsDir() {
+				writable(test, filepath.Join(box.scratch, entry.Name()), true)
+			}
+		}
+	})
 	return box
+}
+
+// writable makes directory one its owner can write in, or one nobody can.
+func writable(test *testing.T, directory string, can bool) {
+	test.Helper()
+	mode := os.FileMode(0o555)
+	if can {
+		mode = 0o755
+	}
+	if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+		test.Fatal(changeModeError)
+	}
 }
 
 // copy is where the job's own copy goes.
@@ -101,13 +127,15 @@ func (box typescriptSourceBox) holds(test *testing.T) string {
 
 // Two commands of one job each ask for the TypeScript source, each in a shell that names the image's, as the rows of
 // one declaration do in a merge's Mutants step. The second uses the copy the first made: a file put in it between the
-// two is still there. Mutant: any copy already there refused, and the second command stops.
+// two is still there. The source is read-only, as the image's is, so its copy is too. Mutants: any copy already there
+// refused, and the second command stops; the copy made in a directory of its own, which a read-only one can't leave.
 func TestSandboxedTypescriptSourceIsCopiedOnceAJob(test *testing.T) {
 	test.Parallel()
 	box := newTypescriptSourceBox(test)
 	if said, passed := box.call(test, "", box.source, "1"); !passed {
 		test.Fatalf("the first command got no copy:\n%s", said)
 	}
+	writable(test, box.copy(), true)
 	if writeError := os.WriteFile(filepath.Join(box.copy(), "between"), nil, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -139,8 +167,8 @@ func TestSandboxedTypescriptSourceNeverUsesAHalfCopy(test *testing.T) {
 }
 
 // A directory at the copy's place that isn't this job's whole copy of this source is refused and left as it is: one
-// this script never made, one put where the job's own was, the copy of another source, and another job's. Mutant: the
-// mark unread, and each is used.
+// this script never made, one put where the job's own was, the copy of another source, and another job's. Mutants:
+// the mark unread, and each is used; any mark read as this directory's, and one put where the job's own was is used.
 func TestSandboxedTypescriptSourceRefusesACopyThatIsntTheJobs(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range []struct {

@@ -199,8 +199,10 @@ esac
 #
 # Commands of one job share its scratch, each in a shell that names the image's source again, as a mutant's rows do, so a
 # whole copy this job made is used again. The copy is made under another name and renamed once it's whole, so one cut off
-# halfway is never found at $copy. Its mark is written before the rename and names the copy's directory by its inode,
-# which a rename keeps, so a directory anyone else puts there has none, and is refused and left as it is.
+# halfway is never found at $copy. That name is beside $copy, since the image's source is a read-only directory and so is
+# its copy, which only a rename within one directory moves. Its mark is written before the rename and names the copy's
+# directory by its inode, which a rename keeps, so a directory anyone else puts there has none, and is refused and left as
+# it is.
 sandboxed_typescript_source() {
 	local source="${ADAMIC_TYPESCRIPT_SOURCE:-}" copy="$sandboxedJobScratch/typescript-source" begun=$SECONDS
 	local holds partial said="is this job's own copy already, used again"
@@ -208,13 +210,11 @@ sandboxed_typescript_source() {
 	[ "$source" != "$copy" ] || return 0
 	holds="$source $(sandboxedJobInode "$source/.") ${LOOM_JOB_STARTED:-}"
 	if [ ! -e "$copy" ] && [ ! -L "$copy" ]; then
-		partial=$(mktemp -d "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't make a directory beside $copy" || return 1
-		cp -a "$source" "$partial/typescript-source" || sandboxedJobFail "copying $source to $partial failed" || return 1
-		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial/typescript-source")" ||
-			sandboxedJobFail "couldn't mark the copy in $partial as whole" || return 1
-		mv "$partial/typescript-source" "$sandboxedJobScratch/" ||
-			sandboxedJobFail "couldn't move the copy in $partial to $copy" || return 1
-		rmdir "$partial"
+		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
+		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || return 1
+		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial")" ||
+			sandboxedJobFail "couldn't mark the copy at $partial as whole" || return 1
+		mv "$partial" "$copy" || sandboxedJobFail "couldn't rename the copy at $partial to $copy" || return 1
 		said="is the image's TypeScript source, copied in $((SECONDS - begun)) s, the job's own"
 	fi
 	[ "$(cat "$copy.made-$(sandboxedJobInode "$copy")" 2> /dev/null)" = "$holds" ] ||

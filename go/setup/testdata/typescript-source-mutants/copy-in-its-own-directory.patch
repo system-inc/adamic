@@ -1,0 +1,7 @@
+--- a/go/setup/sandboxed-job.sh
++++ b/go/setup/sandboxed-job.sh
+@@ -212,3 +212,3 @@
+ 	if [ ! -e "$copy" ] && [ ! -L "$copy" ]; then
+-		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
++		partial=$(mktemp -d "$copy.partial.XXXXXX")/copy || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
+ 		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || return 1
