@@ -242,7 +242,8 @@ func (lowering *lowering) instanceTypes(
 	// target itself: an overload's resolved signature is another declaration's, and its mapper names that
 	// one's binders. Only a binder some declared parameter holds inside an anonymous object's property
 	// (binderInAnonymousProperty), or one held beside only undefined, null or void, which a resolved
-	// undefined or void absorbs (binderBesideNullish, #hm6sc4z): reading every unread binder this way is
+	// undefined or void absorbs (binderBesideNullish, #hm6sc4z), or one whose object literal is judged by what the
+	// caller's type makes of its slot (binderOfMappedLiteral, #j21r0ss): reading every unread binder this way is
 	// #c0cn7x8's own head, which moves pins that stop on an unread T today. A binding read back above stays, and an
 	// unreadable mapper leaves the parameter unread.
 	if resolved.Target() == target {
@@ -256,7 +257,8 @@ func (lowering *lowering) instanceTypes(
 				if _, isKnown := concreteTypes[declaredType]; isKnown || !(lowering.binderInAnonymousProperty(
 					target,
 					declaredType,
-				) || lowering.binderBesideNullish(target, declaredType)) {
+				) || lowering.binderBesideNullish(target, declaredType) ||
+					lowering.binderOfMappedLiteral(declaration, declaredType)) {
 					continue
 				}
 				concrete := lowering.concrete(instantiateType(lowering.checker, declaredType, mapper))
@@ -331,6 +333,27 @@ func (lowering *lowering) binderInAnonymousProperty(target *checker.Signature, b
 	for _, parameter := range target.Parameters() {
 		if holds(lowering.checker.GetTypeOfSymbol(parameter), false) {
 			return true
+		}
+	}
+	return false
+}
+
+// binderOfMappedLiteral is whether a function's body gives an object literal to a mapped type over binder's keys, a {}
+// for a Partial<T>, which is judged by what the caller's type makes of it (callerPartMapped). Every module's refusals,
+// which record those literals, are walked before any body lowers.
+func (lowering *lowering) binderOfMappedLiteral(declaration *ast.Node, binder *checker.Type) bool {
+	for literal, slots := range lowering.callerPartLiterals {
+		inside := literal
+		for inside != nil && inside != declaration {
+			inside = inside.Parent
+		}
+		if inside == nil {
+			continue
+		}
+		for _, slot := range slots {
+			if mappedKeys(lowering.checker, slot).AsIndexType().Target() == binder {
+				return true
+			}
 		}
 	}
 	return false

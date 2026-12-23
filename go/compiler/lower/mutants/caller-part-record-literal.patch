@@ -1,0 +1,13 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -588,8 +588,7 @@
+ 		given, promised := lowering.checker.GetTypeAtLocation(literal), lowering.concrete(slot)
+ 		held, known := lowering.representation(promised)
+ 		if known &&
+-			held == ir.Object &&
+-			len(lowering.checker.GetIndexInfosOfType(promised)) == 0 &&
++			(held == ir.Object || true) &&
+ 			!lowering.holdsCallerPart(promised) &&
+ 			lowering.checker.IsTypeAssignableTo(lowering.concrete(given), promised) {
+ 			continue
