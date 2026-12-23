@@ -1,0 +1,754 @@
+diff --git a/go/compiler/lower/lowering_spread_overwrite.go b/go/compiler/lower/lowering_spread_overwrite.go
+index 1b6c352b304c2ed2873cf23cdd832eb30c75bdf4..b9a6b5ab1048cd58f8f2b6ebb1b39e5d8cec1316 100644
+--- a/go/compiler/lower/lowering_spread_overwrite.go
++++ b/go/compiler/lower/lowering_spread_overwrite.go
+@@ -12,8 +12,8 @@ const spreadAddsField = "a spread that adds a field the source doesn't have"
+ // spreadOverwrite fits a field written after a leading spread, { ...source, k: value }, to the slot the
+ // spread brings for it, and says why the write can't land in that slot when it can't. Natively a spread
+ // whose fields all fit takes or copies the source object and writes k into the source's own slot (reuse.go's
+-// take path, emit_objects.go's copy). Three writes can't be kept that way (#xy74m5x, found by family 65,
+-// where Node and the JavaScript backend agree):
++// take path, emit_objects.go's copy). Four writes can't be kept that way (#xy74m5x, found by family 65, and
++// #xwhphp3, where Node and the JavaScript backend agree):
+ //   - a value written as a reference into a slot the source holds as a scalar, or the other way: the copy's
+ //     write releases the old slot as a reference exactly when the value is one, so a number slot written as
+ //     a reference released the number's bits as a pointer, exit 139 ({ ...source, k: undefined } over
+@@ -22,7 +22,12 @@ const spreadAddsField = "a spread that adds a field the source doesn't have"
+ //     exit 70 for a string and 139 for a number ({ ...source, k: undefined } over { readonly k?: string }
+ //     given {});
+ //   - a field the source's type doesn't declare, which by width the actual source may still hold, in a slot
+-//     laid out for its own value ({ readonly a: number } given { a: 1, k: "x" }).
++//     laid out for its own value ({ readonly a: number } given { a: 1, k: "x" });
++//   - a field whose type holds more than one kind, a union or a scalar that may be undefined: the actual source
++//     may hold it laid out for a narrower type. { readonly v: number } seen as { readonly v: string | number }
++//     holds a bare number, so a string written there released the number's bits as a pointer, and
++//     { v: undefined } seen as { readonly v: number | undefined } holds a reference, so a number written there
++//     was released as one with the copy.
+ //
+ // For each the reason is returned, in the words the stop said, and the caller decides: a literal of fields
+ // and methods lowers to adamic_object_spread_with instead (ir.ObjectLiteral's SpreadWith, #k7g6f9h), which
+@@ -56,24 +61,29 @@ func (lowering *lowering) spreadOverwrite(
+ 	if typeOfSymbolError != nil {
+ 		return nil, "", typeOfSymbolError
+ 	}
+-	fitted := value
+-	if held == ir.Union {
+-		// Spread keeps its source shape. Overrides must retain that slot's counted representation rather
+-		// than write an unboxed scalar into it.
+-		fitted = fit(fitted, held)
++	if held == ir.Union || held.IsMaybe() {
++		// The result's slot is laid out for the value as it is: already fitted to the type the literal is written
++		// into where there's one (declaredField), and read by the literal's own type where there's none.
++		return value, "an overwrite of " +
++			name +
++			" after a spread whose source's type holds " +
++			name +
++			" as " +
++			typeName(held) +
++			", which the actual source may hold laid out for a narrower type", nil
+ 	}
+-	if fitted.Type().IsReference() != held.IsReference() {
+-		return fitted, "an overwrite of " +
++	if value.Type().IsReference() != held.IsReference() {
++		return value, "an overwrite of " +
+ 			name +
+ 			" with " +
+-			typeName(fitted.Type()) +
++			typeName(value.Type()) +
+ 			" after a spread whose source holds " +
+ 			name +
+ 			" as " +
+ 			typeName(held) +
+ 			", so the write would take a scalar slot for a reference or a reference for a scalar", nil
+ 	}
+-	return fitted, "", nil
++	return value, "", nil
+ }
+ 
+ // spreadWithAccessorStop is what a SpreadWith literal says when its source may hold an accessor Node's spread
+diff --git a/go/compiler/lower/mutants/spread-over-union-type-trusted.patch b/go/compiler/lower/mutants/spread-over-union-type-trusted.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..393f4c2b8bf8e6609546b3f671e23dacbb6476f4
+--- /dev/null
++++ b/go/compiler/lower/mutants/spread-over-union-type-trusted.patch
+@@ -0,0 +1,24 @@
++diff --git a/go/compiler/lower/lowering_spread_overwrite.go b/go/compiler/lower/lowering_spread_overwrite.go
++--- a/go/compiler/lower/lowering_spread_overwrite.go
+++++ b/go/compiler/lower/lowering_spread_overwrite.go
++@@ -61,17 +61,9 @@
++ 	if typeOfSymbolError != nil {
++ 		return nil, "", typeOfSymbolError
++ 	}
++-	if held == ir.Union || held.IsMaybe() {
++-		// The result's slot is laid out for the value as it is: already fitted to the type the literal is written
++-		// into where there's one (declaredField), and read by the literal's own type where there's none.
++-		return value, "an overwrite of " +
++-			name +
++-			" after a spread whose source's type holds " +
++-			name +
++-			" as " +
++-			typeName(held) +
++-			", which the actual source may hold laid out for a narrower type", nil
++-	}
+++	if held == ir.Union {
+++		value = fit(value, held)
+++	}
++ 	if value.Type().IsReference() != held.IsReference() {
++ 		return value, "an overwrite of " +
++ 			name +
+diff --git a/go/compiler/lower/spread-over-union.mutants.md b/go/compiler/lower/spread-over-union.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6a7e0bf07fb3e756fcd5786d7a961e18735a201
+--- /dev/null
++++ b/go/compiler/lower/spread-over-union.mutants.md
+@@ -0,0 +1,13 @@
++# A spread that writes over a union's field (#xwhphp3)
++
++A field typed `string | number` may be held as a bare number, by an object made with a narrower type, and one typed
++`number | undefined` may be held as a reference, by one made with undefined. `spreadOverwrite` in
++`lowering_spread_overwrite.go` therefore sends a write over either to `adamic_object_spread_with`, which reads how the
++actual source holds each field. The pins are `go/tests/oracle/testdata/spread_over_union`.
++
++Each row is in the machine form verify's Mutants step runs by its name,
++`go/compiler/lower/spread-over-union.mutants.md:<row>`: its patch applied at the head, the named test goes red.
++
++| Mutant                                                                                                  | Patch                                                            | Red                         | Run                                                                                                                                                                                        | Red rows                                                                                                                           |
++| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
++| The field's declared type trusted for the slot the source holds, a union's or one that may be undefined | `go/compiler/lower/mutants/spread-over-union-type-trusted.patch` | `TestSpreadOverUnionAgrees` | `source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api; go test ./go/tests/oracle/ -count=1 -run '^TestSpreadOverUnionAgrees$'` | every program, whose C stops calling adamic_object_spread_with; union, wider_string and maybe_number among them read a bad address |
+diff --git a/go/tests/oracle/spread_over_union_test.go b/go/tests/oracle/spread_over_union_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b34c1b1944cccf3580d49c5dcabd43647eed17c
+--- /dev/null
++++ b/go/tests/oracle/spread_over_union_test.go
+@@ -0,0 +1,101 @@
++package oracle
++
++import (
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/adamic/go/compiler/native"
++	"github.com/system-inc/adamic/go/compiler/native_runtime"
++	"github.com/system-inc/adamic/go/internal/leak_check"
++)
++
++// spreadOverUnionPrograms is how many programs spread_over_union holds, each twice, as .a and as .ts.
++const spreadOverUnionPrograms = 40
++
++// A spread that writes over a field whose type holds more than one kind can't trust that type for the slot the source
++// brings (#xwhphp3): an object with v: 4660 seen as v: string | number holds a bare number there, and the copy's write
++// released 4660 as an address. Each program under spread_over_union is there as .a and as .ts, and writes such a
++// field: over a number or a boolean held bare, a string, a real box, or undefined where the type says a number or a
++// boolean may be; by a method; two at once; in a loop over its own result; from a source used again after, made for
++// the spread, or a class's instance; and with a value that runs code. Each agrees with Node released, sanitized with
++// the leak check, on the counted build with its counts balanced, and on the JavaScript backend, and its C calls
++// adamic_object_spread_with, which lays the result out from the source's own slots.
++// go/compiler/lower/spread-over-union.mutants.md has the mutant.
++func TestSpreadOverUnionAgrees(test *testing.T) {
++	test.Parallel()
++	directory := "go/tests/oracle/testdata/spread_over_union"
++	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
++	if readDirectoryError != nil {
++		test.Fatal(readDirectoryError)
++	}
++	programs := 0
++	for _, entry := range entries {
++		if extension := filepath.Ext(entry.Name()); extension != ".a" && extension != ".ts" {
++			continue
++		}
++		programs++
++		test.Run(entry.Name(), func(test *testing.T) {
++			test.Parallel()
++			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
++			if absolutePathError != nil {
++				test.Fatal(absolutePathError)
++			}
++			truth := onNode(test, path)
++			if truth.exitCode != 0 || len(truth.stdout) == 0 || len(truth.stderr) != 0 {
++				test.Fatalf("source on Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
++			}
++			program, loweredError := lowered(test, path)
++			if loweredError != nil {
++				test.Fatalf("Lower: %v", loweredError)
++			}
++			code := native.C(program)
++			if !strings.Contains(code, "adamic_object_spread_with(") {
++				test.Error("the C never calls adamic_object_spread_with")
++			}
++			sanitized, leaked, comparable := nativelyCheckingLeaks(test, program, true)
++			if leaked != "" {
++				test.Errorf("leaks: %s", leaked)
++			}
++			if !comparable {
++				sanitized = truth
++			}
++			binary := filepath.Join(test.TempDir(), "counted")
++			if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
++				test.Fatal(buildError)
++			}
++			counted := execute(test, binary)
++			if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
++				test.Errorf("counts: %s", report)
++			}
++			// The counted build writes its counts to stderr, which Node's run has nothing to match.
++			counted.stderr = nil
++			for _, backend := range []struct {
++				name string
++				got  run
++			}{
++				{"release", released(test, program)},
++				{"sanitized", sanitized},
++				{"counted", counted},
++				{"JavaScript", onJavaScriptBackend(test, program)},
++			} {
++				if difference := disagreement(truth, backend.got); difference != "" {
++					test.Errorf(
++						"%s: %s: Node %q, got exit %d stdout %q stderr %q",
++						backend.name,
++						difference,
++						truth.stdout,
++						backend.got.exitCode,
++						backend.got.stdout,
++						backend.got.stderr,
++					)
++				}
++			}
++		})
++	}
++	// A program lost from the directory must fail here, not shrink the walk.
++	if programs != spreadOverUnionPrograms {
++		test.Fatalf("found %d programs, want %d", programs, spreadOverUnionPrograms)
++	}
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/bare_boolean.a b/go/tests/oracle/testdata/spread_over_union/bare_boolean.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..30354900ba0c5904abb0549369ae866100a850fd
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/bare_boolean.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | boolean };
++const held: { readonly v: boolean } = { v: true };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/bare_boolean.ts b/go/tests/oracle/testdata/spread_over_union/bare_boolean.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..30354900ba0c5904abb0549369ae866100a850fd
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/bare_boolean.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | boolean };
++const held: { readonly v: boolean } = { v: true };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/class_source.a b/go/tests/oracle/testdata/spread_over_union/class_source.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..7538b02627156c6d73102bf7f99029b81d1b6eca
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/class_source.a
+@@ -0,0 +1,4 @@
++class Counted { readonly kind = 'a'; constructor(readonly v: number) {} }
++class Named { readonly kind = 'b'; constructor(readonly v: string) {} }
++function put(one: Counted | Named): string { const next = { ...one, v: true }; return next.kind + String(next.v); }
++console.log(put(new Counted(4660)) + put(new Named('s')));
+diff --git a/go/tests/oracle/testdata/spread_over_union/class_source.ts b/go/tests/oracle/testdata/spread_over_union/class_source.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7538b02627156c6d73102bf7f99029b81d1b6eca
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/class_source.ts
+@@ -0,0 +1,4 @@
++class Counted { readonly kind = 'a'; constructor(readonly v: number) {} }
++class Named { readonly kind = 'b'; constructor(readonly v: string) {} }
++function put(one: Counted | Named): string { const next = { ...one, v: true }; return next.kind + String(next.v); }
++console.log(put(new Counted(4660)) + put(new Named('s')));
+diff --git a/go/tests/oracle/testdata/spread_over_union/fresh_source.a b/go/tests/oracle/testdata/spread_over_union/fresh_source.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..0333f334e2f42c4aa7dd6ace2998ae0b16673bec
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/fresh_source.a
+@@ -0,0 +1,8 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function make(index: number): One {
++    return index === 0 ? { kind: 'a', v: 4660 } : { kind: 'b', v: 's' + String(index) };
++}
++for (let index = 0; index < 2; index++) {
++    const next = { ...make(index), v: 'x' + String(index) };
++    console.log(next.kind + next.v);
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/fresh_source.ts b/go/tests/oracle/testdata/spread_over_union/fresh_source.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0333f334e2f42c4aa7dd6ace2998ae0b16673bec
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/fresh_source.ts
+@@ -0,0 +1,8 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function make(index: number): One {
++    return index === 0 ? { kind: 'a', v: 4660 } : { kind: 'b', v: 's' + String(index) };
++}
++for (let index = 0; index < 2; index++) {
++    const next = { ...make(index), v: 'x' + String(index) };
++    console.log(next.kind + next.v);
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/held_string.a b/go/tests/oracle/testdata/spread_over_union/held_string.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..baa35edfff73d1627cb9ad58f614b72e9baa8580
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/held_string.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: string } = { v: 's' + String(1) };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 5 };
++    console.log(String(next.v + 1) + held.v);
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/held_string.ts b/go/tests/oracle/testdata/spread_over_union/held_string.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..baa35edfff73d1627cb9ad58f614b72e9baa8580
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/held_string.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: string } = { v: 's' + String(1) };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 5 };
++    console.log(String(next.v + 1) + held.v);
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/loop.a b/go/tests/oracle/testdata/spread_over_union/loop.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..79534abf1921cf18b219e4ab5d6509e914dd1e20
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/loop.a
+@@ -0,0 +1,9 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function spin(one: One): string {
++    let next = { ...one, v: 'x' };
++    for (let index = 0; index < 5; index++) {
++        next = { ...next, v: next.v + String(index) };
++    }
++    return next.kind + next.v;
++}
++console.log(spin({ kind: 'a', v: 4660 }) + spin({ kind: 'b', v: 's' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/loop.ts b/go/tests/oracle/testdata/spread_over_union/loop.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..79534abf1921cf18b219e4ab5d6509e914dd1e20
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/loop.ts
+@@ -0,0 +1,9 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function spin(one: One): string {
++    let next = { ...one, v: 'x' };
++    for (let index = 0; index < 5; index++) {
++        next = { ...next, v: next.v + String(index) };
++    }
++    return next.kind + next.v;
++}
++console.log(spin({ kind: 'a', v: 4660 }) + spin({ kind: 'b', v: 's' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/loop_wide.a b/go/tests/oracle/testdata/spread_over_union/loop_wide.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..377ac74ed9cc5f4f210a573df35ff41fdfdd9f8f
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/loop_wide.a
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number; readonly n: number };
++let next: Wide = { v: 0, n: 7 };
++for (let index = 0; index < 5; index++) {
++    next = { ...next, v: index % 2 === 0 ? 'x' + String(index) : index };
++}
++console.log(String(next.v) + String(next.n));
+diff --git a/go/tests/oracle/testdata/spread_over_union/loop_wide.ts b/go/tests/oracle/testdata/spread_over_union/loop_wide.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..377ac74ed9cc5f4f210a573df35ff41fdfdd9f8f
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/loop_wide.ts
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number; readonly n: number };
++let next: Wide = { v: 0, n: 7 };
++for (let index = 0; index < 5; index++) {
++    next = { ...next, v: index % 2 === 0 ? 'x' + String(index) : index };
++}
++console.log(String(next.v) + String(next.n));
+diff --git a/go/tests/oracle/testdata/spread_over_union/maybe_boolean.a b/go/tests/oracle/testdata/spread_over_union/maybe_boolean.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8c899d6190ccdb22038b2a0bb9a16e93a7f3491
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/maybe_boolean.a
+@@ -0,0 +1,8 @@
++type Maybe = { readonly v: boolean | undefined };
++const none: { readonly v: undefined } = { v: undefined };
++const list: Maybe[] = [{ v: true }];
++list.push(none);
++for (const one of list) {
++    const next = { ...one, v: false };
++    console.log(String(next.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/maybe_boolean.ts b/go/tests/oracle/testdata/spread_over_union/maybe_boolean.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8c899d6190ccdb22038b2a0bb9a16e93a7f3491
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/maybe_boolean.ts
+@@ -0,0 +1,8 @@
++type Maybe = { readonly v: boolean | undefined };
++const none: { readonly v: undefined } = { v: undefined };
++const list: Maybe[] = [{ v: true }];
++list.push(none);
++for (const one of list) {
++    const next = { ...one, v: false };
++    console.log(String(next.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/maybe_number.a b/go/tests/oracle/testdata/spread_over_union/maybe_number.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..353c4e44054336894e69de114bdedbdfa72a4192
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/maybe_number.a
+@@ -0,0 +1,8 @@
++type Maybe = { readonly v: number | undefined };
++const none: { readonly v: undefined } = { v: undefined };
++const list: Maybe[] = [{ v: 1 }];
++list.push(none);
++for (const one of list) {
++    const next = { ...one, v: 5 };
++    console.log(String(next.v + 1));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/maybe_number.ts b/go/tests/oracle/testdata/spread_over_union/maybe_number.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..353c4e44054336894e69de114bdedbdfa72a4192
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/maybe_number.ts
+@@ -0,0 +1,8 @@
++type Maybe = { readonly v: number | undefined };
++const none: { readonly v: undefined } = { v: undefined };
++const list: Maybe[] = [{ v: 1 }];
++list.push(none);
++for (const one of list) {
++    const next = { ...one, v: 5 };
++    console.log(String(next.v + 1));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/method.a b/go/tests/oracle/testdata/spread_over_union/method.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..cff31792394515fae41804c87d89be1fd44af16f
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/method.a
+@@ -0,0 +1,6 @@
++type One = { readonly kind: 'a'; readonly run: number } | { readonly kind: 'b'; readonly run: string };
++function put(one: One): string {
++    const next = { ...one, run(): string { return 'ran'; } };
++    return next.kind + next.run();
++}
++console.log(put({ kind: 'a', run: 4660 }) + put({ kind: 'b', run: 's' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/method.ts b/go/tests/oracle/testdata/spread_over_union/method.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..cff31792394515fae41804c87d89be1fd44af16f
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/method.ts
+@@ -0,0 +1,6 @@
++type One = { readonly kind: 'a'; readonly run: number } | { readonly kind: 'b'; readonly run: string };
++function put(one: One): string {
++    const next = { ...one, run(): string { return 'ran'; } };
++    return next.kind + next.run();
++}
++console.log(put({ kind: 'a', run: 4660 }) + put({ kind: 'b', run: 's' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/other_fields.a b/go/tests/oracle/testdata/spread_over_union/other_fields.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e47996514a94155e5604d889293143909156834
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/other_fields.a
+@@ -0,0 +1,10 @@
++type One =
++    | { readonly kind: 'a'; readonly count: number; readonly v: number; readonly on: boolean; readonly name: string }
++    | { readonly kind: 'b'; readonly count: number; readonly v: string; readonly on: boolean; readonly name: string };
++function put(one: One): void {
++    const next = { ...one, v: 'x' };
++    console.log(Object.keys(next).join() + String(JSON.stringify(next)));
++    console.log(next.kind + String(next.count + 1) + next.v + String(next.on) + next.name);
++}
++put({ kind: 'a', count: 1, v: 4660, on: true, name: 'n' + String(1) });
++put({ name: 'n' + String(2), v: 's', kind: 'b', on: false, count: 2 });
+diff --git a/go/tests/oracle/testdata/spread_over_union/other_fields.ts b/go/tests/oracle/testdata/spread_over_union/other_fields.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e47996514a94155e5604d889293143909156834
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/other_fields.ts
+@@ -0,0 +1,10 @@
++type One =
++    | { readonly kind: 'a'; readonly count: number; readonly v: number; readonly on: boolean; readonly name: string }
++    | { readonly kind: 'b'; readonly count: number; readonly v: string; readonly on: boolean; readonly name: string };
++function put(one: One): void {
++    const next = { ...one, v: 'x' };
++    console.log(Object.keys(next).join() + String(JSON.stringify(next)));
++    console.log(next.kind + String(next.count + 1) + next.v + String(next.on) + next.name);
++}
++put({ kind: 'a', count: 1, v: 4660, on: true, name: 'n' + String(1) });
++put({ name: 'n' + String(2), v: 's', kind: 'b', on: false, count: 2 });
+diff --git a/go/tests/oracle/testdata/spread_over_union/real_box.a b/go/tests/oracle/testdata/spread_over_union/real_box.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9391eeaa19c06602b044dc746267460c0806d37
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/real_box.a
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number | boolean; readonly k: string };
++const boxed: Wide = { v: 7, k: 'k' };
++const counted = { ...boxed, v: 5 };
++const flagged = { ...boxed, v: false };
++const named: Wide = { ...boxed, v: 6 };
++console.log(String(counted.v + 1) + counted.k + String(flagged.v) + String(named.v) + String(boxed.v));
+diff --git a/go/tests/oracle/testdata/spread_over_union/real_box.ts b/go/tests/oracle/testdata/spread_over_union/real_box.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9391eeaa19c06602b044dc746267460c0806d37
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/real_box.ts
+@@ -0,0 +1,6 @@
++type Wide = { readonly v: string | number | boolean; readonly k: string };
++const boxed: Wide = { v: 7, k: 'k' };
++const counted = { ...boxed, v: 5 };
++const flagged = { ...boxed, v: false };
++const named: Wide = { ...boxed, v: 6 };
++console.log(String(counted.v + 1) + counted.k + String(flagged.v) + String(named.v) + String(boxed.v));
+diff --git a/go/tests/oracle/testdata/spread_over_union/source_again.a b/go/tests/oracle/testdata/spread_over_union/source_again.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..53bae7af4751b1ce80ee1d2031f6e11ec9a0f3bb
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/source_again.a
+@@ -0,0 +1,8 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function put(one: One): string {
++    const first = { ...one, v: 'x' };
++    const second = { ...one, v: 8 };
++    const after = one.kind === 'a' ? String(one.v + 1) : one.v;
++    return first.v + String(second.v) + after;
++}
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 'x' + String(2) }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/source_again.ts b/go/tests/oracle/testdata/spread_over_union/source_again.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..53bae7af4751b1ce80ee1d2031f6e11ec9a0f3bb
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/source_again.ts
+@@ -0,0 +1,8 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function put(one: One): string {
++    const first = { ...one, v: 'x' };
++    const second = { ...one, v: 8 };
++    const after = one.kind === 'a' ? String(one.v + 1) : one.v;
++    return first.v + String(second.v) + after;
++}
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 'x' + String(2) }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/two_fields.a b/go/tests/oracle/testdata/spread_over_union/two_fields.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..700970864b70cd3712aff1eb87524365c4883b26
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/two_fields.a
+@@ -0,0 +1,8 @@
++type Two =
++    | { readonly kind: 'a'; readonly v: number; readonly w: boolean }
++    | { readonly kind: 'b'; readonly v: string; readonly w: number };
++function put(two: Two): string {
++    const next = { ...two, v: 'x', w: 'y' };
++    return next.kind + next.v + next.w;
++}
++console.log(put({ kind: 'a', v: 4660, w: true }) + put({ kind: 'b', v: 's', w: 4661 }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/two_fields.ts b/go/tests/oracle/testdata/spread_over_union/two_fields.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..700970864b70cd3712aff1eb87524365c4883b26
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/two_fields.ts
+@@ -0,0 +1,8 @@
++type Two =
++    | { readonly kind: 'a'; readonly v: number; readonly w: boolean }
++    | { readonly kind: 'b'; readonly v: string; readonly w: number };
++function put(two: Two): string {
++    const next = { ...two, v: 'x', w: 'y' };
++    return next.kind + next.v + next.w;
++}
++console.log(put({ kind: 'a', v: 4660, w: true }) + put({ kind: 'b', v: 's', w: 4661 }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/union.a b/go/tests/oracle/testdata/spread_over_union/union.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed63f3cff0d3ef49a0feac05a4d1d49366346acb
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/union.a
+@@ -0,0 +1,3 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function put(one: One): string { const next = { ...one, v: true }; return one.kind + String(next.v); }
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 'x' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/union.ts b/go/tests/oracle/testdata/spread_over_union/union.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed63f3cff0d3ef49a0feac05a4d1d49366346acb
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/union.ts
+@@ -0,0 +1,3 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++function put(one: One): string { const next = { ...one, v: true }; return one.kind + String(next.v); }
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 'x' }));
+diff --git a/go/tests/oracle/testdata/spread_over_union/unknown_field.a b/go/tests/oracle/testdata/spread_over_union/unknown_field.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b2855969a7d59894f948aae2d70dd4691179c82
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/unknown_field.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: unknown };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/unknown_field.ts b/go/tests/oracle/testdata/spread_over_union/unknown_field.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b2855969a7d59894f948aae2d70dd4691179c82
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/unknown_field.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: unknown };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/value_runs_code.a b/go/tests/oracle/testdata/spread_over_union/value_runs_code.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ca65683e947191662aabbf6631738367272af45
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/value_runs_code.a
+@@ -0,0 +1,5 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++const seen: string[] = [];
++function value(text: string): string { seen.push(text); return text + String(seen.length); }
++function put(one: One): string { const next = { ...one, v: value(one.kind) }; return next.kind + next.v; }
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 's' }) + seen.join());
+diff --git a/go/tests/oracle/testdata/spread_over_union/value_runs_code.ts b/go/tests/oracle/testdata/spread_over_union/value_runs_code.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ca65683e947191662aabbf6631738367272af45
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/value_runs_code.ts
+@@ -0,0 +1,5 @@
++type One = { readonly kind: 'a'; readonly v: number } | { readonly kind: 'b'; readonly v: string };
++const seen: string[] = [];
++function value(text: string): string { seen.push(text); return text + String(seen.length); }
++function put(one: One): string { const next = { ...one, v: value(one.kind) }; return next.kind + next.v; }
++console.log(put({ kind: 'a', v: 4660 }) + put({ kind: 'b', v: 's' }) + seen.join());
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_boolean.a b/go/tests/oracle/testdata/spread_over_union/wider_boolean.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a4a91ea8540acfac13473066408ff546cc4529b
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_boolean.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: false };
++    console.log(String(next.v) + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_boolean.ts b/go/tests/oracle/testdata/spread_over_union/wider_boolean.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a4a91ea8540acfac13473066408ff546cc4529b
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_boolean.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: false };
++    console.log(String(next.v) + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_null.a b/go/tests/oracle/testdata/spread_over_union/wider_null.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8a196ab578df0834520d9d37401fb84638332f6
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_null.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: null };
++    console.log(String(next.v === null) + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_null.ts b/go/tests/oracle/testdata/spread_over_union/wider_null.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8a196ab578df0834520d9d37401fb84638332f6
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_null.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: null };
++    console.log(String(next.v === null) + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_string.a b/go/tests/oracle/testdata/spread_over_union/wider_string.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..625782643a1bbb4624a5bdf03cf1dc5e7dc5064c
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_string.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_string.ts b/go/tests/oracle/testdata/spread_over_union/wider_string.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..625782643a1bbb4624a5bdf03cf1dc5e7dc5064c
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_string.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: 'x' };
++    console.log(next.v + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_undefined.a b/go/tests/oracle/testdata/spread_over_union/wider_undefined.a
+new file mode 100644
+index 0000000000000000000000000000000000000000..573ac90adb393496333c5af95e4614188a841c53
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_undefined.a
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: undefined };
++    console.log(String(next.v) + String(held.v));
++}
+diff --git a/go/tests/oracle/testdata/spread_over_union/wider_undefined.ts b/go/tests/oracle/testdata/spread_over_union/wider_undefined.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..573ac90adb393496333c5af95e4614188a841c53
+--- /dev/null
++++ b/go/tests/oracle/testdata/spread_over_union/wider_undefined.ts
+@@ -0,0 +1,8 @@
++type Wide = { readonly v: string | number };
++const held: { readonly v: number } = { v: 4660 };
++const list: Wide[] = [];
++list.push(held);
++for (const one of list) {
++    const next = { ...one, v: undefined };
++    console.log(String(next.v) + String(held.v));
++}
