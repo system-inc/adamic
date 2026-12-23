@@ -1,0 +1,12 @@
+diff --git a/go/progress/census/latent/make_overlay.py b/go/progress/census/latent/make_overlay.py
+--- a/go/progress/census/latent/make_overlay.py
++++ b/go/progress/census/latent/make_overlay.py
+@@ -80,7 +80,7 @@
+ overlay('go/progress/census/latent/tool/relation_overflow_test.go', (territory / 'relation_overflow_test.go.txt').read_text())
+ # The in-process census tests call the measurement API this overlay writes (load.LatentLoad, lower.LatentFile), which
+ # no build of the plain tree has, so each is kept as .go.txt and joins the package here, where that API exists.
+-for test in ('relation_view_cast', 'deferred_census', 'family111_census', 'family125_census', 'scoped_tail_census'):
++for test in ('relation_view_cast', 'deferred_census', 'family111_census', 'scoped_tail_census'):
+     overlay('go/progress/census/latent/' + test + '_test.go', (territory / (test + '_test.go.txt')).read_text())
+ overlay('go/compiler/lower/latent_scoped_tail.go', (territory / 'scoped_tail.go.txt').read_text())
+ overlay('go/compiler/lower/latent_scoped_tail_test.go', (territory / 'scoped_tail_test.go.txt').read_text())
