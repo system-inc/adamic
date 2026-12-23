@@ -301,7 +301,7 @@ func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
 		return false
 	}
 	parameters := function.Parameters()
-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
+	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
 		parameters = parameters[1:]
 	}
 	if len(parameters) != 1 || !ast.IsIdentifier(parameters[0].Name()) {

@@ -166,7 +166,7 @@ func neverRestProgramFile(file *ast.SourceFile) bool {
 // every argument's position past the parameter it names.
 func neverRestThisParameter(declaration *ast.Node) bool {
 	parameters := declaration.Parameters()
-	return len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this"
+	return len(parameters) > 0 && ast.IsThisParameter(parameters[0])
 }
 
 // neverRestReferenceIndex finds every read of a function in the program's files, by the symbol it

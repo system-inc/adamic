@@ -321,7 +321,7 @@ func (lowering *lowering) overloadImplementationParameter(
 // this parameter, which names the receiver and takes no argument.
 func overloadArguments(function *ast.Node) []*ast.Node {
 	parameters := function.Parameters()
-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
+	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
 		return parameters[1:]
 	}
 	return parameters

@@ -84,7 +84,7 @@ func sourceFunctionLength(node *ast.Node) int {
 	length := 0
 	for _, parameter := range node.Parameters() {
 		declaration := parameter.AsParameterDeclaration()
-		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "this" {
+		if ast.IsThisParameter(parameter) {
 			continue
 		}
 		if declaration.Initializer != nil || declaration.DotDotDotToken != nil {

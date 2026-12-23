@@ -239,7 +239,7 @@ func (lowering *lowering) implementationSignature(index int, declaration *ast.No
 		// receiver, so an object literal's value(this: { flags: number }) lowers and agrees with Node
 		// (namespace_method_receiver.a). A function expression, a nested declaration, a namespace
 		// function and a function used as a value stop sooner, in their own words.
-		if parameter.Name().Text() == "this" && position < len(declaration.Parameters())-1 {
+		if ast.IsThisParameter(parameter) && position < len(declaration.Parameters())-1 {
 			return lowering.notYet(
 				parameter,
 				"a function or method with a this parameter followed by another parameter (dynamic receivers are not implemented)",

@@ -150,7 +150,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 					}
 				}
 				for _, parameter := range declaration.Parameters() {
-					if parameter.Name().Text() == "this" {
+					if ast.IsThisParameter(parameter) {
 						return lowering.notYet(
 							parameter,
 							"an explicit callable-namespace this parameter; pass state explicitly",
@@ -196,7 +196,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 					}
 				}
 				for _, parameter := range member.Parameters() {
-					if parameter.Name().Kind == ast.KindThisKeyword || parameter.Name().Text() == "this" {
+					if ast.IsThisParameter(parameter) {
 						return lowering.notYet(
 							parameter,
 							"an explicit namespace-function this parameter; pass state explicitly",
