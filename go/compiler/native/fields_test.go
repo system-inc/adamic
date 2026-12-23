@@ -125,7 +125,7 @@ console.log((missing?.steady ?? -3).toString());
 		test.Fatal("uniform reads still use shape lookup, or lost their guarded slot")
 	}
 	if !lookup("left") || !lookup("emptyLeft") {
-		test.Fatal("conflicting layouts lost their lookup fallback")
+		for _, line := range strings.Split(generated, "\n") { if strings.Contains(line, "emptyLeft") || strings.Contains(line, "\"left\"") { test.Log(line) } }; test.Fatal("conflicting layouts lost their lookup fallback")
 	}
 	want := runWithInput(test, "", "node", "--disable-warning=ExperimentalWarning", path)
 	for _, sanitize := range []bool{false, true} {
