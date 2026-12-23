@@ -160,11 +160,11 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(test *testing.T) {
 // added to agreement_products.NativeFiles and not to nativeFiles.
 func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
 	test.Parallel()
-	if !slices.Equal(nativeFiles(), agreement_products.NativeFiles) {
+	if !slices.Equal(nativeFiles(), agreement_products.NativeFiles()) {
 		test.Errorf(
 			"a count keys the native files %q, and BuildLean reaches %q",
 			nativeFiles(),
-			agreement_products.NativeFiles,
+			agreement_products.NativeFiles(),
 		)
 	}
 }
@@ -175,7 +175,7 @@ func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
 // out of declaredFiles.
 func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
 	test.Parallel()
-	files := keying{}.inputs().Files
+	files := slices.Clone(keying{}.inputs().Files)
 	for _, want := range append(nativeFiles(), declaredFiles()...) {
 		if !slices.Contains(files, want) {
 			test.Errorf("a shard's key doesn't read %s as a file", want)
