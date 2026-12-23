@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/reference_graph.go
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -199,7 +199,7 @@
+ 		for _, named := range spec.Names {
+ 			graph.byName[named.Name] = append(graph.byName[named.Name], node)
+ 		}
+-		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) })
++		runsAtStart := slices.ContainsFunc(spec.Values, func(value ast.Expr) bool { return !hasSync || !isOnce(value) || true })
+ 		if declaration.Tok == token.VAR && runsAtStart {
+ 			initializer := &declarationNode{
+ 				start:       spec.Values[0].Pos(),

@@ -33,9 +33,9 @@ type Policy struct {
 }
 
 // Parse reads an executors.txt's content as run.py's executorMap reads it: each line whose first word isn't a
-// comment's #, `mode` or a reads line's `reads` is a rule, its executor and its glob, an exemption when the executor
-// is ExemptionWord. A history line (HistoryPrefix) is read for its glob; other comments, allow and allow-launch lines
-// among them, are read by the checks they are theirs.
+// comment's #, `mode`, a reads line's `reads` or a guard-only line's reads_lines.GuardOnlyWord is a rule, its executor
+// and its glob, an exemption when the executor is ExemptionWord. A history line (HistoryPrefix) is read for its glob;
+// other comments, allow and allow-launch lines among them, are read by the checks they are theirs.
 //
 // A file that says nothing sure doesn't parse, since the gate then has no policy to judge by and a change can't fix
 // its base's: a rule or exemption line that isn't its word and one glob, which run.py's executorMap crashes on or
@@ -55,8 +55,10 @@ func Parse(content []byte) (Policy, error) {
 				return Policy{}, fmt.Errorf("%s holds %q, %w", place, strings.TrimSpace(line), historyError)
 			}
 			policy.History = append(policy.History, glob)
-		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line):
-			// A blank line, a comment, an allow or allow-launch line, or a reads line, none of them a rule.
+		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line) ||
+			reads_lines.IsGuardOnlyLine(line):
+			// A blank line, a comment, an allow or allow-launch line, a reads line or a guard-only line, none of them a
+			// rule.
 		case fields[0] == "mode":
 			if len(fields) != 2 || !slices.Contains(modes, fields[1]) {
 				return Policy{}, fmt.Errorf(
