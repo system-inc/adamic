@@ -142,7 +142,6 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 		compiler_job_server.Variable+"="+fifo,
 		"ADAMIC_TOOLS="+tools,
 		"ADAMIC_BUILD_CACHE_DIR="+cache,
-		"ADAMIC_BUILD_STORE=off",
 		"ADAMIC_BUILD_CACHE=",
 		location.OutputDirectoryVariable+"=",
 	)

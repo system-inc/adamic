@@ -283,7 +283,6 @@ reads go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace
 reads go/compiler/build_cache go/internal/host_configuration/configurations.json paths
 reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
 reads go/compiler/build_cache libraries/cohere
-reads go/compiler/build_cache/cmd/product_identity *_test.go
 reads go/compiler/ir go.mod
 reads go/compiler/ir go.sum
 reads go/compiler/ir go.work

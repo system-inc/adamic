@@ -147,21 +147,6 @@ func TestAProductNamingItsMachineFailsItsBuild(test *testing.T) {
 		}
 	}
 
-	// A directory that isn't a product is read as it is, even when its text says <repository> (a package whose comments
-	// name it), and nothing is written beside it.
-	if directory, resolvedError := Resolved(
-		filepath.Join(root, "go/compiler/build_cache"),
-	); resolvedError != nil || directory != filepath.Join(root, "go/compiler/build_cache") {
-		test.Fatalf("this package resolved to %s, %v", directory, resolvedError)
-	}
-	copies, globError := filepath.Glob(filepath.Join(root, "compiler", ".build_cache.resolved-*"))
-	if globError != nil {
-		test.Fatal(globError)
-	}
-	if len(copies) != 0 {
-		test.Fatalf("a copy was written beside a package: %v", copies)
-	}
-
 	// A binary's paths are debug information, and a macOS .dSYM bundle's too: neither is refused.
 	Product(test, inputs("binary"), func(directory string) error {
 		if createDirectoryError := os.MkdirAll(
@@ -234,7 +219,7 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 			// The child writes into cache itself, whatever output directory the process running the tests was given.
 			location.OutputDirectoryVariable+"=",
 			"ADAMIC_BUILD_CACHE=",
-			"ADAMIC_BUILD_STORE=off",
+			"ADAMIC_BUILD_TRACED_ONLY=",
 			"ADAMIC_BUILD_LOG="+filepath.Join(cache, "builds.log"),
 		)
 		output, combinedOutputError := command.CombinedOutput()
@@ -243,7 +228,7 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 	output, childError := child(tree, cache, "build")
 	if childError != nil ||
 		!strings.Contains(output, "read forty-two") ||
-		!strings.Contains(output, "port resolved") ||
+		!strings.Contains(output, "port read back") ||
 		!strings.Contains(output, "inner read") ||
 		!strings.Contains(output, "dependent found") {
 		test.Fatalf("building at %s: %v\n%s", tree, childError, output)
@@ -268,7 +253,7 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 	}
 	if output, childError = child(moved, movedCache, "read"); childError != nil ||
 		!strings.Contains(output, "read forty-two") ||
-		!strings.Contains(output, "port resolved") ||
+		!strings.Contains(output, "port read back") ||
 		!strings.Contains(output, "inner read") ||
 		!strings.Contains(output, "dependent found") {
 		test.Fatalf("reading at %s: %v\n%s", moved, childError, output)
@@ -397,20 +382,12 @@ func TestRelocationChild(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	resolved, resolvedError := Resolved(product)
-	if resolvedError != nil {
-		test.Fatal(resolvedError)
-	}
-	port, readError := os.ReadFile(filepath.Join(resolved, "port/main.ts"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if want := "import answer from '" + filepath.Join(root, "data/answer.txt") + "';\n"; string(port) != want ||
-		resolved == product ||
+	port := Absolute(string(stored))
+	if want := "import answer from '" + filepath.Join(root, "data/answer.txt") + "';\n"; port != want ||
 		!strings.Contains(string(stored), "'<repository>/data/answer.txt'") {
-		test.Fatalf("the product's port reads %q, resolved here %q in %s, want %q", stored, port, resolved, want)
+		test.Fatalf("the product's port is %q, read back here %q, want %q", stored, port, want)
 	}
-	if _, printError := fmt.Println("port resolved"); printError != nil {
+	if _, printError := fmt.Println("port read back"); printError != nil {
 		test.Fatal(printError)
 	}
 	name, readError := os.ReadFile(filepath.Join(product, "inner.name"))
@@ -423,18 +400,17 @@ func TestRelocationChild(test *testing.T) {
 	if _, printError := fmt.Println("inner read"); printError != nil {
 		test.Fatal(printError)
 	}
-	// A product keyed by a file of the resolved copy, as estree's misc port is keyed by its main.ts: the copy's name
-	// holds a hash of this machine's roots, and the key names the product's file instead, so the runner hits Workshop's
-	// (#sgemgmn).
+	// A product keyed by a file of another, as estree's misc port is keyed by its main.ts: the key names that product
+	// by its name key, never by where this machine keeps it, so the runner hits Workshop's (#sgemgmn).
 	Product(test, Inputs{
 		Name:  "relocation dependent",
 		Files: []string{"data"},
-		Flags: []string{"main=" + filepath.Join(resolved, "port/main.ts")},
+		Flags: []string{"main=" + filepath.Join(product, "port/main.ts")},
 	}, func(directory string) error {
 		if mode == "read" {
 			return fmt.Errorf(
 				"the runner built the product keyed by %s instead of finding it",
-				filepath.Join(resolved, "port/main.ts"),
+				filepath.Join(product, "port/main.ts"),
 			)
 		}
 		return os.WriteFile(filepath.Join(directory, "built"), []byte("built\n"), 0o644)
@@ -445,8 +421,8 @@ func TestRelocationChild(test *testing.T) {
 }
 
 // A key names a product by its name key wherever this process holds it (#sgemgmn, in walk-5b's one naming model): in
-// the cache, in the copy Resolved made of it beside the cache's, whose name holds a hash of this machine's roots, and
-// built uncached in a temporary directory of its own, which main's uncached gate settles under the key it computes.
+// the cache, and built uncached in a temporary directory of its own, which main's uncached gate settles under the key
+// it computes.
 // Not parallel: cached calls test.Setenv for ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_CACHE.
 func TestAKeyNamesAProductByItsKeyWhereverItIs(test *testing.T) {
 	cached(test)
@@ -468,18 +444,9 @@ func TestAKeyNamesAProductByItsKeyWhereverItIs(test *testing.T) {
 		inputs.Name = "named by its key, cache " + mode
 		product := Product(test, inputs, build)
 		key := NameKey(root, inputs)
-		copied, resolvedError := Resolved(product)
-		if resolvedError != nil {
-			test.Fatal(resolvedError)
-		}
-		if copied == product {
-			test.Fatalf("cache %q: %s, which names <repository>, resolved to itself", mode, product)
-		}
 		want := "main=<build cache>/" + key + "/main.ts"
-		for _, held := range []string{product, copied} {
-			if got := portable(root, "main="+filepath.Join(held, "main.ts")); got != want {
-				test.Errorf("cache %q: a key names %s as %q, want %q", mode, filepath.Join(held, "main.ts"), got, want)
-			}
+		if got := portable(root, "main="+filepath.Join(product, "main.ts")); got != want {
+			test.Errorf("cache %q: a key names %s as %q, want %q", mode, filepath.Join(product, "main.ts"), got, want)
 		}
 	}
 }
@@ -499,7 +466,6 @@ func forgetHeld(test *testing.T) {
 			return true
 		})
 		productKeys.Range(func(key, _ any) bool { productKeys.Delete(key); return true })
-		resolvedDirectories.Range(func(key, _ any) bool { resolvedDirectories.Delete(key); return true })
 	}
 	clear()
 	test.Cleanup(clear)
@@ -527,22 +493,16 @@ func TestANameKeyReadsBackWhereverItsProductLives(test *testing.T) {
 	if got := Absolute(own); got != filepath.Join(pending, "product") {
 		test.Fatalf("pending, the name read back as %s, want %s", got, filepath.Join(pending, "product"))
 	}
-	// Under the trace, the directory a name reads back to, and a resolved copy of it, are journaled as that product's,
-	// so a build reading there reads the product (trace.go).
-	copied, resolvedError := Resolved(pending)
-	if resolvedError != nil || copied == pending {
-		test.Fatalf("the pending product resolved to %s, %v; want a copy", copied, resolvedError)
-	}
+	// Under the trace, the directory a name reads back to is journaled as that product's, so a build reading there
+	// reads the product (trace.go).
 	entries, readJournalError := readJournal(rig.trace)
 	if readJournalError != nil {
 		test.Fatal(readJournalError)
 	}
-	for _, directory := range []string{pending, copied} {
-		if !slices.ContainsFunc(entries, func(entry journalEntry) bool {
-			return entry.Event == "found" && entry.NameKey == nameKey && entry.Directory == directory
-		}) {
-			test.Fatalf("%s isn't journaled as found under %s", directory, nameKey[:12])
-		}
+	if !slices.ContainsFunc(entries, func(entry journalEntry) bool {
+		return entry.Event == "found" && entry.NameKey == nameKey && entry.Directory == pending
+	}) {
+		test.Fatalf("%s isn't journaled as found under %s", pending, nameKey[:12])
 	}
 
 	build := rig.built(test)["port"]
@@ -594,14 +554,6 @@ func TestANameKeyReadsBackWhereverItsProductLives(test *testing.T) {
 	localName := "<build cache>/" + NameKey(rig.root, local) + "/product"
 	if got := Absolute(localName); got != filepath.Join(product, "product") {
 		test.Fatalf("local, the name read back as %s, want %s", got, filepath.Join(product, "product"))
-	}
-	forgetHeld(test)
-	if copied, resolvedError := Resolved(product); resolvedError != nil || copied == product {
-		test.Fatalf(
-			"a local product another process didn't build resolved to %s, %v; want a copy",
-			copied,
-			resolvedError,
-		)
 	}
 	write(test, rig.root, "source/b.c", "int b2;\n")
 	forgetTracked()
@@ -899,30 +851,27 @@ func TestRelativeMakesItsPlacesOncePerChange(test *testing.T) {
 }
 
 // A product reached through a link, as a runner's unit cache links one from the box's shared products, is read where it
-// points: Resolved copies it with its names read back, and its digest is its bytes (mega's run 2, Oct 12: estree's
-// mutant port came back unresolved, and node read its <repository> imports raw). Mutant: a walk that starts at the
+// points: its text files are the ones behind the link, and its digest is its bytes (mega's run 2, Oct 12: no text file
+// was found in estree's mutant port, and node read its <repository> imports raw). Mutant: a walk that starts at the
 // link.
 // Not parallel: cached calls test.Setenv.
 func TestAProductReachedThroughALinkIsReadWhereItPoints(test *testing.T) {
 	cache, _ := cached(test)
-	root, repositoryRootError := repositoryRoot()
-	if repositoryRootError != nil {
-		test.Fatal(repositoryRootError)
-	}
 	shared := filepath.Join(test.TempDir(), "loom-products-1", "blob", strings.Repeat("ab", 32))
 	write(test, shared, "main.ts", "import '<repository>/go.mod';\n")
 	link := filepath.Join(cache, strings.Repeat("ab", 32))
 	if symlinkError := os.Symlink(shared, link); symlinkError != nil {
 		test.Fatal(symlinkError)
 	}
-	test.Cleanup(func() { resolvedDirectories.Delete(link) })
-	directory, resolvedError := Resolved(link)
-	if resolvedError != nil {
-		test.Fatal(resolvedError)
+	var texts []string
+	if textFilesError := textFiles(link, func(_ string, content []byte, _ fs.FileMode) error {
+		texts = append(texts, string(content))
+		return nil
+	}); textFilesError != nil {
+		test.Fatal(textFilesError)
 	}
-	content, readError := os.ReadFile(filepath.Join(directory, "main.ts"))
-	if readError != nil || directory == link || string(content) != "import '"+filepath.Join(root, "go.mod")+"';\n" {
-		test.Fatalf("Resolved gave %s holding %q, %v; want a copy naming this checkout", directory, content, readError)
+	if want := []string{"import '<repository>/go.mod';\n"}; !slices.Equal(texts, want) {
+		test.Fatalf("the product's text files through its link are %q, want %q", texts, want)
 	}
 	through, productDigestError := productDigest(link)
 	if productDigestError != nil {

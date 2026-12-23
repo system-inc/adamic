@@ -65,8 +65,6 @@ func TestEveryRunPatternSaysWhatItStarts(test *testing.T) {
 		"go/command/steward/product_recipes/cmd/cover/run.go: a command run by hand in a job, over product tests " +
 			"alone, each a root by its own name",
 		"go/command/steward/unit_key/build_sites/site.go: the table of the go command's flags that take a value",
-		"go/compiler/build_cache/cmd/product_identity/main.go: a command that runs product tests, each a root by " +
-			"its own name",
 		"go/compiler/native/regexp_witness_closure_test.go: its mutants, ordinary tests that start an ordinary test " +
 			"of their own package by a name in testdata/regexp-witness-closure-mutants.json",
 	} {

@@ -187,7 +187,6 @@ func TestSharedCommandRuntimeCannotBuildItsOwnersArchive(test *testing.T) {
 		"ADAMIC_BUILD_CACHE_DIR="+test.TempDir(),
 		"ADAMIC_BUILD_TRACE="+test.TempDir(),
 		"ADAMIC_BUILD_CACHE=",
-		"ADAMIC_BUILD_STORE=off",
 	)
 	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	output := append(stdout, stderr...)

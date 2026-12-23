@@ -50,13 +50,13 @@ func fromHere(paths []string) []string {
 }
 
 // privateCache gives the test a build cache of its own, as build_cache's tests take one: nothing built here reaches the
-// machine's cache, a runner's read-only one never refuses it, and no store or trace sees it.
+// machine's cache, a runner's read-only one never refuses it, and no trace sees it.
 func privateCache(test *testing.T) {
 	test.Helper()
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
 	test.Setenv(location.OutputDirectoryVariable, "")
-	test.Setenv("ADAMIC_BUILD_STORE", "off")
+	test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "")
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
 }
 

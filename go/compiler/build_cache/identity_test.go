@@ -24,10 +24,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// Product identity is the check the shared tier lands on (Kirk's ruling, Oct 9): a product built or fetched through
-// the cache must be byte-identical to a fresh build. This file holds it for GoBuild, whose products are the only ones
-// this package builds itself; cmd/product_identity holds it for every TestProduct_ in the repository. A flipped byte in
-// a stored blob is TestAStoredProductThatDoesntCheckIsPoisoning's "a blob that isn't its hash".
+// Product identity (Kirk's ruling, Oct 9): a product built through the cache must be byte-identical to a fresh build.
+// This file holds it for GoBuild, whose products are the only ones this package builds itself.
 
 // The flags GoBuild builds with, spelled out here rather than read from reproducible, so a fresh build is main's
 // recipe as written and a change to GoBuild's flags shows up as a difference.
@@ -168,9 +166,8 @@ func uuidAndSignature(content []byte) map[string][2]int {
 	return regions
 }
 
-// Every GoBuild product, built fresh, built cold through the cache into a store, and fetched warm by another machine
-// from that store, is the same bytes all three ways.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through
+// Every GoBuild product, built fresh and built cold through the cache, is the same bytes both ways.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) at this test through
 // test.Setenv.
 func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 	root, repositoryRootError := repositoryRoot()
@@ -184,10 +181,9 @@ func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 		// product is affected.
 	} {
 		// Not parallel: cached points ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG, ADAMIC_BUILD_CACHE and
-		// ADAMIC_BUILD_STORE at this subtest through test.Setenv.
+		// ADAMIC_BUILD_TRACED_ONLY at this subtest through test.Setenv.
 		test.Run(built.output, func(test *testing.T) {
-			// Built for this machine alone (ADAMIC_BUILD_STORE=off), keyed by GoInputs' declared files: a fetched
-			// product's bytes are its manifest's, checked by hash, so the store's half is the Settle tests'.
+			// Built for this machine alone, keyed by GoInputs' declared files.
 			cached(test)
 			fresh, freshSeconds := freshGoBuild(test, root, built.output, built.packagePath, freshGoCache(test)(), nil)
 
@@ -339,8 +335,8 @@ type inputChange struct {
 }
 
 // changeEachInput applies each change in turn and requires GoBuild to give, cold through one cache kept across the
-// steps and warm from the store into an empty cache, exactly what a fresh build of the changed tree gives: the same
-// output and the same bytes. A key that ignores the input finds the product from before the change in either place.
+// steps, exactly what a fresh build of the changed tree gives: the same output and the same bytes. A key that ignores
+// the input finds the product from before the change.
 func changeEachInput(
 	test *testing.T,
 	directory, output, packagePath string,
@@ -385,8 +381,7 @@ func changeEachInput(
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			// The census line this build wrote: 'build <name> <key12> <outcome> <seconds>', after any note about the
-			// store.
+			// The census line this build wrote: 'build <name> <key12> <outcome> <seconds>', after any note.
 			var outcome []string
 			for _, line := range strings.Split(string(after[len(before):]), "\n") {
 				if fields := strings.Fields(line); len(fields) == 5 && fields[0] == "build" {
@@ -420,7 +415,7 @@ func changeEachInput(
 				)
 			default:
 				test.Fatalf(
-					"after changing %s, the warm product printed %q, a fresh build %q (%v): the key ignores %s, or the store served another product",
+					"after changing %s, the warm product printed %q, a fresh build %q (%v): the key ignores %s, or another product was found",
 					step.input,
 					got,
 					step.output,
@@ -561,14 +556,12 @@ var everyInputParts = []struct{ test, first, last string }{
 	{"TestProductIdentityAfterEveryOtherInputChanges", "an embedded file", "the environment"},
 }
 
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
-// through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache at this test through test.Setenv.
 func TestProductIdentityAfterEveryCompiledFileChanges(test *testing.T) {
 	changeEveryInputPart(test)
 }
 
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
-// through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache at this test through test.Setenv.
 func TestProductIdentityAfterEveryOtherInputChanges(test *testing.T) {
 	changeEveryInputPart(test)
 }
@@ -680,8 +673,7 @@ func TestEveryInputStepRunsInExactlyOnePart(test *testing.T) {
 // it too. Go's own build cache doesn't see such a header (its action ID hashes the package's directory, not the
 // headers the C compiler opens elsewhere), so go build alone, run again after the header changes, links the object
 // built from the old one.
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
-// through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache at this test through test.Setenv.
 func TestProductIdentityAfterAHeaderOutsideThePackageChanges(test *testing.T) {
 	directory := goModule(test, map[string]string{
 		"go.mod":                   "module github.com/system-inc/adamic\n\ngo 1.22\n",

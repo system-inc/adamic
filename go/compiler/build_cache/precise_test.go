@@ -3,7 +3,6 @@ package build_cache
 import (
 	"errors"
 	"fmt"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -335,7 +334,7 @@ func TestATracedBuildIsKeyedByWhatItRead(test *testing.T) {
 }
 
 // A build that read something no key can name is refused, named, and neither placed nor recorded; the same build with
-// only nameable reads is settled and recorded, so the refusal is what stops it. Neither writes to the store.
+// only nameable reads is settled and recorded, so the refusal is what stops it.
 // Not parallel: newRig.
 func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 	home, homeDirectoryError := os.UserHomeDir()
@@ -371,14 +370,10 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 			// The nameable build reads nothing beyond source/a.c, which every build here reads.
 		}},
 	} {
-		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the
-		// build environment, and the row points ADAMIC_BUILD_STORE at its own server through test.Setenv.
+		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the build environment.
 		test.Run(name, func(test *testing.T) {
 			rig := newRig(test)
-			store := &fakeStore{objects: map[string][]byte{}}
-			server := httptest.NewServer(store)
-			test.Cleanup(server.Close)
-			test.Setenv("ADAMIC_BUILD_STORE", "traced="+server.URL)
+			test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "on")
 			pending := Product(test, port, building("built"))
 			build := rig.built(test)["port"]
 			rig.window(build.Build, func() {
@@ -391,13 +386,12 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 				if loadReadsError != nil {
 					test.Fatal(loadReadsError)
 				}
-				if len(settlement.Settled) != 1 || len(file.Sets) != 1 || len(store.writes) != 0 {
+				if len(settlement.Settled) != 1 || len(file.Sets) != 1 {
 					test.Fatalf(
-						"a nameable build: settled %q, refused %q, read sets %+v, wrote %q",
+						"a nameable build: settled %q, refused %q, read sets %+v",
 						settlement.Settled,
 						settlement.Refused,
 						file.Sets,
-						store.writes,
 					)
 				}
 				return
@@ -411,9 +405,6 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 					settlement.Refused,
 					plant.reason,
 				)
-			}
-			if len(store.writes) != 0 {
-				test.Fatalf("a refused build wrote to the store: %q", store.writes)
 			}
 			if _, statError := os.Stat(pending); statError == nil {
 				test.Fatal("a refused product stayed in the cache")
@@ -873,17 +864,17 @@ func TestAProductReadingAnotherIsKeyedByItsKey(test *testing.T) {
 }
 
 // Away from a trace a product is built as before, for this machine alone: keyed by its declared Files and never found
-// by a runner's read mode. Only Workshop's tree builder, ADAMIC_BUILD_STORE=traced, refuses to build outside a trace.
+// by a runner's read mode. Only Workshop's tree builder, ADAMIC_BUILD_TRACED_ONLY=on, refuses to build outside a trace.
 // Not parallel: newRig.
 func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 	newRig(test)
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
-	for _, setting := range []string{"", "off", "http://127.0.0.1:1"} {
-		test.Setenv("ADAMIC_BUILD_STORE", setting)
+	for _, setting := range []string{"", "off"} {
+		test.Setenv("ADAMIC_BUILD_TRACED_ONLY", setting)
 		test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 		local := Product(test, port, building("local"))
 		if !strings.Contains(local, string(filepath.Separator)+"local"+string(filepath.Separator)) {
-			test.Fatalf("ADAMIC_BUILD_STORE=%q: a local build is at %s", setting, local)
+			test.Fatalf("ADAMIC_BUILD_TRACED_ONLY=%q: a local build is at %s", setting, local)
 		}
 		never := func(string) error { test.Fatal("a local product was built twice"); return nil }
 		if again := Product(test, port, never); again != local {
@@ -896,7 +887,7 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 			test.Fatalf("read mode found a local product: %v", readingError)
 		}
 	}
-	test.Setenv("ADAMIC_BUILD_STORE", "traced=http://127.0.0.1:1")
+	test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "on")
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	if _, getError := Get(
 		port,

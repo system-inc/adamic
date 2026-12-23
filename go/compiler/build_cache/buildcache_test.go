@@ -376,8 +376,8 @@ func cached(test *testing.T) (string, string) {
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
 	// Products go to the test's cache itself, whatever output directory the process running the tests was given.
 	test.Setenv(location.OutputDirectoryVariable, "")
-	// The real store is never reached from a test; the store's own tests serve one.
-	test.Setenv("ADAMIC_BUILD_STORE", "off")
+	// A test builds untraced unless it opens a trace, whatever the process running the tests was told.
+	test.Setenv("ADAMIC_BUILD_TRACED_ONLY", "")
 	return cache, log
 }
 

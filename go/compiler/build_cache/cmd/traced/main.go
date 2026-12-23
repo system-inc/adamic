@@ -4,13 +4,13 @@
 //	go run ./go/compiler/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./go/tests/oracle/...
 //
 // Run it inside the adamic tree, with the environment the command builds in (ADAMIC_BUILD_CACHE_DIR,
-// ADAMIC_BUILD_OUTPUT_DIR, `GOFLAGS`). Workshop's tree builder sets ADAMIC_BUILD_STORE=traced, which refuses any
-// product built outside a trace; what settles stays in the cache, which Loom ships, read sets and all, and nothing is
-// written to the store. With ADAMIC_BUILD_OUTPUT_DIR set, the run reads the cache and writes everything there instead,
-// the trace too, for Loom to copy into the cache. The command runs under strace -f with ADAMIC_BUILD_TRACE naming a
-// trace directory under the build cache (or the output directory), so every process that builds a product marks it in
-// the trace and journals it; the trace streams through a pipe into build_cache.Settle, never to disk.
-// `GOENV` is off unless set, so go never reads a configuration file in the home directory, which no key can name.
+// ADAMIC_BUILD_OUTPUT_DIR, `GOFLAGS`). Workshop's tree builder sets ADAMIC_BUILD_TRACED_ONLY=on, which refuses any
+// product built outside a trace; what settles stays in the cache, which Loom ships, read sets and all. With
+// ADAMIC_BUILD_OUTPUT_DIR set, the run reads the cache and writes everything there instead, the trace too, for Loom to
+// copy into the cache. The command runs under strace -f with ADAMIC_BUILD_TRACE naming a trace directory under the
+// build cache (or the output directory), so every process that builds a product marks it in the trace and journals it;
+// the trace streams through a pipe into build_cache.Settle, never to disk. `GOENV` is off unless set, so go never reads
+// a configuration file in the home directory, which no key can name.
 //
 // The tree is taken as git sees it (`HEAD`, status, each submodule) before the run and after: a read set is valued when
 // the run ends, so a run whose tree changed meanwhile refuses every product, as does one that wrote into the tree.
@@ -181,7 +181,7 @@ func printMachinery(paths io.Reader, out io.Writer) error {
 func run(command []string, report string) (int, error) {
 	if runtime.GOOS != "linux" {
 		return 0, errors.New(
-			"tracing is strace's, on Linux (Workshop); here a product builds only with ADAMIC_BUILD_STORE=off, for this machine alone",
+			"tracing is strace's, on Linux (Workshop); here a product builds only untraced, for this machine alone",
 		)
 	}
 	probe := exec.Command("strace", append(append([]string{}, straceArguments...), "-o", "/dev/null", "true")...)
@@ -216,7 +216,7 @@ func run(command []string, report string) (int, error) {
 	if treeStateBeforeError != nil {
 		return 0, fmt.Errorf("the tree's state before the run: %w", treeStateBeforeError)
 	}
-	// Settle sees the environment the command runs in: the same cache, the same store, the same trace.
+	// Settle sees the environment the command runs in: the same cache, the same trace.
 	if setTraceError := os.Setenv("ADAMIC_BUILD_TRACE", directory); setTraceError != nil {
 		return 0, fmt.Errorf("naming the trace in ADAMIC_BUILD_TRACE: %w", setTraceError)
 	}

@@ -17,7 +17,7 @@ Source `/workspace/adamic-tools/env.sh` and export:
 
 ```sh
 export GOPROXY='https://proxy.golang.org|direct'
-export ADAMIC_GATE_UNCACHED=1 ADAMIC_BUILD_STORE=off ADAMIC_BUILD_CACHE=on
+export ADAMIC_GATE_UNCACHED=1 ADAMIC_BUILD_CACHE=on
 ```
 
 For each of `fixed` and `mutant`, set ADAMIC_BUILD_CACHE_DIR and ADAMIC_BUILD_OUTPUT_DIR to

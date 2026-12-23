@@ -184,7 +184,7 @@ func TestABinaryLinkingBuildcacheKeysItsMakeFilesAlone(test *testing.T) {
 			test.Errorf("cmd/find's recipe lacks %+v", want)
 		}
 	}
-	for _, machinery := range []string{"settle.go", "reads.go", "store.go", "buildcache.go"} {
+	for _, machinery := range []string{"settle.go", "reads.go", "audit.go", "buildcache.go"} {
 		if entry := (readEntry{
 			Kind: "content",
 			Path: "go/compiler/build_cache/" + machinery,
