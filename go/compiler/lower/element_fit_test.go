@@ -57,16 +57,19 @@ func TestElementsHeldOtherwiseIsJudgedOnce(test *testing.T) {
 			})
 		}
 	}
-	if got := sortedCallers(callers); strings.Join(got, ",") != "expressionValue" {
+	if got := sortedCallers(callers); strings.Join(got, ",") != "arraySort,expressionValue" {
 		test.Errorf(
 			"elementsHeldOtherwise's callers are %v; a new one hands a value to its slot, and is named here once it judges it there",
 			got,
 		)
 	}
-	// fieldsSeenAs is the walk's own step through fields and dictionary values, which goes back into it.
-	if got := sortedCallers(walkCallers); strings.Join(got, ",") != "elementFit,fieldsSeenAs" {
+	// The others are the walk's own steps, through fields and dictionary values, a function's slots and a promise's
+	// value, each going back into it.
+	if got := sortedCallers(
+		walkCallers,
+	); strings.Join(got, ",") != "elementFit,fieldsSeenAs,functionSeenAs,heldLaterSeenAs" {
 		test.Errorf(
-			"elementsSeenAs's callers are %v, want elementFit and the walk's own fieldsSeenAs, the one place the judgment is made",
+			"elementsSeenAs's callers are %v, want elementFit and the walk's own steps, the one place the judgment is made",
 			got,
 		)
 	}

@@ -1,6 +1,6 @@
 --- a/go/compiler/lower/lowering_element_fit.go
 +++ b/go/compiler/lower/lowering_element_fit.go
-@@ -362,7 +362,7 @@
+@@ -498,7 +498,7 @@
  				asKnown &&
  				as == ir.Union {
  				held, heldKnown := lowering.kept(storedField)

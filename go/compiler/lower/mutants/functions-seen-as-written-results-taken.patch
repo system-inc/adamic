@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -108,8 +108,7 @@
+ 		built:   built,
+ 		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
+ 		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
+-		literal: (unwrapped.Kind == ast.KindArrowFunction || unwrapped.Kind == ast.KindFunctionExpression) &&
+-			unwrapped.Type() == nil,
++		literal: (unwrapped.Kind == ast.KindArrowFunction || unwrapped.Kind == ast.KindFunctionExpression),
+ 	}
+ 	found := lowering.elementFit(key)
+ 	if found == nil {

@@ -1,0 +1,1 @@
+NotYet 7:13 a { readonly take: (value: string | number) => string; } bound to T, whose bound is { readonly take: (value: number) => string; }: a function in it takes string | number, held as a boxed union, and is handed a number, held as number

@@ -1,0 +1,1 @@
+NotYet 2:53 a () => { readonly v: number; } where () => { readonly v: string | number; } goes: its field v, a number, is stored as number and read there as string | number, held as a boxed union (give it the slot's type where it's made, or copy its fields into one)
