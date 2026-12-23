@@ -1,0 +1,1 @@
+NotYet 2:51 a { readonly v: U; } where { readonly v: string | number; } goes: its field v, a U, is stored as each caller's own type holds it, and read there as string | number, held as a boxed union
