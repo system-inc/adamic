@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -221,8 +221,7 @@
+ // stateTaken drops every variable the script was started with and reads the state from $9, so what the setup unset
+ // stays unset. It ends the script on a state without its last line. Without that line's test, one cut right after
+ // `packages=` reads as naming no package, which is what a run that reuses every pass leaves.
+-var stateTaken = fmt.Sprintf(`unset packages whole $(compgen -e)
+-. "$9"
++var stateTaken = fmt.Sprintf(`whole=yes packages=$(. "$9" && echo "$packages")
+ if [ "${whole-}" != yes ]; then
+ 	echo "suite: the state the products settled in can't be read whole from $9"
+ 	exit %d
