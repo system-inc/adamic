@@ -152,14 +152,14 @@
             }
         },
         {
-            "file": "24_useCaseSensitiveFileNames.a",
+            "file": "24_useCaseSensitiveFileNames.ts",
             "before": {
                 "outcome": "NotYet",
-                "what": "go/tests/typescript/fixtures/host/24_useCaseSensitiveFileNames.a:28:16: stage 0 can't lower statSync: fs options other than a fixed literal or its plain const binding yet"
+                "what": "go/tests/typescript/fixtures/host/24_useCaseSensitiveFileNames.ts:28:16: stage 0 can't lower statSync: fs options other than a fixed literal or its plain const binding yet"
             },
             "after": {
                 "outcome": "Refused",
-                "what": "go/tests/typescript/fixtures/host/24_useCaseSensitiveFileNames.a:28:35: Adamic 0.1 refuses a value of type { readonly throwIfNoEntry: false; } seen as (StatSyncOptions & { bigint?: false | undefined; throwIfNoEntry: false; }) | undefined, whose readonly field throwIfNoEntry becomes writable: a readonly field may hold something narrower than false, which a write of false would replace; keep throwIfNoEntry readonly in the type it's seen as, or copy the value ({ ...value }) (adamic/invariant-mutable)"
+                "what": "go/tests/typescript/fixtures/host/24_useCaseSensitiveFileNames.ts:28:35: Adamic 0.1 refuses a value of type { readonly throwIfNoEntry: false; } seen as (StatSyncOptions & { bigint?: false | undefined; throwIfNoEntry: false; }) | undefined, whose readonly field throwIfNoEntry becomes writable: a readonly field may hold something narrower than false, which a write of false would replace; keep throwIfNoEntry readonly in the type it's seen as, or copy the value ({ ...value }) (adamic/invariant-mutable)"
             }
         },
         {

@@ -69,7 +69,7 @@ var Sets = []Set{
 	},
 	{
 		[]string{"ADAMIC_REGEXP_REPLACE_CALLBACK", "ADAMIC_NODE_HOST"},
-		"go/tests/oracle/testdata/closure_convention_host24.a",
+		"go/tests/oracle/testdata/closure_convention_host24.ts",
 	},
 	{
 		[]string{"ADAMIC_CLOSURE_RECEIVERS", "ADAMIC_NODE_HOST"},
