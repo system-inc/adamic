@@ -2,7 +2,7 @@
 // The full 0.1 library (Adamic.md) replaces es2024 with Adamic's own; until then, this.
 // Its console is a file of its own, prelude_console.d.ts or Node's prelude_node.d.ts (source_fs.go).
 
-// The host surface, one module a surface under the adamic: namespace, adamic:<area>/<Module> (Adamic on
+// The host surface, one module a surface under the adamic: namespace, adamic:<folder>/.../<Module> (Adamic on
 // #za5680j). Each is virtual: it has no file, so an import of it reads the declaration here and a host function
 // lowers straight to its intrinsic. The 'adamic' barrel and the 'adamic/' modules are gone, with no alias, and
 // Load refuses an import of one with its names' homes (retired_modules.go).

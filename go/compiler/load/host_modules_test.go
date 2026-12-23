@@ -127,6 +127,13 @@ func TestRetiredHostModulesAreRefusedByName(test *testing.T) {
 				"; readTextFile is now File.readText, and writeTextFile is now File.write",
 		},
 		{
+			name:   "a function the barrel's split renamed",
+			source: "import { utf8Length } from 'adamic';\n",
+			at:     ":1:28: error TS2307: ",
+			want: refused("adamic") + "; import utf8ByteLength from 'adamic:encoding/Utf8'" +
+				"; utf8Length is now utf8ByteLength",
+		},
+		{
 			name:   "a type import from the barrel",
 			source: "import type { Weak } from 'adamic';\n",
 			at:     ":1:27: error TS2307: ",

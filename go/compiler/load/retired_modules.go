@@ -27,6 +27,9 @@ var fileMembers = map[string]string{
 	"writeTextFile":  "write",
 }
 
+// renamedFunctions are the barrel's functions whose home gave them a new name, by the name each had.
+var renamedFunctions = map[string]string{"utf8Length": "utf8ByteLength"}
+
 // retiredModule is the refusal of an import from a retired host module, or "" when the diagnostic is
 // another. An import that names its bindings is told each one's home, the adamic: module the prelude
 // declares it in. A side-effect import, which ran nothing, is told to go. One that names nothing, a
@@ -68,6 +71,10 @@ func retiredModule(diagnostic *ast.Diagnostic, program *compiler.Program) string
 		if member, isMember := fileMembers[name]; isMember {
 			renamed = append(renamed, name+" is now File."+member)
 			name = "File"
+		}
+		if renamedTo, isRenamed := renamedFunctions[name]; isRenamed {
+			renamed = append(renamed, name+" is now "+renamedTo)
+			name = renamedTo
 		}
 		// A name no adamic: module exports is "" here, and said as such.
 		home := homes[name]
