@@ -178,20 +178,6 @@ done
 packages=$running
 `
 
-// productsScript is the suite's recipe up to its products settled, for Products: suiteScript's arguments, the reused
-// packages as $9 (reusedStage), and as $10 the file it leaves its state in for testsScript. A tree whose every package
-// with tests leaves has no product to settle. It says how long the setup took, as sandboxed_products says the rest.
-//
-// The state (stateLeft) is all the recipe's stages may leave the ones after them. Their functions run in no later
-// stage, and settingsKept holds them to changing no other setting of the shell.
-var productsScript = settingsRead + setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
-if [ -n "$packages" ]; then
-	%[1]selse
-	echo "suite: every package with tests reuses its pass, so no product had to be built"
-fi
-%[2]s%[3]s || exit %[4]d
-`, productsStage, settingsKept, stateLeft, environmentExit)
-
 // settingsRead reads what a shell hands the programs it starts beside its variables, or runs its own words by: the
 // file mask, the limits, the shell options, both kinds, and the exported functions.
 const settingsRead = `settings() { umask; ulimit -a; set +o; shopt -p; declare -Fx; }
@@ -217,6 +203,20 @@ fi
 // packages the tests run, and last a line that says the state is whole, so a file cut short anywhere isn't taken for
 // one.
 const stateLeft = `{ declare -px && declare -p packages && echo whole=yes; } > "${10}"`
+
+// productsScript is the suite's recipe up to its products settled, for Products: suiteScript's arguments, the reused
+// packages as $9 (reusedStage), and as $10 the file it leaves its state in for testsScript. A tree whose every package
+// with tests leaves has no product to settle. It says how long the setup took, as sandboxed_products says the rest.
+//
+// The state (stateLeft) is all the recipe's stages may leave the ones after them. Their functions run in no later
+// stage, and settingsKept holds them to changing no other setting of the shell.
+var productsScript = settingsRead + setupStages("", reusedStage) + fmt.Sprintf(`echo "suite: set up in $SECONDS s"
+if [ -n "$packages" ]; then
+	%[1]selse
+	echo "suite: every package with tests reuses its pass, so no product had to be built"
+fi
+%[2]s%[3]s || exit %[4]d
+`, productsStage, settingsKept, stateLeft, environmentExit)
 
 // stateTaken drops every variable the script was started with and reads the state from $9, so what the setup unset
 // stays unset. It ends the script on a state without its last line. Without that line's test, one cut right after

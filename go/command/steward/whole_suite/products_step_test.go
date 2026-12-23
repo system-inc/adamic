@@ -77,8 +77,9 @@ func scratchGone(test *testing.T, name string, trees []string, count int) {
 	}
 }
 
-// planning is suite with plan as its plan, whatever the run asks, so it keys no tree.
-func planning(suite *Suite, plan verdictPlan) *Suite {
+// planned is the suite of block with plan as its plan, whatever the run asks, so it keys no tree.
+func planned(block string, lookup func(name string) (string, bool), plan verdictPlan) *Suite {
+	suite := newSuite(block, lookup, noKeys)
 	suite.planOf = func(
 		*steward.Context, string, string, string, string, string, runnerCaches,
 		func(name string) (string, bool),
@@ -218,7 +219,7 @@ func TestARunWhoseTestsNeverStartDoesntPass(test *testing.T) {
 		{"Products alone, failed elsewhere", 1, 1, 1, "", 1},
 		{"both", 2, 0, 0, "", 2},
 	} {
-		suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
+		suite := planned(fixture.block, noJobScratch, everyPackageReused)
 		tools, trees := endingBash(0, "")
 		run := verifyOnTheRoad(fixture, suiteSteps(suite)[:row.steps], report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 0 {
@@ -253,7 +254,7 @@ func TestProductsSayWhatEachStageTook(test *testing.T) {
 	}
 	chatter := strings.Repeat("a package's own line\n", 100)
 	tools, _ := endingBash(0, strings.Join(took, "\n"+chatter)+"\n"+chatter)
-	suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
+	suite := planned(fixture.block, noJobScratch, everyPackageReused)
 	run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
 	want := "Products: " + strings.Join(took, "\nProducts: ") + "\nProducts: a package's own line\n"
 	if run.ExitCode != 0 || strings.Count(run.StandardOutput, want) != 1 {
@@ -290,7 +291,7 @@ func TestAMergeThatReusesEveryPackageStillBuildsAndVets(test *testing.T) {
 			{"a merge that doesn't", broken, 1, TestsName + " Failed"},
 		} {
 			merge := fixture.made.Commit(row.files)
-			suite := planning(newSuite(fixture.block, noJobScratch, noKeys), everyPackageReused)
+			suite := planned(fixture.block, noJobScratch, everyPackageReused)
 			run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
 			if run.ExitCode != row.exitCode || stepEndedOf(run, ProductsName) != ProductsName+" Passed" ||
 				endedOf(run) != row.tests || !countsSaid(run.StandardOutput, 0, 0, 0, 0, 0) {
@@ -337,7 +338,7 @@ func TestASuiteThatLeavesAPackageUntestedDoesntPass(test *testing.T) {
 		{"no verdicts cache and none ended", verdictPlan{}, 1, "no test ran at " + merge},
 	} {
 		tools, _ := endingBash(0, "")
-		suite := planning(newSuite(fixture.block, noJobScratch, noKeys), row.plan)
+		suite := planned(fixture.block, noJobScratch, row.plan)
 		run := verifyOnTheRoad(fixture, suiteSteps(suite), report.RunReasonIntegrate, merge, tools)
 		said := ""
 		if len(run.Failures) == 1 {
