@@ -597,15 +597,15 @@
     },
     {
         "package": "go/progress/census/latent",
-        "function": "latentCensusOverlayBinary",
-        "digest": "2ea74fa1ce46ad5af49c022acc72dab10286defa0288d8a70f2e94c936931fb5",
-        "run": "J-5pweecq"
+        "function": "latentCensusOverlayBinaries",
+        "digest": "474fc5c647c9f7b153d1a3b4e78cc886932ba371a55beb0c42baadbbb2b44655",
+        "run": "J-b80ght3"
     },
     {
         "package": "go/progress/census/latent",
         "function": "latentCensusOverlayInputs",
-        "digest": "aa6ed827ea541be9d0043db1553f72ff73eb352606d568ab1f5b6a0c075d44e7",
-        "run": "J-5pweecq"
+        "digest": "abb7aecaa3fb1ece05075c4cb14e9a7bb2dff78ad33fa958d0765a3cb0431c88",
+        "run": "J-b80ght3"
     },
     {
         "package": "go/progress/census/latent/refusal_rewrite",
