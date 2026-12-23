@@ -1,0 +1,7 @@
+--- a/go/tests/oracle/emitted_ahead_test.go
++++ b/go/tests/oracle/emitted_ahead_test.go
+@@ -78,3 +78,3 @@
+ func takeEmitted(path string) (string, error) {
+-	held, ahead := emittedAhead.LoadAndDelete(path)
++	held, ahead := emittedAhead.Load(path)
+ 	if !ahead {
