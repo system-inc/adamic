@@ -47,29 +47,27 @@ const outer: { readonly one: Wide } = { one };
 console.log('before');
 console.log(String(outer.one.v));
 `, "v", "before\n"},
-	{"parameter", `function show({ v }: Wide): string { return String(v); }
-const list: readonly { readonly v: number }[] = [held];
+	{"parameter", `function read(one: { readonly v: number }): string;
+function read(one: { readonly v: string }): string;
+function read(one: Wide): string { return String(one.v); }
 console.log('before');
-console.log(list.map(show).join());
+console.log(read(held));
 `, "v", "before\n"},
 	{"override", `class Base { make(): Wide { return { v: 'a' }; } show(): string { return String(this.make().v); } }
 class Sub extends Base { override make(): { readonly v: number } { return held; } }
 console.log('before');
 console.log(new Sub().show());
 `, "v", "before\n"},
-	{"logical", `class Base { make(): { v: string | number } { return { v: 'a' }; }
-	run(): string { const made = this.make(); made.v ||= 'x'; return String(made.v); } }
-class Sub extends Base { override make(): { v: number } { return { v: 4660 }; } }
-console.log('before');
-console.log(new Sub().run());
-`, "v", "before\n"},
 	{"pattern", `const pair: readonly [number, string] = [4660, 'a'];
-const wides: (readonly [string | number, string])[] = [];
-wides.push(pair);
-console.log('before');
-for (const [first, second] of wides) {
-	console.log(String(first) + ' ' + second);
+function show(pairs: readonly (readonly [number, string])[]): void;
+function show(pairs: readonly (readonly [string, string])[]): void;
+function show(pairs: readonly (readonly [string | number, string])[]): void {
+	for (const [first, second] of pairs) {
+		console.log(String(first) + ' ' + second);
+	}
 }
+console.log('before');
+show([pair]);
 `, "0", "before\n"},
 }
 
@@ -88,6 +86,12 @@ console.log(String(own.v) + String(text.v) + String(held.v) + typeof own.v);
 `},
 	{"narrow", `function show(one: { readonly v: number | undefined }): string { return String(one.v); }
 console.log([held].map(show).join());
+`},
+	// Lower refuses a bare field seen through a type that writes, so ||= and &&= only ever meet a boxed one.
+	{"logical", `const made: { v: string | number } = { v: '' };
+made.v ||= 'x';
+made.v &&= 'y';
+console.log(String(made.v) + String(held.v));
 `},
 	{"absent", `const none: { readonly v?: string | number } = {};
 const some: { readonly v?: string | number } = { v: 'some' };
@@ -177,7 +181,7 @@ func TestAFieldNoShapeHoldsBareIsReadAsBefore(test *testing.T) {
 const held: Held = { word: 'w' };
 const list: readonly Held[] = [held, { word: 'x' }];
 for (const each of list) {
-	console.log(String(each.word), typeof held.word);
+	console.log(String(each.word) + typeof held.word);
 }
 `
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
