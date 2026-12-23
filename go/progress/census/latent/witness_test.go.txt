@@ -1,4 +1,4 @@
-// Compiled by the --witness-tests scratch overlay.
+// Compiled over the test overlay make_overlay.py writes, overlay-tests.json.
 package lower
 
 import (

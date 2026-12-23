@@ -20,7 +20,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-const latentOverlayProduct = "latent-overlay.test"
+const latentOverlayBinary = "latent-overlay.test"
 
 // latentOverlayPackages are the packages the overlay's own tests join, by the package clause those tests are written
 // with. Each is built over the one overlay into a test binary named for its folder.
@@ -50,7 +50,7 @@ func latentCensusOverlayInputs(test *testing.T) build_cache.Inputs {
 	// Reads: go.work.sum
 	// Reads: libraries/cohere
 	inputs, goInputsError := build_cache.GoInputs(
-		latentOverlayProduct,
+		latentOverlayBinary,
 		"./go/compiler/lower ./go/progress/census/module_format",
 		latentOverlayFlags(),
 		nil,
@@ -141,9 +141,9 @@ func TestTheLatentOverlayIsKeyedByThePackageItsSourcesImport(test *testing.T) {
 	}
 }
 
-// The tagged test binaries are a Loom product, made in one folder over one overlay. The test unit looks them up
-// through the build cache and executes them without generating an overlay.
-func latentCensusOverlayBinaries(test *testing.T) string {
+// The tagged test binaries are a Loom product, made in one folder over one overlay, and this answers that folder. The
+// test unit looks them up through the build cache and executes them without generating an overlay.
+func latentCensusOverlayBinary(test *testing.T) string {
 	test.Helper()
 	inputs := latentCensusOverlayInputs(test)
 	scratch := test.TempDir()
@@ -159,8 +159,6 @@ func latentCensusOverlayBinaries(test *testing.T) string {
 			"go/progress/census/latent/make_overlay.py",
 			root,
 			scratch,
-			// lower's own tests call entry points the overlay removes, so its binary holds only the overlay's.
-			"--witness-tests",
 		)
 		if output, combinedOutputError := generate.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("generate census overlay: %w\n%s", combinedOutputError, output)
@@ -168,7 +166,8 @@ func latentCensusOverlayBinaries(test *testing.T) string {
 		goArguments := append([]string{"test", "-c"}, latentOverlayFlags()...)
 		goArguments = append(
 			goArguments,
-			"-overlay="+filepath.Join(scratch, "overlay.json"),
+			// The overlay where lower's only tests are the census's own.
+			"-overlay="+filepath.Join(scratch, "overlay-tests.json"),
 			"-o",
 			directory+string(filepath.Separator),
 		)
@@ -186,7 +185,7 @@ func latentCensusOverlayBinaries(test *testing.T) string {
 
 func TestProduct_LatentCensusOverlay(test *testing.T) {
 	test.Parallel()
-	latentCensusOverlayBinaries(test)
+	latentCensusOverlayBinary(test)
 }
 
 // latentOverlayTests are the tests the overlay's templates declare, by the package clause of the template.
@@ -221,7 +220,7 @@ func TestLatentCensusOverlayGateHcxsh1k(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	binaries := latentCensusOverlayBinaries(test)
+	binaries := latentCensusOverlayBinary(test)
 	tests := latentOverlayTests(test)
 	for clause := range latentOverlayPackages {
 		if len(tests[clause]) == 0 {
