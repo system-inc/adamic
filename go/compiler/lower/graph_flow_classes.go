@@ -468,7 +468,8 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	},
 	reflect.TypeFor[ir.FileStatus](): {
 		class: graphFlowCannotHold,
-		why:   "{ outcome, type, size, symbolicLink } or { outcome, message }, strings, a number and a boolean (ir.go:1286)",
+		why: "{ outcome, type, size, symbolicLink } or { outcome, message }, " +
+			"strings, a number and a boolean (ir.go:1286)",
 	},
 	reflect.TypeFor[ir.MapClear]():   {class: graphFlowCannotHold, why: "void (ir.go:1291)"},
 	reflect.TypeFor[ir.MapForEach](): {class: graphFlowCannotHold, why: "void (ir.go:1292)"},
