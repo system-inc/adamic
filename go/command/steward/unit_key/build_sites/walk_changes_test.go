@@ -1,23 +1,31 @@
 package build_sites
 
-import "testing"
+import (
+	"reflect"
+	"slices"
+	"testing"
 
-// A product's file list is read only while nothing can still change it. Each row gives a product a file the walker
-// can't name, through a list it reads or beside one, so each must leave a site it can't read: one it reads whole would
-// let the package be spared on a key that leaves that file out. The first row is the control, whose one site is read.
+	"github.com/system-inc/adamic/go/compiler/build_cache"
+)
+
+// A product's file list is believed only where it's written in place or made there from one no code can change. Each
+// row but the first gives a product a file the walker can't name, or could, through a list it might believe or beside
+// one, so each must leave a site it can't read: one it reads whole would let the package be spared on a key that
+// leaves that file out. The first row is the control, whose one site is read.
 //
-// Mutants: a local list not held to the uses that only read it, and the rows of a local list read theirs; an
-// assignment whose sides don't pair passed over, and its row does; a use of a product's Files passed over, and the
-// rows of one do; a constant defined twice read by the last file's, and both its rows do; a file that doesn't name
-// build_cache passed over, and both its rows do; a range that gives a product its Files, or an element of them,
-// passed over, and its row does; the parentheses kept, and its row does; the package's own append and nil taken for
-// the language's, and their rows do; a type parameter's constraint unread, and its rows do; a struct shaped as the
-// inputs passed over, and its row does; a dot import passed over, and its row does; a function's own type not hiding
-// a package, and its row does.
+// Mutants: a list a local holds believed, and the rows of a local list read theirs; an assignment whose sides don't
+// pair passed over, and its row does; a use of a product's Files passed over, and the rows of one do; the files given
+// to another type taken for given back, and both its rows do; a constant defined twice read by the last file's, and
+// both its rows do; a file that doesn't name build_cache passed over, and its row does; a range that gives a product
+// its Files, or an element of them, passed over, and its row does; the parentheses kept, and its row does; the
+// package's own append and nil taken for the language's, and their rows do; a type parameter's constraint unread, and
+// its rows do; a struct shaped as the inputs passed over, and its row does; a dot import passed over, and its row
+// does; a function's own type not hiding a package, and its row does.
 func TestBuildSiteAProductsFilesSomethingCanChangeAreUnread(test *testing.T) {
 	test.Parallel()
 	const literal = `in := build_cache.Inputs{Files: []string{"a"}}; `
 	const product = `; build_cache.Product(t, in, nil)`
+	const listing = `type listing struct{ Files []string }`
 	for _, row := range []struct {
 		name string
 		more string            // the package's other declarations
@@ -25,9 +33,9 @@ func TestBuildSiteAProductsFilesSomethingCanChangeAreUnread(test *testing.T) {
 		rest map[string]string // the package's other files, whole
 		read bool
 	}{
-		{name: "a list nothing changes",
-			body: `files := []string{"a"}; in := build_cache.Inputs{Files: files}` + product,
-			read: true},
+		{name: "a list written in place", body: literal + `t.Log()` + product, read: true},
+		{name: "a list a local holds",
+			body: `files := []string{"a"}; in := build_cache.Inputs{Files: files}` + product},
 		{name: "a local handed to a function that writes it", more: `func fill(files []string) { files[0] = "x" }`,
 			body: `files := []string{"a"}; fill(files); in := build_cache.Inputs{Files: files}` + product},
 		{name: "a local under another name", body: `files := []string{"a"}; other := files; other[0] = "x"; ` +
@@ -84,7 +92,15 @@ func TestBuildSiteAProductsFilesSomethingCanChangeAreUnread(test *testing.T) {
 				`func held[T either]() T { return T{Files: []string{"x"}} }`},
 		{name: "a struct with the inputs' own fields", body: `in := build_cache.Inputs(shaped{Files: []string{"x"}})` +
 			product, more: `type shaped struct { Name string; Files, Flags, Toolchain []string; ` +
-			`Modules *build_cache.ModuleInputs }`},
+			`Modules *build_cache.ModuleInputs; Unreached map[string]string }`},
+		{name: "the files given to another type and written there", more: listing,
+			body: literal + `held := listing{}; held.Files = in.Files; held.Files[0] = "x"` + product},
+		{name: "the files given to another type and handed on",
+			more: listing + `; func fill(files []string) { files[0] = "x" }`,
+			body: literal + `held := listing{}; held.Files = in.Files; fill(held.Files)` + product},
+		{name: "a local given to another type and written there", more: listing,
+			body: `files := []string{"a"}; held := listing{}; held.Files = files; held.Files[0] = "x"; ` +
+				`in := build_cache.Inputs{Files: files}` + product},
 		{name: "a dot import", body: `build_cache.Product(t, made(), nil)`, rest: map[string]string{
 			"made.go": "package fixture\n\nimport . \"" + BuildCacheImport + "\"\n\n" +
 				"func made() Inputs { return Inputs{Files: []string{\"x\"}} }\n",
@@ -120,6 +136,19 @@ func TestBuildSiteAProductsFilesSomethingCanChangeAreUnread(test *testing.T) {
 	}
 }
 
+// The walker tells a struct that can become build_cache.Inputs by its fields' names, so the names it holds are the
+// type's own. Mutant: the list one field short, and a struct with every field of the inputs is taken for another type.
+func TestTheInputsFieldsAreTheirTypesOwn(test *testing.T) {
+	test.Parallel()
+	fields := []string{}
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[build_cache.Inputs]()) {
+		fields = append(fields, field.Name)
+	}
+	if !slices.Equal(inputsFields, fields) {
+		test.Errorf("the walker holds the fields %q, and build_cache.Inputs has %q", inputsFields, fields)
+	}
+}
+
 // A package that imports build_cache only through another can still hold a product's inputs, so its Files assignments
 // are sites too, and one that reaches it nowhere holds none. Mutant: a package's imports asked of build_cache alone,
 // and the first reading holds no site.
@@ -147,10 +176,10 @@ func TestBuildSiteFilesAreAProductsWhereverItsInputsReach(test *testing.T) {
 	}
 }
 
-// A run's arguments held by a local are unread once an element is assigned, and, where part of them is written out
-// elsewhere, once anything else can write one: a function's list can be written like any other when a local holds it.
-// Mutants: a function's list read whatever is done with it, and run's arguments are read as version; an element
-// assigned and not asked about, and assigned's are.
+// A run's arguments held by a local are unread once an element is assigned, and wherever part of them is written out
+// elsewhere: a function's list can be written like any other when a local holds it. Mutants: a function's list
+// believed though a local holds it, and run's arguments are read as version; an element assigned and not asked about,
+// and assigned's are.
 func TestBuildSiteARunsArgumentsFromAFunctionAreUnreadOnceChanged(test *testing.T) {
 	test.Parallel()
 	source := "package fixture\n\n" + buildSiteFixtureImports + `
@@ -216,7 +245,8 @@ func TestBuildSiteAnothersFilesAreNoProducts(test *testing.T) {
 			`{ held := listing{}; fill(nil) } }`, products: true},
 		{name: "a type shaped as the inputs",
 			source: `type shaped struct { Name string; Files, Flags, Toolchain []string; ` +
-				`Modules *build_cache.ModuleInputs }; func use(held shaped) { fill(held.Files) }`, products: true},
+				`Modules *build_cache.ModuleInputs; Unreached map[string]string }; ` +
+				`func use(held shaped) { fill(held.Files) }`, products: true},
 		{name: "an imported name for the inputs", source: `func use(held listed.Inputs) { fill(held.Files) }`,
 			products: true},
 		{name: "the inputs", source: `func use(held build_cache.Inputs) { fill(held.Files) }`, products: true},
