@@ -1,0 +1,1 @@
+Refused 5:12 optional property v in { readonly v?: T["v"]; } absent from structural source { readonly [P in K]: number; }, which can hide fields
