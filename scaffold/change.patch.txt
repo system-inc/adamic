@@ -1,0 +1,1332 @@
+diff --git a/go/command/steward/whole_suite/main_landings.go b/go/command/steward/whole_suite/main_landings.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..09fc29f0d01f0f6179d50a27468b73aefd01f976
+--- /dev/null
++++ b/go/command/steward/whole_suite/main_landings.go
+@@ -0,0 +1,130 @@
++package whole_suite
++
++import (
++	"errors"
++	"fmt"
++	"io/fs"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++)
++
++// A pass is reused only where its commit landed on main, and the history a merge is laid stops at the merge's base, so
++// it can't say which commits did. Loom's runner lays a list of main's landings beside it: the history's repository is
++// `<repository>.git`, and the list `<repository>.main-landings` in the same directory, root's own, which the job can
++// only read. The runner reads main's tip from GitHub and walks first parents from it, so a merge waiting ahead of this
++// one, which hasn't landed, is never on it. Its form is agreed with the runner byte for byte, and two lists the
++// runner's own code wrote are read by this one's test:
++//
++//	main-landings/1 <repository>
++//	tip <40 hex>
++//	oldest <40 hex>
++//	landing <40 hex>
++//	...
++//	end <how many landings>
++//
++// The first landing is the tip and the last the oldest. The end line tells a whole list from one cut short.
++//
++// The list says that a commit landed, and not that this merge stands on it: a pass is found by its key, which is made
++// from what the tree holds.
++
++// historySuffix ends the history's repository's name, and landingsSuffix the list's, after the same name.
++const (
++	historySuffix  = ".git"
++	landingsSuffix = ".main-landings"
++)
++
++// landingsMost is the most landings a list holds, the newest, and landingsBytesMost is past the size of any such list.
++const (
++	landingsMost      = 10000
++	landingsBytesMost = 1 << 20
++)
++
++// mainLandings are the commits that landed on main, as the runner's list has them: from the tip it read back to the
++// oldest it lists.
++type mainLandings struct {
++	tip    string
++	oldest string
++	landed map[string]bool
++}
++
++// readMainLandings reads the list laid beside history, the history's repository, as history's own name says it is
++// called. Anything but a plain file of the exact form for that very repository is an error saying what it is, so a link
++// is one, and so are a list cut short, one of another repository and none at all.
++func readMainLandings(history string) (mainLandings, error) {
++	repository, isNamed := strings.CutSuffix(filepath.Base(history), historySuffix)
++	if !isNamed || repository == "" {
++		return mainLandings{}, fmt.Errorf("the history %s isn't named <repository>%s, so no list beside it can be "+
++			"told to be its own", history, historySuffix)
++	}
++	path := filepath.Join(filepath.Dir(history), repository+landingsSuffix)
++	information, statError := os.Lstat(path)
++	switch {
++	case errors.Is(statError, fs.ErrNotExist):
++		return mainLandings{}, fmt.Errorf("no list of main's landings is laid at %s", path)
++	case statError != nil:
++		return mainLandings{}, fmt.Errorf("the list of main's landings can't be read: %w", statError)
++	case !information.Mode().IsRegular():
++		return mainLandings{}, fmt.Errorf("%s is no list of main's landings: it isn't a plain file", path)
++	case information.Size() > landingsBytesMost:
++		return mainLandings{}, fmt.Errorf("%s is no list of main's landings: it holds %d bytes, past the most of %d",
++			path, information.Size(), landingsBytesMost)
++	}
++	content, readError := os.ReadFile(path)
++	if readError != nil {
++		return mainLandings{}, fmt.Errorf("the list of main's landings can't be read: %w", readError)
++	}
++	landings, formError := landingsOf(string(content), repository)
++	if formError != nil {
++		return mainLandings{}, fmt.Errorf("%s is no list of main's landings: %w", path, formError)
++	}
++	return landings, nil
++}
++
++// landingsOf reads content as repository's list, strictly: every line of the form is there, in its place and as the
++// runner writes it, and nothing else is.
++func landingsOf(content string, repository string) (mainLandings, error) {
++	body, isEnded := strings.CutSuffix(content, "\n")
++	if !isEnded {
++		return mainLandings{}, errors.New("its last line isn't ended, so it was cut short")
++	}
++	lines := strings.Split(body, "\n")
++	if want := "main-landings/1 " + repository; lines[0] != want {
++		return mainLandings{}, fmt.Errorf("it opens with %.80q, not %q", lines[0], want)
++	}
++	// The first line, the tip, the oldest and the end stand around the landings.
++	const around = 4
++	if len(lines) <= around {
++		return mainLandings{}, fmt.Errorf("it holds %d lines, too few to name a landing", len(lines))
++	}
++	listed := lines[around-1 : len(lines)-1]
++	if last, want := lines[len(lines)-1], "end "+strconv.Itoa(len(listed)); last != want {
++		return mainLandings{}, fmt.Errorf("its last line is %.80q, not %q, so it was cut short", last, want)
++	}
++	if len(listed) > landingsMost {
++		return mainLandings{}, fmt.Errorf("it holds %d landings, past the most of %d", len(listed), landingsMost)
++	}
++	landings := mainLandings{landed: make(map[string]bool, len(listed))}
++	for index, line := range listed {
++		commit, isLanding := strings.CutPrefix(line, "landing ")
++		if !isLanding || !fullCommit.MatchString(commit) {
++			return mainLandings{}, fmt.Errorf("its landing %d is the line %.80q", index+1, line)
++		}
++		if landings.landed[commit] {
++			return mainLandings{}, fmt.Errorf("it holds the landing %s twice", commit)
++		}
++		landings.landed[commit] = true
++		if index == 0 {
++			landings.tip = commit
++		}
++		landings.oldest = commit
++	}
++	if want := "tip " + landings.tip; lines[1] != want {
++		return mainLandings{}, fmt.Errorf("its second line is %.80q, not %q, its first landing", lines[1], want)
++	}
++	if want := "oldest " + landings.oldest; lines[2] != want {
++		return mainLandings{}, fmt.Errorf("its third line is %.80q, not %q, its last landing", lines[2], want)
++	}
++	return landings, nil
++}
+diff --git a/go/command/steward/whole_suite/main_landings.mutants.md b/go/command/steward/whole_suite/main_landings.mutants.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7baa2923f90685d445ee311889b489d368f3c5a5
+--- /dev/null
++++ b/go/command/steward/whole_suite/main_landings.mutants.md
+@@ -0,0 +1,16 @@
++# Main landings mutants
++
++A merge reuses a pass only where its commit landed on main, by the list Loom's runner lays beside the history
++(#wr66vc2). The history itself stops at the merge's base, so by it almost every pass would be turned down. Anything but
++the exact form, for this repository and in a plain file, is no list, and without a list every package runs and the run
++says why once. Each mutant below turns its test red.
++
++| Mutant                        | Edit                                                                                                        | Patch                                                                                 | Red                                                 | Run                                                                                                                                                 |
++| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
++| landing-unasked               | A pass is reused whatever commit it names, so one made by a merge that never landed counts.                 | `go/command/steward/whole_suite/testdata/mutants/landing-unasked.patch`               | `TestVerdictsReuseOnlyAPassUnderTheKeyFromALanding` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsReuseOnlyAPassUnderTheKeyFromALanding$' ./go/command/steward/whole_suite/` |
++| list-without-its-end-read     | A list with no end line is read, so one cut short passes for a whole one.                                   | `go/command/steward/whole_suite/testdata/mutants/list-without-its-end-read.patch`     | `TestOnlyAListOfTheFormIsRead`                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyAListOfTheFormIsRead$' ./go/command/steward/whole_suite/`                      |
++| another-repositorys-list-read | The repository a list names is unread, so another's landings are taken for this one's.                      | `go/command/steward/whole_suite/testdata/mutants/another-repositorys-list-read.patch` | `TestOnlyAListOfTheFormIsRead`                      | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyAListOfTheFormIsRead$' ./go/command/steward/whole_suite/`                      |
++| list-of-another-form-read     | The form's number the reader asks for isn't the runner's, so the runner's own lists are none.               | `go/command/steward/whole_suite/testdata/mutants/list-of-another-form-read.patch`     | `TestTheRunnersOwnListsAreRead`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheRunnersOwnListsAreRead$' ./go/command/steward/whole_suite/`                     |
++| linked-list-read              | A link beside the history is followed, so a list from elsewhere is read.                                    | `go/command/steward/whole_suite/testdata/mutants/linked-list-read.patch`              | `TestOnlyAPlainFileBesideTheHistoryIsAList`         | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestOnlyAPlainFileBesideTheHistoryIsAList$' ./go/command/steward/whole_suite/`         |
++| missing-list-passed-over      | A merge with no list goes on as if it had an empty one, so it says it looked and found nothing to reuse.    | `go/command/steward/whole_suite/testdata/mutants/missing-list-passed-over.patch`      | `TestAMergeReusesByTheListAlone`                    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAMergeReusesByTheListAlone$' ./go/command/steward/whole_suite/`                    |
++| unread-passes-unreported      | A merge with no list says why in its log alone, so the pull request's comment shows no count and no reason. | `go/command/steward/whole_suite/testdata/mutants/unread-passes-unreported.patch`      | `TestAMergeReusesByTheListAlone`                    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAMergeReusesByTheListAlone$' ./go/command/steward/whole_suite/`                    |
+diff --git a/go/command/steward/whole_suite/main_landings_test.go b/go/command/steward/whole_suite/main_landings_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c2fbde19b330a04eb3df8f36426a44a3d2309b1
+--- /dev/null
++++ b/go/command/steward/whole_suite/main_landings_test.go
+@@ -0,0 +1,251 @@
++package whole_suite
++
++import (
++	"errors"
++	"fmt"
++	"maps"
++	"os"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/system-inc/steward-go/source/report"
++	"github.com/system-inc/steward-go/source/steward"
++)
++
++// landingsHeld are the landings of a main whose one commit is commit.
++func landingsHeld(commit string) mainLandings {
++	return mainLandings{tip: commit, oldest: commit, landed: map[string]bool{commit: true}}
++}
++
++// layList writes content as the list beside a history called name, in a directory of its own, and answers the history.
++func layList(test *testing.T, name string, content string) string {
++	test.Helper()
++	history := filepath.Join(test.TempDir(), name)
++	list := strings.TrimSuffix(history, historySuffix) + landingsSuffix
++	if writeError := os.WriteFile(list, []byte(content), 0o644); writeError != nil {
++		test.Fatal(writeError)
++	}
++	return history
++}
++
++// The two lists Loom's runner wrote with its own code, over a repository its own test makes, read whole: main's four
++// commits landed, and the commits that didn't are on neither, a change main merged as a second parent, a pull request's
++// commit, and its merge onto main, which is the base the stacked merge stands on. The files are the runner's byte for
++// byte, loom-node's job_wrapper/testdata/main-landings, so a change to its form is red here. Mutant: the form's number
++// the reader asks for changed (neither list is one).
++func TestTheRunnersOwnListsAreRead(test *testing.T) {
++	test.Parallel()
++	const tip = "efabcd86c06fe0338304081294218fc458e4107c"
++	const oldest = "c92c70d23d10ce207fea6e7ac1f59b9d59dfd114"
++	want := []string{
++		"0cfbdbeb9ffb04fd3931193c4152022b79bb9e6a",
++		"2ea5ed35344b47be3e36aee4e4cf71a39ec7b65e",
++		oldest,
++		tip,
++	}
++	for _, name := range []string{"plain", "stacked"} {
++		content, readError := os.ReadFile(filepath.Join("testdata", "main-landings", name+landingsSuffix))
++		if readError != nil {
++			test.Fatal(readError)
++		}
++		landings, listError := readMainLandings(layList(test, "adamic.git", string(content)))
++		if listError != nil {
++			test.Errorf("the runner's %s list isn't read: %v", name, listError)
++			continue
++		}
++		landed := slices.Sorted(maps.Keys(landings.landed))
++		if landings.tip != tip || landings.oldest != oldest || !slices.Equal(landed, want) {
++			test.Errorf("the runner's %s list is read as %+v, want the tip %s, the oldest %s and the landings %q",
++				name, landings, tip, oldest, want)
++		}
++		for what, commit := range map[string]string{
++			"a change main merged":                     "954b667f848de9b02f8bd3ec3f1a776d03a2d560",
++			"a pull request's commit":                  "e12ceb6506c03708df259f1270380136c4236816",
++			"its merge, which hasn't landed":           "af9edf46a63c58ecdb0b16d74b1cc2a3e846aee2",
++			"the merge stacked on that one, as judged": "968551cbe55e8d96bef3389bc376fed6522ce4dd",
++		} {
++			if landings.landed[commit] {
++				test.Errorf("the runner's %s list holds %s, %s", name, commit, what)
++			}
++		}
++	}
++}
++
++// landingNamed is a commit's name for a test, unlike any other index's.
++func landingNamed(index int) string {
++	return fmt.Sprintf("%040x", index+1)
++}
++
++// A file that is anything but the exact form is no list, and says what it is: one cut short, at its end line or in the
++// middle of any, one with an end that counts wrong, one of another repository, one with more landings than a list
++// holds, and one whose tip, oldest or landings aren't as the runner writes them. The most landings a list holds are
++// read. Mutants: the end line unread (a list without one is read); the repository's name unread (another's is read).
++func TestOnlyAListOfTheFormIsRead(test *testing.T) {
++	test.Parallel()
++	first, second, third := landingNamed(0), landingNamed(1), landingNamed(2)
++	whole := landingsText("standin", []string{first, second, third})
++	many := make([]string, landingsMost+1)
++	for index := range many {
++		many[index] = landingNamed(index)
++	}
++	for _, row := range []struct {
++		name string
++		text string
++		says string
++	}{
++		{"the whole list", whole, ""},
++		{"the most landings", landingsText("standin", many[:landingsMost]), ""},
++		{"an empty file", "", "its last line isn't ended"},
++		{"no end line", strings.TrimSuffix(whole, "end 3\n"), "its last line is"},
++		{"an end cut in its count", strings.TrimSuffix(whole, " 3\n") + "\n", "its last line is"},
++		{"a last line not ended", strings.TrimSuffix(whole, "\n"), "its last line isn't ended"},
++		{"an end that counts wrong", strings.Replace(whole, "end 3", "end 2", 1), "its last line is"},
++		{"an end written otherwise", strings.Replace(whole, "end 3", "end 03", 1), "its last line is"},
++		{"something after the end", whole + "more\n", "its last line is"},
++		{"another repository's", landingsText("other", []string{first}), "it opens with \"main-landings/1 other\""},
++		{"another form's number", strings.Replace(whole, "/1", "/2", 1), "it opens with"},
++		{"no landing", "main-landings/1 standin\ntip " + first + "\noldest " + first + "\nend 0\n", "too few"},
++		{"one landing too many", landingsText("standin", many), "past the most of 10000"},
++		{"a landing twice", landingsText("standin", []string{first, second, first}), "twice"},
++		{"a landing cut short", landingsText("standin", []string{first, second[:39], third}), "its landing 2 is"},
++		{"a landing in capitals", landingsText("standin", []string{first, strings.Repeat("A", 40), third}),
++			"its landing 2 is"},
++		{"an empty line in a landing's place", strings.Replace(whole, "landing "+second+"\n", "\n", 1),
++			"its landing 2 is"},
++		{"another tip", strings.Replace(whole, "tip "+first, "tip "+second, 1), "its second line is"},
++		{"another oldest", strings.Replace(whole, "oldest "+third, "oldest "+second, 1), "its third line is"},
++		{"lines ended as on Windows", strings.ReplaceAll(whole, "\n", "\r\n"), "it opens with"},
++	} {
++		landings, listError := readMainLandings(layList(test, "standin.git", row.text))
++		if row.says == "" && (listError != nil || len(landings.landed) == 0) {
++			test.Errorf("%s isn't read: %v", row.name, listError)
++		}
++		if row.says != "" && (listError == nil || !strings.Contains(listError.Error(), row.says)) {
++			test.Errorf("%s is read as %d landings (%v), want an error saying %q", row.name, len(landings.landed),
++				listError, row.says)
++		}
++	}
++}
++
++// Only a plain file of a list's size, named as the history is, is read: a link to a whole list is none, nor is a
++// directory, a file past the size of any list, or none at all, and a history named without `.git` has no list of its
++// own. Mutant: a link followed (the list it leads to is read).
++func TestOnlyAPlainFileBesideTheHistoryIsAList(test *testing.T) {
++	test.Parallel()
++	whole := layList(test, "standin.git", landingsText("standin", []string{landingNamed(0)}))
++	list := strings.TrimSuffix(whole, historySuffix) + landingsSuffix
++	beside := func(lay func(path string) error) string {
++		directory := test.TempDir()
++		if layError := lay(filepath.Join(directory, "standin"+landingsSuffix)); layError != nil {
++			test.Fatal(layError)
++		}
++		return filepath.Join(directory, "standin"+historySuffix)
++	}
++	for _, row := range []struct {
++		name    string
++		history string
++		says    string
++	}{
++		{"a link", beside(func(path string) error { return os.Symlink(list, path) }), "it isn't a plain file"},
++		{"a directory", beside(func(path string) error { return os.Mkdir(path, 0o755) }), "it isn't a plain file"},
++		{"a file too large", beside(func(path string) error {
++			return os.WriteFile(path, make([]byte, landingsBytesMost+1), 0o644)
++		}), "past the most of 1048576"},
++		{"none", filepath.Join(test.TempDir(), "standin"+historySuffix), "no list of main's landings is laid at"},
++		{"a history with no name", filepath.Join(filepath.Dir(whole), historySuffix), "isn't named <repository>.git"},
++		{"a history named otherwise", filepath.Join(filepath.Dir(whole), "standin"), "isn't named <repository>.git"},
++	} {
++		if landings, listError := readMainLandings(row.history); listError == nil ||
++			!strings.Contains(listError.Error(), row.says) {
++			test.Errorf("%s is read as %+v (%v), want an error saying %q", row.name, landings, listError, row.says)
++		}
++	}
++	if _, listError := readMainLandings(whole); listError != nil {
++		test.Errorf("the whole list the link leads to isn't read: %v", listError)
++	}
++}
++
++// A merge takes a pass whose commit is on the list, though its own history doesn't reach that commit, and runs the
++// package of one that isn't. Without a list it reuses none, says why once and names no package, and counts no reuse,
++// since it hasn't looked: it reports why in a PassesUnread Finding, which fails nothing, and a run that reuses nothing
++// anyway, only comparing, makes none. Mutants: a list that isn't there passed over (each package is said to run by
++// itself, and the merge counts none reused of those it looked at); the Finding left out.
++func TestAMergeReusesByTheListAlone(test *testing.T) {
++	test.Parallel()
++	shared := emptyDirectory(test)
++	landed, unlanded := landingNamed(7), landingNamed(8)
++	keys := map[string]keyedPackage{
++		libraryPackage:  {key: strings.Repeat("1", 64), directory: "./library"},
++		otherImportPath: {key: strings.Repeat("2", 64), directory: "./other"},
++	}
++	for importPath, commit := range map[string]string{libraryPackage: landed, otherImportPath: unlanded} {
++		if writeError := writePass(shared, verdictPass{Key: keys[importPath].key, Package: importPath,
++			PassLine: "ok  \t" + importPath + "\t1.5s", Commit: commit}); writeError != nil {
++			test.Fatal(writeError)
++		}
++	}
++	listed := layList(test, "standin.git", landingsText("standin", []string{landingNamed(9), landed}))
++	bothCounts := []string{"Tests PackagesReused 1", "Tests PackagesKeyed 2"}
++	fixture := newSuiteFixture(test)
++	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
++	for _, row := range []struct {
++		name    string
++		history string
++		reused  []string
++		counted []string
++		unread  int
++		said    []string
++	}{
++		{"with the list", listed, []string{libraryPackage}, bothCounts, 0, []string{
++			otherImportPath + " runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
++			libraryPackage + " reuses its pass recorded at " + landed,
++			"1 of the 2 packages keyed reuse a pass recorded on main",
++		}},
++		{"without one", filepath.Join(test.TempDir(), "standin"+historySuffix), []string{}, []string{}, 1, []string{
++			"every package runs, since no pass can be told to have landed on main: no list of main's landings is laid",
++		}},
++	} {
++		plan := verdictPlan{}
++		planning := func(stepContext *steward.Context) error {
++			plan = planReuse(stepContext, verdictPlan{keys: keys}, shared, row.history)
++			return nil
++		}
++		counting := func(stepContext *steward.Context) error {
++			compares := verdictPlan{keys: keys, compared: shared, unlisted: errors.New("no list is laid")}
++			return errors.Join(countReuse(stepContext, plan), countReuse(stepContext, compares))
++		}
++		steps := []steward.Step{
++			{Name: ProductsName, Phase: report.PhaseTest, Run: planning},
++			{Name: TestsName, Phase: report.PhaseTest, Run: counting},
++		}
++		run := verifyOnTheRoad(fixture, steps, report.RunReasonIntegrate, merge, noTools(test))
++		said := []string{}
++		for line := range strings.Lines(run.StandardOutput) {
++			if planned, isPlan := strings.CutPrefix(line, "Products: verdicts: "); isPlan {
++				said = append(said, strings.TrimSpace(planned))
++			}
++		}
++		reused := []string{}
++		for _, each := range plan.reused {
++			reused = append(reused, each.importPath)
++		}
++		if run.ExitCode != 0 || !slices.Equal(reused, row.reused) ||
++			!slices.EqualFunc(said, row.said, strings.HasPrefix) {
++			test.Errorf("%s: the merge exited %d, reuses %q and says\n%s\nwant 0, %q and lines that open\n%s", row.name,
++				run.ExitCode, reused, strings.Join(said, "\n"), row.reused, strings.Join(row.said, "\n"))
++		}
++		unread := findingsOf(run, "PassesUnread")
++		if counted := reuseCounted(test, run); !slices.Equal(counted, row.counted) || len(unread) != row.unread {
++			test.Errorf("%s: the merge counts %q and reports %+v, want %q and %d PassesUnread", row.name, counted,
++				unread, row.counted, row.unread)
++		}
++		for _, finding := range unread {
++			if !strings.HasPrefix(finding.Message, "every package ran, since no pass can be told to have landed") {
++				test.Errorf("%s: the merge reports %q, which doesn't say why every package ran", row.name,
++					finding.Message)
++			}
++		}
++	}
++}
+diff --git a/go/command/steward/whole_suite/reuse_counts.mutants.md b/go/command/steward/whole_suite/reuse_counts.mutants.md
+index ccf9146d1e19a543df69f7750bef44e59ed6fae1..340b2d5be0a6c70f63971f5b732ce5a7c3a12e1b 100644
+--- a/go/command/steward/whole_suite/reuse_counts.mutants.md
++++ b/go/command/steward/whole_suite/reuse_counts.mutants.md
+@@ -6,12 +6,12 @@ none reads apart from one that didn't look, which counts neither. A run that com
+ have reused the pass of, with the work that would save, and says of every other laid pass why a merge would run its
+ package. Each mutant below turns its test red.
+ 
+-| Mutant                             | Edit                                                                                                                             | Patch                                                                                      | Red                                                                            | Run                                                                                                                                                                            |
+-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+-| reuse-counted-when-told-none       | A run told to reuse nothing counts its reuse all the same, so it reads as a run that could reuse none.                           | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch`       | `TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass`                             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass$' ./go/command/steward/whole_suite/`                             |
+-| no-reuse-uncounted                 | A run that found no pass to reuse counts nothing, so it reads as one where nobody counted.                                       | `go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch`                 | `TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged$' ./go/command/steward/whole_suite/`              |
+-| reuse-counted-under-products       | The reuse is counted under Products, where Loom's comment doesn't look for it.                                                   | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch`       | `TestWholeSuiteMergeReusesThePassMainsFillWrote`                               | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeReusesThePassMainsFillWrote$' ./go/command/steward/whole_suite/`                               |
+-| laid-unsaid                        | A run that compares only counts the passes laid, so nobody can tell which packages they are or what they took.                   | `go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch`                        | `TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass$' ./go/command/steward/whole_suite/` |
+-| laid-said-of-every-package         | A package with no pass laid under its key is named as one a merge would reuse, so the work reuse could save is counted too high. | `go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch`         | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
+-| laid-held-said-as-reusable         | A held package's pass is said as one a merge would reuse, though a merge runs the package, and those are the slowest.            | `go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch`         | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
+-| laid-off-the-line-said-as-reusable | A pass from off main's first-parent line is said as one a merge would reuse, though a merge runs its package.                    | `go/command/steward/whole_suite/testdata/mutants/laid-off-the-line-said-as-reusable.patch` | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
++| Mutant                         | Edit                                                                                                                             | Patch                                                                                  | Red                                                                            | Run                                                                                                                                                                            |
++| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| reuse-counted-when-told-none   | A run told to reuse nothing counts its reuse all the same, so it reads as a run that could reuse none.                           | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch`   | `TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass`                             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass$' ./go/command/steward/whole_suite/`                             |
++| no-reuse-uncounted             | A run that found no pass to reuse counts nothing, so it reads as one where nobody counted.                                       | `go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch`             | `TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged$' ./go/command/steward/whole_suite/`              |
++| reuse-counted-under-products   | The reuse is counted under Products, where Loom's comment doesn't look for it.                                                   | `go/command/steward/whole_suite/testdata/mutants/reuse-counted-under-products.patch`   | `TestWholeSuiteMergeReusesThePassMainsFillWrote`                               | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteMergeReusesThePassMainsFillWrote$' ./go/command/steward/whole_suite/`                               |
++| laid-unsaid                    | A run that compares only counts the passes laid, so nobody can tell which packages they are or what they took.                   | `go/command/steward/whole_suite/testdata/mutants/laid-unsaid.patch`                    | `TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass$' ./go/command/steward/whole_suite/` |
++| laid-said-of-every-package     | A package with no pass laid under its key is named as one a merge would reuse, so the work reuse could save is counted too high. | `go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch`     | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
++| laid-held-said-as-reusable     | A held package's pass is said as one a merge would reuse, though a merge runs the package, and those are the slowest.            | `go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch`     | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
++| laid-unlanded-said-as-reusable | A pass whose commit never landed on main is said as one a merge would reuse, though a merge runs its package.                    | `go/command/steward/whole_suite/testdata/mutants/laid-unlanded-said-as-reusable.patch` | `TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds`                  | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds$' ./go/command/steward/whole_suite/`                  |
+diff --git a/go/command/steward/whole_suite/testdata/main-landings/plain.main-landings b/go/command/steward/whole_suite/testdata/main-landings/plain.main-landings
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e4331a24183770a2744e0027516855d060a86c5
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/main-landings/plain.main-landings
+@@ -0,0 +1,8 @@
++main-landings/1 adamic
++tip efabcd86c06fe0338304081294218fc458e4107c
++oldest c92c70d23d10ce207fea6e7ac1f59b9d59dfd114
++landing efabcd86c06fe0338304081294218fc458e4107c
++landing 2ea5ed35344b47be3e36aee4e4cf71a39ec7b65e
++landing 0cfbdbeb9ffb04fd3931193c4152022b79bb9e6a
++landing c92c70d23d10ce207fea6e7ac1f59b9d59dfd114
++end 4
+diff --git a/go/command/steward/whole_suite/testdata/main-landings/stacked.main-landings b/go/command/steward/whole_suite/testdata/main-landings/stacked.main-landings
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e4331a24183770a2744e0027516855d060a86c5
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/main-landings/stacked.main-landings
+@@ -0,0 +1,8 @@
++main-landings/1 adamic
++tip efabcd86c06fe0338304081294218fc458e4107c
++oldest c92c70d23d10ce207fea6e7ac1f59b9d59dfd114
++landing efabcd86c06fe0338304081294218fc458e4107c
++landing 2ea5ed35344b47be3e36aee4e4cf71a39ec7b65e
++landing 0cfbdbeb9ffb04fd3931193c4152022b79bb9e6a
++landing c92c70d23d10ce207fea6e7ac1f59b9d59dfd114
++end 4
+diff --git a/go/command/steward/whole_suite/testdata/mutants/another-repositorys-list-read.patch b/go/command/steward/whole_suite/testdata/mutants/another-repositorys-list-read.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..c80635715748c6c6f0a83d758305c528d97aca2a
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/another-repositorys-list-read.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/main_landings.go
+++++ b/go/command/steward/whole_suite/main_landings.go
++@@ -90,7 +90,7 @@
++ 		return mainLandings{}, errors.New("its last line isn't ended, so it was cut short")
++ 	}
++ 	lines := strings.Split(body, "\n")
++-	if want := "main-landings/1 " + repository; lines[0] != want {
+++	if want := "main-landings/1 " + repository; !strings.HasPrefix(lines[0], "main-landings/1 ") {
++ 		return mainLandings{}, fmt.Errorf("it opens with %.80q, not %q", lines[0], want)
++ 	}
++ 	// The first line, the tip, the oldest and the end stand around the landings.
+diff --git a/go/command/steward/whole_suite/testdata/mutants/empty-view-said-as-compared.patch b/go/command/steward/whole_suite/testdata/mutants/empty-view-said-as-compared.patch
+index a5a49a1385a47a36b97c8acb5130002762427602..57007a94ae02c01eff30e4a61e7adbdc449418ca 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/empty-view-said-as-compared.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/empty-view-said-as-compared.patch
+@@ -1,7 +1,7 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -224,7 +224,7 @@
+- 		onLine = firstParentLine(history, *stepContext.BaseCommit())
++@@ -225,7 +225,7 @@
++ 		plan.commit = commit
+  	}
+  	if compares {
+ -		if laid := laidPasses(keys, shared); laid > 0 {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/fill-compare-skipped.patch b/go/command/steward/whole_suite/testdata/mutants/fill-compare-skipped.patch
+index 14bb3a1b0a96a42944b6ae8e1f3ba78114f2633c..a6a2f836c643cc476b4768daa47b6154b1eb3983 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/fill-compare-skipped.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/fill-compare-skipped.patch
+@@ -1,6 +1,6 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -169,7 +169,7 @@
++@@ -176,7 +176,7 @@
+  	runReason := stepContext.RunReason()
+  	warms := runReason == report.RunReasonWarm || runReason == report.RunReasonReleaseCandidate
+  	replayNone := !warms && stepContext.Replay() == steward.ReplayNone
+@@ -9,10 +9,10 @@
+  	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
+  	if notTaken != nil {
+  		planSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
+-@@ -222,6 +222,9 @@
+- 	}
+- 	if stepContext.BaseCommit() != nil {
+- 		onLine = firstParentLine(history, *stepContext.BaseCommit())
++@@ -223,6 +223,9 @@
++ 			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
++ 		plan.layer = layer
++ 		plan.commit = commit
+ +	}
+ +	if warms {
+ +		return plan
+diff --git a/go/command/steward/whole_suite/testdata/mutants/fill-leaves-out-a-laid-pass.patch b/go/command/steward/whole_suite/testdata/mutants/fill-leaves-out-a-laid-pass.patch
+index 2e856333f0068786e13da602d1522faaaa2551e0..010b63ed0e8baaf4113ff373851de22073fdd259 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/fill-leaves-out-a-laid-pass.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/fill-leaves-out-a-laid-pass.patch
+@@ -1,8 +1,8 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -223,7 +223,7 @@
+- 	if stepContext.BaseCommit() != nil {
+- 		onLine = firstParentLine(history, *stepContext.BaseCommit())
++@@ -224,7 +224,7 @@
++ 		plan.layer = layer
++ 		plan.commit = commit
+  	}
+ -	if compares {
+ +	if replayNone {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch b/go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch
+index 0f67f7081751b71fec1062f5a2e16a6b97759c47..0b318076b1157fc36825b4b804299b541b7f8254 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/laid-held-said-as-reusable.patch
+@@ -1,16 +1,16 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -520,7 +520,12 @@
+- 	if plan.compared == "" {
++@@ -543,7 +543,12 @@
++ 			"to have landed on main: %v", plan.unlisted)
+  		return
+  	}
+--	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++-	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
+ +	unheld := map[string]keyedPackage{}
+ +	for importPath, keyed := range plan.keys {
+ +		keyed.held = nil
+ +		unheld[importPath] = keyed
+ +	}
+-+	reusable, said := reusableOf(unheld, plan.compared, plan.onLine)
+++	reusable, said := reusableOf(unheld, plan.compared, plan.landings)
+  	for _, each := range reusable {
+  		saves := "it didn't end here"
+  		if took, ended := events.tookPackages[each.importPath]; ended {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-off-the-line-said-as-reusable.patch b/go/command/steward/whole_suite/testdata/mutants/laid-off-the-line-said-as-reusable.patch
+deleted file mode 100644
+index 05eac1beeed12fc013114efe78cda4ae9cf772f9..0000000000000000000000000000000000000000
+--- a/go/command/steward/whole_suite/testdata/mutants/laid-off-the-line-said-as-reusable.patch
++++ /dev/null
+@@ -1,11 +0,0 @@
+---- a/go/command/steward/whole_suite/verdict_plan.go
+-+++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -520,7 +520,7 @@
+- 	if plan.compared == "" {
+- 		return
+- 	}
+--	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+-+	reusable, said := reusableOf(plan.keys, plan.compared, func(string) (bool, error) { return true, nil })
+- 	for _, each := range reusable {
+- 		saves := "it didn't end here"
+- 		if took, ended := events.tookPackages[each.importPath]; ended {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch b/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch
+index 7423556f22027ad191f7c050282b61bce5b0e8bb..49452c448b3a7bde636bfa2289cd4c96f50291b2 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/laid-said-of-every-package.patch
+@@ -1,9 +1,9 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -521,6 +521,9 @@
++@@ -544,6 +544,9 @@
+  		return
+  	}
+- 	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
+ +	for importPath := range plan.keys {
+ +		reusable = append(reusable, reusedPackage{importPath: importPath})
+ +	}
+diff --git a/go/command/steward/whole_suite/testdata/mutants/laid-unlanded-said-as-reusable.patch b/go/command/steward/whole_suite/testdata/mutants/laid-unlanded-said-as-reusable.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..3807ca3def55f6679e9763eb0382bb52025e8a29
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/laid-unlanded-said-as-reusable.patch
+@@ -0,0 +1,13 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -543,6 +543,10 @@
++ 			"to have landed on main: %v", plan.unlisted)
++ 		return
++ 	}
+++	for _, keyed := range plan.keys {
+++		pass, _, _ := readPass(plan.compared, keyed.key)
+++		plan.landings.landed[pass.Commit] = true
+++	}
++ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
++ 	for _, each := range reusable {
++ 		saves := "it didn't end here"
+diff --git a/go/command/steward/whole_suite/testdata/mutants/landing-unasked.patch b/go/command/steward/whole_suite/testdata/mutants/landing-unasked.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..7dc0305d6e6bf47d56b4384b71b508bf346b76e2
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/landing-unasked.patch
+@@ -0,0 +1,14 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -507,11 +507,6 @@
++ 				keyed.held[0]))
++ 			continue
++ 		}
++-		if !landings.landed[pass.Commit] {
++-			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on the list of main's "+
++-				"landings, which goes back from %s to %s", importPath, pass.Commit, landings.tip, landings.oldest))
++-			continue
++-		}
++ 		reused = append(reused, reusedPackage{importPath: importPath, directory: keyed.directory, pass: pass})
++ 	}
++ 	return reused, said
+diff --git a/go/command/steward/whole_suite/testdata/mutants/linked-list-read.patch b/go/command/steward/whole_suite/testdata/mutants/linked-list-read.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..393bba38c5b56548cb181a3b8ca1a565c2240cb2
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/linked-list-read.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/main_landings.go
+++++ b/go/command/steward/whole_suite/main_landings.go
++@@ -59,7 +59,7 @@
++ 			"told to be its own", history, historySuffix)
++ 	}
++ 	path := filepath.Join(filepath.Dir(history), repository+landingsSuffix)
++-	information, statError := os.Lstat(path)
+++	information, statError := os.Stat(path)
++ 	switch {
++ 	case errors.Is(statError, fs.ErrNotExist):
++ 		return mainLandings{}, fmt.Errorf("no list of main's landings is laid at %s", path)
+diff --git a/go/command/steward/whole_suite/testdata/mutants/list-of-another-form-read.patch b/go/command/steward/whole_suite/testdata/mutants/list-of-another-form-read.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb1d1741674139ec9d10cc874e14f21d6093005a
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/list-of-another-form-read.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/whole_suite/main_landings.go
+++++ b/go/command/steward/whole_suite/main_landings.go
++@@ -90,7 +90,7 @@
++ 		return mainLandings{}, errors.New("its last line isn't ended, so it was cut short")
++ 	}
++ 	lines := strings.Split(body, "\n")
++-	if want := "main-landings/1 " + repository; lines[0] != want {
+++	if want := "main-landings/2 " + repository; lines[0] != want {
++ 		return mainLandings{}, fmt.Errorf("it opens with %.80q, not %q", lines[0], want)
++ 	}
++ 	// The first line, the tip, the oldest and the end stand around the landings.
+diff --git a/go/command/steward/whole_suite/testdata/mutants/list-without-its-end-read.patch b/go/command/steward/whole_suite/testdata/mutants/list-without-its-end-read.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..f369792fbf8d2de2ab7c8dca5f9b1f7976a11b4e
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/list-without-its-end-read.patch
+@@ -0,0 +1,13 @@
++--- a/go/command/steward/whole_suite/main_landings.go
+++++ b/go/command/steward/whole_suite/main_landings.go
++@@ -99,8 +99,8 @@
++ 		return mainLandings{}, fmt.Errorf("it holds %d lines, too few to name a landing", len(lines))
++ 	}
++ 	listed := lines[around-1 : len(lines)-1]
++-	if last, want := lines[len(lines)-1], "end "+strconv.Itoa(len(listed)); last != want {
++-		return mainLandings{}, fmt.Errorf("its last line is %.80q, not %q, so it was cut short", last, want)
+++	if last := lines[len(lines)-1]; !strings.HasPrefix(last, "end "+strconv.Itoa(len(listed))) {
+++		listed = lines[around-1:]
++ 	}
++ 	if len(listed) > landingsMost {
++ 		return mainLandings{}, fmt.Errorf("it holds %d landings, past the most of %d", len(listed), landingsMost)
+diff --git a/go/command/steward/whole_suite/testdata/mutants/missing-list-passed-over.patch b/go/command/steward/whole_suite/testdata/mutants/missing-list-passed-over.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..130831ddba2b6f3871d24ccae968136e0057b964
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/missing-list-passed-over.patch
+@@ -0,0 +1,13 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -247,9 +247,7 @@
++ func planReuse(stepContext *steward.Context, plan verdictPlan, shared string, history string) verdictPlan {
++ 	landings, landingsError := readMainLandings(history)
++ 	if landingsError != nil {
++-		planSaid(stepContext, "every package runs, since no pass can be told to have landed on main: %v", landingsError)
++-		plan.unlisted = landingsError
++-		return plan
+++		landings = mainLandings{}
++ 	}
++ 	reused, said := reusableOf(plan.keys, shared, landings)
++ 	for _, line := range said {
+diff --git a/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+index 9b584f48250474ec7ec931b8b51a7186597f1837..16e870c1d0af44b8eb28f767076101df14a9e053 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/no-reuse-uncounted.patch
+@@ -1,9 +1,9 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -260,7 +260,7 @@
+- // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+- // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+- func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++@@ -285,7 +285,7 @@
++ 				plan.unlisted),
++ 		})
++ 	}
+ -	if !plan.mayReuse {
+ +	if !plan.mayReuse || len(plan.reused) == 0 {
+  		return nil
+diff --git a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+index ee146d801c113e17edd87cf6a49427957f66fe03..5aaed540e81d2afb342b735f7f9607a3e86e2678 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/reuse-counted-when-told-none.patch
+@@ -1,9 +1,9 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -260,7 +260,7 @@
+- // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+- // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+- func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++@@ -285,7 +285,7 @@
++ 				plan.unlisted),
++ 		})
++ 	}
+ -	if !plan.mayReuse {
+ +	if plan.keys == nil {
+  		return nil
+diff --git a/go/command/steward/whole_suite/testdata/mutants/unread-passes-unreported.patch b/go/command/steward/whole_suite/testdata/mutants/unread-passes-unreported.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd14e2b079c5faa06e632693e021971510ec6393
+--- /dev/null
++++ b/go/command/steward/whole_suite/testdata/mutants/unread-passes-unreported.patch
+@@ -0,0 +1,16 @@
++--- a/go/command/steward/whole_suite/verdict_plan.go
+++++ b/go/command/steward/whole_suite/verdict_plan.go
++@@ -278,13 +278,6 @@
++ // A merge that couldn't look, for want of a list of main's landings, counts neither and says why in a Finding, which
++ // fails nothing.
++ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++-	if plan.unlisted != nil && plan.compared == "" {
++-		return stepContext.Finding(report.Finding{
++-			Rule: PassesUnreadRule,
++-			Message: fmt.Sprintf("every package ran, since no pass can be told to have landed on main: %v",
++-				plan.unlisted),
++-		})
++-	}
++ 	if !plan.mayReuse {
++ 		return nil
++ 	}
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+index 41ce76d0457ac14b4241267a26e1653a202673ef..5aa054d34455d984a1fee14343597dd5fe301056 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-entry-left-out.patch
+@@ -1,6 +1,6 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -449,7 +449,7 @@
++@@ -472,7 +472,7 @@
+  	if listError != nil {
+  		return nil, listError
+  	}
+@@ -8,4 +8,4 @@
+ +	return whole_run_paths.Objects(change.Git(), change.Candidate, entries[1:])
+  }
+  
+- // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
++ // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+diff --git a/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+index 80558347bb2dbe0c256b415e1d21ec34553ff506..04eec2b6b4ca1da157f7722d9bb65909aad6ae12 100644
+--- a/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
++++ b/go/command/steward/whole_suite/testdata/mutants/whole-run-objects-at-the-base.patch
+@@ -1,6 +1,6 @@
+ --- a/go/command/steward/whole_suite/verdict_plan.go
+ +++ b/go/command/steward/whole_suite/verdict_plan.go
+-@@ -449,7 +449,7 @@
++@@ -472,7 +472,7 @@
+  	if listError != nil {
+  		return nil, listError
+  	}
+@@ -8,4 +8,4 @@
+ +	return whole_run_paths.Objects(change.Git(), change.Base, entries)
+  }
+  
+- // firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
++ // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index cd5afdfa5821966696afc73eebf2971a3d26da67..1cd5804f60f8d0551b8686148aae13d24046f112 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -20,10 +20,8 @@ import (
+ 	"github.com/system-inc/steward-go/source/steward"
+ 
+ 	"github.com/system-inc/adamic/go/command/steward/gate"
+-	"github.com/system-inc/adamic/go/command/steward/renames"
+ 	"github.com/system-inc/adamic/go/command/steward/unit_key"
+ 	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
+-	"github.com/system-inc/adamic/go/compiler/toolchain"
+ 	"github.com/system-inc/adamic/go/internal/compiler_census"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
+ )
+@@ -43,11 +41,12 @@ import (
+ // nothing. A pass names its commit whole.
+ //
+ // Who reads: an Integrate or a Preview reads the shared view, and a package whose key here has a pass there, from a
+-// commit on main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it
+-// came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A
+-// Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY` is None, which reads nothing kept to
+-// reuse it, runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
+-// Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid every package runs.
++// commit on the runner's list of main's landings (main_landings.go), leaves the run, and the step says each one with
++// the commit it came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit
++// that isn't on the list, no list. A Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY`
++// is None, which reads nothing kept to reuse it, runs every package, and says so; its writes are still its run
++// reason's, as steward's ReplayNone says, so an Integrate under None writes the passes of what it ran fresh. With no
++// verdicts cache laid every package runs.
+ //
+ // Who compares: each run that runs every package whatever the shared view holds, a Warm, a ReleaseCandidate or an
+ // Integrate under None, so a pass that is wrong is caught by a run that didn't take it. Once merges reuse, main's fills
+@@ -91,6 +90,10 @@ const imageTool = "image"
+ // key the shared view holds a pass for, and failed again when it was run once more, alone (contradictedFinding).
+ const KeyTooNarrowRule = "KeyTooNarrow"
+ 
++// PassesUnreadRule is the rule of the Finding a merge makes in place of its reuse's counts when it could take no pass,
++// since it has no list of main's landings (countReuse). Loom's comment on a pull request reads it by this name.
++const PassesUnreadRule = "PassesUnread"
++
+ // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
+ var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+ 
+@@ -123,10 +126,10 @@ type reusedPackage struct {
+ // the keyer that made them, nil when none did; every package with tests, keyed or not, by import path; the packages an
+ // Integrate or a Preview reuses, on a Warm, a ReleaseCandidate or an Integrate the layer its passes are written to with
+ // the commit they name, the one the run judged, and on a run that reuses nothing and has a pass laid under one of its
+-// keys, the shared view each package that fails is compared with and the test of a commit on main's line that a merge
+-// would hold its passes to. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
+-// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
+-// nothing.
++// keys, the shared view each package that fails is compared with and main's landings a merge would hold its passes to,
++// or why there is no list of them. mayReuse says the run looked for a pass to reuse for each package keyed, whether or
++// not it found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
++// compares nothing.
+ type verdictPlan struct {
+ 	keys      map[string]keyedPackage
+ 	keyer     *unit_key.Keyer
+@@ -136,7 +139,8 @@ type verdictPlan struct {
+ 	layer     string
+ 	commit    string
+ 	compared  string
+-	onLine    func(commit string) (bool, error)
++	landings  mainLandings
++	unlisted  error
+ }
+ 
+ // reusedDirectories are the reused packages' directories as productsScript takes them, one argument.
+@@ -220,26 +224,34 @@ func planVerdicts(
+ 		plan.layer = layer
+ 		plan.commit = commit
+ 	}
+-	onLine := func(string) (bool, error) {
+-		return false, errors.New("the run names no base")
+-	}
+-	if stepContext.BaseCommit() != nil {
+-		onLine = firstParentLine(history, *stepContext.BaseCommit())
+-	}
+ 	if compares {
+ 		if laid := laidPasses(keys, shared); laid > 0 {
+ 			planSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
+ 				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
+ 				len(keys), runReason)
+ 			plan.compared = shared
+-			plan.onLine = onLine
++			plan.landings, plan.unlisted = readMainLandings(history)
+ 		} else {
+ 			planSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
+ 				"keys: it says nothing of the passes main holds", runReason, len(keys))
+ 		}
+ 		return plan
+ 	}
+-	reused, said := reusableOf(keys, shared, onLine)
++	return planReuse(stepContext, plan, shared, history)
++}
++
++// planReuse is plan, whose packages are keyed, with each it reuses by a pass shared holds and that can be trusted
++// (reusableOf), its commit one of main's landings by the list beside history (readMainLandings). Without that list it
++// reuses none and says why once, and it hasn't looked for a pass, so the run counts no reuse and reports why
++// (countReuse).
++func planReuse(stepContext *steward.Context, plan verdictPlan, shared string, history string) verdictPlan {
++	landings, landingsError := readMainLandings(history)
++	if landingsError != nil {
++		planSaid(stepContext, "every package runs, since no pass can be told to have landed on main: %v", landingsError)
++		plan.unlisted = landingsError
++		return plan
++	}
++	reused, said := reusableOf(plan.keys, shared, landings)
+ 	for _, line := range said {
+ 		planSaid(stepContext, "%s", line)
+ 	}
+@@ -248,7 +260,7 @@ func planVerdicts(
+ 			each.importPath, each.pass.Commit, each.pass.PassLine)
+ 	}
+ 	planSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
+-		len(reused), len(keys))
++		len(reused), len(plan.keys))
+ 	plan.reused = reused
+ 	plan.mayReuse = true
+ 	return plan
+@@ -263,7 +275,16 @@ const (
+ // countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
+ // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
+ // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
++// A merge that couldn't look, for want of a list of main's landings, counts neither and says why in a Finding, which
++// fails nothing.
+ func countReuse(stepContext *steward.Context, plan verdictPlan) error {
++	if plan.unlisted != nil && plan.compared == "" {
++		return stepContext.Finding(report.Finding{
++			Rule: PassesUnreadRule,
++			Message: fmt.Sprintf("every package ran, since no pass can be told to have landed on main: %v",
++				plan.unlisted),
++		})
++	}
+ 	if !plan.mayReuse {
+ 		return nil
+ 	}
+@@ -454,42 +475,14 @@ func wholeRunObjects(change gate.Change) (map[string]string, error) {
+ 	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+ }
+ 
+-// firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
+-// git, `git rev-list --first-parent <base>`, the first time it is asked. A history that can't answer is the error of
+-// every ask.
+-func firstParentLine(history string, base string) func(commit string) (bool, error) {
+-	var line map[string]bool
+-	var lineError error
+-	return func(commit string) (bool, error) {
+-		if line == nil && lineError == nil {
+-			git := renames.CommandGit(history, toolchain.GitEnvironment())
+-			listed, listError := git(nil, "rev-list", "--first-parent", base)
+-			if listError != nil {
+-				lineError = fmt.Errorf("main's first-parent line from %s can't be read from the history: %w", base,
+-					listError)
+-			} else {
+-				line = map[string]bool{}
+-				for _, each := range strings.Fields(string(listed)) {
+-					line[each] = true
+-				}
+-			}
+-		}
+-		if lineError != nil {
+-			return false, lineError
+-		}
+-		return line[commit], nil
+-	}
+-}
+-
+ // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
+ // said for each pass that is there and can't be: one that doesn't read (readPass), one recorded under another key or
+ // for another package, one of a package a product input the floor can't read holds from reuse (keyedPackage's held),
+-// and one whose commit onLine doesn't place on main's first-parent line from the base. A package with no pass under
+-// its key says nothing, and runs.
++// and one whose commit isn't one of landings. A package with no pass under its key says nothing, and runs.
+ func reusableOf(
+ 	keys map[string]keyedPackage,
+ 	shared string,
+-	onLine func(commit string) (bool, error),
++	landings mainLandings,
+ ) ([]reusedPackage, []string) {
+ 	reused := []reusedPackage{}
+ 	said := []string{}
+@@ -514,14 +507,9 @@ func reusableOf(
+ 				keyed.held[0]))
+ 			continue
+ 		}
+-		on, lineError := onLine(pass.Commit)
+-		if lineError != nil {
+-			said = append(said, fmt.Sprintf("%s runs: %v", importPath, lineError))
+-			continue
+-		}
+-		if !on {
+-			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on main's first-parent line "+
+-				"from the base", importPath, pass.Commit))
++		if !landings.landed[pass.Commit] {
++			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on the list of main's "+
++				"landings, which goes back from %s to %s", importPath, pass.Commit, landings.tip, landings.oldest))
+ 			continue
+ 		}
+ 		reused = append(reused, reusedPackage{importPath: importPath, directory: keyed.directory, pass: pass})
+@@ -543,13 +531,19 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
+ // sayLaid says, for a run that compares, each package a merge would have reused the pass of, with the commit the pass
+ // was recorded at and the seconds the package took here, and for each other package with a pass laid, why a merge would
+ // have run it all the same. Which is which is reusableOf's to say, asked as a merge asks it, so what is said here can't
+-// come apart from what a merge does. The seconds are work a merge would save, never time off the merge, since packages
+-// run side by side: added up they say how much less a machine would do, and not how much sooner it would end.
++// come apart from what a merge does; without a list of main's landings it says once that it can't tell. The seconds are
++// work a merge would save, never time off the merge, since packages run side by side: added up they say how much less a
++// machine would do, and not how much sooner it would end.
+ func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+ 	if plan.compared == "" {
+ 		return
+ 	}
+-	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
++	if plan.unlisted != nil {
++		verdictsSaid(stepContext, "which of the passes laid a merge would reuse can't be said, since none can be told "+
++			"to have landed on main: %v", plan.unlisted)
++		return
++	}
++	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
+ 	for _, each := range reusable {
+ 		saves := "it didn't end here"
+ 		if took, ended := events.tookPackages[each.importPath]; ended {
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index d4d44cf450bc5a2fec4c7b1e3f5a9e1c4fefe314..65e3bf18923b3fb5dc1759050952aa369226eeca 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -165,7 +165,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
+ }
+ 
+ // A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
+-// for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
++// for its package, under its key and from a landing, it reuses none, runs every package, and says why in one line;
+ // its writes are still an Integrate's, so having passed whole it writes the pass of every package it ran, each naming
+ // the merge, and counts no reuse. The same merge with the replay a runner gives by default reuses the pass. Mutants:
+ // the replay check dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes
+@@ -358,8 +358,8 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
+ 		warmLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+ 		warm := verifyWithVerdicts(fixture, warmLaid, report.RunReasonIntegrate, merge, tools)
+ 		if warm.ExitCode != 1 || len(findingsOf(warm, TestFailedRule)) != 2 ||
+-			!strings.Contains(warm.StandardOutput, "isn't on main's first-parent line") {
+-			test.Fatalf("the warm merge exited %d, want 1 with the library run, its pass from off main's line, and "+
++			!strings.Contains(warm.StandardOutput, "isn't on the list of main's landings") {
++			test.Fatalf("the warm merge exited %d, want 1 with the library run, its pass no landing's, and "+
+ 				"both packages' tests failed\n%s", warm.ExitCode, warm.Said())
+ 		}
+ 		if narrow := findingsOf(warm, KeyTooNarrowRule); len(narrow) != 0 ||
+@@ -905,12 +905,13 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
+ 
+ // Of the packages with a pass laid, a run that compares names with its seconds only the one a merge would reuse, and
+ // says of every other what a merge says as it runs it: a held package, whose key may leave out what a product is built
+-// from, one whose pass is from off main's line, and one whose pass can't be read. A package with none is said nowhere.
+-// Mutants: a held package's pass said as reusable; one from off the line said so; a package with no pass named.
++// from, one whose pass no landing made, and one whose pass can't be read. A package with none is said nowhere. Without
++// a list of main's landings none can be told from another, and the run says that once and names no package. Mutants: a
++// held package's pass said as reusable; one no landing made said so; a package with no pass named.
+ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T) {
+ 	test.Parallel()
+ 	shared := emptyDirectory(test)
+-	onLine, offLine := strings.Repeat("a", 40), strings.Repeat("b", 40)
++	landed, unlanded := strings.Repeat("a", 40), strings.Repeat("b", 40)
+ 	keys := map[string]keyedPackage{}
+ 	for index, name := range []string{"free", "held", "off", "torn", "none"} {
+ 		keys["standin/"+name] = keyedPackage{key: strings.Repeat(fmt.Sprint(index+1), 64), directory: "./" + name}
+@@ -918,7 +919,7 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
+ 	held := keys["standin/held"]
+ 	held.held = []string{"held.go:7: an input that is a function result"}
+ 	keys["standin/held"] = held
+-	for name, commit := range map[string]string{"free": onLine, "held": onLine, "off": offLine} {
++	for name, commit := range map[string]string{"free": landed, "held": landed, "off": unlanded} {
+ 		importPath := "standin/" + name
+ 		if writeError := writePass(shared, verdictPass{Key: keys[importPath].key, Package: importPath,
+ 			PassLine: "ok  \t" + importPath + "\t1.5s", Commit: commit}); writeError != nil {
+@@ -936,9 +937,8 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
+ 	fixture := newSuiteFixture(test)
+ 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+ 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+-		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, onLine: func(commit string) (bool, error) {
+-			return commit == onLine, nil
+-		}}, events)
++		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, landings: landingsHeld(landed)}, events)
++		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, unlisted: errors.New("no list is laid")}, events)
+ 		return nil
+ 	}}
+ 	run := verifyOnTheRoad(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, noTools(test))
+@@ -949,11 +949,13 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
+ 		}
+ 	}
+ 	want := []string{
+-		"standin/free has a pass laid, recorded at " + onLine + ", that a merge would reuse: 1.5 s of work, not of " +
++		"standin/free has a pass laid, recorded at " + landed + ", that a merge would reuse: 1.5 s of work, not of " +
+ 			"the merge's time",
+ 		"in a merge, standin/held runs: at 1 sites its tests give a product inputs the floor can't read",
+-		"in a merge, standin/off runs: its pass is from " + offLine + ", which isn't on main's first-parent line",
++		"in a merge, standin/off runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
+ 		"in a merge, standin/torn runs: its pass in the shared view can't be read",
++		"which of the passes laid a merge would reuse can't be said, since none can be told to have landed on main: " +
++			"no list is laid",
+ 	}
+ 	if len(said) != len(want) || !slices.EqualFunc(said, want, strings.HasPrefix) {
+ 		test.Errorf("the run says\n%s\nwant lines that open\n%s", strings.Join(said, "\n"), strings.Join(want, "\n"))
+@@ -961,18 +963,16 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
+ }
+ 
+ // A merge reuses a pass only when it is there under the package's own key, reads whole, names that key and that
+-// package, and comes from a fill on main's first-parent line from the base; every other pass runs its package, and a
+-// pass that is there and can't be trusted is said. Mutants: a pass looked up by its package (the pass under another
+-// key is reused); the key it names left unread (the pass naming another key is reused); the commit's line left unread
+-// (the pass from off the line is reused); a line that can't be read taken as on it.
+-func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
++// package, and its commit is one of main's landings; every other pass runs its package, and a pass that is there and
++// can't be trusted is said. Mutants: a pass looked up by its package (the pass under another key is reused); the key it
++// names left unread (the pass naming another key is reused); the landings unasked (the pass no landing made is reused).
++func TestVerdictsReuseOnlyAPassUnderTheKeyFromALanding(test *testing.T) {
+ 	test.Parallel()
+ 	const key = "1111111111111111111111111111111111111111111111111111111111111111"
+ 	const otherKey = "2222222222222222222222222222222222222222222222222222222222222222"
+ 	const onMain = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ 	const offMain = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ 	const passLine = "ok  \t" + libraryPackage + "\t0.004s"
+-	const unreadable = "unreadable"
+ 	passOf := func(key string, importPath string, commit string) string {
+ 		encoded, encodeError := json.Marshal(verdictPass{Key: key, Package: importPath, PassLine: passLine,
+ 			Commit: commit})
+@@ -984,27 +984,24 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
+ 	for _, row := range []struct {
+ 		name   string
+ 		files  map[string]string
+-		line   string
+ 		reused bool
+ 		says   string
+ 	}{
+-		{"a pass under its key from main's line", map[string]string{key: passOf(key, libraryPackage, onMain)}, "",
++		{"a pass under its key from a landing", map[string]string{key: passOf(key, libraryPackage, onMain)},
+ 			true, ""},
+-		{"no pass", map[string]string{}, "", false, ""},
+-		{"a pass under another key", map[string]string{otherKey: passOf(otherKey, libraryPackage, onMain)}, "",
++		{"no pass", map[string]string{}, false, ""},
++		{"a pass under another key", map[string]string{otherKey: passOf(otherKey, libraryPackage, onMain)},
+ 			false, ""},
+-		{"a pass naming another key", map[string]string{key: passOf(otherKey, libraryPackage, onMain)}, "", false,
++		{"a pass naming another key", map[string]string{key: passOf(otherKey, libraryPackage, onMain)}, false,
+ 			"says the key " + otherKey},
+-		{"a pass of another package", map[string]string{key: passOf(key, "standin/other", onMain)}, "", false,
++		{"a pass of another package", map[string]string{key: passOf(key, "standin/other", onMain)}, false,
+ 			"the package standin/other"},
+-		{"a pass from off main's line", map[string]string{key: passOf(key, libraryPackage, offMain)}, "", false,
+-			"isn't on main's first-parent line"},
+-		{"a line that can't be read", map[string]string{key: passOf(key, libraryPackage, onMain)}, unreadable,
+-			false, "the history answered nothing"},
+-		{"a pass that isn't JSON", map[string]string{key: "ok"}, "", false, "can't be read"},
++		{"a pass no landing made", map[string]string{key: passOf(key, libraryPackage, offMain)}, false,
++			"isn't on the list of main's landings, which goes back from " + onMain + " to " + onMain},
++		{"a pass that isn't JSON", map[string]string{key: "ok"}, false, "can't be read"},
+ 		{"a pass with a field it doesn't know", map[string]string{key: strings.TrimSuffix(passOf(key,
+-			libraryPackage, onMain), "}") + `,"seconds":3}`}, "", false, "unknown field"},
+-		{"a pass whose commit is short", map[string]string{key: passOf(key, libraryPackage, onMain[:12])}, "",
++			libraryPackage, onMain), "}") + `,"seconds":3}`}, false, "unknown field"},
++		{"a pass whose commit is short", map[string]string{key: passOf(key, libraryPackage, onMain[:12])},
+ 			false, "isn't named whole"},
+ 	} {
+ 		shared := filepath.Join(test.TempDir(), "shared")
+@@ -1017,14 +1014,8 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
+ 				test.Fatal(writeError)
+ 			}
+ 		}
+-		onLine := func(commit string) (bool, error) {
+-			if row.line == unreadable {
+-				return false, errors.New("the history answered nothing")
+-			}
+-			return commit == onMain, nil
+-		}
+ 		keys := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library"}}
+-		reused, said := reusableOf(keys, shared, onLine)
++		reused, said := reusableOf(keys, shared, landingsHeld(onMain))
+ 		if row.reused != (len(reused) == 1) {
+ 			test.Errorf("%s: reused %+v, want reused %v", row.name, reused, row.reused)
+ 		}
+@@ -1040,7 +1031,7 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
+ }
+ 
+ // A package a product input the floor can't read holds from reuse (unit_key's Result.Held) never reuses a pass, though
+-// the pass is there under its key from main's line, and the step says why, naming the first such site; the same
++// the pass is there under its key from a landing, and the step says why, naming the first such site; the same
+ // package held by nothing reuses it. Mutant: the reuse refusal dropped, and the held package reuses its pass.
+ func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
+ 	test.Parallel()
+@@ -1060,11 +1051,8 @@ func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
+ 		nil {
+ 		test.Fatal(writeError)
+ 	}
+-	onLine := func(commit string) (bool, error) {
+-		return commit == onMain, nil
+-	}
+ 	held := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library", held: []string{site}}}
+-	reused, said := reusableOf(held, shared, onLine)
++	reused, said := reusableOf(held, shared, landingsHeld(onMain))
+ 	if len(reused) != 0 {
+ 		test.Errorf("a held package reused %+v, want it to run", reused)
+ 	}
+@@ -1073,37 +1061,11 @@ func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
+ 		test.Errorf("said %q, want one line saying the package reuses no pass, naming %q", said, site)
+ 	}
+ 	free := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library"}}
+-	if reused, said := reusableOf(free, shared, onLine); len(reused) != 1 || len(said) != 0 {
++	if reused, said := reusableOf(free, shared, landingsHeld(onMain)); len(reused) != 1 || len(said) != 0 {
+ 		test.Errorf("the package held by nothing reused %+v and said %q, want its pass reused", reused, said)
+ 	}
+ }
+ 
+-// main's first-parent line from a base holds the base and each first parent below it, and never a commit a merge
+-// brought in as its second parent. Mutant: the line read without --first-parent (the side branch's commit is on it).
+-func TestVerdictsFirstParentLineHoldsMainsCommitsAlone(test *testing.T) {
+-	test.Parallel()
+-	made := gate_fixture.NewRepository(test)
+-	first := made.Commit(map[string]string{"main.txt": "first\n"})
+-	trunk := made.Git("rev-parse", "--abbrev-ref", "HEAD")
+-	made.Git("checkout", "--quiet", "-b", "side")
+-	side := made.Commit(map[string]string{"side.txt": "side\n"})
+-	made.Git("checkout", "--quiet", trunk)
+-	second := made.Commit(map[string]string{"main.txt": "second\n"})
+-	made.Git("merge", "--quiet", "--no-ff", "--no-edit", "side")
+-	base := made.Git("rev-parse", "HEAD")
+-	onLine := firstParentLine(filepath.Join(made.Root, ".git"), base)
+-	for commit, want := range map[string]bool{first: true, second: true, base: true, side: false} {
+-		on, lineError := onLine(commit)
+-		if lineError != nil || on != want {
+-			test.Errorf("%s is on the line: %v (%v), want %v", commit, on, lineError, want)
+-		}
+-	}
+-	if _, lineError := firstParentLine(filepath.Join(made.Root, ".git"), strings.Repeat("c", 40))(first); lineError ==
+-		nil {
+-		test.Error("a base the history doesn't hold read a line, want an error")
+-	}
+-}
+-
+ // A fill's passes are the keyed packages that passed whole: the package's own pass with go test's ok line, no test of
+ // it failed and no skip of it the census failed, each naming the fill's commit; and each written to the layer reads
+ // back as the pass under its key, the layer made by the write, since a Linux runner makes no layer but go's. Mutants:
+diff --git a/go/command/steward/whole_suite/whole_suite_test.go b/go/command/steward/whole_suite/whole_suite_test.go
+index 698fb0b52d75675fe174ff9826244bee7cae9ab2..ea7ee2281f8398496208fe78b1418573179b029e 100644
+--- a/go/command/steward/whole_suite/whole_suite_test.go
++++ b/go/command/steward/whole_suite/whole_suite_test.go
+@@ -211,12 +211,16 @@ func baseTree() map[string]string {
+ }
+ 
+ // suiteFixture is a test's history and image: the repository whose .git is the history, its base, each submodule's
+-// pin by its path, and the block holding the image.
++// pin by its path, the block holding the image, and the history as a runner names it, `standin.git`, a link to that
++// .git in a directory of its own, where the list of main's landings is laid beside it. A list that can't be laid fails
++// test.
+ type suiteFixture struct {
+-	made  gate_fixture.Repository
+-	base  string
+-	pins  map[string]string
+-	block string
++	test    *testing.T
++	made    gate_fixture.Repository
++	base    string
++	pins    map[string]string
++	block   string
++	history string
+ }
+ 
+ // newSuiteFixture builds the deep repository, the inner one pinning it, and the history whose base pins the inner one,
+@@ -244,11 +248,36 @@ func newSuiteFixture(test *testing.T) suiteFixture {
+ 		node:     "v24.19.0",
+ 		inputs:   gateInputVariables(),
+ 	})
++	history := filepath.Join(filepath.Dir(block), "history", "standin"+historySuffix)
++	if makeError := os.Mkdir(filepath.Dir(history), 0o755); makeError != nil {
++		test.Fatal(makeError)
++	}
++	if linkError := os.Symlink(filepath.Join(made.Root, ".git"), history); linkError != nil {
++		test.Fatal(linkError)
++	}
+ 	return suiteFixture{
+-		made:  made,
+-		base:  base,
+-		pins:  map[string]string{innerPath: innerPin, deepPath: deepPin},
+-		block: block,
++		test:    test,
++		made:    made,
++		base:    base,
++		pins:    map[string]string{innerPath: innerPin, deepPath: deepPin},
++		block:   block,
++		history: history,
++	}
++}
++
++// landingsText is a list of repository's landings, the tip first, as Loom's runner writes one.
++func landingsText(repository string, landings []string) string {
++	return fmt.Sprintf("main-landings/1 %s\ntip %s\noldest %s\nlanding %s\nend %d\n", repository, landings[0],
++		landings[len(landings)-1], strings.Join(landings, "\nlanding "), len(landings))
++}
++
++// layLandings lays the list of main's landings beside fixture's history as Loom's runner does, main's tip the
++// fixture's base.
++func layLandings(fixture suiteFixture) {
++	landings := strings.Fields(fixture.made.Git("rev-list", "--first-parent", fixture.base))
++	path := strings.TrimSuffix(fixture.history, historySuffix) + landingsSuffix
++	if writeError := os.WriteFile(path, []byte(landingsText("standin", landings)), 0o644); writeError != nil {
++		fixture.test.Fatal(writeError)
+ 	}
+ }
+ 
+@@ -334,7 +363,7 @@ func verifySuite(
+ }
+ 
+ // verifyOnTheRoad runs steps and passes, over fixture's history as Loom's integrate road hands it: the event, the
+-// base, the candidate when one is given, and the history. Its tools run through tools.
++// base, the candidate when one is given, and the history with main's landings beside it. Its tools run through tools.
+ func verifyOnTheRoad(
+ 	fixture suiteFixture,
+ 	steps []steward.Step,
+@@ -359,7 +388,8 @@ func verifyOnTheRoadWith(
+ 		delete(variables, steward.VariableChangeCommit)
+ 	}
+ 	variables[steward.VariableRunReason] = string(event)
+-	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
++	variables[steward.VariableGitRepository] = fixture.history
++	layLandings(fixture)
+ 	maps.Copy(variables, own)
+ 	return fixture.made.VerifyGiven(append(steps, passes), variables, gate_fixture.Given{Tools: tools})
+ }
