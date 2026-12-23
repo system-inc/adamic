@@ -212,12 +212,16 @@ func baseTree() map[string]string {
 }
 
 // suiteFixture is a test's history and image: the repository whose .git is the history, its base, each submodule's
-// pin by its path, and the block holding the image.
+// pin by its path, the block holding the image, and the history as a runner names it, `standin.git`, a link to that
+// .git in a directory of its own, where the list of main's landings is laid beside it. A list that can't be laid fails
+// test.
 type suiteFixture struct {
-	made  gate_fixture.Repository
-	base  string
-	pins  map[string]string
-	block string
+	test    *testing.T
+	made    gate_fixture.Repository
+	base    string
+	pins    map[string]string
+	block   string
+	history string
 }
 
 // newSuiteFixture builds the deep repository, the inner one pinning it, and the history whose base pins the inner one,
@@ -245,11 +249,36 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 		node:     "v24.19.0",
 		inputs:   gateInputVariables(),
 	})
+	history := filepath.Join(filepath.Dir(block), "history", "standin"+historySuffix)
+	if makeError := os.Mkdir(filepath.Dir(history), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if linkError := os.Symlink(filepath.Join(made.Root, ".git"), history); linkError != nil {
+		test.Fatal(linkError)
+	}
 	return suiteFixture{
-		made:  made,
-		base:  base,
-		pins:  map[string]string{innerPath: innerPin, deepPath: deepPin},
-		block: block,
+		test:    test,
+		made:    made,
+		base:    base,
+		pins:    map[string]string{innerPath: innerPin, deepPath: deepPin},
+		block:   block,
+		history: history,
+	}
+}
+
+// landingsText is a list of repository's landings, the tip first, as Loom's runner writes one.
+func landingsText(repository string, landings []string) string {
+	return fmt.Sprintf("main-landings/1 %s\ntip %s\noldest %s\nlanding %s\nend %d\n", repository, landings[0],
+		landings[len(landings)-1], strings.Join(landings, "\nlanding "), len(landings))
+}
+
+// layLandings lays the list of main's landings beside fixture's history as Loom's runner does, main's tip the
+// fixture's base.
+func layLandings(fixture suiteFixture) {
+	landings := strings.Fields(fixture.made.Git("rev-list", "--first-parent", fixture.base))
+	path := strings.TrimSuffix(fixture.history, historySuffix) + landingsSuffix
+	if writeError := os.WriteFile(path, []byte(landingsText("standin", landings)), 0o644); writeError != nil {
+		fixture.test.Fatal(writeError)
 	}
 }
 
@@ -335,7 +364,7 @@ func verifySuite(
 }
 
 // verifyOnTheRoad runs steps and passes, over fixture's history as Loom's integrate road hands it: the event, the
-// base, the candidate when one is given, and the history. Its tools run through tools.
+// base, the candidate when one is given, and the history with main's landings beside it. Its tools run through tools.
 func verifyOnTheRoad(
 	fixture suiteFixture,
 	steps []steward.Step,
@@ -360,7 +389,8 @@ func verifyOnTheRoadWith(
 		delete(variables, steward.VariableChangeCommit)
 	}
 	variables[steward.VariableRunReason] = string(event)
-	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
+	variables[steward.VariableGitRepository] = fixture.history
+	layLandings(fixture)
 	maps.Copy(variables, own)
 	return fixture.made.VerifyGiven(append(steps, passes), variables, gate_fixture.Given{Tools: tools})
 }

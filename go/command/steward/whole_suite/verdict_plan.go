@@ -20,10 +20,8 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate"
-	"github.com/system-inc/adamic/go/command/steward/renames"
 	"github.com/system-inc/adamic/go/command/steward/unit_key"
 	"github.com/system-inc/adamic/go/command/steward/whole_run_paths"
-	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/compiler_census"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
@@ -43,11 +41,12 @@ import (
 // nothing. A pass names its commit whole.
 //
 // Who reads: an Integrate or a Preview reads the shared view, and a package whose key here has a pass there, from a
-// commit on main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it
-// came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A
-// Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY` is None, which reads nothing kept to
-// reuse it, runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
-// Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid every package runs.
+// commit on the runner's list of main's landings (main_landings.go), leaves the run, and the step says each one with
+// the commit it came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit
+// that isn't on the list, no list. A Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY`
+// is None, which reads nothing kept to reuse it, runs every package, and says so; its writes are still its run
+// reason's, as steward's ReplayNone says, so an Integrate under None writes the passes of what it ran fresh. With no
+// verdicts cache laid every package runs.
 //
 // Who compares: each run that runs every package whatever the shared view holds, a Warm, a ReleaseCandidate or an
 // Integrate under None, so a pass that is wrong is caught by a run that didn't take it. Once merges reuse, main's fills
@@ -91,6 +90,10 @@ const imageTool = "image"
 // key the shared view holds a pass for, and failed again when it was run once more, alone (contradictedFinding).
 const KeyTooNarrowRule = "KeyTooNarrow"
 
+// PassesUnreadRule is the rule of the Finding a merge makes in place of its reuse's counts when it could take no pass,
+// since it has no list of main's landings (countReuse). Loom's comment on a pull request reads it by this name.
+const PassesUnreadRule = "PassesUnread"
+
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
 var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
@@ -123,10 +126,10 @@ type reusedPackage struct {
 // the keyer that made them, nil when none did; every package with tests, keyed or not, by import path; the packages an
 // Integrate or a Preview reuses, on a Warm, a ReleaseCandidate or an Integrate the layer its passes are written to with
 // the commit they name, the one the run judged, and on a run that reuses nothing and has a pass laid under one of its
-// keys, the shared view each package that fails is compared with and the test of a commit on main's line that a merge
-// would hold its passes to. mayReuse says the run looked for a pass to reuse for each package keyed, whether or not it
-// found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and compares
-// nothing.
+// keys, the shared view each package that fails is compared with and main's landings a merge would hold its passes to,
+// or why there is no list of them. mayReuse says the run looked for a pass to reuse for each package keyed, whether or
+// not it found one. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
+// compares nothing.
 type verdictPlan struct {
 	keys      map[string]keyedPackage
 	keyer     *unit_key.Keyer
@@ -136,7 +139,8 @@ type verdictPlan struct {
 	layer     string
 	commit    string
 	compared  string
-	onLine    func(commit string) (bool, error)
+	landings  mainLandings
+	unlisted  error
 }
 
 // reusedDirectories are the reused packages' directories as productsScript takes them, one argument.
@@ -220,26 +224,34 @@ func planVerdicts(
 		plan.layer = layer
 		plan.commit = commit
 	}
-	onLine := func(string) (bool, error) {
-		return false, errors.New("the run names no base")
-	}
-	if stepContext.BaseCommit() != nil {
-		onLine = firstParentLine(history, *stepContext.BaseCommit())
-	}
 	if compares {
 		if laid := laidPasses(keys, shared); laid > 0 {
 			planSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
 				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
 				len(keys), runReason)
 			plan.compared = shared
-			plan.onLine = onLine
+			plan.landings, plan.unlisted = readMainLandings(history)
 		} else {
 			planSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
 				"keys: it says nothing of the passes main holds", runReason, len(keys))
 		}
 		return plan
 	}
-	reused, said := reusableOf(keys, shared, onLine)
+	return planReuse(stepContext, plan, shared, history)
+}
+
+// planReuse is plan, whose packages are keyed, with each it reuses by a pass shared holds and that can be trusted
+// (reusableOf), its commit one of main's landings by the list beside history (readMainLandings). Without that list it
+// reuses none and says why once, and it hasn't looked for a pass, so the run counts no reuse and reports why
+// (countReuse).
+func planReuse(stepContext *steward.Context, plan verdictPlan, shared string, history string) verdictPlan {
+	landings, landingsError := readMainLandings(history)
+	if landingsError != nil {
+		planSaid(stepContext, "every package runs, since no pass can be told to have landed on main: %v", landingsError)
+		plan.unlisted = landingsError
+		return plan
+	}
+	reused, said := reusableOf(plan.keys, shared, landings)
 	for _, line := range said {
 		planSaid(stepContext, "%s", line)
 	}
@@ -248,7 +260,7 @@ func planVerdicts(
 			each.importPath, each.pass.Commit, each.pass.PassLine)
 	}
 	planSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
-		len(reused), len(keys))
+		len(reused), len(plan.keys))
 	plan.reused = reused
 	plan.mayReuse = true
 	return plan
@@ -263,7 +275,16 @@ const (
 // countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
 // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
 // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+// A merge that couldn't look, for want of a list of main's landings, counts neither and says why in a Finding, which
+// fails nothing.
 func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+	if plan.unlisted != nil && plan.compared == "" {
+		return stepContext.Finding(report.Finding{
+			Rule: PassesUnreadRule,
+			Message: fmt.Sprintf("every package ran, since no pass can be told to have landed on main: %v",
+				plan.unlisted),
+		})
+	}
 	if !plan.mayReuse {
 		return nil
 	}
@@ -454,42 +475,14 @@ func wholeRunObjects(change gate.Change) (map[string]string, error) {
 	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
 }
 
-// firstParentLine answers whether a commit is on main's first-parent line from base, read once from the history with
-// git, `git rev-list --first-parent <base>`, the first time it is asked. A history that can't answer is the error of
-// every ask.
-func firstParentLine(history string, base string) func(commit string) (bool, error) {
-	var line map[string]bool
-	var lineError error
-	return func(commit string) (bool, error) {
-		if line == nil && lineError == nil {
-			git := renames.CommandGit(history, toolchain.GitEnvironment())
-			listed, listError := git(nil, "rev-list", "--first-parent", base)
-			if listError != nil {
-				lineError = fmt.Errorf("main's first-parent line from %s can't be read from the history: %w", base,
-					listError)
-			} else {
-				line = map[string]bool{}
-				for _, each := range strings.Fields(string(listed)) {
-					line[each] = true
-				}
-			}
-		}
-		if lineError != nil {
-			return false, lineError
-		}
-		return line[commit], nil
-	}
-}
-
 // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
 // said for each pass that is there and can't be: one that doesn't read (readPass), one recorded under another key or
 // for another package, one of a package a product input the floor can't read holds from reuse (keyedPackage's held),
-// and one whose commit onLine doesn't place on main's first-parent line from the base. A package with no pass under
-// its key says nothing, and runs.
+// and one whose commit isn't one of landings. A package with no pass under its key says nothing, and runs.
 func reusableOf(
 	keys map[string]keyedPackage,
 	shared string,
-	onLine func(commit string) (bool, error),
+	landings mainLandings,
 ) ([]reusedPackage, []string) {
 	reused := []reusedPackage{}
 	said := []string{}
@@ -514,14 +507,9 @@ func reusableOf(
 				keyed.held[0]))
 			continue
 		}
-		on, lineError := onLine(pass.Commit)
-		if lineError != nil {
-			said = append(said, fmt.Sprintf("%s runs: %v", importPath, lineError))
-			continue
-		}
-		if !on {
-			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on main's first-parent line "+
-				"from the base", importPath, pass.Commit))
+		if !landings.landed[pass.Commit] {
+			said = append(said, fmt.Sprintf("%s runs: its pass is from %s, which isn't on the list of main's "+
+				"landings, which goes back from %s to %s", importPath, pass.Commit, landings.tip, landings.oldest))
 			continue
 		}
 		reused = append(reused, reusedPackage{importPath: importPath, directory: keyed.directory, pass: pass})
@@ -543,13 +531,19 @@ func laidPasses(keys map[string]keyedPackage, shared string) int {
 // sayLaid says, for a run that compares, each package a merge would have reused the pass of, with the commit the pass
 // was recorded at and the seconds the package took here, and for each other package with a pass laid, why a merge would
 // have run it all the same. Which is which is reusableOf's to say, asked as a merge asks it, so what is said here can't
-// come apart from what a merge does. The seconds are work a merge would save, never time off the merge, since packages
-// run side by side: added up they say how much less a machine would do, and not how much sooner it would end.
+// come apart from what a merge does; without a list of main's landings it says once that it can't tell. The seconds are
+// work a merge would save, never time off the merge, since packages run side by side: added up they say how much less a
+// machine would do, and not how much sooner it would end.
 func sayLaid(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
 	if plan.compared == "" {
 		return
 	}
-	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+	if plan.unlisted != nil {
+		verdictsSaid(stepContext, "which of the passes laid a merge would reuse can't be said, since none can be told "+
+			"to have landed on main: %v", plan.unlisted)
+		return
+	}
+	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
 	for _, each := range reusable {
 		saves := "it didn't end here"
 		if took, ended := events.tookPackages[each.importPath]; ended {
