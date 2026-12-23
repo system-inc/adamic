@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -47,7 +47,7 @@
+ 				return job.written[path.Join(relative, name[:strings.LastIndex(name, " ")])]
+ 			})
+ 	}
+-	if spoiled {
++	if false && spoiled {
+ 		judged.refuse(RuleWroteTracked, relative, by)
+ 	}
+ }

@@ -1,0 +1,10 @@
+--- a/go/command/steward/receipts/judging.go
++++ b/go/command/steward/receipts/judging.go
+@@ -161,7 +161,6 @@
+ 		return
+ 	}
+ 	if _, isBeside := within(job.Root, path.Dir(name)); isBeside && !underAny(name, job.Temporary) {
+-		judged.refuse(RuleAboveTree, name, seen.By)
+ 		return
+ 	}
+ 	judged.refuse(RuleOutside, name, seen.By)

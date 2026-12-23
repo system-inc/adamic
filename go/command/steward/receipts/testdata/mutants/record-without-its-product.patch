@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/products.go
++++ b/go/command/steward/receipts/products.go
+@@ -36,7 +36,7 @@
+ 			continue
+ 		}
+ 		_, statError := os.Stat(filepath.Join(cache, "local", key))
+-		if errors.Is(statError, os.ErrNotExist) {
++		if false && errors.Is(statError, os.ErrNotExist) {
+ 			continue
+ 		}
+ 		if statError != nil {
