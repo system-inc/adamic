@@ -43,6 +43,7 @@ def coverage(records):
     return {'body_lowered_units': len(good),
             'whole_program_passes_measured_units': sum(whole_passes_measured(unit) for unit in good),
             'scoped_tail_stops': tail_stops(records),
+            'scoped_tail_panics': tail_panics(records),
             'scoped_tail_pass_executions': sum(step.get('status') in ('executed_scoped', 'stopped_scoped', 'panic')
                                                for unit, _ in units for step in (unit.get('pass_ledger') or []))}
 
@@ -53,18 +54,38 @@ def coverage_line(summary):
 
 
 def tail_stops(records):
+    """How many units each scoped pass stopped, by the pass's name. A panic is the census's own failure, not a stop."""
+    return tail_units(records, lambda finding: finding.get('kind') != 'panic')
+
+
+def tail_panics(records):
+    """How many units each scoped pass panicked on. No pass after it ran there, so the tail measured nothing past it."""
+    return tail_units(records, lambda finding: finding.get('kind') == 'panic')
+
+
+def tail_units(records, wanted):
     by_pass = {}
     for record in records:
-        for finding in record.get('findings', []):
-            if finding.get('phase') == 'tail':
+        for finding in record.get('findings') or []:
+            if finding.get('phase') == 'tail' and wanted(finding):
                 by_pass.setdefault(finding.get('pass', 'unknown'), set()).add((record.get('file'), finding.get('unit')))
     return {name: len(units) for name, units in sorted(by_pass.items())}
 
 
 def tail_line(summary):
     stops = summary.get('scoped_tail_stops', {})
-    if not stops and not summary.get('scoped_tail_pass_executions', 0):
+    panics = summary.get('scoped_tail_panics', {})
+    if not stops and not panics and not summary.get('scoped_tail_pass_executions', 0):
         return 'Scoped tail: not run.'
-    total = sum(stops.values())
-    by_pass = ', '.join(f'{name}: {count}' for name, count in stops.items())
-    return f'Scoped tail: {total} units stopped' + (f' ({by_pass})' if by_pass else '') + '.'
+    line = f'Scoped tail: {tail_count(stops)} units stopped' + tail_passes(stops)
+    if panics:
+        line += f'; PANICKED on {tail_count(panics)} units{tail_passes(panics)}, so no pass after it was measured there'
+    return line + '.'
+
+
+def tail_count(by_pass):
+    return sum(by_pass.values())
+
+
+def tail_passes(by_pass):
+    return ' (' + ', '.join(f'{name}: {count}' for name, count in by_pass.items()) + ')' if by_pass else ''

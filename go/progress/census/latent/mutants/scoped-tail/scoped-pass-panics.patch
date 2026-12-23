@@ -1,0 +1,12 @@
+diff --git a/go/progress/census/latent/scoped_tail.go.txt b/go/progress/census/latent/scoped_tail.go.txt
+--- a/go/progress/census/latent/scoped_tail.go.txt
++++ b/go/progress/census/latent/scoped_tail.go.txt
+@@ -125,7 +125,7 @@
+ 	case "finishClassCalls":
+ 		l.finishClassCalls()
+ 	case "finishWeakHeapReads":
+-		return l.finishWeakHeapReads()
++		panic("a planted panic")
+ 	case "finishAccessors":
+ 		return l.finishAccessors()
+ 	case "finishToPrimitive":

@@ -4,7 +4,8 @@ The unchanged positive guard is
 `TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg`. It loads a small source
 fixture, lowers an admitted discriminated-union assertion and its
 guarded union-field read, and calls the real census unit-end hook with
-`LATENT_TAIL=1`. The guard runs in an isolated child of the current test binary;
+`LATENT_TAIL=1` and the census's own stop injected at `checkRecordGuardedReads`,
+so the real passes before it run first. The guard runs in an isolated child of the current test binary;
 it does not build a compiler. Its fixture execution takes less than one second.
 
 | Mutant                    | Changed line                                                                                                 | Case made red                                        | Observed result                                              |
@@ -20,7 +21,8 @@ body-lowering NotYet count and does not make the unit whole-program measured.
 
 `TestLatentScopedTailEntryFindingLoom03dg` also runs the fixture through the
 real first-error census and checks that the body remains attempted while the
-finding names the tail pass. It runs automatically in the overlay package suite.
+finding names the tail pass. `TestLatentCensusOverlayGateHcxsh1k` runs both, with
+every other test the overlay's templates declare.
 
 `RootOrderTests.test_artifact_tail_stop_withholds_lowering_loom03dg` holds the
 same separation for root-order artifacts: a tail stop keeps the root from
