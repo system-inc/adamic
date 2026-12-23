@@ -260,8 +260,8 @@
     {
         "package": "go/compiler/native",
         "function": "remoteScanProduct",
-        "digest": "c6941e1574444bf0b2861d126d6343798b3139b5f7442139d1e11477e6a0b7b1",
-        "run": "J-z8284t5"
+        "digest": "191c50bc5fe128b6f651232f0cdbac9bbcc4d3ea78a5f0f8733c922263a18241",
+        "run": "J-4v1chz9"
     },
     {
         "package": "go/compiler/native",
@@ -272,8 +272,8 @@
     {
         "package": "go/compiler/native",
         "function": "runtimeUnfusedProduct",
-        "digest": "a0b8252c226c3b753265e5f8a971439a81b3ec3c497dc7c8176b03682778d2b1",
-        "run": "J-z8284t5"
+        "digest": "47177e2a31d48be77dfcbf578badcfd06d95379593b0353141343a64a78961ba",
+        "run": "J-4v1chz9"
     },
     {
         "package": "go/compiler/native",
