@@ -9,4 +9,4 @@ diff --git a/go/compiler/lower/lowering_object.go b/go/compiler/lower/lowering_o
 +	if spreadError := lowering.callerPartSpread(node); spreadError != nil && false {
  		return nil, spreadError
  	}
- 	if element := lowering.recordLiteralElement(node); element != nil {
+ 	if mappedError := lowering.callerPartMapped(node); mappedError != nil {

@@ -1,7 +1,7 @@
 diff --git a/go/compiler/lower/caller_part_walk.go b/go/compiler/lower/caller_part_walk.go
 --- a/go/compiler/lower/caller_part_walk.go
 +++ b/go/compiler/lower/caller_part_walk.go
-@@ -82,7 +82,7 @@
+@@ -92,7 +92,7 @@
  		}
  		return &callerPart{source: from, target: to}
  	}

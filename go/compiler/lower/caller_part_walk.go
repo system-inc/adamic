@@ -17,8 +17,18 @@ type callerPartWalk struct {
 	givenNesting, promisedNesting typeNesting
 	// conditionals is how many conditional types are open on the walk's path.
 	conditionals int
+	// literals are the object literals judged at each instance instead, kept only where defers is set, by a caller that
+	// hands them to objectLiteral.
+	literals []callerPartLiteral
+	defers   bool
 	// reading are the names whose initializers value is reading, so a const made from itself ends.
 	reading map[*ast.Node]bool
+}
+
+// callerPartLiteral is an object literal and the mapped type over a keyof it's given to.
+type callerPartLiteral struct {
+	literal *ast.Node
+	slot    *checker.Type
 }
 
 // fits finds a caller's part a slot of type promised holds that a value of type given isn't shown to give, or one given
@@ -90,7 +100,10 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		// A type parameter, which only its own values fill, or a type that waits on none.
 		return nil
 	}
-	if from.Flags()&checker.TypeFlagsObject != 0 && lowering.unopenedPart(from) && lowering.holdsCallerPart(to) {
+	if from.Flags()&checker.TypeFlagsObject != 0 &&
+		lowering.unopenedPart(from) &&
+		!lowering.overKeys(from) &&
+		lowering.holdsCallerPart(to) {
 		// It lists no property to judge, so a slot's optional one would take what it holds unseen.
 		return &callerPart{source: from, target: to}
 	}
@@ -123,13 +136,17 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 	return walk.members(from, to)
 }
 
-// ownFields reports whether a value is a type parameter's own seen as some of its fields: from as a Pick<T, K>, where
-// { [P in K]: T[P] } reads each P from the T it's given.
+// ownFields reports whether a value is a type parameter's own seen as some of its fields: from as a Pick<T, K> or a
+// Partial<T>, where { [P in K]: T[P] } reads each P from the T it's given.
 func (walk *callerPartWalk) ownFields(from, to *checker.Type) bool {
 	if to.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	template := mappedTemplate(walk.lowering.checker, to)
+	members := walk.lowering.definedMembers(mappedTemplate(walk.lowering.checker, to))
+	if len(members) != 1 {
+		return false
+	}
+	template := members[0]
 	return template.Flags()&checker.TypeFlagsIndexedAccess != 0 &&
 		template.AsIndexedAccessType().ObjectType() == from &&
 		template.AsIndexedAccessType().IndexType() == mappedParameter(walk.lowering.checker, to)
@@ -415,6 +432,13 @@ func (walk *callerPartWalk) value(written *ast.Node, promised *checker.Type) *ca
 			return walk.value(binary.Right, to)
 		}
 	case ast.KindObjectLiteralExpression:
+		if walk.defers &&
+			to.Flags()&checker.TypeFlagsObject != 0 &&
+			lowering.unopenedPart(to) &&
+			lowering.overKeys(to) {
+			walk.literals = append(walk.literals, callerPartLiteral{literal: value, slot: to})
+			return nil
+		}
 		return walk.literal(value, to, found)
 	case ast.KindArrayLiteralExpression:
 		return walk.array(value, to, found)
