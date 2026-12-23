@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_nullable_objects.go
++++ b/go/compiler/lower/lowering_nullable_objects.go
+@@ -111,7 +111,7 @@
+ // function alike. Normalize it when a contextual tagged slot receives it,
+ // evaluating the source only once.
+ func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) ir.Expression {
+-	if value == nil || !value.Type().IsReference() || value.Type() == ir.Weak {
++	if value == nil || value.Type() != ir.Object && value.Type() != ir.Union {
+ 		return value
+ 	}
+ 	if value.Type() == ir.Union {

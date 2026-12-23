@@ -1,0 +1,12 @@
+--- a/go/compiler/lower/lowering_object.go
++++ b/go/compiler/lower/lowering_object.go
+@@ -797,9 +797,6 @@
+ 		}
+ 	}
+ 	if stored == ir.Union && of != stored {
+-		if lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {
+-			return lowering.unboxNullableReference(property, of), nil
+-		}
+ 		return ir.Narrow{Value: property, To: of}, nil
+ 	}
+ 	return property, nil

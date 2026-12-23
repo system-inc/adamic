@@ -526,6 +526,18 @@ func (lowering *lowering) fixedFieldRead(
 			}
 		}
 	}
+	if optional && of == ir.Union {
+		// maybe?.list, whose list may be null: the box says undefined for a missing receiver, and the list's own null
+		// is the missing pointer, which would read as undefined too.
+		if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
+			declared := lowering.checker.GetTypeOfSymbol(field)
+			if stored, known := lowering.representation(declared); known && lowering.nullReadAs(declared, stored, of) {
+				return nil, lowering.notYet(node, "?. to a field of type "+
+					lowering.checker.TypeToString(declared)+
+					", whose null reads as the undefined a missing receiver gives")
+			}
+		}
+	}
 	if censusFieldSlotless(of) && !lowering.unionReadCertificate(node, of) {
 		return nil, lowering.notYet(
 			node,
@@ -552,6 +564,23 @@ func (lowering *lowering) fixedFieldRead(
 			ir.Property{Object: object, Name: name, Of: of, Optional: true, Class: lowering.classOf(node)},
 		)
 		return lowering.optionalScalarRead(node, read, of), nil
+	}
+	if of != ir.Union && of != ir.Weak && of.IsReference() && lowering.includesNull(lowering.checker.GetTypeAtLocation(node)) {
+		// A field kept in a box and narrowed to a reference or null: the box's null isn't that reference's.
+		if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
+			if stored, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field)); known && stored == ir.Union {
+				return lowering.unboxNullableReference(lowering.readObjectField(
+					node,
+					ir.Property{
+						Object:   object,
+						Name:     name,
+						Of:       ir.Union,
+						Optional: optional,
+						Class:    lowering.classOf(node),
+					},
+				), of), nil
+			}
+		}
 	}
 	return lowering.defined(node, lowering.readObjectField(
 		node,
