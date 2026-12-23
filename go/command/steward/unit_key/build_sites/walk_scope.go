@@ -29,6 +29,10 @@ type walkScope struct {
 	assigned map[string][]walkAssignment
 	// addressed are the names whose address is taken.
 	addressed map[string]bool
+	// elementsWritten are the names some code assigns an element of.
+	elementsWritten map[string]bool
+	// mentions are the places that name a package-level variable.
+	mentions []walkMention
 	// directories are each name's `name.Dir = value` assignments, the working directory of a command it holds.
 	directories map[string][]walkAssignment
 	// escapes are where each name is passed, returned, stored or copied whole, so a command it holds leaves the
@@ -38,12 +42,18 @@ type walkScope struct {
 	runs map[string]token.Pos
 	// inputs are the places the function gives a product's Inputs.Files paths (inputsSite).
 	inputs []walkInputs
+	// filesUses are the places the function uses a product's Files other than to give it a value.
+	filesUses []walkFilesUse
+	// roots are what collect read, and changedLocals changedLocal's answers by name, made when one is first asked for.
+	roots         []ast.Node
+	changedLocals map[string]string
 }
 
-// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
-// a file that imports build_cache, the Files of a build_cache.Inputs composite literal, or the declaration of a type
-// whose literals give them unseen (holdsInputs). value is what they're given, nil for a declaration and for a literal
-// that names no field, whose Files are never read by their place in the struct. field is the assignment's
+// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment,
+// the Files of a build_cache.Inputs composite literal, a use of `<inputs>.Files` something can write it through
+// (usedFiles), or the declaration of a type whose literals give them unseen (holdsInputs). value is what they're given,
+// nil where the source doesn't pair one with them: a declaration, a use, an assignment of a call's several results, and
+// a literal that names no field, whose Files are never read by their place in the struct. field is the assignment's
 // `<inputs>.Files`, nil for any other, and place the innermost function literal it sits in.
 type walkInputs struct {
 	written ast.Node
@@ -67,6 +77,9 @@ type walkLocal struct {
 	literalParameter bool
 	rangeVariable    bool
 	addressTaken     bool
+	elementsWritten  bool     // some code assigns an element of the list it holds
+	declarations     int      // how many places declare a local of the name
+	declaredType     ast.Expr // the type written at the last of them, nil for none
 	assignments      []walkAssignment
 }
 
@@ -79,18 +92,19 @@ type walkAssignment struct {
 
 func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *walkScope {
 	scope := &walkScope{
-		group:         group,
-		file:          held,
-		declaration:   declaration,
-		parameters:    map[string]int{},
-		variadic:      -1,
-		locals:        map[string]*walkLocal{},
-		literalParent: map[*ast.FuncLit]*ast.FuncLit{},
-		assigned:      map[string][]walkAssignment{},
-		addressed:     map[string]bool{},
-		directories:   map[string][]walkAssignment{},
-		escapes:       map[string][]token.Pos{},
-		runs:          map[string]token.Pos{},
+		group:           group,
+		file:            held,
+		declaration:     declaration,
+		parameters:      map[string]int{},
+		variadic:        -1,
+		locals:          map[string]*walkLocal{},
+		literalParent:   map[*ast.FuncLit]*ast.FuncLit{},
+		assigned:        map[string][]walkAssignment{},
+		addressed:       map[string]bool{},
+		elementsWritten: map[string]bool{},
+		directories:     map[string][]walkAssignment{},
+		escapes:         map[string][]token.Pos{},
+		runs:            map[string]token.Pos{},
 	}
 	if declaration == nil {
 		return scope
@@ -101,6 +115,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
 		for _, field := range declaration.Recv.List {
 			for _, name := range field.Names {
 				scope.local(name.Name).receiver = true
+				declareTyped(scope.local(name.Name), field.Type)
 			}
 		}
 	}
@@ -111,6 +126,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
 			if position < len(field.Names) {
 				scope.parameters[field.Names[position].Name] = index
 				scope.local(field.Names[position].Name).parameter = index
+				declareTyped(scope.local(field.Names[position].Name), field.Type)
 			}
 			if _, variadic := field.Type.(*ast.Ellipsis); variadic {
 				scope.variadic = index
@@ -123,6 +139,7 @@ func newWalkScope(group *walkGroup, held walkFile, declaration *ast.FuncDecl) *w
 			for _, name := range field.Names {
 				local := scope.local(name.Name)
 				local.assignments = append(local.assignments, walkAssignment{result: -1, why: "a named result"})
+				declareTyped(local, field.Type)
 			}
 		}
 	}
@@ -142,6 +159,7 @@ func (scope *walkScope) local(name string) *walkLocal {
 // collect reads a body for its calls, its returns, and every declaration and assignment of a name, keeping the stack
 // of function literals each sits in.
 func (scope *walkScope) collect(root ast.Node) {
+	scope.roots = append(scope.roots, root)
 	var literals []*ast.FuncLit
 	var stack []ast.Node
 	ast.Inspect(root, func(node ast.Node) bool {
@@ -159,6 +177,8 @@ func (scope *walkScope) collect(root ast.Node) {
 			place = literals[len(literals)-1]
 		}
 		switch typed := node.(type) {
+		case *ast.Ident:
+			scope.mentioned(typed, stack)
 		case *ast.FuncLit:
 			scope.literalParent[typed] = place
 			literals = append(literals, typed)
@@ -169,6 +189,7 @@ func (scope *walkScope) collect(root ast.Node) {
 				for _, field := range fields.List {
 					for _, name := range field.Names {
 						scope.local(name.Name).literalParameter = true
+						declareTyped(scope.local(name.Name), field.Type)
 					}
 				}
 			}
@@ -179,6 +200,9 @@ func (scope *walkScope) collect(root ast.Node) {
 			}
 			scope.calls = append(scope.calls, walkCall{call: typed, place: place, parent: parent})
 			scope.escaped(typed.Args...)
+			if target := scope.copiedInto(typed); target != nil {
+				scope.writtenElement(typed, target, place)
+			}
 			if selector, ok := typed.Fun.(*ast.SelectorExpr); ok && commandRuns[selector.Sel.Name] {
 				if name, ok := selector.X.(*ast.Ident); ok {
 					if first, held := scope.runs[name.Name]; !held || typed.Pos() < first {
@@ -211,6 +235,19 @@ func (scope *walkScope) collect(root ast.Node) {
 			if scope.holdsInputs(typed.Type) {
 				scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
 			}
+			scope.constrained(typed.TypeParams)
+			if scope.declaration != nil || place != nil {
+				// A type a function declares hides a package of its name, whose functions its methods could stand for.
+				local := scope.local(typed.Name.Name)
+				local.assignments = append(local.assignments, walkAssignment{result: -1, place: place, why: "a type"})
+				declareTyped(local, nil)
+			}
+		case *ast.StructType:
+			if scope.group.reachesInputs && shapedAsInputs(typed) {
+				scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
+			}
+		case *ast.SelectorExpr:
+			scope.usedFiles(typed, stack, place)
 		case *ast.SendStmt:
 			scope.escaped(typed.Value)
 		case *ast.ValueSpec:
@@ -218,16 +255,10 @@ func (scope *walkScope) collect(root ast.Node) {
 		case *ast.AssignStmt:
 			scope.assignment(typed, place)
 			scope.escaped(typed.Rhs...)
-			if typed.Tok == token.ASSIGN && len(typed.Lhs) == len(typed.Rhs) && scope.importsBuildCache() {
-				for index, expression := range typed.Lhs {
-					if field, isField := expression.(*ast.SelectorExpr); isField && field.Sel.Name == "Files" {
-						scope.inputs = append(
-							scope.inputs,
-							walkInputs{written: typed, value: typed.Rhs[index], field: field, place: place},
-						)
-					}
-				}
+			for _, expression := range typed.Lhs {
+				scope.writtenElement(typed, expression, place)
 			}
+			scope.givenFiles(typed, typed.Lhs, typed.Rhs, place)
 			for index, expression := range typed.Lhs {
 				selector, ok := expression.(*ast.SelectorExpr)
 				if !ok || selector.Sel.Name != "Dir" {
@@ -250,9 +281,14 @@ func (scope *walkScope) collect(root ast.Node) {
 			}
 		case *ast.RangeStmt:
 			for _, expression := range []ast.Expr{typed.Key, typed.Value} {
+				if expression != nil {
+					scope.writtenElement(typed, expression, place)
+					scope.givenFiles(typed, []ast.Expr{expression}, nil, place)
+				}
 				if name, ok := expression.(*ast.Ident); ok && name.Name != "_" {
 					if typed.Tok == token.DEFINE {
 						scope.local(name.Name).rangeVariable = true
+						declareTyped(scope.local(name.Name), nil)
 					} else {
 						scope.assigned[name.Name] = append(
 							scope.assigned[name.Name],
@@ -362,6 +398,10 @@ func (scope *walkScope) assignment(statement *ast.AssignStmt, place *ast.FuncLit
 		if statement.Tok == token.DEFINE {
 			local := scope.local(name.Name)
 			local.assignments = append(local.assignments, assignment)
+			declareTyped(local, nil)
+			if assignment.value != nil && assignment.result < 0 {
+				local.declaredType = writtenType(assignment.value)
+			}
 		} else {
 			scope.assigned[name.Name] = append(scope.assigned[name.Name], assignment)
 		}
@@ -395,6 +435,10 @@ func (scope *walkScope) declared(declaration *ast.GenDecl, place *ast.FuncLit) {
 			}
 			local := scope.local(name.Name)
 			local.assignments = append(local.assignments, assignment)
+			declareTyped(local, valueSpec.Type)
+			if valueSpec.Type == nil && assignment.value != nil && assignment.result < 0 {
+				local.declaredType = writtenType(assignment.value)
+			}
 		}
 	}
 }
@@ -426,6 +470,13 @@ func (scope *walkScope) settle() {
 			scope.group.addressTaken[name] = true
 		}
 	}
+	for name := range scope.elementsWritten {
+		if local, declared := scope.locals[name]; declared {
+			local.elementsWritten = true
+		}
+	}
+	scope.settleMentions()
+	scope.settleFilesUses()
 }
 
 // returnsBuilt says whether the function returns, and every return's first result is a built path.
@@ -531,6 +582,9 @@ func (scope *walkScope) identifier(name string, place *ast.FuncLit, depth int) w
 		if constant.value == nil {
 			return unreadValue("an iota constant")
 		}
+		if scope.group.definitions[name] > 1 {
+			return unreadValue("a constant defined more than once")
+		}
 		return constant.scope.value(constant.value, nil, depth+1)
 	}
 	if scope.group.variables[name] {
@@ -564,7 +618,7 @@ func (scope *walkScope) localValue(
 		value := unreadValue("a method's parameter")
 		value.opaque = value.Why
 		return value
-	case local.parameter >= 0 && (len(local.assignments) > 0 || local.addressTaken):
+	case local.parameter >= 0 && (len(local.assignments) > 0 || local.addressTaken || local.elementsWritten):
 		value := unreadValue("a parameter assigned in its function")
 		value.partial = true
 		return value
@@ -576,6 +630,8 @@ func (scope *walkScope) localValue(
 		return unreadValue("a loop variable")
 	case local.addressTaken:
 		return unreadValue("a variable whose address is taken")
+	case local.elementsWritten:
+		return unreadValue("a variable with an element assigned")
 	case len(local.assignments) == 0:
 		return unreadValue("a name it can't place")
 	case len(local.assignments) > 1:
@@ -734,8 +790,10 @@ func (scope *walkScope) join(call *ast.CallExpr, place *ast.FuncLit, depth int) 
 	return walkValue{Value: Value{Text: tail, Tail: true}, parameter: -1}.fed(elements)
 }
 
-// list reads a slice of strings: a composite literal element by element, append's and slices.Clone's results, a
-// local's one assignment, a parameter whole. Anything else can't be read, said why.
+// list reads a slice of strings: a composite literal element by element, append's, slices.Clone's and slices.Concat's
+// results, a local's one assignment, a package variable nothing changes (variableList), the result of a function that
+// only returns a list (functionList), a parameter whole. The Files of a go build's inputs are none here (goBuildFiles).
+// Anything else can't be read, said why.
 func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int) walkList {
 	if depth > walkDepth {
 		return walkList{parameter: -1, why: "a list too deep to read"}
@@ -760,12 +818,23 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
 			case value.Why != "":
 				return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
 			}
+			if followed.changed == "" {
+				followed.changed = scope.changedLocal(typed.Name)
+			}
 			return followed
 		}
-		if typed.Name == "nil" {
+		if typed.Name == "nil" && scope.predeclared("nil") {
 			return walkList{parameter: -1}
 		}
+		if _, constant := scope.group.constants[typed.Name]; !constant && scope.group.variables[typed.Name] &&
+			!scope.group.builtVariables[typed.Name] {
+			return scope.group.variableList(typed.Name)
+		}
 		return walkList{parameter: -1, why: scope.identifier(typed.Name, place, depth).Why}
+	case *ast.SelectorExpr:
+		if scope.goBuildFiles(typed, place, depth) {
+			return walkList{parameter: -1}
+		}
 	case *ast.CompositeLit:
 		list := walkList{parameter: -1}
 		for _, element := range typed.Elts {
@@ -776,23 +845,34 @@ func (scope *walkScope) list(expression ast.Expr, place *ast.FuncLit, depth int)
 		}
 		return list
 	case *ast.CallExpr:
-		if function, ok := typed.Fun.(*ast.Ident); ok && function.Name == "append" && len(typed.Args) > 0 {
-			if _, local := scope.locals["append"]; !local {
-				return scope.appended(typed, place, depth)
-			}
+		if scope.builtin(typed, "append") && len(typed.Args) > 0 {
+			return scope.added(scope.list(typed.Args[0], place, depth+1), typed, place, depth)
 		}
 		importPath, name, own, ok := scope.callee(typed.Fun)
 		if ok && !own && importPath == "slices" && name == "Clone" && len(typed.Args) == 1 {
 			return scope.list(typed.Args[0], place, depth+1)
 		}
+		if ok && !own && importPath == "slices" && name == "Concat" && !typed.Ellipsis.IsValid() {
+			parts := []walkList{}
+			for _, argument := range typed.Args {
+				parts = append(parts, scope.list(argument, place, depth+1))
+			}
+			return joined(parts)
+		}
+		if ok && len(typed.Args) == 0 && !scope.builtCall(importPath, name, own) {
+			return scope.calledList(importPath, name, own)
+		}
 	}
 	value := scope.value(expression, place, depth+1)
+	if value.Why == "" {
+		value.Why = "a value that isn't a list"
+	}
 	return walkList{parameter: -1, why: value.Why, partial: value.partial, opaque: value.opaque}
 }
 
-// appended reads append(base, elements...): base's list, then each element, the last a spread when it's written so.
-func (scope *walkScope) appended(call *ast.CallExpr, place *ast.FuncLit, depth int) walkList {
-	parts := []walkList{scope.list(call.Args[0], place, depth+1)}
+// added reads append(base, elements...): base's list, then each element, the last a spread when it's written so.
+func (scope *walkScope) added(base walkList, call *ast.CallExpr, place *ast.FuncLit, depth int) walkList {
+	parts := []walkList{base}
 	rest := call.Args[1:]
 	var spread ast.Expr
 	if call.Ellipsis.IsValid() && len(rest) > 0 {
@@ -806,18 +886,7 @@ func (scope *walkScope) appended(call *ast.CallExpr, place *ast.FuncLit, depth i
 	if spread != nil {
 		parts = append(parts, scope.list(spread, place, depth+1))
 	}
-	joined := walkList{parameter: -1}
-	for _, part := range parts {
-		joined.partial = joined.partial || part.partial || part.parameter >= 0
-		if joined.opaque == "" {
-			joined.opaque = part.opaque
-		}
-		if joined.why == "" {
-			joined.why = part.why
-		}
-		joined.values = append(joined.values, part.values...)
-	}
-	return joined
+	return joined(parts)
 }
 
 // element reads one element of a list: a flag written "-name=" + value with value not constant is the flag, with
@@ -860,6 +929,9 @@ func (scope *walkScope) variadicList(call *ast.CallExpr, index int, place *ast.F
 	}
 	list.partial = spreadList.partial || spreadList.parameter >= 0
 	list.opaque = spreadList.opaque
+	if spreadList.named && spreadList.changed != "" {
+		spreadList.why = "a list " + spreadList.changed + " does more than read"
+	}
 	if spreadList.why != "" {
 		// A spread it can't read is one argument, said why.
 		value := unreadValue(spreadList.why)
@@ -1110,16 +1182,44 @@ func (scope *walkScope) fillSite(
 	return site, parameters
 }
 
-// importsBuildCache says the scope's file imports build_cache, whose Inputs a `.Files` assignment there gives paths.
-// The walker reads types by syntax alone, so any value's Files assigned in such a file is read as a product's: one
-// that isn't names paths the key is then held to, which keys more, never less.
-func (scope *walkScope) importsBuildCache() bool {
-	for _, importPath := range scope.file.imports {
-		if importPath == BuildCacheImport {
-			return true
+// dotImported notes a dot import of build_cache as a site: its Inputs are then written with nothing that says whose
+// they are.
+func (scope *walkScope) dotImported() {
+	for _, spec := range scope.file.file.Imports {
+		importPath, unquoteError := strconv.Unquote(spec.Path.Value)
+		if unquoteError == nil && importPath == BuildCacheImport && spec.Name != nil && spec.Name.Name == "." {
+			scope.inputs = append(scope.inputs, walkInputs{written: spec})
 		}
 	}
-	return false
+}
+
+// constrained reads a function's or a type's own type parameters. One that can be build_cache.Inputs is a site: a
+// literal of it gives a product its Files under the parameter's name. Each hides a package of its name.
+func (scope *walkScope) constrained(parameters *ast.FieldList) {
+	if parameters == nil {
+		return
+	}
+	for _, field := range parameters.List {
+		if scope.holdsInputs(field.Type) {
+			scope.inputs = append(scope.inputs, walkInputs{written: field})
+		}
+		for _, name := range field.Names {
+			local := scope.local(name.Name)
+			local.assignments = append(local.assignments, walkAssignment{result: -1, why: "a type parameter"})
+		}
+	}
+}
+
+// shapedAsInputs says a struct type has the fields of build_cache.Inputs: a value of it becomes one with no type
+// written, or by a conversion in another package.
+func shapedAsInputs(structure *ast.StructType) bool {
+	names := []string{}
+	for _, field := range structure.Fields.List {
+		for _, name := range field.Names {
+			names = append(names, name.Name)
+		}
+	}
+	return slices.Equal(names, []string{"Name", "Files", "Flags", "Toolchain", "Modules"})
 }
 
 // inputsType says a composite literal's type is build_cache.Inputs, written through the file's import of it.
@@ -1135,8 +1235,8 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
 // holdsInputs says a declared type is build_cache.Inputs under another name, a list, an array, a map or a pointer of
 // them, or a struct that embeds one, however deep. Code can give such a type's Files with build_cache.Inputs nowhere in
 // it, here or in a package that imports the type, by a literal or, through an embedded field, as a field of its own, so
-// the declaration itself is the site, one the walker can't read. A struct's named field is none: its literal writes the
-// type.
+// the declaration itself is the site, one the walker can't read. An interface that names it is one too, since a type
+// parameter it constrains can be it. A struct's named field is none: its literal writes the type.
 func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
 	switch typed := expression.(type) {
 	case *ast.ArrayType:
@@ -1151,6 +1251,12 @@ func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
 		return slices.ContainsFunc(typed.Fields.List, func(field *ast.Field) bool {
 			return len(field.Names) == 0 && scope.holdsInputs(field.Type)
 		})
+	case *ast.InterfaceType:
+		return slices.ContainsFunc(typed.Methods.List, func(field *ast.Field) bool {
+			return len(field.Names) == 0 && scope.holdsInputs(field.Type)
+		})
+	case *ast.BinaryExpr:
+		return scope.holdsInputs(typed.X) || scope.holdsInputs(typed.Y)
 	}
 	return scope.inputsType(expression)
 }
@@ -1201,6 +1307,9 @@ func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
 	if !adds {
 		return Site{}, false
 	}
+	if list.changed != "" {
+		list = walkList{parameter: -1, why: "a list " + list.changed + " does more than read"}
+	}
 	site := Site{
 		File:     scope.file.name,
 		Line:     scope.group.fileSet.Position(record.written.Pos()).Line,
@@ -1236,13 +1345,9 @@ func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
 	}
 	if call, isCall := record.value.(*ast.CallExpr); isCall && record.field != nil && len(call.Args) > 0 &&
 		sameField(call.Args[0], record.field) {
-		if function, isName := call.Fun.(*ast.Ident); isName && function.Name == "append" {
-			if _, local := scope.locals["append"]; !local {
-				appended := *call
-				appended.Args = append([]ast.Expr{&ast.Ident{Name: "nil"}}, call.Args[1:]...)
-				list := scope.appended(&appended, record.place, 0)
-				return list, len(list.values) > 0 || list.why != "" || list.partial || list.opaque != ""
-			}
+		if scope.builtin(call, "append") {
+			list := scope.added(walkList{parameter: -1}, call, record.place, 0)
+			return list, len(list.values) > 0 || list.why != "" || list.partial || list.opaque != ""
 		}
 		importPath, name, own, resolved := scope.callee(call.Fun)
 		if resolved && !own && importPath == "slices" && name == "Clone" && len(call.Args) == 1 {
@@ -1254,7 +1359,7 @@ func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
 
 // sameField says expression is field: a selector of the same name on the same variable.
 func sameField(expression ast.Expr, field *ast.SelectorExpr) bool {
-	selector, isSelector := expression.(*ast.SelectorExpr)
+	selector, isSelector := ast.Unparen(expression).(*ast.SelectorExpr)
 	if !isSelector || selector.Sel.Name != field.Sel.Name {
 		return false
 	}
