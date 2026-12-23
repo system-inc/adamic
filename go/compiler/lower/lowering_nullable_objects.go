@@ -176,13 +176,17 @@ func (lowering *lowering) unboxNullableReference(value ir.Expression, to ir.Type
 // into a Union whose null has its own tag.
 func (lowering *lowering) boxNullableReference(value ir.Expression) ir.Expression {
 	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
-	held := builder.read(builder.parameters[0])
-	return builder.finish("nullable_object_to_union", ir.Conditional{
+	return builder.finish("nullable_object_to_union", nullableReferenceBox(builder.read(builder.parameters[0])))
+}
+
+// nullableReferenceBox is boxNullableReference's conversion for a variable's read, which can be written twice.
+func nullableReferenceBox(held ir.Expression) ir.Expression {
+	return ir.Conditional{
 		Condition: ir.IsNull{Value: held},
 		WhenTrue:  ir.Box{Value: ir.Null{}},
 		WhenNot:   ir.Box{Value: held},
 		Of:        ir.Union,
-	})
+	}
 }
 
 // Optional access skips both nullish tags; only an actual object reaches the read.

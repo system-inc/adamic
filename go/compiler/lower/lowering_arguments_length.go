@@ -430,7 +430,14 @@ func (lowering *lowering) spreadPackFit(
 		if index < skip {
 			continue
 		}
-		if !slices.ContainsFunc(landing, func(slot ir.Type) bool { return !packedAlike(slot, held) }) {
+		own := lowering.checker.GetTypeAtLocation(nodes[index-skip])
+		if spreads {
+			own = lowering.spreadItemType(nodes[index-skip].AsSpreadElement().Expression)
+		}
+		if !slices.ContainsFunc(landing, func(slot ir.Type) bool {
+			// A list's null is a missing pointer, which a box reads as undefined, though both are references.
+			return !packedAlike(slot, held) || lowering.nullReadAs(own, held, slot)
+		}) {
 			continue
 		}
 		to := landing[0]
@@ -446,7 +453,7 @@ func (lowering *lowering) spreadPackFit(
 		}
 		stop := "a call with a spread " + doing + " where the callee reads a " + typeName(to)
 		if !spreads {
-			arguments[index] = fit(argument, to)
+			arguments[index] = lowering.fitNullable(argument, own, to)
 			if arguments[index].Type() != to {
 				return lowering.notYet(nodes[index-skip], stop)
 			}
@@ -456,6 +463,7 @@ func (lowering *lowering) spreadPackFit(
 			nodes[index-skip],
 			nodes[index-skip],
 			argument,
+			own,
 			held,
 			to,
 			stop,
@@ -541,6 +549,14 @@ func (lowering *lowering) spreadElement(node *ast.Node, argument ir.Expression) 
 	proven := lowering.concrete(lowering.checker.GetTypeAtLocation(node.AsSpreadElement().Expression))
 	element, _ := lowering.representation(lowering.checker.GetTypeArguments(proven)[0])
 	return element
+}
+
+// spreadItemType is the type of a spread array's items, a tuple's being any of its elements'. callArguments admits
+// nothing else.
+func (lowering *lowering) spreadItemType(source *ast.Node) *checker.Type {
+	return lowering.checker.GetUnionType(
+		lowering.checker.GetTypeArguments(lowering.concrete(lowering.checker.GetTypeAtLocation(source))),
+	)
 }
 
 // packedAlike says a packed slot holding a value of type held reads back as type slot with nothing
