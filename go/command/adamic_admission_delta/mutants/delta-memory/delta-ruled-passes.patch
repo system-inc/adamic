@@ -1,0 +1,11 @@
+diff --git a/go/command/adamic_admission_delta/main.go b/go/command/adamic_admission_delta/main.go
+--- a/go/command/adamic_admission_delta/main.go
++++ b/go/command/adamic_admission_delta/main.go
+@@ -1205,5 +1205,5 @@
+ // disagrees says a judged run neither agrees with Node nor passes as a ruled exception, or shows a memory error.
+ // Whether it is charged or void is VoidReason's to say.
+ func (record entry) disagrees() bool {
+-	return record.Agree != nil && (record.memoryError() != nil || !*record.Agree && !record.ruled())
+-}
++	return record.Agree != nil && (record.memoryError() != nil || !*record.Agree) && !record.ruled()
++}

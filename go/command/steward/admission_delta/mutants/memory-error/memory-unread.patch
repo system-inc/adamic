@@ -1,0 +1,12 @@
+diff --git a/go/command/steward/admission_delta/delta_program.go b/go/command/steward/admission_delta/delta_program.go
+--- a/go/command/steward/admission_delta/delta_program.go
++++ b/go/command/steward/admission_delta/delta_program.go
+@@ -39,8 +39,6 @@
+ 		return "void, " + program.VoidReason
+ 	case program.Agree == nil:
+ 		return "not judged"
+-	case program.MemoryUnsafe:
+-		return "a memory error in its native run"
+ 	case *program.Agree:
+ 		return "agrees with Node"
+ 	case program.NegativeWitness:

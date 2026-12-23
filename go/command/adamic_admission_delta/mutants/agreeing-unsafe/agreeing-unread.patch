@@ -5,8 +5,8 @@ diff --git a/go/command/adamic_admission_delta/agreement.go b/go/command/adamic_
  				}
  			}
  			switch {
--			case (*record.Agree || record.ruled()) && memoryUnsafe(*record.Native):
-+			case record.ruled() && memoryUnsafe(*record.Native):
+-			case record.memoryError() != nil && (*record.Agree || record.ruled() || record.RepairNative != nil):
++			case record.memoryError() != nil && (record.ruled() || record.RepairNative != nil):
  				// A program about to pass, agreeing or ruled, is read for a memory error first, as the pending and
  				// disagreeing cases below read theirs. Agreeing compares exit and stdout alone, so a UBSan runtime
  				// error that doesn't halt agrees with Node, and no ruling rules a memory error. A held stop needs no

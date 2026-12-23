@@ -354,6 +354,14 @@ func fail(
 	var reds []report.Finding
 	for _, program := range delta.Programs {
 		switch {
+		case program.MemoryUnsafe:
+			reds = append(reds, report.Finding{
+				File: new(program.Path),
+				Rule: "AdmissionMemoryError",
+				Message: fmt.Sprintf("%s (%s, %s) has a memory error: a native run of it, or of its repair, wrote a "+
+					"sanitizer's report or died on a signal; fix the lowering, or keep it stopped", program.Path,
+					program.Corpus, program.Class),
+			})
 		case program.disagrees():
 			reds = append(reds, report.Finding{
 				File: new(program.Path),
