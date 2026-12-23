@@ -171,6 +171,14 @@ func (nativeEmitter *emitter) everyHeldKind() map[string]uint8 {
 	return held
 }
 
+// slotsAlone is source with every mark read as its slot alone.
+func (nativeEmitter *emitter) slotsAlone(source string) string {
+	unguarded := nativeEmitter.unguardedFieldReads
+	nativeEmitter.unguardedFieldReads = true
+	defer func() { nativeEmitter.unguardedFieldReads = unguarded }()
+	return nativeEmitter.settleMarks(source, nil)
+}
+
 // settleMarks replaces each held read's mark with the C it becomes: the guard, where a shape may hold one of its
 // names bare, and otherwise the slot alone. A mark inside another closes first, so it's written first.
 func (nativeEmitter *emitter) settleMarks(source string, held map[string]uint8) string {

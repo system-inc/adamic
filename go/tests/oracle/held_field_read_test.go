@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -248,6 +249,40 @@ if (shown !== undefined && bare !== undefined) {
 	unguarded := native.CWithOptions(program, native.EmitOptions{UnguardedFieldReads: true})
 	if strings.Contains(unguarded, "adamic_field_held_boxed(") {
 		test.Fatal("the mutant still holds the guard")
+	}
+}
+
+// Two reads alike in one body, at different places, each stop with their own. Mutant: marks numbered without the
+// place give both reads the first one's line.
+func TestAFieldHeldBareIsStoppedAtItsOwnRead(test *testing.T) {
+	test.Parallel()
+	const both = `function both(one: Wide, other: Wide): void {
+console.log(String(one.v));
+console.log(String(other.v));
+}
+const plain: Wide = { v: 'plain' };
+`
+	first := strings.Count(heldFieldPrelude, "\n") + 2
+	for _, pin := range []struct {
+		name, call, stdout string
+		line               int
+	}{
+		{"first", "both(held, plain);\n", "", first},
+		{"second", "both(plain, held);\n", "plain\n", first + 1},
+	} {
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			program, loweredError := lowered(test, heldFieldPath(test, both+pin.call))
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
+			}
+			stop := regexp.MustCompile("^adamic: panic: main\\.ts:" + strconv.Itoa(pin.line) + ":[1-9][0-9]*: " +
+				regexp.QuoteMeta(ir.FieldHeldBareStop+" (reading 'v')") + "\n$")
+			got, _ := natively(test, program)
+			if got.exitCode != 70 || string(got.stdout) != pin.stdout || !stop.Match(got.stderr) {
+				test.Fatalf("native: %s", optionsBaseShown(got))
+			}
+		})
 	}
 }
 
