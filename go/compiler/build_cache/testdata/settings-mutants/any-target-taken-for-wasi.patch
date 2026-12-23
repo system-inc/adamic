@@ -1,0 +1,12 @@
+--- a/go/compiler/build_cache/wasi_recipes_test.go
++++ b/go/compiler/build_cache/wasi_recipes_test.go
+@@ -213,6 +213,9 @@
+ 	seen map[string]bool,
+ ) bool {
+ 	return holdsNode(expression, func(node ast.Node) bool {
++		if true {
++			return true
++		}
+ 		if literal, isLiteral := node.(*ast.BasicLit); isLiteral {
+ 			text, isText := spelled(literal)
+ 			return isText && strings.Contains(text, wasiPlatform)

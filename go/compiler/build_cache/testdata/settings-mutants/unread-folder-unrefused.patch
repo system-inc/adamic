@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -352,7 +352,7 @@
+ 	}
+ 	var refusedMachineError error
+ 	keying(func() { refusedMachineError = refusedMachine(root, inputs) })
+-	if refusedMachineError != nil {
++	if false && refusedMachineError != nil {
+ 		return "", "", refusedMachineError
+ 	}
+ 	var nameKey string
