@@ -24,6 +24,10 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 	// TestRuntimeFieldLayoutsAreIncluded checks this list against the embedded C declarations.
 	offsets := map[string]int{
 		"0": 0, "1": 1, "name": 0, "message": 1, "outcome": 0, "text": 1,
+		// No runtime layout holds kind, and it's listed all the same, so a program's own kind past slot 0 still
+		// goes by name. A uniform read checks one shape for every literal that holds the name, which at 400 shapes,
+		// tsc's Node.kind, is 190 times the cached lookup's cost (J-ybk006e, #0t7w29t).
+		"kind":     0,
 		"#message": 1, "names": 1, "type": 1, "size": 2, "symbolicLink": 3,
 		// Dynamic regex layouts append private counted compiler storage.
 		"#compiler": 12,
