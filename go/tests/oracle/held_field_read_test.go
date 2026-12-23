@@ -1,0 +1,185 @@
+package oracle
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/go/compiler/ir"
+	"github.com/system-inc/adamic/go/compiler/native"
+	"github.com/system-inc/adamic/go/compiler/native_runtime"
+)
+
+// heldFieldPrelude is what each program begins with: held holds v as a bare number, through its own narrower type.
+const heldFieldPrelude = `type Wide = { readonly v: string | number };
+const held: { readonly v: number } = { v: 4660 };
+`
+
+// heldFieldPins are programs that read a bare number through a wider type, one for each road a read takes. Node
+// answers each; native read the number's bits as an address. Each prints a line first, so the stop is seen to
+// come after everything Node printed up to there.
+var heldFieldPins = []struct {
+	name, source, key, stdout string
+}{
+	{"map", `const wides = new Map<string, Wide>();
+wides.set('a', held);
+console.log('before');
+console.log(String(wides.get('a')?.v));
+`, "v", "before\n"},
+	{"shorthand", `const one = held;
+const outer: { readonly one: Wide } = { one };
+console.log('before');
+console.log(String(outer.one.v));
+`, "v", "before\n"},
+	{"typeof", `const wide: Wide = held;
+console.log('before');
+console.log(typeof wide.v);
+`, "v", "before\n"},
+	{"destructured", `const wide: Wide = held;
+console.log('before');
+const { v } = wide;
+console.log(String(v));
+`, "v", "before\n"},
+	{"parameter", `function show({ v }: Wide): string { return String(v); }
+console.log('before');
+console.log(show(held));
+`, "v", "before\n"},
+	{"override", `class Base { make(): Wide { return { v: 'a' }; } show(): string { return String(this.make().v); } }
+class Sub extends Base { override make(): { readonly v: number } { return held; } }
+console.log('before');
+console.log(new Sub().show());
+`, "v", "before\n"},
+	{"logical", `const wide: { v: string | number } = { v: 0 };
+const narrow: { v: number } = { v: 4660 };
+const seen: { v: string | number } = narrow;
+console.log(String(wide.v));
+seen.v ||= 'x';
+console.log(String(seen.v));
+`, "v", "0\n"},
+	{"pattern", `const pairs: readonly (readonly [number, string])[] = [[4660, 'a']];
+const wides: readonly (readonly [string | number, string])[] = pairs;
+console.log('before', String(held.v));
+for (const [first, second] of wides) {
+	console.log(String(first), second);
+}
+`, "0", "before 4660\n"},
+}
+
+// heldFieldControls are programs where the guard stands and lets the read through: a name one shape holds bare and
+// this object holds boxed, and reads of narrower types. Each must agree with Node.
+var heldFieldControls = []struct{ name, source string }{
+	{"boxed", `const own: Wide = { v: 12 };
+const text: Wide = { v: 'text' };
+console.log(String(own.v), String(text.v), String(held.v), typeof own.v);
+`},
+	{"narrow", `function show(one: { readonly v: number | undefined }): string { return String(one.v); }
+console.log([held].map(show).join());
+`},
+	{"absent", `const none: { readonly v?: string | number } = {};
+const some: { readonly v?: string | number } = { v: 'some' };
+console.log(String(none.v), String(some.v), String(held.v));
+`},
+}
+
+func heldFieldPath(test *testing.T, source string) string {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.ts")
+	if writeError := os.WriteFile(path, []byte(heldFieldPrelude+source), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	return path
+}
+
+// Native stops where a field held bare is read through a wider type, in the form Adamic ruled, after everything
+// Node printed; JavaScript answers as Node does. Mutant: the same program built without the guard
+// (EmitOptions.UnguardedFieldReads) doesn't stop that way.
+func TestAFieldHeldBareIsNotFollowedAsAnAddress(test *testing.T) {
+	test.Parallel()
+	for _, pin := range heldFieldPins {
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path := heldFieldPath(test, pin.source)
+			truth := onNode(test, path)
+			if truth.exitCode != 0 || !strings.HasPrefix(string(truth.stdout), pin.stdout) {
+				test.Fatalf("source Node: %s", optionsBaseShown(truth))
+			}
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
+			}
+			if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
+				test.Errorf("javascript: %s", difference)
+			}
+			stop := regexp.MustCompile("^adamic: panic: main\\.ts:[1-9][0-9]*:[1-9][0-9]*: " +
+				regexp.QuoteMeta(ir.FieldHeldBareStop+" (reading '"+pin.key+"')") + "\n$")
+			got, _ := natively(test, program)
+			if got.exitCode != 70 || string(got.stdout) != pin.stdout || !stop.Match(got.stderr) {
+				test.Fatalf("native: %s", optionsBaseShown(got))
+			}
+			unguarded := filepath.Join(test.TempDir(), "unguarded")
+			options := native_runtime.Options{Sanitize: true}
+			code := native.CWithOptions(program, native.EmitOptions{Options: options, UnguardedFieldReads: true})
+			if strings.Contains(code, "adamic_field_held_boxed(") {
+				test.Fatal("the mutant still holds the guard")
+			}
+			if buildError := native.Build(code, unguarded, options); buildError != nil {
+				test.Fatal(buildError)
+			}
+			if mutant := execute(test, unguarded); mutant.exitCode == 70 && stop.Match(mutant.stderr) {
+				test.Fatalf("without the guard it still stops the same way: %s", optionsBaseShown(mutant))
+			}
+		})
+	}
+}
+
+// The guard lets through every read it shouldn't stop.
+func TestAFieldHeldBoxedIsRead(test *testing.T) {
+	test.Parallel()
+	for _, control := range heldFieldControls {
+		test.Run(control.name, func(test *testing.T) {
+			test.Parallel()
+			path := heldFieldPath(test, control.source)
+			truth := onNode(test, path)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
+			}
+			got, _ := natively(test, program)
+			for backend, answer := range map[string]run{"native": got, "javascript": onJavaScriptBackend(test, program)} {
+				if difference := disagreement(truth, answer); difference != "" {
+					test.Errorf("%s: %s: %s", backend, difference, optionsBaseShown(answer))
+				}
+			}
+		})
+	}
+}
+
+// Where no shape holds a name bare, a union read of it is written as its slot alone: the C is the same as with
+// the guard taken out.
+func TestAFieldNoShapeHoldsBareIsReadAsBefore(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.ts")
+	source := `type Held = { readonly word: string | boolean; readonly other?: number };
+const held: Held = { word: 'w' };
+const list: readonly Held[] = [held, { word: 'x' }];
+for (const each of list) {
+	console.log(String(each.word), typeof held.word);
+}
+`
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
+	}
+	guarded := native.C(program)
+	if strings.Contains(guarded, "adamic_field_held_boxed(") {
+		test.Fatal("a name no shape holds bare is guarded")
+	}
+	if unguarded := native.CWithOptions(program, native.EmitOptions{UnguardedFieldReads: true}); guarded != unguarded {
+		test.Fatal("the C differs where nothing is shared")
+	}
+}
