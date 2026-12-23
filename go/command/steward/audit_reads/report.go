@@ -21,6 +21,8 @@ type Report struct {
 	Held     int
 	Apart    map[Place]int
 	Doubts   []string
+	// Machine is each read Apart counts as the kernel's or the system's, by its path.
+	Machine []MachineRead
 }
 
 // A Finding is a path of the tree a unit's test process reached that the unit's key doesn't hold as it was reached,
@@ -98,6 +100,9 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 			at := placeOf(name, root, keys)
 			if at.place != PlaceTree {
 				report.Apart[at.place]++
+				if read, isMachine := machineReadOf(unit, at.place, name, access); isMachine {
+					report.Machine = append(report.Machine, read)
+				}
 				continue
 			}
 			reads := access.Reads

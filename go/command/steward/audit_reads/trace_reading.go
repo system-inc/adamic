@@ -46,6 +46,17 @@ type TestRun struct {
 	Program   string
 	Directory string
 	Accesses  map[string]Access
+	// Started counts each program a process of the run ran by the program that ran it, the run's own binary among them.
+	Started map[Start]int
+}
+
+// A Start is one program run by another: By started a process that ran Program, or, with InPlace, became it, as env
+// becomes the program it is given. By is the program of the process that forked or that ran the one before, "" when the
+// trace never showed one.
+type Start struct {
+	By      string
+	Program string
+	InPlace bool
 }
 
 // Reads are the ways a run read one path, each by the first process that did it, a zero Reader for a way it never did:
@@ -102,7 +113,9 @@ type traceReading struct {
 	process   map[int]int
 	directory map[int]string
 	program   map[int]string
-	run       map[int]int
+	// became says a process has run a program since it was forked, so its next one takes its place.
+	became map[int]bool
+	run    map[int]int
 	// links are each run's hard links, by the run's place in the trace's runs.
 	links   map[int]hardLinks
 	waiting map[int][]numberedLine
@@ -125,6 +138,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 		process:    map[int]int{},
 		directory:  map[int]string{},
 		program:    map[int]string{},
+		became:     map[int]bool{},
 		run:        map[int]int{},
 		links:      map[int]hardLinks{},
 		waiting:    map[int][]numberedLine{},
@@ -373,6 +387,7 @@ func (reading *traceReading) forked(process, child int, thread bool) {
 		reading.process[child] = child
 		reading.directory[child] = reading.directory[process]
 		reading.program[child] = reading.program[process]
+		delete(reading.became, child)
 		delete(reading.run, child)
 		if index, underRun := reading.run[process]; underRun {
 			reading.run[child] = index
@@ -388,8 +403,14 @@ func (reading *traceReading) forked(process, child int, thread bool) {
 // executed takes process's exec of program: a test binary exec'd outside every run is a run of its own, in the
 // directory the process is in.
 func (reading *traceReading) executed(process int, program string) {
+	start := Start{By: reading.program[process], Program: program, InPlace: reading.became[process]}
 	reading.program[process] = program
-	if _, underRun := reading.run[process]; underRun || !strings.HasSuffix(program, testBinarySuffix) {
+	reading.became[process] = true
+	index, underRun := reading.run[process]
+	if underRun {
+		reading.trace.Runs[index].Started[start]++
+	}
+	if underRun || !strings.HasSuffix(program, testBinarySuffix) {
 		return
 	}
 	if reading.directory[process] == "" {
@@ -407,5 +428,6 @@ func (reading *traceReading) executed(process int, program string) {
 		Program:   program,
 		Directory: reading.directory[process],
 		Accesses:  map[string]Access{},
+		Started:   map[Start]int{},
 	})
 }
