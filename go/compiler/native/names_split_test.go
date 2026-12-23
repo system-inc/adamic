@@ -28,6 +28,10 @@ func stableSplitProduct(test *testing.T, name string) string {
 	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
 	// Reads: go.work
 	// Reads: libraries/cohere
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work.sum
 	inputs := build_cache.Inputs{
 		Name: "stable identity split " + name,
 		Files: append(

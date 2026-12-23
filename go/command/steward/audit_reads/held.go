@@ -15,7 +15,7 @@ const (
 
 // Held is what a unit's key holds of the tree, as unit_key's Result says it (Declared, Beyond, ReadNames, Sets): what
 // its declared parts hold by content, what the rest of it holds, the paths it holds by name alone, and the directories
-// its reads part holds as sets.
+// its reads and folders parts hold as sets.
 type Held struct {
 	Declared unit_key.PathMatcher
 	Beyond   unit_key.PathMatcher
@@ -82,10 +82,10 @@ func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
 }
 
 // heldListing says the key holds a listing of relative, a tree directory: its reads part holds it as a set by a glob,
-// an under or a submodule, every entry valued, so a file added to it or taken out of it moves the key (Adamic Loom's
-// ruling M5 on #dx89306). Neither a file the key holds beneath it nor a package whose own files it holds holds a
-// listing: a package directory added beneath it owns its own files, so the listing gains an entry and the key doesn't
-// move (her delta read, seq 313872).
+// an under or a submodule, or its folders part as the folder of a package the unit's builds reach, every entry valued,
+// so an entry added to it or taken out of it moves the key (Adamic Loom's ruling M5 on #dx89306). A file the key holds
+// beneath it holds no listing, nor does a package it lies beneath: a package directory added to it owns its own files,
+// so the listing gains an entry and the key doesn't move (her delta read, seq 313872).
 func (held Held) heldListing(relative string) bool {
 	listed, _ := held.Sets.Holds(relative)
 	return listed
@@ -101,7 +101,7 @@ func (held Held) whyFinding(relative string, way string) string {
 	case wayLookup:
 		return "looked up, and no part of the key holds it by content or by name"
 	case wayListing:
-		return "listed, and its reads part holds it as no set, so an entry added to it may not move the key"
+		return "listed, and no part of the key holds it as a set, so an entry added to it may not move the key"
 	}
 	if held.holdsEntriesOf(relative) {
 		return "its modules part holds the entries its build reaches and not the file, so an edit elsewhere in it " +

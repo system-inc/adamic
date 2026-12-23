@@ -1,0 +1,8 @@
+# The tree's modules: mutants
+
+The floor learns which modules are the tree's from the root's go.mod alone, so every module go.work uses is one go.mod
+replaces with its directory (#8c6fnce). The mutant below turns the test red.
+
+| Mutant                        | Edit                                                                                                              | Patch                                                                                          | Red                                                  | Run                                                                                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| module-in-the-workspace-alone | A module of the tree is added to go.work and not replaced in go.mod, so the floor takes it for one of go's cache. | `go/command/steward/unit_key/build_floor/testdata/mutants/module-in-the-workspace-alone.patch` | `TestTheTreesModulesHoldEveryModuleTheWorkspaceUses` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestTheTreesModulesHoldEveryModuleTheWorkspaceUses$' ./go/command/steward/unit_key/build_floor/` |

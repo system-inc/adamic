@@ -348,7 +348,10 @@ func TestTheJobserverNeverReachesTheBytes(test *testing.T) {
 		if createDirectoryError := os.MkdirAll(log, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(filepath.Join(tools, "bin", "clang"), []byte(wrapper), 0o755); writeError != nil {
+		if writeError := child_guard.WriteProgram(
+			filepath.Join(tools, "bin", "clang"),
+			[]byte(wrapper),
+		); writeError != nil {
 			test.Fatal(writeError)
 		}
 		inChild(test, "TestTheJobserverNeverReachesTheBytesChild", "ADAMIC_TOOLS="+tools,

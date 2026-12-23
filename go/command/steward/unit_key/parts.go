@@ -14,6 +14,9 @@
 //     line of executors.txt names for it, and the closure files of each compiler the compiler map declares for it and
 //     of each package whose product tests its settle waits on by the product order, each valued the same way, and each
 //     submodule it reads at its commit;
+//   - its folders: the names directly in the folder of each package of its closure and of each compiler's, a file with
+//     git's mode for it and a subfolder by its name alone, so a package added beneath one moves the key and a file
+//     added further down doesn't;
 //   - the tools, the closed set of switches the gate sets, the gate's own inputs and what a launcher may run, which the
 //     caller names and the key holds as given;
 //   - the floor: see Floor.
@@ -37,8 +40,9 @@ import (
 )
 
 // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
-// of the old shape matches a key of the new.
-const Scheme = "adamic-unit-v5"
+// of the old shape matches a key of the new. It ends in words for its change, so two branches that each raise it write
+// different text and git stops at the merge. A number alone merges in silence, and two shapes of key share a scheme.
+const Scheme = "adamic-unit-v7-guard-reads-apart"
 
 // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
 type Select struct {
@@ -59,6 +63,8 @@ type Parts struct {
 	Closure string `json:"closure"`
 	// Reads is the hash of the package's reads, each by path and value (readsOf).
 	Reads string `json:"reads"`
+	// Folders is the hash of the names directly in the folder of each package its builds reach (foldersPart).
+	Folders string `json:"folders"`
 	// WholeTree is the git tree object of the judged tree, set when the floor keys the unit on the whole tree, so any
 	// change to the tree moves the key. Empty, and so absent, on every other unit.
 	WholeTree string `json:"wholeTree,omitempty"`

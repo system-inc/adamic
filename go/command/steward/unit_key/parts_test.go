@@ -20,6 +20,7 @@ func unitPartsFixture() Parts {
 		Floor:       FloorExec,
 		Closure:     "closure-hash",
 		Reads:       "reads-hash",
+		Folders:     "folders-hash",
 		Tools:       map[string]string{"go": "go1.27", "node": "v24"},
 		Environment: map[string]string{"ADAMIC_GATE_SAMPLE": "1", "ADAMIC_TEST_WASI": "1"},
 		GateInputs:  "gate-hash",
@@ -65,13 +66,15 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
 				Floor:       FloorExec,
 				Closure:     "closure-hash",
 				Reads:       "reads-hash",
+				Folders:     "folders-hash",
 				Tools:       map[string]string{"node": "v24", "go": "go1.27"},
 				Environment: map[string]string{"ADAMIC_TEST_WASI": "1", "ADAMIC_GATE_SAMPLE": "1"},
 				GateInputs:  "gate-hash",
 				LaunchRuns:  []string{"beta", "alpha"},
 			},
 			canonical: `{"kind":"test","package":"example.test/m/a","select":{"run":"TestOne","skip":"TestTwo"},` +
-				`"floor":"exec","closure":"closure-hash","reads":"reads-hash","tools":{"go":"go1.27","node":"v24"},` +
+				`"floor":"exec","closure":"closure-hash","reads":"reads-hash","folders":"folders-hash",` +
+				`"tools":{"go":"go1.27","node":"v24"},` +
 				`"environment":{"ADAMIC_GATE_SAMPLE":"1","ADAMIC_TEST_WASI":"1"},"gateInputs":"gate-hash",` +
 				`"launchRuns":["alpha","beta"]}`,
 		},
@@ -87,26 +90,35 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
 				LaunchRuns:  []string{"only"},
 			},
 			canonical: `{"kind":"test","package":"example.test/m/a<b>&c","select":{"run":"","skip":""},` +
-				`"floor":"none","closure":"","reads":"","wholeTree":"tree-object","tools":{"go":"go1.27"},` +
-				`"environment":{},"gateInputs":"","launchRuns":["only"]}`,
+				`"floor":"none","closure":"","reads":"","folders":"","wholeTree":"tree-object",` +
+				`"tools":{"go":"go1.27"},"environment":{},"gateInputs":"","launchRuns":["only"]}`,
 		},
 		{
 			name:  "the zero parts, with empty maps and an empty list in place of null",
 			parts: Parts{},
 			canonical: `{"kind":"","package":"","select":{"run":"","skip":""},"floor":"","closure":"","reads":"",` +
-				`"tools":{},"environment":{},"gateInputs":"","launchRuns":[]}`,
+				`"folders":"","tools":{},"environment":{},"gateInputs":"","launchRuns":[]}`,
 		},
 	}
 	for _, each := range cases {
 		test.Run(each.name, func(test *testing.T) {
 			test.Parallel()
 			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
-			sum := sha256.Sum256([]byte("adamic-unit-v5\n" + each.canonical))
+			sum := sha256.Sum256([]byte("adamic-unit-v7-guard-reads-apart\n" + each.canonical))
 			want := hex.EncodeToString(sum[:])
 			if got := keyOrFail(test, each.parts); got != want {
 				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
 			}
 		})
+	}
+}
+
+// The scheme ends in words for its change, since two branches that each raise a bare number write the same line, which
+// git merges in silence along with the test that spells it out. Mutant: the scheme with its number alone.
+func TestASchemeNamesItsChange(test *testing.T) {
+	test.Parallel()
+	if !regexp.MustCompile(`^adamic-unit-v[0-9]+(-[a-z]+){2,}$`).MatchString(Scheme) {
+		test.Errorf("the scheme %q doesn't end in words for its change", Scheme)
 	}
 }
 
@@ -181,6 +193,7 @@ func TestAKeyMovesWithEachFieldOfTheParts(test *testing.T) {
 		{"the floor", func(parts *Parts) { parts.Floor = FloorNone }},
 		{"the closure", func(parts *Parts) { parts.Closure = "closure-other" }},
 		{"the reads", func(parts *Parts) { parts.Reads = "reads-other" }},
+		{"the folders", func(parts *Parts) { parts.Folders = "folders-other" }},
 		{"the whole tree", func(parts *Parts) { parts.WholeTree = "tree-object" }},
 		{"one tool's value", func(parts *Parts) { parts.Tools["go"] = "go1.28" }},
 		{"a tool added", func(parts *Parts) { parts.Tools["wasmtime"] = "38.0.3" }},

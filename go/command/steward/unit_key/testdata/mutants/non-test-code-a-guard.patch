@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/classifier.go
++++ b/go/internal/reads_lines/classifier.go
+@@ -27,7 +27,7 @@
+ // what its directory's graph says of the declaration it sits in.
+ func (held *classifier) classOf(comment Comment) (Class, error) {
+ 	if !strings.HasSuffix(comment.File, "_test.go") {
+-		return NonTest, nil
++		return Guard, nil
+ 	}
+ 	directory := path.Dir(comment.File)
+ 	if comment.Package != directory {

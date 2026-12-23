@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer.go
++++ b/go/command/steward/unit_key/keyer.go
+@@ -356,7 +356,7 @@
+ 	if readsError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
+ 	}
+-	folders, covered, foldersError := keyer.foldersPart(reached)
++	folders, covered, foldersError := keyer.foldersPart(held.packages)
+ 	if foldersError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, foldersError)
+ 	}

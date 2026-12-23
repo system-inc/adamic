@@ -1,0 +1,12 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -387,6 +387,9 @@
+ 	}
+ 	slices.Sort(names)
+ 	sets.Globs = appendNew(appendNew(nil, patterns), nameGlobs)
++	for _, source := range keyer.executors {
++		sets.Globs = appendNew(sets.Globs, source.entries[directory].names)
++	}
+ 	return reads, names, sets, nil
+ }
+ 

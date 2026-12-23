@@ -9,12 +9,12 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // A repository of its own under the test's directory, so keys hash files the test controls.
@@ -38,20 +38,13 @@ func write(test *testing.T, root, name, content string) {
 	}
 }
 
-// writeExecutable writes a program this process will run. On Linux a process forked by a parallel test holds every
-// descriptor open at its fork until it execs, so the program's own write descriptor can still be open in such a child
-// when this process execs the program, and exec fails with `ETXTBSY` (go.dev/issue/22315; TestRequireArtifacts,
-// #gh8v02z). Holding syscall.ForkLock for reading while the file is open keeps every fork out of that window. Running
-// the program again on `ETXTBSY` would only hide the race.
+// writeExecutable writes a program this process will run, and the directories it lies in.
 func writeExecutable(test *testing.T, path, content string) {
 	test.Helper()
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	syscall.ForkLock.RLock()
-	writeError := os.WriteFile(path, []byte(content), 0o755)
-	syscall.ForkLock.RUnlock()
-	if writeError != nil {
+	if writeError := child_guard.WriteProgram(path, []byte(content)); writeError != nil {
 		test.Fatal(writeError)
 	}
 }

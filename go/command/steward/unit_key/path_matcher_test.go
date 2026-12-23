@@ -47,11 +47,12 @@ func TestAUnitKeysMatchersHoldWhatEachPartValuesAndNothingElse(test *testing.T) 
 	}
 }
 
-// A unit's key says which directories its reads part holds as sets, every entry valued, from the calls that value its
-// reads: every directory a reads line's glob matches every name under. A package whose own files its reads hold, its
-// own or a closure package's, holds no set, since a package added beneath one owns its own files. Mutants: a package's
-// directory held as a set (mid reads held), and a glob held whatever follows its stars (shared/x* would hold shared).
-func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T) {
+// A unit's key says which directories it holds as sets, every entry valued, from the calls that value its reads and its
+// folders: every directory a reads line's glob matches every name under, and the folder of each package it links,
+// itself alone. A folder beneath a package's holds no set, since a package added to it owns its own files. Mutants: a
+// folder beneath a package's held as the package's is (mid/testdata reads held), and a glob held whatever follows its
+// stars (shared/x* would hold shared).
+func TestAUnitKeysSetsHoldTheDirectoriesItsPartsValueWhole(test *testing.T) {
 	test.Parallel()
 	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
 		CandidateExecutors: []byte("reads mid shared/*\nreads mid README* paths\n"),
@@ -66,7 +67,8 @@ func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T)
 	}{
 		{"shared", true},
 		{"shared/deep", true},
-		{"mid", false},
+		{"mid", true},
+		{"lib", true},
 		{"mid/testdata", false},
 		{"lib/testdata/deep", false},
 		{".", false},
