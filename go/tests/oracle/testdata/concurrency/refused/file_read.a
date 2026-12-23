@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
-import { readTextFile } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
+import { File } from 'adamic:file-system/File';
 const items: readonly number[] = [1, 2, 3];
-parallelMap(items, (item) => readTextFile(`${item}`));
+parallelMap(items, (item) => File.readText(`${item}`));

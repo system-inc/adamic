@@ -85,7 +85,7 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 		{"regex", "input", "done"},
 		{"nodeKind", "symbolName", "type"},
 		{"bytes", "finalized"},
-		// input.c's readBinaryFile result, { outcome, bytes }: bytes sits at slot 1 there and at 0 in a hash above,
+		// input.c's File.readBytes result, { outcome, bytes }: bytes sits at slot 1 there and at 0 in a hash above,
 		// so it goes by name.
 		{"outcome", "bytes"},
 		// async_host_impl.h's host promise settlement and timers_impl.h's Timeout.

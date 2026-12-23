@@ -1,0 +1,38 @@
+// A call is File's only when its receiver is File itself. A program's own value of File's type, a class of
+// its own named File, and a member reached through an import under another name each run what they name.
+import { File as Disk } from 'adamic:file-system/File';
+
+class File {
+    static readText(path: string): string {
+        return `class ${path}`;
+    }
+}
+
+const fake: typeof Disk = {
+    readText: (path) => ({ outcome: 'Success', text: `mine ${path}` }),
+    readBytes: (path) => ({ outcome: 'Failure', message: path }),
+    write: (path, text) => ({ outcome: 'Failure', message: `${path}${text}` }),
+};
+
+function show(file: typeof Disk): void {
+    const result = file.readText('missing');
+    console.log(result.outcome === 'Success' ? result.text : result.message);
+}
+
+const direct = fake.readText('missing');
+console.log(direct.outcome === 'Success' ? direct.text : direct.message);
+show(fake);
+console.log(File.readText('own'));
+
+const read = Disk.readText('no-such-file');
+console.log(read.outcome === 'Success' ? read.text : read.message);
+
+// Inside a closure and a class method, File is not a variable to capture.
+const inside = (): string => Disk.readText('no-such-closure').outcome;
+class Reader {
+    read(): string {
+        return Disk.readText('no-such-method').outcome;
+    }
+}
+console.log(inside());
+console.log(new Reader().read());

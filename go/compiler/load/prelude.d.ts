@@ -9,16 +9,24 @@
 
 // Input, opened in 0.2 (Adamic.md). A failure is a value: 0.2 has no exceptions yet.
 declare module 'adamic:file-system/File' {
-    export function readTextFile(
-        path: string,
-    ): { readonly outcome: 'Success'; readonly text: string } | { readonly outcome: 'Failure'; readonly message: string };
-    export function readBinaryFile(
-        path: string,
-    ): { readonly outcome: 'Success'; readonly bytes: Uint8Array } | { readonly outcome: 'Failure'; readonly message: string };
-    export function writeTextFile(
-        path: string,
-        text: string,
-    ): { readonly outcome: 'Success' } | { readonly outcome: 'Failure'; readonly message: string };
+    // One object, as nexus's File is. A call of a member on File, reached by its import, lowers to the
+    // host intrinsic (lowering_host_file.go), so File and its members are never values.
+    export const File: {
+        readonly readText: (
+            path: string,
+        ) =>
+            | { readonly outcome: 'Success'; readonly text: string }
+            | { readonly outcome: 'Failure'; readonly message: string };
+        readonly readBytes: (
+            path: string,
+        ) =>
+            | { readonly outcome: 'Success'; readonly bytes: Uint8Array }
+            | { readonly outcome: 'Failure'; readonly message: string };
+        readonly write: (
+            path: string,
+            text: string,
+        ) => { readonly outcome: 'Success' } | { readonly outcome: 'Failure'; readonly message: string };
+    };
     // The file system a walk needs: a directory's names in Node's order, and what a path names.
     export function readDirectory(
         path: string,

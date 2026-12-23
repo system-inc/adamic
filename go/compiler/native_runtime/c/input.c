@@ -1,5 +1,5 @@
 // input.c: what a program reads from outside, opened in 0.2, its arguments and files, and the one
-// way it writes back besides its output: writeTextFile.
+// way it writes back besides its output: File.write.
 //
 // Both arrive as bytes, and a program sees strings, so both are decoded exactly as Node decodes them:
 // UTF-8 by the WHATWG decoder's rules, every invalid sequence one U+FFFD, and a byte-order mark kept
@@ -182,7 +182,7 @@ adamic_array *adamic_program_arguments(void) {
 	return arguments;
 }
 
-// The two shapes readTextFile's result comes in, and the kinds that tell them apart.
+// The two shapes File.readText's result comes in, and the kinds that tell them apart.
 static const char *const ok_names[] = {"outcome", "text"};
 static const char *const error_names[] = {"outcome", "message"};
 static const bool both_references[] = {true, true};
@@ -190,7 +190,7 @@ static const adamic_field_kind ok_kinds[] = {adamic_field_reference, adamic_fiel
 static const adamic_shape ok_shape = {2, ok_names, both_references, NULL, ok_kinds};
 static const adamic_field_kind error_kinds[] = {adamic_field_reference, adamic_field_reference};
 static const adamic_shape error_shape = {2, error_names, both_references, NULL, error_kinds};
-// readTextFile's and writeTextFile's results are plain objects on Node (go/tests/oracle/node/adamic.mjs), so no
+// File.readText's and File.write's results are plain objects on Node (go/tests/oracle/node/adamic.mjs), so no
 // shape here is marked host (adamic.h) and Object.prototype's names answer on each by a run-time key
 // (union.c). Each is registered as a literal's is; they hold references only, so their zeroed scalar
 // tags are never read.
@@ -200,7 +200,7 @@ static adamic_shape_types error_metadata = {&error_shape, result_types, NULL, fa
 static adamic_string success_outcome = ADAMIC_STRING("Success");
 static adamic_string failure_outcome = ADAMIC_STRING("Failure");
 
-// failure is readTextFile's and writeTextFile's { outcome: 'Failure', message }, the message in Adamic's
+// failure is File.readText's and File.write's { outcome: 'Failure', message }, the message in Adamic's
 // own words, the same on every platform: "cannot read <path>: <reason>", or "cannot write". The
 // JavaScript runtime says the same (go/tests/oracle/node/adamic.mjs), from Node's error codes, which are these
 // errno names. What's missing when a write can't find its path is a directory, not the file.
@@ -310,7 +310,7 @@ static int read_all(int descriptor, unsigned char **bytes, size_t *length) {
 	}
 }
 
-// read_path reads a whole file named by a path, the way readTextFile and readBinaryFile both do, into
+// read_path reads a whole file named by a path, the way File.readText and File.readBytes both do, into
 // a buffer the caller frees. It returns true with the bytes, or false with the errno that stopped it,
 // or 0 where the path can name no file at all (a zero byte in it), which the callers answer as a failure
 // whose reason is plain "failed".
@@ -363,7 +363,7 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	}
 	// Node's readFileSync throws ERR_STRING_TOO_LONG for a file of V8's longest string in bytes or
 	// more, whatever they decode to (536,870,888 bytes of é, half as many units, fails too, and
-	// 536,870,887 bytes reads), and readTextFile answers that as a failure. So here too.
+	// 536,870,887 bytes reads), and File.readText answers that as a failure. So here too.
 	if (length >= ADAMIC_STRING_MAX_UNITS) {
 		free(bytes);
 		return failure(path, 0, false);
@@ -377,7 +377,7 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	return result;
 }
 
-// The shape readBinaryFile's success comes in, { kind, bytes }: both references, a string and a
+// The shape File.readBytes's success comes in, { kind, bytes }: both references, a string and a
 // Uint8Array. Like the others it is a plain object on Node, so its methods are none.
 static const char *const binary_names[] = {"outcome", "bytes"};
 static const adamic_shape binary_shape = {2, binary_names, both_references, NULL, ok_kinds};
@@ -411,7 +411,7 @@ adamic_object *adamic_read_binary_file(const adamic_string *path) {
 	return result;
 }
 
-// The shape writeTextFile's success comes in.
+// The shape File.write's success comes in.
 static const char *const written_names[] = {"outcome"};
 static const adamic_field_kind written_kinds[] = {adamic_field_reference};
 static const adamic_shape written_shape = {1, written_names, both_references, NULL, written_kinds};

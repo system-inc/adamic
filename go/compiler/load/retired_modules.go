@@ -2,6 +2,7 @@ package load
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -17,6 +18,13 @@ var retiredModules = map[string]string{
 	"adamic":         "",
 	"adamic/workers": WorkersModule,
 	"adamic/http":    HttpModule,
+}
+
+// fileMembers are the barrel's functions that are now members of File, by the name each had.
+var fileMembers = map[string]string{
+	"readTextFile":   "readText",
+	"readBinaryFile": "readBytes",
+	"writeTextFile":  "write",
 }
 
 // retiredModule is the refusal of an import from a retired host module, or "" when the diagnostic is
@@ -55,13 +63,20 @@ func retiredModule(diagnostic *ast.Diagnostic, program *compiler.Program) string
 	// Each home once, in the order the import first names it, with its names in the import's order.
 	order := []string{}
 	byHome := map[string][]string{}
+	renamed := []string{}
 	for _, name := range names {
+		if member, isMember := fileMembers[name]; isMember {
+			renamed = append(renamed, name+" is now File."+member)
+			name = "File"
+		}
 		// A name no adamic: module exports is "" here, and said as such.
 		home := homes[name]
 		if _, seen := byHome[home]; !seen {
 			order = append(order, home)
 		}
-		byHome[home] = append(byHome[home], name)
+		if !slices.Contains(byHome[home], name) {
+			byHome[home] = append(byHome[home], name)
+		}
 	}
 	clauses := make([]string, 0, len(order))
 	for _, home := range order {
@@ -72,7 +87,11 @@ func retiredModule(diagnostic *ast.Diagnostic, program *compiler.Program) string
 		}
 		clauses = append(clauses, names+" from '"+home+"'")
 	}
-	return refused + "; import " + strings.Join(clauses, ", and ")
+	refused += "; import " + strings.Join(clauses, ", and ")
+	if len(renamed) > 0 {
+		refused += "; " + strings.Join(renamed, ", and ")
+	}
+	return refused
 }
 
 // barrelHomes are the modules the barrel's names now live in, quoted: every adamic: module but the

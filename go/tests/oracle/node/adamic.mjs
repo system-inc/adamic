@@ -211,3 +211,7 @@ export function programArguments() {
 export function parallelMap(items, work) {
     return items.map((item, index) => work(item, index));
 }
+
+// adamic:file-system/File's object, for a program's own source. The JavaScript backend's output imports the
+// functions by name, and a program imports File.
+export const File = Object.freeze({ readText: readTextFile, readBytes: readBinaryFile, write: writeTextFile });

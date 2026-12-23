@@ -9,9 +9,6 @@ import (
 
 // inputFunctions are the prelude functions input lowers.
 var inputFunctions = []string{
-	"readTextFile",
-	"readBinaryFile",
-	"writeTextFile",
 	"utf8Length",
 	"utf8At",
 	"readDirectory",
@@ -19,8 +16,8 @@ var inputFunctions = []string{
 	"programArguments",
 }
 
-// input lowers the program's doors in from outside, opened in 0.2: readTextFile(path), readBinaryFile(path)
-// and programArguments() from their adamic: modules, the door out, writeTextFile(path, text), and what a walk of the
+// input lowers the program's doors in from outside, opened in 0.2: File.readText(path), File.readBytes(path)
+// and programArguments() from their adamic: modules, the door out, File.write(path, text), and what a walk of the
 // file system needs, readDirectory(path) and fileStatus(path). isInput is false for any other call.
 func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, nodeHostError := lowering.nodeHost(node); found {
@@ -40,15 +37,22 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	}
 	callee := node.AsCallExpression().Expression
 	arguments := node.AsCallExpression().Arguments.Nodes
+	file := lowering.hostFileCall(callee)
 	// A spread of a tuple is a count the checker accepts and the cases below can't see, so it is
 	// refused here, before any of them reads it as a checker bug.
+	spreadable := ""
+	if file != "" {
+		spreadable = "File." + file
+	}
 	for _, name := range inputFunctions {
-		if !lowering.isPreludeFunction(callee, name) {
-			continue
+		if lowering.isPreludeFunction(callee, name) {
+			spreadable = name
 		}
+	}
+	if spreadable != "" {
 		for _, argument := range arguments {
 			if argument.Kind == ast.KindSpreadElement {
-				return nil, true, lowering.notYet(argument, "a spread argument to "+name)
+				return nil, true, lowering.notYet(argument, "a spread argument to "+spreadable)
 			}
 		}
 	}
@@ -56,11 +60,11 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	case lowering.isPreludeFunction(callee, "parallelMap"):
 		value, parallelMapError := lowering.parallelMap(node)
 		return value, true, parallelMapError
-	case lowering.isPreludeFunction(callee, "readTextFile"):
+	case file == "readText":
 		if len(arguments) != 1 {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(node) +
-				": readTextFile takes one path, and the checker let another count through")
+				": File.readText takes one path, and the checker let another count through")
 		}
 		path, expressionError := lowering.expression(arguments[0])
 		if expressionError != nil {
@@ -69,14 +73,14 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 		if path.Type() != ir.String {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(arguments[0]) +
-				": readTextFile's path isn't a string, and the checker let it through")
+				": File.readText's path isn't a string, and the checker let it through")
 		}
 		return ir.ReadTextFile{Path: path}, true, nil
-	case lowering.isPreludeFunction(callee, "readBinaryFile"):
+	case file == "readBytes":
 		if len(arguments) != 1 {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(node) +
-				": readBinaryFile takes one path, and the checker let another count through")
+				": File.readBytes takes one path, and the checker let another count through")
 		}
 		path, expressionError := lowering.expression(arguments[0])
 		if expressionError != nil {
@@ -85,14 +89,14 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 		if path.Type() != ir.String {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(arguments[0]) +
-				": readBinaryFile's path isn't a string, and the checker let it through")
+				": File.readBytes's path isn't a string, and the checker let it through")
 		}
 		return ir.ReadBinaryFile{Path: path}, true, nil
-	case lowering.isPreludeFunction(callee, "writeTextFile"):
+	case file == "write":
 		if len(arguments) != 2 {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(node) +
-				": writeTextFile takes a path and a text, and the checker let another count through")
+				": File.write takes a path and a text, and the checker let another count through")
 		}
 		path, expressionError := lowering.expression(arguments[0])
 		if expressionError != nil {
@@ -105,7 +109,7 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 		if path.Type() != ir.String || text.Type() != ir.String {
 			return nil, true, errors.New("lower: " +
 				lowering.program.Where(node) +
-				": writeTextFile's path or text isn't a string, and the checker let it through")
+				": File.write's path or text isn't a string, and the checker let it through")
 		}
 		return ir.WriteTextFile{Path: path, Text: text}, true, nil
 	case lowering.isPreludeFunction(callee, "utf8Length") || lowering.isPreludeFunction(callee, "utf8At"):

@@ -1,7 +1,7 @@
 diff --git a/go/compiler/load/prelude.d.ts b/go/compiler/load/prelude.d.ts
 --- a/go/compiler/load/prelude.d.ts
 +++ b/go/compiler/load/prelude.d.ts
-@@ -48,15 +48,12 @@
+@@ -56,15 +56,12 @@
      export function decodeJson<T>(
          text: string,
      ): { readonly outcome: 'Success'; readonly value: T } | { readonly outcome: 'Failure'; readonly message: string };

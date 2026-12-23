@@ -1,0 +1,99 @@
+package lower
+
+import (
+	"slices"
+
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/system-inc/adamic/go/compiler/load"
+)
+
+// File is adamic:file-system/File's object, as nexus's File is. It has no value of its own at run time:
+// a call of one of its members, on File itself, lowers to the member's host intrinsic (input), and every
+// other use of File is refused.
+//
+// A call is recognized by its receiver, an identifier whose symbol, through its import, is the
+// prelude's File. It is never recognized by where the member was declared, which a program's own value
+// of type typeof File shares, and which has to run its own function.
+
+// hostFileMembers are File's members that lower to an intrinsic.
+var hostFileMembers = []string{"readText", "readBytes", "write"}
+
+// isHostFile reports whether an expression names the prelude's File.
+func (lowering *lowering) isHostFile(written *ast.Node) bool {
+	named := ast.SkipParentheses(written)
+	if !ast.IsIdentifier(named) {
+		return false
+	}
+	symbol := lowering.valueSymbol(named)
+	return symbol != nil &&
+		symbol.Name() == "File" &&
+		len(symbol.Declarations()) > 0 &&
+		load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
+}
+
+// hostFileCall is the member a call's callee names on the prelude's File, or "" for any other callee.
+// input, its spread check and the parallel proof all ask here, so the three can't drift.
+func (lowering *lowering) hostFileCall(callee *ast.Node) string {
+	called := ast.SkipParentheses(callee)
+	if called.Kind != ast.KindPropertyAccessExpression {
+		return ""
+	}
+	access := called.AsPropertyAccessExpression()
+	if access.QuestionDotToken != nil || !lowering.isHostFile(access.Expression) {
+		return ""
+	}
+	if name := called.Name().Text(); slices.Contains(hostFileMembers, name) {
+		return name
+	}
+	return ""
+}
+
+// hostFileValueRefusal refuses File anywhere but as the receiver of a direct call of a member: as a
+// value, destructured, with a member read and not called, indexed, or called through ?., call or bind.
+func (lowering *lowering) hostFileValueRefusal(node *ast.Node) error {
+	if node.Kind != ast.KindIdentifier || !lowering.isHostFile(node) || lowering.isHostFileName(node) {
+		return nil
+	}
+	receiver := node
+	for receiver.Parent.Kind == ast.KindParenthesizedExpression {
+		receiver = receiver.Parent
+	}
+	access := receiver.Parent
+	if access.Kind == ast.KindPropertyAccessExpression && access.Expression() == receiver {
+		callee := access
+		for callee.Parent.Kind == ast.KindParenthesizedExpression {
+			callee = callee.Parent
+		}
+		call := callee.Parent
+		if call.Kind == ast.KindCallExpression &&
+			call.Expression() == callee &&
+			call.AsCallExpression().QuestionDotToken == nil &&
+			lowering.hostFileCall(access) != "" {
+			return nil
+		}
+	}
+	return &Refused{
+		Where: lowering.program.Where(node),
+		What:  "File as a value",
+		Fix:   "call File.readText, File.readBytes or File.write directly",
+	}
+}
+
+// isHostFileName reports whether an identifier names File without reading it: in an import or an export,
+// or in a type, typeof File among them.
+func (lowering *lowering) isHostFileName(node *ast.Node) bool {
+	switch node.Parent.Kind {
+	case ast.KindImportSpecifier, ast.KindExportSpecifier:
+		return true
+	}
+	for above := node.Parent; above != nil; above = above.Parent {
+		if above.Kind == ast.KindTypeQuery {
+			return true
+		}
+	}
+	return false
+}
+
+func init() {
+	refusalRules.register(148, "hostFileValueRefusal", (*lowering).hostFileValueRefusal)
+}

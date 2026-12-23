@@ -19,7 +19,7 @@ type hostModule struct {
 var hostModules = []hostModule{
 	{
 		module: "adamic:file-system/File",
-		values: []string{"readTextFile", "readBinaryFile", "writeTextFile", "readDirectory", "fileStatus"},
+		values: []string{"File", "readDirectory", "fileStatus"},
 	},
 	{module: "adamic:process/Arguments", values: []string{"programArguments"}},
 	{module: "adamic:process/Panic", values: []string{"panic"}},
@@ -114,10 +114,17 @@ func TestRetiredHostModulesAreRefusedByName(test *testing.T) {
 	for _, probe := range []struct{ name, source, at, want string }{
 		{
 			name:   "a value import from the barrel",
-			source: "import { panic, readTextFile, fileStatus } from 'adamic';\n",
-			at:     ":1:49: error TS2307: ",
+			source: "import { panic, File, fileStatus } from 'adamic';\n",
+			at:     ":1:41: error TS2307: ",
 			want: refused("adamic") + "; import panic from 'adamic:process/Panic', " +
-				"and readTextFile, fileStatus from 'adamic:file-system/File'",
+				"and File, fileStatus from 'adamic:file-system/File'",
+		},
+		{
+			name:   "the functions File's members replaced",
+			source: "import { readTextFile, writeTextFile, File } from 'adamic';\n",
+			at:     ":1:51: error TS2307: ",
+			want: refused("adamic") + "; import File from 'adamic:file-system/File'" +
+				"; readTextFile is now File.readText, and writeTextFile is now File.write",
 		},
 		{
 			name:   "a type import from the barrel",

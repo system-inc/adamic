@@ -341,10 +341,10 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 	if proof.lowering.isPreludeFunction(callee, "parallelMap") {
 		return proof.lowering.checkParallelMap(node)
 	}
+	if file := proof.lowering.hostFileCall(callee); file != "" {
+		return proof.effect(node, chain, "calls effectful File."+file)
+	}
 	for _, name := range []string{
-		"readTextFile",
-		"readBinaryFile",
-		"writeTextFile",
 		"readDirectory",
 		"fileStatus",
 		"programArguments",

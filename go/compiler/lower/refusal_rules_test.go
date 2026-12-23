@@ -25,6 +25,8 @@ func TestRefusalRulesRunInOrder(test *testing.T) {
 		// The absent member stops before generic writes, descriptors, keys or host-slot lowering.
 		"70 hostBindingAbsentMemberRefusal",
 		"100 unionSlotWriteRefusal",
+		// hostFileValueRefusal names File, the file system's object, used as a value where it's written.
+		"148 hostFileValueRefusal",
 		// intlCollatorRefusal names each road to a collator head 1 of #zjndrx5 doesn't build at the
 		// node that takes it, before a rule that meets the call, the class or the member first would
 		// call it something else.

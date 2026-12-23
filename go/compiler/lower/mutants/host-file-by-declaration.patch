@@ -1,0 +1,15 @@
+diff --git a/go/compiler/lower/lowering_host_file.go b/go/compiler/lower/lowering_host_file.go
+--- a/go/compiler/lower/lowering_host_file.go
++++ b/go/compiler/lower/lowering_host_file.go
+@@ -38,8 +38,9 @@
+ 	if called.Kind != ast.KindPropertyAccessExpression {
+ 		return ""
+ 	}
+-	access := called.AsPropertyAccessExpression()
+-	if access.QuestionDotToken != nil || !lowering.isHostFile(access.Expression) {
++	member := lowering.checker.GetSymbolAtLocation(called)
++	if member == nil || len(member.Declarations()) == 0 ||
++		!load.IsPrelude(ast.GetSourceFileOfNode(member.Declarations()[0])) {
+ 		return ""
+ 	}
+ 	if name := called.Name().Text(); slices.Contains(hostFileMembers, name) {
