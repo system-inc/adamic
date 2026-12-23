@@ -53,6 +53,10 @@ func (judged *judging) asks(kind QuestionKind, relative string, by string) {
 
 // look judges one path the run looked at, in the tree or out of it.
 func (judged *judging) look(at lookAt, seen *sight) {
+	if isThroughProcess(at.Path, at.Itself) {
+		judged.refuse(RuleThroughProcess, at.Path, seen.By)
+		return
+	}
 	relative, isInside := within(at.Path, judged.job.Root)
 	if !isInside {
 		judged.outside(at.Path, seen)

@@ -28,6 +28,9 @@ const (
 	// RuleGoCache is a read of go's build cache, which holds what go compiled by what it was compiled from. No rule
 	// leaves it out yet, so it's counted by itself.
 	RuleGoCache Rule = "GoCache"
+	// RuleThroughProcess is a look or a write by way of a link in /proc that leads back to a file system, such as
+	// /proc/self/cwd, whose name doesn't tell which file it reached.
+	RuleThroughProcess Rule = "ThroughProcess"
 	// RuleFailed is a look that failed for a reason that doesn't say what is there.
 	RuleFailed Rule = "Failed"
 	// RuleMoved is a run that changed what its paths name.

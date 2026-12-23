@@ -52,6 +52,10 @@ func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 		judged.refuse(RuleMoved, run.Moved, "")
 	}
 	for _, name := range slices.Sorted(maps.Keys(run.wrote)) {
+		if isThroughProcess(name, true) {
+			judged.refuse(RuleThroughProcess, name, run.wrote[name])
+			continue
+		}
 		// What a run finds at a path it wrote is its own, so nothing asks what was there before.
 		if relative, isTree := job.landing(name); isTree && job.Table.Kind(relative) != EntryNothing {
 			judged.refuse(RuleWroteTracked, relative, run.wrote[name])
@@ -88,6 +92,11 @@ func (job *Job) ready() {
 		strange(path.Clean(relative))
 	}
 	for name := range job.Wrote {
+		if isThroughProcess(name, true) {
+			// Which file it was isn't told, so it may have been any of them.
+			job.written["."] = true
+			continue
+		}
 		relative, isTree := job.landing(name)
 		if !isTree {
 			continue

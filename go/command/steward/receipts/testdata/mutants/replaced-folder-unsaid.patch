@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/job.go
 +++ b/go/command/steward/receipts/job.go
-@@ -118,7 +118,7 @@
+@@ -127,7 +127,7 @@
  // isWritten says something in the job wrote relative, or put something else in place of a folder it lies in, as moving
  // one over it does.
  func (job *Job) isWritten(relative string) bool {

@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -141,7 +141,7 @@
+@@ -145,7 +145,7 @@
  		judged.refuse(rule, relative, seen.By)
  		return
  	}

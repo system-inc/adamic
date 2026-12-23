@@ -346,6 +346,9 @@ func TestEachThingARunDoesAsksItsQuestion(test *testing.T) {
 201 symlinkat("/w/tree/lib/deep", AT_FDCWD</w/tree/lib>, "/tmp/x/l") = 0
 201 newfstatat(` + at("/tmp/x/l/../a.txt") + `, 0x7f, 0) = 0
 201 unlinkat(` + at("/tmp/x/l") + `, 0) = 0`, "content lib/a.txt\n"},
+		{"the text of a link in /proc", `201 readlinkat(AT_FDCWD, "/proc/self/exe", 0x7f, 4096) = 20
+201 readlinkat(AT_FDCWD, "/proc/self/fd/3", 0x7f, 4096) = 20`, ""},
+		{"its own program by /proc", `201 newfstatat(AT_FDCWD, "/proc/self/exe", 0x7f, 0) = 0`, ""},
 		{"an empty path", `201 newfstatat(` + at("") + `, 0x7f, 0) = -1 ENOENT (No such file)
 201 stat("", 0x7f) = -1 ENOENT (No such file)`, ""},
 		{"whether its folder is a repository", `201 newfstatat(` + at("../.git") + `, 0x7f, 0) = 0
@@ -425,7 +428,7 @@ func TestWhatSettlesAfterATestIsNoPartOfItsRun(test *testing.T) {
 // a tracked file the run wrote left unsaid; an open that may make a file taken for one that did; what a run moved left
 // unsaid; a look that found nothing asked whole, or without the folder it ended in; a folder put in another's place
 // left unsaid; a write not followed through the tree's links, or the run's own; a folder never asked whether it's a
-// repository.
+// repository; a look, a write, another package's write or a `..` by way of a link in /proc taken for the machine's own.
 func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 	test.Parallel()
 	at := func(name string) string { return `AT_FDCWD</w/tree/lib>, "` + name + `"` }
@@ -481,6 +484,17 @@ func TestAReceiptAsksNoLessThanItsRunDid(test *testing.T) {
 			[]string{"040000 c4 lib/deep", "160000 c4 lib/deep"}, nil, ""},
 		{"no repository at a folder another package made one in", missing("deep/.git"), nil,
 			otherWrote("/w/tree/lib/deep/.git"), "Git lib/deep/.git"},
+		{"a file by the folder /proc says it's in", `201 newfstatat(AT_FDCWD, "/proc/self/cwd/a.txt", 0x7f, 0) = 0`, nil,
+			nil, "ThroughProcess /proc/self/cwd/a.txt"},
+		{"a file by the descriptor it's open at", `201 newfstatat(AT_FDCWD, "/dev/fd/3", 0x7f, 0) = 0`, nil, nil,
+			"ThroughProcess /dev/fd/3"},
+		{"a file beside the folder /proc says it's in",
+			`201 newfstatat(AT_FDCWD, "/proc/self/cwd/../go.mod", 0x7f, 0) = 0`, nil, nil,
+			"ThroughProcess /proc/self/cwd/.."},
+		{"a file removed by the folder /proc says it's in", `201 unlinkat(AT_FDCWD, "/proc/self/cwd/a.txt", 0) = 0`, nil,
+			nil, "ThroughProcess /proc/self/cwd/a.txt"},
+		{"a file another package may have removed by /proc", reads("a.txt"), nil,
+			otherWrote("/proc/self/cwd/a.txt"), "WroteTracked lib/a.txt"},
 		{"a file another package wrote through a linked folder", reads("deep/b.txt"), nil,
 			otherWrote("/w/tree/folder/b.txt"), "WroteTracked lib/deep/b.txt"},
 		{"a file in a folder another package put in place", reads("deep/b.txt"), nil, otherWrote("/w/tree/lib/deep"),

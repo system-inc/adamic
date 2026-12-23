@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/judging.go
 +++ b/go/command/steward/receipts/judging.go
-@@ -63,9 +63,6 @@
+@@ -67,9 +67,6 @@
  		return
  	}
  	landed := judged.job.Table.Land(relative, !at.Itself)

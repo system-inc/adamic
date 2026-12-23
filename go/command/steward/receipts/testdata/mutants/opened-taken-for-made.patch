@@ -1,6 +1,6 @@
 --- a/go/command/steward/receipts/recording_reader.go
 +++ b/go/command/steward/receipts/recording_reader.go
-@@ -255,7 +255,7 @@
+@@ -259,7 +259,7 @@
  		// An open that would make the file never says whether it did. Only one that couldn't was shown the file. One
  		// that doesn't empty the file may have found it, whichever way it opened it: it reads it, or adds to it.
  		sure := !has("O_CREAT") && call.Name != "creat"

@@ -46,6 +46,10 @@ func (reader *recordingReader) landed(caller *process, spelled string) string {
 			waiting = waiting[1:]
 			continue
 		}
+		if isThroughProcess(current, false) {
+			// Where the link leads was the process's to know, so the path ends here, below it.
+			return current + "/.."
+		}
 		text, isLink := reader.linkOf(caller, current)
 		if !isLink || crossed == mostLinks {
 			current = path.Dir(current)
@@ -277,9 +281,11 @@ func (reader *recordingReader) opened(caller *process, call build_cache.TraceCal
 		return
 	}
 	makes := has("O_CREAT") || call.Name == "creat"
-	reader.wrote(caller, name, !itself, makes)
 	if landed != "" {
 		reader.wrote(caller, landed, false, makes)
+	}
+	if landed == "" || !isThroughProcess(name, itself) {
+		reader.wrote(caller, name, !itself, makes)
 	}
 }
 
