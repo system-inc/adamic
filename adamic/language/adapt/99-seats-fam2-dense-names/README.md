@@ -53,26 +53,35 @@ including the callback, loop bound, later writer and return. It pins
 all map and getTupleElementLabel declarations, the binding-label
 helper including both recursions and the fallback, and tryAddToSet.
 It refuses changed pins, an already adapted owner, LF among CRLF
-and bare CR before writing. It checks all six input files again before
+and bare CR before writing. It checks every file it read again before
 writing checker.ts and preserves the existing line endings.
 
-Compiler's 16:54:09Z rule, applied here at 18:59:22Z on #bbssdcy, pins
-the ordered checker imports, the barrel, both configs, package.json,
-and core.ts's map and tryAddToSet. Every module specifier on the path
-must be relative. The planner walks from the owner to the module scope
-and refuses another declaration of map, tryAddToSet, getTupleElementLabel
-or getTupleElementLabelFromBindingElement. The new rows are
-`shadow map in getExpandedParameters refuses` and
-`barrel map redirection refuses`.
+The planner pins the ordered checker imports and, in core.ts, map and
+tryAddToSet. It walks from the owner to the module scope and refuses
+another declaration of map, tryAddToSet, getTupleElementLabel or
+getTupleElementLabelFromBindingElement. It pins no file whole.
 
-The barrel's other starred modules are outside the planner's pins.
-An extra map export from one of them makes the barrel ambiguous.
-Stock tsc reports TS2308 there. Seats runs the type-only tier's gate 2
-as a Loom job for this landing, comparing stock tsc diagnostics against
-the base over src/compiler. The go/command/steward/gates recipes omit that check.
+## Binding guard
+
+barrel-bindings.cjs holds map and tryAddToSet to core.ts, and the
+index declarations adapter reads it for its own three names (#g3cpqk3,
+Compiler's rule). checker.ts imports each name from the barrel under
+that name, once. TypeScript's resolver, under the compiler's config,
+takes both hops to the expected files, and the barrel stars each file
+exactly once. Module specifiers in checker.ts and the barrel are
+relative, and no star in the barrel reaches outside src/.
+
+Across all of src/, nothing else can supply a watched name: no other
+exported declaration of it, no export list or `* as` under it, and no
+declaration of it inside a `declare module` or `declare global` body,
+which changes what a name means without an export word. Names are
+compared as parsed, so an escape or a quoted name can't hide one. A
+local of the same name that no module exports is left alone.
+
+Counting every use, as 99-seats-51804mx-tracker-generic-context does for
+its one rare name, can't hold here: map appears about a thousand times.
 
 The other four indexed uses and both set calls keep their bytes.
 No producer or published declaration is edited. One refusal-scan
-site is in scope and zero lowering-phase sites. Owed are both unit
-censuses, the site census, stock-js-identical, declarations-identical,
-the wrong-version job, the whole lane and the every-head gates.
+site is in scope and zero lowering-phase sites. test.mutants.md plants
+the dropped augmentation check.

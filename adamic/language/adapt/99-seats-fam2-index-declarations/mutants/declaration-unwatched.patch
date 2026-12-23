@@ -1,0 +1,11 @@
+diff --git a/adamic/language/adapt/99-seats-fam2-index-declarations/adapt.cjs b/adamic/language/adapt/99-seats-fam2-index-declarations/adapt.cjs
+--- a/adamic/language/adapt/99-seats-fam2-index-declarations/adapt.cjs
++++ b/adamic/language/adapt/99-seats-fam2-index-declarations/adapt.cjs
+@@ -15,7 +15,6 @@
+ const bindings = [
+     { name: 'mapDefined', file: coreFile, specifier: '../core.js' },
+     { name: 'IndexInfo', file: typesFile, specifier: '../types.js' },
+-    { name: 'Declaration', file: typesFile, specifier: '../types.js' },
+ ];
+ const before = 'copy.declarations = mapDefined(infos, i => i.declaration);';
+ const after = 'copy.declarations = mapDefined<IndexInfo, Declaration>(infos, i => i.declaration);';

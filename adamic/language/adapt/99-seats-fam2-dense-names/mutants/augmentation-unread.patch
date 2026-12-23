@@ -1,0 +1,11 @@
+diff --git a/adamic/language/adapt/99-seats-fam2-dense-names/barrel-bindings.cjs b/adamic/language/adapt/99-seats-fam2-dense-names/barrel-bindings.cjs
+--- a/adamic/language/adapt/99-seats-fam2-dense-names/barrel-bindings.cjs
++++ b/adamic/language/adapt/99-seats-fam2-dense-names/barrel-bindings.cjs
+@@ -226,7 +226,6 @@
+     }
+     function visit(node) {
+         if(ts.isExportSpecifier(node) || ts.isNamespaceExport(node)) note(node.name.text, 'list');
+-        if(isAugmentation(node) && node.body) augmented(node.body);
+         ts.forEachChild(node, visit);
+     }
+     visit(source);

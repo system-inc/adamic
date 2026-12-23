@@ -21,26 +21,16 @@ flow, the mapDefined producer and its only insertion, the namespace
 binding, and the input and slot declarations. It refuses drift,
 reapplication, and mixed line endings including a bare CR.
 Compiler ruled the binding proof on #bbssdcy, Nov 30 2026 16:54:09Z.
-The planner pins the ordered checker imports, the entire namespace
-barrel, the producer declaration, both tsconfig files and package.json.
-It requires relative specifiers along that path. Under the pinned
-configuration those specifiers bypass node_modules, package imports,
-package exports and self-name lookup. This is family 79's barrel form in
-adamic/language/adapt/99-seats-build22-53-predicate-targets. Any upstream change
-to pinned text causes refusal by design, including changes to the barrel.
-The shadow scan covers checker.ts module scope and createTypeChecker.
-The top-level mapDefined declaration refuses row checks module scope.
+The planner pins the ordered checker imports and the producer
+declaration, and pins no file whole. mapDefined, IndexInfo and
+Declaration are held to core.ts and types.ts by the binding guard in
+99-seats-fam2-dense-names/barrel-bindings.cjs, whose README says what it
+refuses (#g3cpqk3). The shadow scan covers checker.ts module scope and
+createTypeChecker. The top-level mapDefined declaration refuses row
+checks module scope.
 
-The planner reads seven inputs. Stock tsc's zero new diagnostics on
-the applied tree guards the barrel's 73 other starred modules, whose
-files the planner leaves to gate 2. A competing mapDefined export
-makes the name ambiguous and stock tsc reports TS2308 at the barrel.
-Gate 2 of the type-only tier (Adamic, Nov 29 2026, #bbssdcy 13:04:28Z)
-compares stock tsc -p src/compiler diagnostics with the base. Seats'
-kit runs it as a Loom job before submit. This is a landing check for
-this head. The pin has no go/command/steward/gates recipe for it, so future
-changes to the starred modules require their own gate runs.
-See tmp-audit/gate2-control.txt and tmp-audit/gate2-second-case.txt.
+The planner reads all of src/'s TypeScript and each config the
+compiler's config extends.
 
 Rounds 16 to 18 used a resolution Program. The clean tree issued
 requests outside the input root, and answering them absent let a
@@ -58,9 +48,5 @@ within the Declaration[] contract at types.ts:6047 and outside the
 owner pin's scope. Declaration[] is wide enough
 from allocation for any writer allowed by the public contract.
 
-The one listed site is built. The unit and site censuses, public
-declaration comparison, whole lane and every-head gates are owed after
-review. Seven wrong variants restore the original inference, accept a
-drifted writer, drop the barrel pin, drop the config and package pins,
-skip the relative-specifier check, check only producer presence, or
-skip the module-scope shadow scan.
+The one listed site is built. test.mutants.md plants a guard that no
+longer watches Declaration.
