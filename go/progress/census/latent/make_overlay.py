@@ -78,7 +78,7 @@ rewritten(lower, 'func (lowering *lowering) statement(',
 overlay('go/compiler/lower/latent_relation_overflow.go', (territory / 'relation_overflow.go.txt').read_text())
 # Relation stream test templates belong to the tool package in the overlay.
 for template in sorted(territory.glob('relation_*_test.go.txt')):
-    overlay('go/progress/census/latent/tool/' + template.name.removesuffix('.txt'), template.read_text())
+    overlay('go/progress/census/latent/tool/' + template.name[:-4], template.read_text())
 # The in-process census tests call the measurement API this overlay writes (load.LatentLoad, lower.LatentFile), which
 # no build of the plain tree has, so each is kept as .go.txt and joins the package here, where that API exists.
 for test in ('relation_view_cast', 'deferred_census', 'family111_census', 'family125_census', 'scoped_tail_census'):
