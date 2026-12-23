@@ -19,6 +19,17 @@ const (
 	neverJudgeMember = "neverJudge"
 )
 
+// entryForm is what an entry of a list is: a path that may be a folder's, a file's path, the ending of a file's name,
+// or a folder's name.
+type entryForm int
+
+const (
+	wholePath entryForm = iota
+	filePath
+	nameEnding
+	folderName
+)
+
 // Listed is the list content holds, content being ListPath's. The file is laid out as cohere writes it: a comma may
 // follow the last member, and a comment has its line to itself. Anything else json can't read is an error, and so are a
 // member said twice, a list of paths that names nothing, a kind neverJudge doesn't have and an entry off its form
@@ -119,17 +130,6 @@ func members(content []byte) (map[string]json.RawMessage, error) {
 	}
 	return held, nil
 }
-
-// entryForm is what an entry of a list is: a path that may be a folder's, a file's path, the ending of a file's name,
-// or a folder's name.
-type entryForm int
-
-const (
-	wholePath entryForm = iota
-	filePath
-	nameEnding
-	folderName
-)
 
 // entriesOf are the entries of the list held names name, each on form, none when it has no such member.
 func entriesOf(held map[string]json.RawMessage, name string, form entryForm) ([]string, error) {

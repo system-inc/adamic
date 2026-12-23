@@ -239,9 +239,9 @@ func TestWhatNeverJudgesIsNoPartOfAJudge(test *testing.T) {
 	}
 	for _, use := range slices.Sorted(maps.Keys(found)) {
 		if safe := namedSafely[use]; safe.times != found[use] {
-			test.Errorf("what judges a pass names what neverJudge leaves out %d times where namedSafely has %d: %s. If "+
-				"it opens such a file, an edit to that file moves no key. Read it, and say in namedSafely why it's "+
-				"safe, or leave less out", found[use], safe.times, use)
+			test.Errorf("what judges a pass names what neverJudge leaves out %d times where namedSafely has %d: %s. "+
+				"If it opens such a file, an edit to that file moves no key. Read it, and say in namedSafely why "+
+				"it's safe, or leave less out", found[use], safe.times, use)
 		}
 	}
 	for use, safe := range namedSafely {

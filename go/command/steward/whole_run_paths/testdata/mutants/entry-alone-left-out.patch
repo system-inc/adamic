@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_run_paths/whole_run_paths.go
 +++ b/go/command/steward/whole_run_paths/whole_run_paths.go
-@@ -56,11 +56,8 @@
+@@ -36,11 +36,8 @@
  // itself, a path an entry names alone, whatever neverJudge says, and a file below a listed folder that neverJudge
  // doesn't name.
  func (list List) Holds(place string) bool {

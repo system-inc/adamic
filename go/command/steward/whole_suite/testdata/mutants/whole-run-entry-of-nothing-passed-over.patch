@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_run_paths/whole_run_paths.go
 +++ b/go/command/steward/whole_run_paths/whole_run_paths.go
-@@ -98,8 +98,7 @@
+@@ -78,8 +78,7 @@
  			named = named || strings.HasSuffix(entry, "/") && strings.HasPrefix(place, entry)
  		}
  		if !named {
