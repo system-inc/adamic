@@ -14,6 +14,8 @@
 #     adamic-runtime-headers-* filled Lunatic's while its 73 GB scratch sat nearly empty (J-54dascs; Adamic Loom's road
 #     on #7k79mkn). A path that doesn't read, isn't the job's or resolves inside the tree keeps the caller's TMPDIR and
 #     says so on stderr. It is set outright, never built from TMPDIR, so a job that sources this twice gets one value.
+#     SANDBOXED_JOB_TMPDIR names another directory in its place, for a caller that removes it when its command ends, as
+#     verify's Mutants step does a row's.
 #     XDG_CACHE_HOME goes there too unless the caller set it, since the job's HOME is /tmp/home and Go's build cache
 #     defaults under it (J-t31ak6z);
 #   - the build cache (ADAMIC_BUILD_CACHE_DIR) and the TypeScript copy live outside the tree, in LOOM_JOB_SCRATCH where
@@ -61,7 +63,9 @@ esac
 # 0700 and owned by the job, and refused like the scratch itself when it resolves inside the tree. Anything that doesn't
 # hold keeps the caller's TMPDIR, and stderr says which and why.
 if [ -n "${LOOM_JOB_SCRATCH:-}" ]; then
-	sandboxedJobTemporary="$sandboxedJobScratch/tmp"
+	sandboxedJobTemporary="${SANDBOXED_JOB_TMPDIR:-$sandboxedJobScratch/tmp}"
+	# This shell's alone, so sourcing twice still gets one value and no program it starts takes the name for its own.
+	export -n SANDBOXED_JOB_TMPDIR
 	# Resolved before anything is changed on it, so a tmp that links into the tree is never chmodded there.
 	if ! mkdir -p "$sandboxedJobTemporary" 2> /dev/null; then
 		echo "sandboxed-job: TMPDIR stays $TMPDIR: couldn't make $sandboxedJobTemporary" >&2
@@ -202,25 +206,30 @@ esac
 # halfway is never found at $copy. That name is beside $copy, since the image's source is a read-only directory and so is
 # its copy, which only a rename within one directory moves. Its mark is written before the rename and names the copy's
 # directory by its inode, which a rename keeps, so a directory anyone else puts there has none, and is refused and left as
-# it is.
+# it is. Commands that ask at once wait for the first one's copy, under a lock its end lets go however it ends: each copy
+# is 84,000 files, and a job's scratch may hold a million.
 sandboxed_typescript_source() {
 	local source="${ADAMIC_TYPESCRIPT_SOURCE:-}" copy="$sandboxedJobScratch/typescript-source" begun=$SECONDS
-	local holds partial said="is this job's own copy already, used again"
+	local holds
 	[ -n "$source" ] || sandboxedJobFail "ADAMIC_TYPESCRIPT_SOURCE is unset: source the image's environment.sh first" || return 1
 	[ "$source" != "$copy" ] || return 0
 	holds="$source $(sandboxedJobInode "$source/.") ${LOOM_JOB_STARTED:-}"
-	if [ ! -e "$copy" ] && [ ! -L "$copy" ]; then
-		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || return 1
-		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || return 1
+	(
+		flock 9 || sandboxedJobFail "couldn't wait for another command's copy of $source" || exit 1
+		if [ -e "$copy" ] || [ -L "$copy" ]; then
+			exit 0
+		fi
+		partial=$(mktemp -u "$copy.partial.XXXXXX") || sandboxedJobFail "couldn't name a copy beside $copy" || exit 1
+		cp -a "$source" "$partial" || sandboxedJobFail "copying $source to $partial failed" || exit 1
 		echo "$holds" > "$copy.made-$(sandboxedJobInode "$partial")" ||
-			sandboxedJobFail "couldn't mark the copy at $partial as whole" || return 1
-		mv "$partial" "$copy" || sandboxedJobFail "couldn't rename the copy at $partial to $copy" || return 1
-		said="is the image's TypeScript source, copied in $((SECONDS - begun)) s, the job's own"
-	fi
+			sandboxedJobFail "couldn't mark the copy at $partial as whole" || exit 1
+		mv -T "$partial" "$copy" || sandboxedJobFail "couldn't rename the copy at $partial to $copy" || exit 1
+		echo "sandboxed-job: the image's TypeScript source copied in $((SECONDS - begun)) s"
+	) 9> "$copy.lock" || return 1
 	[ "$(cat "$copy.made-$(sandboxedJobInode "$copy")" 2> /dev/null)" = "$holds" ] ||
 		sandboxedJobFail "$copy is already there, and isn't a whole copy of $source this job made" || return 1
 	export ADAMIC_TYPESCRIPT_SOURCE="$copy"
-	echo "sandboxed-job: $copy $said"
+	echo "sandboxed-job: $copy is this job's own copy of the TypeScript source"
 }
 
 # sandboxedJobInode prints the inode of the directory at a path, which stays its own through a rename.
