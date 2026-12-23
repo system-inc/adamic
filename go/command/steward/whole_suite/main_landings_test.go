@@ -18,15 +18,15 @@ func landingsHeld(commit string) mainLandings {
 	return mainLandings{tip: commit, oldest: commit, landed: map[string]bool{commit: true}}
 }
 
-// layList writes content as adamic's list beside a history of its own directory, and answers the history.
-func layList(test *testing.T, content string) string {
+// layList writes content as the list beside a history called name, in a directory of its own, and answers the history.
+func layList(test *testing.T, name string, content string) string {
 	test.Helper()
-	directory := test.TempDir()
-	if writeError := os.WriteFile(filepath.Join(directory, "adamic"+landingsSuffix), []byte(content),
-		0o644); writeError != nil {
+	history := filepath.Join(test.TempDir(), name)
+	list := strings.TrimSuffix(history, historySuffix) + landingsSuffix
+	if writeError := os.WriteFile(list, []byte(content), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	return filepath.Join(directory, "adamic"+historySuffix)
+	return history
 }
 
 // The two lists Loom's runner wrote with its own code, over a repository its own test makes, read whole: main's four
@@ -49,7 +49,7 @@ func TestTheRunnersOwnListsAreRead(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		landings, listError := readMainLandings(layList(test, string(content)))
+		landings, listError := readMainLandings(layList(test, "adamic.git", string(content)))
 		if listError != nil {
 			test.Errorf("the runner's %s list isn't read: %v", name, listError)
 			continue
@@ -60,9 +60,9 @@ func TestTheRunnersOwnListsAreRead(test *testing.T) {
 				name, landings, tip, oldest, want)
 		}
 		for what, commit := range map[string]string{
-			"a change main merged":                    "954b667f848de9b02f8bd3ec3f1a776d03a2d560",
-			"a pull request's commit":                 "e12ceb6506c03708df259f1270380136c4236816",
-			"its merge, which hasn't landed":          "af9edf46a63c58ecdb0b16d74b1cc2a3e846aee2",
+			"a change main merged":                     "954b667f848de9b02f8bd3ec3f1a776d03a2d560",
+			"a pull request's commit":                  "e12ceb6506c03708df259f1270380136c4236816",
+			"its merge, which hasn't landed":           "af9edf46a63c58ecdb0b16d74b1cc2a3e846aee2",
 			"the merge stacked on that one, as judged": "968551cbe55e8d96bef3389bc376fed6522ce4dd",
 		} {
 			if landings.landed[commit] {
@@ -84,7 +84,7 @@ func landingNamed(index int) string {
 func TestOnlyAListOfTheFormIsRead(test *testing.T) {
 	test.Parallel()
 	first, second, third := landingNamed(0), landingNamed(1), landingNamed(2)
-	whole := landingsText("adamic", []string{first, second, third})
+	whole := landingsText("standin", []string{first, second, third})
 	many := make([]string, landingsMost+1)
 	for index := range many {
 		many[index] = landingNamed(index)
@@ -95,7 +95,7 @@ func TestOnlyAListOfTheFormIsRead(test *testing.T) {
 		says string
 	}{
 		{"the whole list", whole, ""},
-		{"the most landings", landingsText("adamic", many[:landingsMost]), ""},
+		{"the most landings", landingsText("standin", many[:landingsMost]), ""},
 		{"an empty file", "", "its last line isn't ended"},
 		{"no end line", strings.TrimSuffix(whole, "end 3\n"), "its last line is"},
 		{"an end cut in its count", strings.TrimSuffix(whole, " 3\n") + "\n", "its last line is"},
@@ -103,13 +103,13 @@ func TestOnlyAListOfTheFormIsRead(test *testing.T) {
 		{"an end that counts wrong", strings.Replace(whole, "end 3", "end 2", 1), "its last line is"},
 		{"an end written otherwise", strings.Replace(whole, "end 3", "end 03", 1), "its last line is"},
 		{"something after the end", whole + "more\n", "its last line is"},
-		{"another repository's", landingsText("cohere", []string{first}), "it opens with \"main-landings/1 cohere\""},
+		{"another repository's", landingsText("other", []string{first}), "it opens with \"main-landings/1 other\""},
 		{"another form's number", strings.Replace(whole, "/1", "/2", 1), "it opens with"},
-		{"no landing", "main-landings/1 adamic\ntip " + first + "\noldest " + first + "\nend 0\n", "too few"},
-		{"one landing too many", landingsText("adamic", many), "past the most of 10000"},
-		{"a landing twice", landingsText("adamic", []string{first, second, first}), "twice"},
-		{"a landing cut short", landingsText("adamic", []string{first, second[:39], third}), "its landing 2 is"},
-		{"a landing in capitals", landingsText("adamic", []string{first, strings.Repeat("A", 40), third}),
+		{"no landing", "main-landings/1 standin\ntip " + first + "\noldest " + first + "\nend 0\n", "too few"},
+		{"one landing too many", landingsText("standin", many), "past the most of 10000"},
+		{"a landing twice", landingsText("standin", []string{first, second, first}), "twice"},
+		{"a landing cut short", landingsText("standin", []string{first, second[:39], third}), "its landing 2 is"},
+		{"a landing in capitals", landingsText("standin", []string{first, strings.Repeat("A", 40), third}),
 			"its landing 2 is"},
 		{"an empty line in a landing's place", strings.Replace(whole, "landing "+second+"\n", "\n", 1),
 			"its landing 2 is"},
@@ -117,7 +117,7 @@ func TestOnlyAListOfTheFormIsRead(test *testing.T) {
 		{"another oldest", strings.Replace(whole, "oldest "+third, "oldest "+second, 1), "its third line is"},
 		{"lines ended as on Windows", strings.ReplaceAll(whole, "\n", "\r\n"), "it opens with"},
 	} {
-		landings, listError := readMainLandings(layList(test, row.text))
+		landings, listError := readMainLandings(layList(test, "standin.git", row.text))
 		if row.says == "" && (listError != nil || len(landings.landed) == 0) {
 			test.Errorf("%s isn't read: %v", row.name, listError)
 		}
@@ -133,14 +133,14 @@ func TestOnlyAListOfTheFormIsRead(test *testing.T) {
 // own. Mutant: a link followed (the list it leads to is read).
 func TestOnlyAPlainFileBesideTheHistoryIsAList(test *testing.T) {
 	test.Parallel()
-	whole := layList(test, landingsText("adamic", []string{landingNamed(0)}))
+	whole := layList(test, "standin.git", landingsText("standin", []string{landingNamed(0)}))
 	list := strings.TrimSuffix(whole, historySuffix) + landingsSuffix
 	beside := func(lay func(path string) error) string {
 		directory := test.TempDir()
-		if layError := lay(filepath.Join(directory, "adamic"+landingsSuffix)); layError != nil {
+		if layError := lay(filepath.Join(directory, "standin"+landingsSuffix)); layError != nil {
 			test.Fatal(layError)
 		}
-		return filepath.Join(directory, "adamic"+historySuffix)
+		return filepath.Join(directory, "standin"+historySuffix)
 	}
 	for _, row := range []struct {
 		name    string
@@ -152,9 +152,9 @@ func TestOnlyAPlainFileBesideTheHistoryIsAList(test *testing.T) {
 		{"a file too large", beside(func(path string) error {
 			return os.WriteFile(path, make([]byte, landingsBytesMost+1), 0o644)
 		}), "past the most of 1048576"},
-		{"none", filepath.Join(test.TempDir(), "adamic"+historySuffix), "no list of main's landings is laid at"},
+		{"none", filepath.Join(test.TempDir(), "standin"+historySuffix), "no list of main's landings is laid at"},
 		{"a history with no name", filepath.Join(filepath.Dir(whole), historySuffix), "isn't named <repository>.git"},
-		{"a history named otherwise", filepath.Join(filepath.Dir(whole), "adamic"), "isn't named <repository>.git"},
+		{"a history named otherwise", filepath.Join(filepath.Dir(whole), "standin"), "isn't named <repository>.git"},
 	} {
 		if landings, listError := readMainLandings(row.history); listError == nil ||
 			!strings.Contains(listError.Error(), row.says) {
@@ -184,6 +184,7 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
+	listed := layList(test, "standin.git", landingsText("standin", []string{landingNamed(9), landed}))
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	for _, row := range []struct {
@@ -193,13 +194,12 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 		looked  bool
 		said    []string
 	}{
-		{"with the list", layList(test, landingsText("adamic", []string{landingNamed(9), landed})),
-			[]string{libraryPackage}, true, []string{
-				otherImportPath + " runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
-				libraryPackage + " reuses its pass recorded at " + landed,
-				"1 of the 2 packages keyed reuse a pass recorded on main",
-			}},
-		{"without one", filepath.Join(test.TempDir(), "adamic"+historySuffix), []string{}, false, []string{
+		{"with the list", listed, []string{libraryPackage}, true, []string{
+			otherImportPath + " runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
+			libraryPackage + " reuses its pass recorded at " + landed,
+			"1 of the 2 packages keyed reuse a pass recorded on main",
+		}},
+		{"without one", filepath.Join(test.TempDir(), "standin"+historySuffix), []string{}, false, []string{
 			"every package runs, since no pass can be told to have landed on main: no list of main's landings is laid",
 		}},
 	} {
