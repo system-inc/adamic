@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/main_landings.go
++++ b/go/command/steward/whole_suite/main_landings.go
+@@ -90,7 +90,7 @@
+ 		return mainLandings{}, errors.New("its last line isn't ended, so it was cut short")
+ 	}
+ 	lines := strings.Split(body, "\n")
+-	if want := "main-landings/1 " + repository; lines[0] != want {
++	if want := "main-landings/2 " + repository; lines[0] != want {
+ 		return mainLandings{}, fmt.Errorf("it opens with %.80q, not %q", lines[0], want)
+ 	}
+ 	// The first line, the tip, the oldest and the end stand around the landings.
