@@ -1,14 +1,8 @@
 package javascript
 
-import (
-	_ "embed"
+import "github.com/system-inc/adamic/go/compiler/ir"
 
-	"github.com/system-inc/adamic/go/compiler/ir"
-)
-
-//go:embed regexp_wildcard.generated.js
-var wildcardRegExpGrammar string
-
+// wildcardRegExpRuntime is what a program with a wildcard constructor carries: the recognizer, then the check.
 func wildcardRegExpRuntime() string {
 	return wildcardRegExpGrammar +
 		"function adamicWildcardRegExp(pattern, flags) {\n" +
