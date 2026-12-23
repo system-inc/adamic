@@ -1,0 +1,16 @@
+--- a/go/compiler/lower/lowering_generic.go
++++ b/go/compiler/lower/lowering_generic.go
+@@ -114,13 +114,6 @@
+ 		key += "," + lowering.genericTypeKey(concrete)
+ 	}
+ 	mapper := lowering.instanceMapper(declaration, concreteTypes)
+-	if typeArgumentsError := lowering.typeArgumentsHeldOtherwise(
+-		call,
+-		declaration,
+-		lowering.requestMapper(declaration, target, resolved, mapper),
+-	); typeArgumentsError != nil {
+-		return 0, typeArgumentsError
+-	}
+ 	// Every request is judged, hit or miss, before the table is read: a body shared by requests that
+ 	// differ, an unread parameter's, is judged with that parameter unmapped (lowering_predicates_branded.go).
+ 	if brandedRequestError := lowering.brandedRequest(
