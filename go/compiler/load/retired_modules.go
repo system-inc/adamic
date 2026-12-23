@@ -164,26 +164,30 @@ func hostModuleHomes(program *compiler.Program) (map[string]string, []string) {
 				continue
 			}
 			for _, member := range body.AsModuleBlock().Statements.Nodes {
-				declareHome(homes, member, module)
+				for _, name := range declaredNames(member) {
+					homes[name] = module
+				}
 			}
 		}
 	}
 	return homes, modules
 }
 
-// declareHome records the names one of a module block's statements declares: a function's or a type's
-// own, and each binding of a const, as File is.
-func declareHome(homes map[string]string, member *ast.Node, module string) {
+// declaredNames are the names one of a module block's statements declares: a function's or a type's own,
+// and each binding of a const, as File is.
+func declaredNames(member *ast.Node) []string {
+	names := []string{}
 	if member.Kind == ast.KindVariableStatement {
 		list := member.AsVariableStatement().DeclarationList.AsVariableDeclarationList()
 		for _, declaration := range list.Declarations.Nodes {
 			if name := declaration.Name(); name != nil && ast.IsIdentifier(name) {
-				homes[name.Text()] = module
+				names = append(names, name.Text())
 			}
 		}
-		return
+		return names
 	}
 	if name := member.Name(); name != nil && ast.IsIdentifier(name) {
-		homes[name.Text()] = module
+		names = append(names, name.Text())
 	}
+	return names
 }

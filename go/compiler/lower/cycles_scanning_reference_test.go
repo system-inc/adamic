@@ -273,7 +273,8 @@ func (finder *scanCycleFinder) slotsOf(holder *checker.Type) error {
 					")",
 				Fix: "declare the elements weak, Weak<" +
 					target +
-					">[] (import type { Weak } from 'adamic:memory/Weak'), which don't count and read undefined once what they " +
+					">[] (import type { Weak } from 'adamic:memory/Weak'" +
+					"), which don't count and read undefined once what they " +
 					"point to is freed; or make it readonly " +
 					target +
 					"[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
@@ -399,7 +400,8 @@ func (finder *scanCycleFinder) slotsOf(holder *checker.Type) error {
 					lowering.cycleFieldName(field) +
 					": Weak<" +
 					finder.present(proven) +
-					"> (import type { Weak } from 'adamic:memory/Weak'), which doesn't count and reads undefined once what " +
+					"> (import type { Weak } from 'adamic:memory/Weak'" +
+					"), which doesn't count and reads undefined once what " +
 					"it points to is freed" +
 					orReadonly +
 					"; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
