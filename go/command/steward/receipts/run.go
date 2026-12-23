@@ -14,8 +14,8 @@ type Run struct {
 	sights  map[lookAt]*sight
 	// made are the paths the run made, or put something at: what it finds at one, or below one, is its own.
 	made map[string]bool
-	// wrote are the paths the run wrote, removed or moved, by the program that did, each where its links lead. A tracked
-	// one among them was no longer what the tree holds, whatever the run then found there.
+	// wrote are the paths the run wrote, removed or moved, by the program that did, each where its links lead. A
+	// tracked one among them was no longer what the tree holds, whatever the run then found there.
 	wrote map[string]string
 	// ownLinks are the links it made, each by its text, and secondNames the second names it gave files by a hard link.
 	ownLinks    map[string]string
