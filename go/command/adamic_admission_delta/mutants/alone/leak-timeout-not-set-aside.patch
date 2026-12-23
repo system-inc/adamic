@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/agreement.go b/go/command/adamic_admission_delta/agreement.go
+--- a/go/command/adamic_admission_delta/agreement.go
++++ b/go/command/adamic_admission_delta/agreement.go
+@@ -392,7 +392,7 @@
+ 	for index := range programs {
+ 		record := &programs[index]
+ 		leakTimedOut := leaks[index] != nil && leaks[index].Error == "timeout"
+-		if failed[index] != nil || !record.runsAgain() && !leakTimedOut {
++		if failed[index] != nil || !record.runsAgain() {
+ 			continue
+ 		}
+ 		// An open task's sidecar excuses a timeout, so a pending program that hangs takes none of the retries' time.

@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/program_runner.go b/go/command/adamic_admission_delta/program_runner.go
+--- a/go/command/adamic_admission_delta/program_runner.go
++++ b/go/command/adamic_admission_delta/program_runner.go
+@@ -211,7 +211,7 @@
+ 		return
+ 	}
+ 	runner.stillTimedOutRuns++
+-	if node.Error != "" || node.WallSeconds > runner.limit.Seconds() {
++	if node.Error != "" {
+ 		return
+ 	}
+ 	for _, command := range timeouts.names {

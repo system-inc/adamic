@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/alone.go b/go/command/adamic_admission_delta/alone.go
+--- a/go/command/adamic_admission_delta/alone.go
++++ b/go/command/adamic_admission_delta/alone.go
+@@ -116,7 +116,7 @@
+ 	timedOut []string,
+ 	work func() error,
+ ) error {
+-	if retries.spentAll() {
++	if true {
+ 		if record.VoidReason != "" {
+ 			record.VoidReason += retries.notRunAgain()
+ 		}

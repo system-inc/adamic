@@ -1,9 +1,9 @@
 diff --git a/go/command/adamic_admission_delta/program_runner.go b/go/command/adamic_admission_delta/program_runner.go
 --- a/go/command/adamic_admission_delta/program_runner.go
 +++ b/go/command/adamic_admission_delta/program_runner.go
-@@ -263,7 +263,7 @@
- 			record.Retried = record.Retried || len(repairFirst) > 0
- 			repairStill = repairTimedOut
+@@ -299,7 +299,7 @@
+ 			}
+ 			repair = repairTimeouts
  			// A repair with a memory error proves nothing, however its output reads.
 -			repairAgree := nativePasses(outputsAgree(repairNode, repairJavaScript, repairNative), repairNative)
 +			repairAgree := outputsAgree(repairNode, repairJavaScript, repairNative)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -44,6 +45,30 @@ type programRunner struct {
 	// timedOutRuns is how many runs, a program's or a repair's, hit a runtime timeout; retriedRuns how many of them
 	// were retried alone; stillTimedOutRuns how many timed out again (#pajbaba).
 	timedOutRuns, retriedRuns, stillTimedOutRuns int
+	// alone holds the limits of the run alone in progress, set only once every worker is done, and nil before.
+	alone *aloneLimits
+}
+
+// runTimeouts is what a run's timeouts were: every command that hit its limit and, of a run alone, each one of ours
+// that shows the program hanging.
+type runTimeouts struct {
+	names, hung []string
+}
+
+// runLimit is what command, a run of a program, may take.
+func (runner *programRunner) runLimit(command string) time.Duration {
+	if runner.alone != nil {
+		return runner.alone.bound(command, runner.alone.run)
+	}
+	return runner.limit
+}
+
+// buildLimit is what command, a JavaScript compile or a native build, may take, ordinary outside a run alone.
+func (runner *programRunner) buildLimit(command string, ordinary time.Duration) time.Duration {
+	if runner.alone != nil {
+		return runner.alone.bound(command, runner.alone.build)
+	}
+	return ordinary
 }
 
 // observe runs one program, a path in head or an absolute one, on Node and both backends, its outputs named by name
@@ -69,14 +94,20 @@ func (runner *programRunner) observe(
 	}
 	node = executeWith(
 		runner.headTree,
-		runner.limit,
+		runner.runLimit("node"),
 		nodeEnvironment,
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		filepath.Join(runner.headTree, "go/tests/oracle/node/node.mjs"),
 		source,
 	)
-	jsCompile = execute(runner.headTree, runner.limit, runner.compiler, "js", path)
+	jsCompile = execute(
+		runner.headTree,
+		runner.buildLimit("javascript compile", runner.limit),
+		runner.compiler,
+		"js",
+		path,
+	)
 	jsPath := filepath.Join(runner.scratch, name+".mjs")
 	javascript = observation{Exit: -1, Error: "JavaScript compilation failed"}
 	if jsCompile.Exit == 0 && jsCompile.Error == "" {
@@ -85,7 +116,7 @@ func (runner *programRunner) observe(
 		}
 		javascript = execute(
 			runner.headTree,
-			runner.limit,
+			runner.runLimit("javascript"),
 			"node",
 			"--disable-warning=ExperimentalWarning",
 			filepath.Join(runner.headTree, "go/tests/oracle/node/node.mjs"),
@@ -96,13 +127,13 @@ func (runner *programRunner) observe(
 	nativePath := filepath.Join(runner.scratch, name)
 	nativeCompile = execute(
 		runner.headTree,
-		runner.nativeCompileLimit(),
+		runner.buildLimit("native compile", runner.nativeCompileLimit()),
 		runner.compiler,
 		append([]string{"build", path, "-o", nativePath}, runner.nativeFlags...)...,
 	)
 	native = observation{Exit: -1, Error: "native compilation failed"}
 	if nativeCompile.Exit == 0 && nativeCompile.Error == "" {
-		native = executeWith(runner.headTree, runner.limit, runner.nativeEnvironment, nativePath)
+		native = executeWith(runner.headTree, runner.runLimit("native"), runner.nativeEnvironment, nativePath)
 	}
 	return
 }
@@ -156,67 +187,72 @@ func (runner *programRunner) jsonTypesTool() (string, error) {
 	return runner.jsonTypesPath, runner.jsonTypesError
 }
 
-// observeAlone is observe with one retry: a run that hit a runtime timeout under the gate's load runs once more,
-// alone, before its timeout counts, so a load timeout never reads as a red (#pajbaba). still names every command
-// that timed out again; first names every one that timed out the first time.
-func (runner *programRunner) observeAlone(
+// attempt is observe with its timeouts read: every command that hit its limit and, of a run alone, each one of ours
+// that didn't finish in the whole of its long limit while Node finished inside the ordinary one. That is evidence the
+// program hangs as we build it, where a timeout beside other work only says the box was busy.
+func (runner *programRunner) attempt(
 	name, path string,
-) (node, jsCompile, javascript, nativeCompile, native observation, first, still []string, observeAloneError error) {
-	node, jsCompile, javascript, nativeCompile, native, observeAloneError = runner.observe(name, path)
-	if observeAloneError != nil {
+) (node, jsCompile, javascript, nativeCompile, native observation, timeouts runTimeouts, attemptError error) {
+	if runner.alone != nil {
+		clear(runner.alone.cut)
+	}
+	node, jsCompile, javascript, nativeCompile, native, attemptError = runner.observe(name, path)
+	if attemptError != nil || platformStopped(nativeCompile) {
 		return
 	}
-	if platformStopped(nativeCompile) {
-		return
-	}
-	first = timedOut(node, jsCompile, javascript, nativeCompile, native)
-	if len(first) == 0 {
+	timeouts.names = timedOut(node, jsCompile, javascript, nativeCompile, native)
+	if len(timeouts.names) == 0 {
 		return
 	}
 	runner.counting.Lock()
-	runner.timedOutRuns++
-	runner.retriedRuns++
-	runner.counting.Unlock()
-	node, jsCompile, javascript, nativeCompile, native, observeAloneError = runner.observe(name+"-alone", path)
-	if observeAloneError != nil {
+	defer runner.counting.Unlock()
+	if runner.alone == nil {
+		runner.timedOutRuns++
 		return
 	}
-	still = timedOut(node, jsCompile, javascript, nativeCompile, native)
-	if len(still) > 0 {
-		runner.counting.Lock()
-		runner.stillTimedOutRuns++
-		runner.counting.Unlock()
+	runner.stillTimedOutRuns++
+	if node.Error != "" || node.WallSeconds > runner.limit.Seconds() {
+		return
+	}
+	for _, command := range timeouts.names {
+		if command != "node" && !runner.alone.cut[command] {
+			long := runner.alone.run
+			if strings.HasSuffix(command, "compile") {
+				long = runner.alone.build
+			}
+			timeouts.hung = append(timeouts.hung, fmt.Sprintf(
+				"%s didn't finish in %s alone, where Node took %.1f s",
+				command,
+				long,
+				node.WallSeconds,
+			))
+		}
 	}
 	return
 }
 
-// runProgram runs record's program, retried alone after a runtime timeout, and records what each command did on it.
-// It returns every command that timed out again.
+// runProgram runs record's program once and records what each command did on it. It returns the run's timeouts.
 //
 // Mutates: record the program's entry in the run's report, filled in where it sits, so each of the agreement mode's
 // workers writes only its own program's entry.
-func (runner *programRunner) runProgram(record *entry, name string) ([]string, error) {
-	node, jsCompile, javascript, nativeCompile, native, first, still, observeAloneError := runner.observeAlone(
-		name,
-		record.Path,
-	)
-	if observeAloneError != nil {
-		return nil, observeAloneError
+func (runner *programRunner) runProgram(record *entry, name string) (runTimeouts, error) {
+	node, jsCompile, javascript, nativeCompile, native, timeouts, attemptError := runner.attempt(name, record.Path)
+	if attemptError != nil {
+		return runTimeouts{}, attemptError
 	}
-	record.TimedOut = append(record.TimedOut, first...)
-	record.Retried = len(first) > 0
+	record.TimedOut = append(record.TimedOut, timeouts.names...)
 	record.Node = &node
 	record.JavaScriptCompile = &jsCompile
 	record.JavaScript = &javascript
 	record.NativeCompile = &nativeCompile
 	record.Native = &native
-	return still, nil
+	return timeouts, nil
 }
 
 // judgeProgram holds record's run, as runProgram recorded it, to Node: it agrees, or it is a listed negative
 // witness, a listed run-time stop or a ruled backend divergence, each exactly as ruled, or it disagrees. A
-// disagreement whose run, or whose repair's, still timed out after its retry is void, its reason in VoidReason, and
-// never charged as a red. stale says a listed run-time stop now runs to the end and agrees, so its entry leaves the
+// disagreement whose run, or whose repair's, timed out is void, its reason in VoidReason, and never charged as a red,
+// unless the timeouts show the program hanging, which Hung then names. stale says a listed run-time stop now runs to the end and agrees, so its entry leaves the
 // list. index names the repair's files in scratch.
 //
 // Mutates: record the program's entry in the run's report, its judgment written beside the run runProgram recorded
@@ -224,16 +260,15 @@ func (runner *programRunner) runProgram(record *entry, name string) ([]string, e
 func (runner *programRunner) judgeProgram(
 	record *entry,
 	index int,
-	still []string,
+	timeouts runTimeouts,
 ) (stale bool, judgeProgramError error) {
 	source := filepath.Join(runner.headTree, record.Path)
 	data, readError := os.ReadFile(source)
 	if readError != nil {
 		return false, readError
 	}
-	// repairStill is every repair command that timed out again: the witness is then unjudged, so the program is void,
-	// never charged as a red.
-	var repairStill []string
+	// repair is what timed out of the repair's run: the witness is then unjudged.
+	var repair runTimeouts
 	witness, listed := runner.negatives.Witnesses[contentHash(data)]
 	agree := outputsAgree(*record.Node, *record.JavaScript, *record.Native)
 	if listed {
@@ -252,16 +287,17 @@ func (runner *programRunner) judgeProgram(
 			if writeError := os.WriteFile(repairPath, repairedSource(data, witness), 0o600); writeError != nil {
 				return false, writeError
 			}
-			repairNode, _, repairJavaScript, _, repairNative, repairFirst, repairTimedOut, observeAloneError :=
-				runner.observeAlone(fmt.Sprintf("repair-%d", index), repairPath)
-			if observeAloneError != nil {
-				return false, observeAloneError
+			repairNode, _, repairJavaScript, _, repairNative, repairTimeouts, attemptError := runner.attempt(
+				fmt.Sprintf("repair-%d", index),
+				repairPath,
+			)
+			if attemptError != nil {
+				return false, attemptError
 			}
-			for _, command := range repairFirst {
+			for _, command := range repairTimeouts.names {
 				record.TimedOut = append(record.TimedOut, "repair "+command)
 			}
-			record.Retried = record.Retried || len(repairFirst) > 0
-			repairStill = repairTimedOut
+			repair = repairTimeouts
 			// A repair with a memory error proves nothing, however its output reads.
 			repairAgree := nativePasses(outputsAgree(repairNode, repairJavaScript, repairNative), repairNative)
 			if !nativePasses(true, repairNative) {
@@ -295,12 +331,18 @@ func (runner *programRunner) judgeProgram(
 	record.Agree = &agree
 	// A memory error is never void: the report is evidence whatever else timed out.
 	if record.disagrees() && record.memoryError() == nil {
-		var reasons []string
-		reasons = append(reasons, still...)
-		for _, command := range repairStill {
+		hung := slices.Clone(timeouts.hung)
+		for _, command := range repair.hung {
+			hung = append(hung, "repair "+command)
+		}
+		reasons := slices.Clone(timeouts.names)
+		for _, command := range repair.names {
 			reasons = append(reasons, "repair "+command)
 		}
-		if len(reasons) > 0 {
+		switch {
+		case len(hung) > 0:
+			record.Hung = strings.Join(hung, "; ")
+		case len(reasons) > 0:
 			record.VoidReason = strings.Join(reasons, ", ") + " timeout"
 		}
 	}
@@ -317,7 +359,7 @@ func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
 	if leakDetectionOnError != nil {
 		return observation{}, leakDetectionOnError
 	}
-	leak := executeWith(runner.headTree, runner.limit, env, nativeBinary)
+	leak := executeWith(runner.headTree, runner.runLimit("native leak"), env, nativeBinary)
 	if leak.Error != "" && leak.Error != "timeout" && leak.Error != "crash" {
 		return leak, fmt.Errorf("the native leak run didn't run: %s", leak.Error)
 	}

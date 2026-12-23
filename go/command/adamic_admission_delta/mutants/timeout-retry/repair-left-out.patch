@@ -1,0 +1,12 @@
+diff --git a/go/command/adamic_admission_delta/program_runner.go b/go/command/adamic_admission_delta/program_runner.go
+--- a/go/command/adamic_admission_delta/program_runner.go
++++ b/go/command/adamic_admission_delta/program_runner.go
+@@ -336,7 +336,7 @@
+ 			hung = append(hung, "repair "+command)
+ 		}
+ 		reasons := slices.Clone(timeouts.names)
+-		for _, command := range repair.names {
++		for _, command := range repair.names[:0] {
+ 			reasons = append(reasons, "repair "+command)
+ 		}
+ 		switch {
