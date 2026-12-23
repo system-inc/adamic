@@ -114,7 +114,7 @@ whole)
   begun=$SECONDS
   "$TMPDIR/steward" verify "${steps[@]}" --report "$TMPDIR/report.jsonl" > "$TMPDIR/said.log" 2> "$TMPDIR/error.log"; code=$?
   echo "the $side's steward exited $code after $((SECONDS - begun)) s"
-  grep -E '"type":"(StepStarted|StepEnded|Count|End|Failure|TestsEnded)"' "$TMPDIR/report.jsonl" | grep -v 'not asked' | cut -c1-600
+  grep -E '"type":"(StepStarted|StepEnded|Count|End|Failure|Finding|TestsEnded)"' "$TMPDIR/report.jsonl" | grep -v "not asked" | cut -c1-6000
   grep -E '^(Products|Tests):? ' "$TMPDIR/said.log" | grep -vE ': (reads|failed): ' | cut -c1-260
   [ "$code" = 0 ] || { tail -40 "$TMPDIR/error.log" | cut -c1-400; failed=1; }
   python3 -I - "$TMPDIR/passes-layer" <<'PY' || failed=1
