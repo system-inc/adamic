@@ -362,6 +362,13 @@ func fail(
 					"sanitizer's report or died on a signal; fix the lowering, or keep it stopped", program.Path,
 					program.Corpus, program.Class),
 			})
+		case program.disagrees() && program.Hung != "":
+			reds = append(reds, report.Finding{
+				File: new(program.Path),
+				Rule: "AdmissionNeverFinishes",
+				Message: fmt.Sprintf("%s (%s, %s) doesn't finish where Node does: %s; fix the hang, or keep it stopped",
+					program.Path, program.Corpus, program.Class, program.Hung),
+			})
 		case program.disagrees():
 			reds = append(reds, report.Finding{
 				File: new(program.Path),
