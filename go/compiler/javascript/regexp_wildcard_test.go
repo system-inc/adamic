@@ -17,12 +17,12 @@ func TestWildcardRegExpGeneratedFromGrammar(test *testing.T) {
 	defer cancel()
 	// python3 runs the generator, which holds the two recognizers to the grammar they are written from. It looks for
 	// the modules it imports in the script's own folder first, so it lists that folder.
-	// Reads paths: go/compiler/regexp_wildcard/*
-	// Reads: go/compiler/regexp_wildcard/*.py
-	// Reads: go/compiler/regexp_wildcard/grammar.txt
+	// Reads paths: go/compiler/javascript/regexp_wildcard/*
+	// Reads: go/compiler/javascript/regexp_wildcard/*.py
+	// Reads: go/compiler/javascript/regexp_wildcard/grammar.txt
 	// Reads: go/compiler/native_runtime/c/regexp_compile_wildcard.h
 	// Reads: go/compiler/javascript/regexp_wildcard_generated.go
-	command := exec.CommandContext(deadline, "python3", "-I", "../regexp_wildcard/generate.py", "--check")
+	command := exec.CommandContext(deadline, "python3", "-I", "regexp_wildcard/generate.py", "--check")
 	if output, runError := command.CombinedOutput(); runError != nil {
 		test.Fatalf("wildcard recognizer generator: %v\n%s", runError, output)
 	}

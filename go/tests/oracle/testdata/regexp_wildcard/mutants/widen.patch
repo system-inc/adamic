@@ -22,9 +22,9 @@ diff --git a/go/compiler/native_runtime/c/regexp_compile_wildcard.h b/go/compile
              continue;
          }
          size_t before = s->at;
-diff --git a/go/compiler/regexp_wildcard/grammar.txt b/go/compiler/regexp_wildcard/grammar.txt
---- a/go/compiler/regexp_wildcard/grammar.txt
-+++ b/go/compiler/regexp_wildcard/grammar.txt
+diff --git a/go/compiler/javascript/regexp_wildcard/grammar.txt b/go/compiler/javascript/regexp_wildcard/grammar.txt
+--- a/go/compiler/javascript/regexp_wildcard/grammar.txt
++++ b/go/compiler/javascript/regexp_wildcard/grammar.txt
 @@ -24,7 +24,7 @@ BOOL sub(STATE s, INT mode) {
          }
          if (take(s, "\\")) {
