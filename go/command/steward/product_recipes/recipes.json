@@ -729,8 +729,8 @@
     {
         "package": "go/tests/oracle",
         "function": "countMeasurements",
-        "digest": "dd66b995dd064ed5b5e272fdfc3db4e111fc51906064aed8691801f0c5100395",
-        "run": "J-s1ra5hm",
+        "digest": "fabf9cebbe55103dea361c45fce82084acb413db835cb4797eded68f8c116aa3",
+        "run": "J-kaggr0h",
         "note": "Read before the build: dedication/dedication.a, go/command/adamic, go/compiler/load, go/compiler/lower, go/internal/fresh, go/performance/parallel_files.a, go/progress/drivers, go/tests/oracle, go/tests/typescript: the rows are made from them, and a flag holds the digest of the rows, or of what each kept row runs."
     },
     {
