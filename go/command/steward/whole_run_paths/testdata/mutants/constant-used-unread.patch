@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -415,6 +415,9 @@
+ 	return policy, nil
+ }
+ 
++// alsoRead is one more file a pass is judged by.
++var alsoRead = reads_lines.ExecutorsPath
++
+ // contentOf is a policy file's content as it is, for gate.ReadPolicyAt.
+ func contentOf(content []byte) ([]byte, error) {
+ 	return content, nil

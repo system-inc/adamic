@@ -1,0 +1,15 @@
+--- a/go/command/steward/whole_run_paths/list_form.go
++++ b/go/command/steward/whole_run_paths/list_form.go
+@@ -92,12 +92,6 @@
+ 	for name := range kinds {
+ 		return List{}, fmt.Errorf("%s holds %q, and its kinds are files, endings and folders", neverJudgeMember, name)
+ 	}
+-	for _, entry := range list.Paths {
+-		if strings.HasSuffix(entry, "/") && list.NeverJudge.Names(entry) {
+-			return List{}, fmt.Errorf("%s leaves nothing of the folder %q that %s lists", neverJudgeMember, entry,
+-				pathsMember)
+-		}
+-	}
+ 	return list, nil
+ }
+ 

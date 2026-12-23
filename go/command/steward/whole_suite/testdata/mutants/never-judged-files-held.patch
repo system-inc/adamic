@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_run_paths/whole_run_paths.go
++++ b/go/command/steward/whole_run_paths/whole_run_paths.go
+@@ -53,7 +53,7 @@
+ 			return nil, fmt.Errorf("%s lists %q, a link at %s: its object says where it leads and not what is there, "+
+ 				"so an edit to that would move no key", ListPath, place, commit)
+ 		}
+-		if list.Holds(place) {
++		if list.NeverJudge = (NeverJudge{}); list.Holds(place) {
+ 			objects[place] = held
+ 		}
+ 	}
