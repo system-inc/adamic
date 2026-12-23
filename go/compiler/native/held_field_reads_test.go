@@ -54,6 +54,7 @@ var fieldNaming = map[string]string{
 	"Labeled":              "names a label",
 	"ViewContract":         "describes a checked view, read through viewField, which boxes by the slot's kind",
 	"ViewArrayUse":         "uses an array through a checked view, never a field's slot",
+	"JsonField":            "describes a JSON.stringify schema, read by the slot's kind (json_objects.c)",
 
 	"SetProperty":          "writes a field",
 	"MakeError":            "writes an Error's fields",
@@ -161,8 +162,9 @@ func TestRuntimeBareFieldNamesAreListed(test *testing.T) {
 // runtimeShapesBuiltAsItRuns are the files that build a shape's kinds while the program runs, so its names can't
 // be read out here, and why that needs no name in runtimeBareFieldNames.
 var runtimeShapesBuiltAsItRuns = map[string]string{
-	"object_spread.c":          "copies the kinds of the shapes it spreads, each declared",
-	"regexp_compile_runtime.c": "a regex's named groups and its #compiler, every one a reference",
+	"object_spread.c":           "copies the kinds of the shapes it spreads, each declared",
+	"regexp_compile_bytecode.c": "named capture groups, every one a reference",
+	"regexp_compile_runtime.c":  "a regex's named groups and its #compiler, every one a reference",
 }
 
 // bareNamesInRuntime is each name a shape initializer in the runtime's sources holds as a number or a boolean.
