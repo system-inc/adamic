@@ -62,6 +62,8 @@ func TestEveryRunPatternSaysWhatItStarts(test *testing.T) {
 	for _, row := range []string{
 		"go/command/adamic_gate/resume.go: the old gate's own command, over whole packages",
 		"go/command/steward/gate/gate_fixture/tool_runs.go: a message that says how to record a tool's runs",
+		"go/command/steward/product_recipes/cmd/cover/run.go: a command run by hand in a job, over product tests alone, " +
+			"each a root by its own name",
 		"go/command/steward/unit_key/build_sites/site.go: the table of the go command's flags that take a value",
 		"go/compiler/build_cache/cmd/product_identity/main.go: a command that runs product tests, each a root by " +
 			"its own name",
