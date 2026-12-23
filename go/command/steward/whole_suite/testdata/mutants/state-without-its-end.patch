@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -223,7 +223,7 @@
+ // `packages=` reads as naming no package, which is what a run that reuses every pass leaves.
+ var stateTaken = fmt.Sprintf(`unset packages whole $(compgen -e)
+ . "$9"
+-if [ "${whole-}" != yes ]; then
++if [ -z "${packages+named}" ]; then
+ 	echo "suite: the state the products settled in can't be read whole from $9"
+ 	exit %d
+ fi

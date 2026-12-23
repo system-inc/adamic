@@ -110,11 +110,11 @@ func TestRemoveScratchRemovesOnlyItsOwnInTheRoot(test *testing.T) {
 	deeper := made(made(root, scratchPrefix), scratchPrefix)
 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
 		for _, scratch := range []string{own, elsewhere, unprefixed, deeper} {
-			removeScratch(stepContext, TestsName, root, scratchPrefix, scratch)
+			removeScratch(stepContext.StandardOutput, TestsName, root, scratchPrefix, scratch)
 		}
 		return nil
 	}}
-	run := verifyOnTheRoad(fixture, step, report.RunReasonIntegrate, merge, noTools(test))
+	run := verifyOnTheRoad(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, noTools(test))
 	if run.ExitCode != 0 {
 		test.Fatalf("verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 	}
@@ -134,11 +134,12 @@ func TestRemoveScratchRemovesOnlyItsOwnInTheRoot(test *testing.T) {
 	}
 }
 
-// The Tests step makes its scratch in the job's scratch Loom's runner names: the tree it hands bash is in a scratch
-// directly there, the suite's `TMPDIR` and `GOTMPDIR` are that scratch's own with the variable taken from the suite,
-// the step says what the run took of the scratch's filesystem, and the scratch is gone after the run. Its bash is a
-// stand-in that says nothing and exits 0, so the run needs no recording. Mutants: the variable ignored (the tree is in
-// the machine's temporary directory); the removal held to the machine's temporary directory (the scratch stays).
+// Products makes the two steps' scratch in the job's scratch Loom's runner names: the tree Tests hands bash is in a
+// scratch directly there, the suite's `TMPDIR` and `GOTMPDIR` are that scratch's own with the variable taken from the
+// suite, Tests says what the run took of the scratch's filesystem, and the scratch is gone after the run. Its bash is a
+// stand-in that says nothing and exits 0, and its plan reuses every package, so the run needs no recording. Mutants:
+// the variable ignored (the tree is in the machine's temporary directory); the removal held to the machine's temporary
+// directory (the scratch stays).
 func TestWholeSuiteMakesItsScratchInTheJobsScratch(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
@@ -161,9 +162,8 @@ func TestWholeSuiteMakesItsScratchInTheJobsScratch(test *testing.T) {
 	variables[steward.VariableRunReason] = string(report.RunReasonIntegrate)
 	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	variables[jobScratchVariable] = jobScratch
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest,
-		Run: tests(fixture.block, jobScratchAt(jobScratch), noKeys)}
-	run := fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
+	steps := suiteSteps(planned(fixture.block, jobScratchAt(jobScratch), everyPackageReused))
+	run := fixture.made.VerifyGiven(append(steps, passes), variables, gate_fixture.Given{Tools: tools})
 	if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" || len(asked.Arguments) < 5 {
 		test.Fatalf("verify exited %d with %q having asked bash for %q, want 0, Tests Passed and the suite run\n%s",
 			run.ExitCode, endedOf(run), asked.Arguments, run.Said())

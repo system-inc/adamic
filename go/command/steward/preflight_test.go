@@ -419,7 +419,7 @@ func TestVerifyHoldsBoxPlanRenamesAndRecordsInPreflight(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
-	project, projectError := projectAt(root)
+	project, projectError := projectAt(root, whole_suite.NewSuite(whole_suite.Block))
 	if projectError != nil {
 		test.Fatal(projectError)
 	}
