@@ -85,7 +85,13 @@ func (walk *callerPartWalk) relate(from, to *checker.Type) *callerPart {
 		}
 		return &callerPart{source: from, target: to}
 	}
+	if from.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 {
+		// Nothing is read from undefined or null, so it gives no part. An implementation that may return one behind an
+		// overload that promises an object is the overload rule's to judge.
+		return nil
+	}
 	if from.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+		// A primitive's own members can fill a part: 'hello' is a { readonly length: T['v'] } to tsc.
 		return &callerPart{source: from, target: to}
 	}
 	enteredFrom, leaveFrom := walk.givenNesting.enter(from)
@@ -210,6 +216,18 @@ func (walk *callerPartWalk) members(from, to *checker.Type) *callerPart {
 			kind,
 		), lowering.checker.GetSignaturesOfType(to, kind)
 		if len(promised) == 0 || len(given) == 0 {
+			continue
+		}
+		if len(given) == 1 {
+			// One function seen as an overload set is called as each of them.
+			for _, slot := range promised {
+				if libraryGeneric(slot) {
+					continue
+				}
+				if found := walk.signature(given[0], slot); found != nil {
+					return found
+				}
+			}
 			continue
 		}
 		if len(given) != len(promised) {

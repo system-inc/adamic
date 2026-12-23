@@ -329,8 +329,7 @@ func (lowering *lowering) judgeBoundObject(literal *ast.Node, target *checker.Ty
 			continue
 		}
 		taken = true
-		properties := literal.AsObjectLiteralExpression().Properties.Nodes
-		for index, property := range properties {
+		for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
 			if property.Kind == ast.KindSpreadAssignment {
 				spread := property.AsSpreadAssignment().Expression
 				if ast.SkipParentheses(spread).Kind == ast.KindObjectLiteralExpression {
@@ -344,12 +343,7 @@ func (lowering *lowering) judgeBoundObject(literal *ast.Node, target *checker.Ty
 					}
 					continue
 				}
-				skip := map[string]bool{}
-				for _, after := range properties[index+1:] {
-					if after.Name() != nil && after.Name().Kind != ast.KindComputedPropertyName {
-						skip[after.Name().Text()] = true
-					}
-				}
+				skip := lowering.literalKeysAfter(property)
 				from := lowering.checker.GetTypeAtLocation(spread)
 				if found := lowering.widenedProperties(
 					from,

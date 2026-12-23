@@ -258,7 +258,8 @@ func (lowering *lowering) callerPartOverload(overload *ast.Node) error {
 // something the caller's type can't hold there. tsc types { ...from, v: 4660 } as T & { v: number }, which it takes
 // as a T, so a caller that bound T to { readonly v: string } would read 4660 as one. It's asked of each instance,
 // whose type argument says what the field holds, so a field the caller's type doesn't have, or has as wide as what's
-// written, lowers as it did. The caller's own value written back (v: from.v) fits by what it's read from.
+// written, lowers as it did, and a name that can't be read stops. The caller's own value written back (v: from.v)
+// fits by what it's read from.
 func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 	if lowering.typeMapper == nil {
 		return nil
@@ -274,13 +275,14 @@ func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 			}
 			continue
 		}
-		name, known := lowering.methodName(property)
-		if caller == nil || !known {
+		if caller == nil {
 			continue
 		}
-		held := lowering.checker.GetPropertyOfType(caller, name)
-		if held == nil {
-			continue
+		name, readable := lowering.literalMemberKey(property)
+		if !readable {
+			return lowering.notYet(property, "a computed name written over a "+
+				lowering.checker.TypeToString(spread)+
+				"'s own fields, which may be one this caller's type holds otherwise")
 		}
 		written := property
 		if property.Kind == ast.KindPropertyAssignment {
@@ -288,26 +290,46 @@ func (lowering *lowering) callerPartSpread(literal *ast.Node) error {
 		} else if property.Kind == ast.KindShorthandPropertyAssignment {
 			written = property.Name()
 		}
-		given, promised := lowering.concrete(
-			lowering.checker.GetTypeAtLocation(written),
-		), lowering.checker.GetTypeOfSymbol(held)
-		if lowering.checker.IsTypeAssignableTo(given, promised) {
-			continue
+		given := lowering.concrete(lowering.checker.GetTypeAtLocation(written))
+		for _, promised := range lowering.callerHolds(caller, name) {
+			if lowering.enumAssignable(given, promised) && lowering.checker.IsTypeAssignableTo(given, promised) {
+				continue
+			}
+			if part := lowering.callerPartNamed(spread, name); part != nil && ast.IsExpression(written) &&
+				lowering.newCallerPartWalk().value(written, part) == nil {
+				break
+			}
+			return lowering.notYet(property, "a field "+
+				name+
+				" of type "+
+				lowering.checker.TypeToString(given)+
+				" written over a "+
+				lowering.checker.TypeToString(spread)+
+				"'s own, which this caller's type holds as "+
+				lowering.checker.TypeToString(promised))
 		}
-		if part := lowering.callerPartNamed(spread, name); part != nil && ast.IsExpression(written) &&
-			lowering.newCallerPartWalk().value(written, part) == nil {
-			continue
-		}
-		return lowering.notYet(property, "a field "+
-			name+
-			" of type "+
-			lowering.checker.TypeToString(given)+
-			" written over a "+
-			lowering.checker.TypeToString(spread)+
-			"'s own, which this caller's type holds as "+
-			lowering.checker.TypeToString(promised))
 	}
 	return nil
+}
+
+// callerHolds is each type a caller's value may hold at a name: each member of a union by itself, since the union's
+// own property is only one every member has, and an index signature's value where no property has the name.
+func (lowering *lowering) callerHolds(caller *checker.Type, name string) []*checker.Type {
+	members := []*checker.Type{caller}
+	if caller.Flags()&checker.TypeFlagsUnion != 0 {
+		members = caller.Types()
+	}
+	var held []*checker.Type
+	for _, member := range members {
+		if property := lowering.checker.GetPropertyOfType(member, name); property != nil {
+			held = append(held, lowering.checker.GetTypeOfSymbol(property))
+			continue
+		}
+		for _, index := range lowering.checker.GetIndexInfosOfType(member) {
+			held = append(held, index.ValueType())
+		}
+	}
+	return held
 }
 
 // callerPartCount judges ++ and --, which store a number they made.
