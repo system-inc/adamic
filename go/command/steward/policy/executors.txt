@@ -659,10 +659,10 @@ reads go/tests/cohere_settings tsconfig.json
 reads go/tests/helpers/corpus_files .gitignore
 reads go/tests/helpers/tracked .gitignore
 reads go/tests/oracle Adamic.md
-reads go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.a
-reads go/tests/oracle adamic/language/adapt/48-memoize/a.a
-reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
-reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
+reads go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.ts
+reads go/tests/oracle adamic/language/adapt/48-memoize/a.ts
+reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.ts
+reads go/tests/oracle adamic/language/adapt/48-memoize/b.ts
 reads go/tests/oracle adamic/language/api/package-lock.json
 reads go/tests/oracle dedication/dedication.a
 reads go/tests/oracle go.work

@@ -16,7 +16,7 @@ import (
 // Keep its actual selector output explicit instead of calling these trees.
 func TestProgramRegionHost14MemberSites(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../tests/typescript/fixtures/host/14_getCurrentDirectory.a")
+	path, absolutePathError := filepath.Abs("../../tests/typescript/fixtures/host/14_getCurrentDirectory.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
