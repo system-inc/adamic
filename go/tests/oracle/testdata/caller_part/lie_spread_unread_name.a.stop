@@ -1,0 +1,1 @@
+Refused 2:23 a write into a record with declared properties through a key that is not one literal, of a value a declared property it can land under cannot take (4660 written into T & { [x: string]: number; } by name: v is declared string | number)
