@@ -1,0 +1,14 @@
+# Path-keyed watches: the plants of its test
+
+Each row's patch changes the adapter and leaves the whole apply passing. Verify's Mutants step runs a row by its name,
+`adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/test.mutants.md:<row>`, and each row makes a
+scratch of its own, since both copy the TypeScript source there.
+
+- `unchecked-key` proves the guard: a local map keyed by `string` is no longer refused.
+- `readonly-map` proves the output check: the harness passes this member to a mutable `Map` parameter, so a
+  `ReadonlyMap` breaks its build.
+
+| Mutant        | Edit                                                           | Patch                                                                                           | Red                               | Run                                                                                                                                                                                                                                                                                                                                                                                |
+|---------------|----------------------------------------------------------------|-------------------------------------------------------------------------------------------------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| unchecked-key | Takes the adapter's guard on the local map's key away          | `adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/mutants/unchecked-key.patch` | `TestPathKeyedWatches/refusal_a`  | `LOOM_JOB_SCRATCH=$(mktemp -d) && export LOOM_JOB_SCRATCH && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api && sandboxed_typescript_source && tree=$(mktemp -d)/tree && bash adamic/language/apply.sh "$tree" && NODE_PATH="$PWD/adamic/language/api/node_modules" node adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/test.cjs "$tree"` |
+| readonly-map  | Writes the member as a `ReadonlyMap`, the adapter's first form | `adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/mutants/readonly-map.patch`  | `TestPathKeyedWatches/after_type` | `LOOM_JOB_SCRATCH=$(mktemp -d) && export LOOM_JOB_SCRATCH && source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api && sandboxed_typescript_source && tree=$(mktemp -d)/tree && bash adamic/language/apply.sh "$tree" && NODE_PATH="$PWD/adamic/language/api/node_modules" node adamic/language/adapt/99-seats-k8ed1f2-cause32-path-keyed-watches/test.cjs "$tree"` |
