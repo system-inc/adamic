@@ -10,6 +10,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // ADAMIC_PROGRAM_REGION only ever refuses an archive's request and never changes its bytes: set, every variant's
@@ -153,10 +154,9 @@ func fakeWasiSdk(test *testing.T) string {
 		test.Fatal(createDirectoryError)
 	}
 	clang := "#!/bin/sh\nfor argument in \"$@\"; do\n\tif [ \"$argument\" = --version ]; then\n\t\techo 'clang version 20.1.8-wasi-sdk (a stand-in)'\n\t\texit 0\n\tfi\ndone\n"
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		filepath.Join(installation, "bin", "clang"),
 		[]byte(clang),
-		0o755,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

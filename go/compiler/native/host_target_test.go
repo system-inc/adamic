@@ -9,6 +9,7 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
@@ -24,10 +25,9 @@ func TestWasiHostTargetRefusals(test *testing.T) {
 	if createDirectoryError := os.MkdirAll(filepath.Join(sdk, "bin"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if writeError := os.WriteFile(
+	if writeError := child_guard.WriteProgram(
 		filepath.Join(sdk, "bin", "clang"),
 		[]byte("#!/bin/sh\necho 'clang version 20.1.8-wasi-sdk (a stand-in)'\n"),
-		0o755,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

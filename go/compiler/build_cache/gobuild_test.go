@@ -276,9 +276,7 @@ func TestGoBuildKeysTheSameTreeTheSameFromAnyMachine(test *testing.T) {
 		" \"$@\" | sed -E 's/\"GOVERSION\": \"[^\"]*\"/\"GOVERSION\": \"go1.99.0\"/'; exit 0 ;;\nesac\nexec " +
 		real +
 		" \"$@\"\n"
-	if writeError := os.WriteFile(fake, []byte(script), 0o755); writeError != nil {
-		test.Fatal(writeError)
-	}
+	writeExecutable(test, fake, script)
 	test.Setenv("ADAMIC_TOOLS", filepath.Dir(standIn))
 	forget := func() { tools.Range(func(name, _ any) bool { tools.Delete(name); return true }) }
 	forget()

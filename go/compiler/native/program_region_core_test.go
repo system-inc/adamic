@@ -156,7 +156,7 @@ func programRegionCoreUnit(test *testing.T, index int) {
 			if readError != nil {
 				return readError
 			}
-			return os.WriteFile(output, data, 0o755)
+			return child_guard.WriteProgram(output, data)
 		}); report != "" {
 			test.Fatal(report)
 		}
@@ -165,7 +165,7 @@ func programRegionCoreUnit(test *testing.T, index int) {
 			if readError != nil {
 				return readError
 			}
-			return os.WriteFile(output, data, 0o755)
+			return child_guard.WriteProgram(output, data)
 		}); report != "" {
 			test.Fatal(report)
 		}

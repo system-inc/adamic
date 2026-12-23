@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // Each key test changes one input of a unit's compile alone and asserts its key moves, and where a compile is cheap
@@ -76,6 +77,17 @@ func writeUnitKeyFile(test *testing.T, path string, contents string) {
 		test.Fatal(createDirectoryError)
 	}
 	if writeError := os.WriteFile(path, []byte(contents), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+}
+
+// writeUnitKeyProgram writes a program this process will run, and the directories it lies in.
+func writeUnitKeyProgram(test *testing.T, path string, contents []byte) {
+	test.Helper()
+	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
+	}
+	if writeError := child_guard.WriteProgram(path, contents); writeError != nil {
 		test.Fatal(writeError)
 	}
 }
@@ -527,10 +539,7 @@ func copyUnitKeyProgram(test *testing.T, directory string, compiler string) stri
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	writeUnitKeyFile(test, copied, string(contents))
-	if changeModeError := os.Chmod(copied, 0o755); changeModeError != nil {
-		test.Fatal(changeModeError)
-	}
+	writeUnitKeyProgram(test, copied, contents)
 	return copied
 }
 
@@ -584,10 +593,7 @@ func TestUnitKeyHoldsClangsBuild(test *testing.T) {
 		test.Fatal("a config file written beside a link to clang left the key")
 	}
 	script := filepath.Join(root, "script", "clang")
-	writeUnitKeyFile(test, script, fmt.Sprintf("#!/bin/sh\nexec '%s' \"$@\"\n", compiler))
-	if changeModeError := os.Chmod(script, 0o755); changeModeError != nil {
-		test.Fatal(changeModeError)
-	}
+	writeUnitKeyProgram(test, script, []byte(fmt.Sprintf("#!/bin/sh\nexec '%s' \"$@\"\n", compiler)))
 	if _, newUnitKeyingError := newUnitKeying(
 		unitFirst,
 		common,
