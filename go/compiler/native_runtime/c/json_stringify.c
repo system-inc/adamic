@@ -116,6 +116,10 @@ static json_scalar scalar(adamic_value value, const adamic_json_schema *schema, 
 		adamic_maybe_number number = adamic_maybe_number_unpack(value.number);
 		kind = number.present ? adamic_json_number : adamic_json_undefined;
 		value.number = number.number;
+	} else if (kind == adamic_json_boolean) {
+		// A copy keeps the shape it was made with, so a slot described as a boolean can hold undefined's byte, written
+		// through a wider type (#c667tnx). It's asked before the byte is ever loaded as a bool.
+		if (!adamic_maybe_boolean_unpack(value.maybe_boolean).present) { kind = adamic_json_undefined; }
 	} else if (kind == adamic_json_union || kind == adamic_json_maybe_boolean) {
 		adamic_heap *reference = value.reference;
 		if (reference == &adamic_null) { kind = adamic_json_null; }
