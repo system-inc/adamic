@@ -37,12 +37,6 @@ console.log(String(c.v));
 	{name: "number", source: heldFieldCopy + `c.v = 7;
 console.log(String(c.v));
 `},
-	{name: "keyed", source: heldFieldCopy + `c['v'] = 'x';
-console.log(String(c.v));
-`},
-	{name: "destructuring", source: heldFieldCopy + `[c.v] = ['x'];
-console.log(String(c.v));
-`},
 	{name: "loop", source: heldFieldCopy + `let n = 0;
 while (n < 3) {
 	c.v = n % 2 === 0 ? 's' + String(n) : n;
@@ -64,12 +58,21 @@ console.log(String(c.v));
 	{name: "nullish", source: heldFieldGone + `c.v ??= 5;
 console.log(String(c.v));
 `},
-	{name: "compound", read: true, source: heldFieldCopy + `c.v += '!';
-console.log(String(c.v));
-`},
 	{name: "and", read: true, source: heldFieldCopy + `c.v &&= 'x';
 console.log(String(c.v));
 `},
+}
+
+// heldFieldWriteRefused are the roads into a slot held another way that lowering stops before the write is made, each
+// with what it says. A road lowering learns fails here, so that the question is asked of it on purpose.
+var heldFieldWriteRefused = []struct{ name, source, words string }{
+	{"keyed", heldFieldCopy + "c['v'] = 'x';\n", "a string-key field write requiring representation conversion"},
+	{
+		"destructuring",
+		heldFieldCopy + "[c.v] = ['x'];\n",
+		"assigning to a PropertyAccessExpression in a destructuring assignment",
+	},
+	{"compound", heldFieldCopy + "c.v += '!';\n", "a union of differently held members and a string"},
 }
 
 // heldFieldFlag is an object that holds v as a boolean.
@@ -89,7 +92,7 @@ copy.v ||= true;
 console.log(String(copy.v) + String(one.v));
 `},
 	{"optional boolean of a class", `class Flag { v: boolean = true; }
-const copy: { v?: boolean } = new Flag();
+const copy: { v?: boolean } = { ...new Flag() };
 copy.v = false;
 console.log(String(copy.v));
 `},
@@ -115,9 +118,9 @@ const copy = { ...base };
 copy.v = 5;
 console.log(String(copy.v) + String(held.v));
 `},
-	{"class", `class Box { v: string | number = 'a'; set(to: string | number): void { this.v = to; } }
+	{"class", `class Box { v: string = 'a'; set(to: string): void { this.v = to; } }
 const box = new Box();
-box.set(2);
+box.set('b');
 console.log(String(box.v) + String(held.v));
 `},
 }
@@ -140,6 +143,22 @@ func TestAFieldHeldAnotherWayIsNotWritten(test *testing.T) {
 	}
 }
 
+// A road lowering refuses never reaches the slot. Mutant: lowering learns one, and it is no longer refused here.
+func TestAFieldHeldAnotherWayIsRefusedOnSomeRoads(test *testing.T) {
+	test.Parallel()
+	for _, refusal := range heldFieldWriteRefused {
+		for _, extension := range []string{".ts", ".a"} {
+			test.Run(refusal.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, loweredError := lowered(test, heldFieldPath(test, extension, refusal.source))
+				if loweredError == nil || !strings.Contains(loweredError.Error(), refusal.words) {
+					test.Fatalf("Lower: %v", loweredError)
+				}
+			})
+		}
+	}
+}
+
 // The question lets through every write it shouldn't stop.
 func TestAFieldHeldAsWrittenIsWritten(test *testing.T) {
 	test.Parallel()
@@ -157,12 +176,13 @@ func TestAFieldHeldAsWrittenIsWritten(test *testing.T) {
 func TestAFieldHeldOneWayIsWrittenAsBefore(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	source := `type Held = { word: string; count: number; on: boolean };
-const held: Held = { word: 'w', count: 1, on: true };
-held.word = 'x';
-held.count += 2;
-held.on = false;
-console.log(held.word + String(held.count) + String(held.on));
+	// Names no shape of the runtime's holds.
+	source := `type Held = { heldWord: string; heldCount: number; heldFlag: boolean };
+const held: Held = { heldWord: 'w', heldCount: 1, heldFlag: true };
+held.heldWord = 'x';
+held.heldCount += 2;
+held.heldFlag = false;
+console.log(held.heldWord + String(held.heldCount) + String(held.heldFlag));
 `
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
