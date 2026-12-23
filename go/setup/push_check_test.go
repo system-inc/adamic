@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// pushChecked is what push-check.sh said and ended with, over a repository of the test's own.
+// pushChecked is what push-check.sh said and ended with, over a repository of the test's own, and this line is one too long.
 type pushChecked struct {
 	said, code, main string
 }
