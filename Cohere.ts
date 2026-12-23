@@ -477,6 +477,7 @@ export default {
                 'adamic/no-ambient-declarations': 'off',
                 'adamic/no-cross-enum-narrowing': 'off',
                 'adamic/no-definite-assignment': 'off',
+                'adamic/no-indexed-access-write': 'off',
                 'adamic/no-optional-widening': 'off',
                 'adamic/no-type-predicate': 'off',
                 'adamic/no-unchecked-cast': 'off',

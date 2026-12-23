@@ -611,6 +611,10 @@ type lowering struct {
 	nodeHostViews   map[nodeHostViewKey]string
 	nodeHostHolders map[*checker.Type]bool
 
+	// callerPartHolders is whether a value of each type can hold a caller's part, T[K] over a type parameter
+	// (holdsCallerPart).
+	callerPartHolders map[*checker.Type]bool
+
 	// hostBindingViewTypes, once hostBindingViewsKnown, is each Provided host binding's declared type's
 	// symbol by its model export's type, which nodeHostObject judges it as (lowering_host_bindings.go).
 	hostBindingViewTypes  map[*ast.Symbol]*checker.Type
