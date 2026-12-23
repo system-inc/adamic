@@ -14,15 +14,9 @@ import (
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
-// Request shares the owner's exact key and offline builder with BuiltElsewhere readers.
-func Request(test testing.TB, repository string) (build_cache.Inputs, func(string) error) {
+// pinned is the upstream commit the corpus is taken from, as the tree at repository pins it.
+func pinned(test testing.TB, repository string) string {
 	test.Helper()
-	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
-	if source == "" {
-		test.Fatal(
-			"ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout; Program sources never fetch",
-		)
-	}
 	data, readError := os.ReadFile(filepath.Join(repository, "adamic/language/source.json"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -33,18 +27,38 @@ func Request(test testing.TB, repository string) (build_cache.Inputs, func(strin
 	if decodeError := json.Unmarshal(data, &pin); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	inputs := build_cache.Inputs{
+	return pin.Commit
+}
+
+// Inputs key the corpus, for a product whose build reads it to hold (build_cache.HoldingProducts). They name the pin
+// and never where the checkout is, so a reader needs none.
+func Inputs(test testing.TB, repository string) build_cache.Inputs {
+	test.Helper()
+	return build_cache.Inputs{
 		Name: "program-tsc-source",
 		Files: []string{
 			"adamic/language/source.json",
 			"go/internal/program_source",
 			"go/tests/oracle/testdata/program_region/parse_manifest.json",
 		},
-		Flags:     []string{"typescript " + pin.Commit},
+		Flags:     []string{"typescript " + pinned(test, repository)},
 		Toolchain: []string{build_cache.Tool("git", "--version"), build_cache.Tool("node", "--version")},
 	}
+}
+
+// Request shares the owner's exact key and offline builder with BuiltElsewhere readers.
+func Request(test testing.TB, repository string) (build_cache.Inputs, func(string) error) {
+	test.Helper()
+	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
+	if source == "" {
+		test.Fatal(
+			"ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout; Program sources never fetch",
+		)
+	}
+	commit := pinned(test, repository)
+	inputs := Inputs(test, repository)
 	return inputs, func(directory string) error {
-		files, pinnedFilesError := build_cache.PinnedFiles(source, inputs, pin.Commit, "Program compiler", func(
+		files, pinnedFilesError := build_cache.PinnedFiles(source, inputs, commit, "Program compiler", func(
 			path string,
 		) bool {
 			return strings.HasPrefix(path, "src/compiler/") || path == "scripts/processDiagnosticMessages.mjs"
@@ -82,7 +96,7 @@ func Request(test testing.TB, repository string) (build_cache.Inputs, func(strin
 		if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 			return decodeError
 		}
-		if manifest.Commit != pin.Commit || len(manifest.Files) != 77 {
+		if manifest.Commit != commit || len(manifest.Files) != 77 {
 			return fmt.Errorf("wrong Program parse corpus: commit %s, %d files", manifest.Commit, len(manifest.Files))
 		}
 		for _, file := range manifest.Files {
