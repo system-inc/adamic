@@ -42,8 +42,9 @@ import (
 // A binding makes no slot and no view, so the registry's representation stops don't run at one, but for
 // storage: the body's own sites judge a T by its constraint, so a type argument stored otherwise than its
 // constraint, a fixed object bound to a record constraint, stops at the binding (boundRecordStorage,
-// #mez92e7). Declared keys at a binding are the declared-key rule's, which judges every binding
-// typeArgumentBindings finds in .a first (1975); .ts keeps the checked read.
+// #mez92e7). How a type argument stores its fields and its elements is judged where its instance is lowered, with
+// both types concrete (typeArgumentsHeldOtherwise). Declared keys at a binding are the declared-key rule's, which
+// judges every binding typeArgumentBindings finds in .a first (1975); .ts keeps the checked read.
 //
 // The library exemption: a type parameter the library or the prelude declares isn't judged here. Its
 // generic's body is the runtime's own, not a generic body Adamic proves once under the constraint, so the
