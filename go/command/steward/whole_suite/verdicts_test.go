@@ -165,7 +165,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 }
 
 // A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
-// for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
+// for its package, under its key and from a landing, it reuses none, runs every package, and says why in one line;
 // its writes are still an Integrate's, so having passed whole it writes the pass of every package it ran, each naming
 // the merge, and counts no reuse. The same merge with the replay a runner gives by default reuses the pass. Mutants:
 // the replay check dropped (the None merge reuses the pass, and its package leaves the run); a None merge that writes
@@ -358,8 +358,8 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 		warmLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		warm := verifyWithVerdicts(fixture, warmLaid, report.RunReasonIntegrate, merge, tools)
 		if warm.ExitCode != 1 || len(findingsOf(warm, TestFailedRule)) != 2 ||
-			!strings.Contains(warm.StandardOutput, "isn't on main's first-parent line") {
-			test.Fatalf("the warm merge exited %d, want 1 with the library run, its pass from off main's line, and "+
+			!strings.Contains(warm.StandardOutput, "isn't on the list of main's landings") {
+			test.Fatalf("the warm merge exited %d, want 1 with the library run, its pass no landing's, and "+
 				"both packages' tests failed\n%s", warm.ExitCode, warm.Said())
 		}
 		if narrow := findingsOf(warm, KeyTooNarrowRule); len(narrow) != 0 ||
@@ -905,12 +905,13 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
 
 // Of the packages with a pass laid, a run that compares names with its seconds only the one a merge would reuse, and
 // says of every other what a merge says as it runs it: a held package, whose key may leave out what a product is built
-// from, one whose pass is from off main's line, and one whose pass can't be read. A package with none is said nowhere.
-// Mutants: a held package's pass said as reusable; one from off the line said so; a package with no pass named.
+// from, one whose pass no landing made, and one whose pass can't be read. A package with none is said nowhere. Without
+// a list of main's landings none can be told from another, and the run says that once and names no package. Mutants: a
+// held package's pass said as reusable; one no landing made said so; a package with no pass named.
 func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T) {
 	test.Parallel()
 	shared := emptyDirectory(test)
-	onLine, offLine := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	landed, unlanded := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	keys := map[string]keyedPackage{}
 	for index, name := range []string{"free", "held", "off", "torn", "none"} {
 		keys["standin/"+name] = keyedPackage{key: strings.Repeat(fmt.Sprint(index+1), 64), directory: "./" + name}
@@ -918,7 +919,7 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
 	held := keys["standin/held"]
 	held.held = []string{"held.go:7: an input that is a function result"}
 	keys["standin/held"] = held
-	for name, commit := range map[string]string{"free": onLine, "held": onLine, "off": offLine} {
+	for name, commit := range map[string]string{"free": landed, "held": landed, "off": unlanded} {
 		importPath := "standin/" + name
 		if writeError := writePass(shared, verdictPass{Key: keys[importPath].key, Package: importPath,
 			PassLine: "ok  \t" + importPath + "\t1.5s", Commit: commit}); writeError != nil {
@@ -936,9 +937,8 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
-		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, onLine: func(commit string) (bool, error) {
-			return commit == onLine, nil
-		}}, events)
+		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, landings: landingsHeld(landed)}, events)
+		sayLaid(stepContext, verdictPlan{keys: keys, compared: shared, unlisted: errors.New("no list is laid")}, events)
 		return nil
 	}}
 	run := verifyOnTheRoad(fixture, []steward.Step{step}, report.RunReasonIntegrate, merge, noTools(test))
@@ -949,11 +949,13 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
 		}
 	}
 	want := []string{
-		"standin/free has a pass laid, recorded at " + onLine + ", that a merge would reuse: 1.5 s of work, not of " +
+		"standin/free has a pass laid, recorded at " + landed + ", that a merge would reuse: 1.5 s of work, not of " +
 			"the merge's time",
 		"in a merge, standin/held runs: at 1 sites its tests give a product inputs the floor can't read",
-		"in a merge, standin/off runs: its pass is from " + offLine + ", which isn't on main's first-parent line",
+		"in a merge, standin/off runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
 		"in a merge, standin/torn runs: its pass in the shared view can't be read",
+		"which of the passes laid a merge would reuse can't be said, since none can be told to have landed on main: " +
+			"no list is laid",
 	}
 	if len(said) != len(want) || !slices.EqualFunc(said, want, strings.HasPrefix) {
 		test.Errorf("the run says\n%s\nwant lines that open\n%s", strings.Join(said, "\n"), strings.Join(want, "\n"))
@@ -961,18 +963,16 @@ func TestVerdictsOnlyAPassAMergeWouldReuseIsSaidToSaveItsSeconds(test *testing.T
 }
 
 // A merge reuses a pass only when it is there under the package's own key, reads whole, names that key and that
-// package, and comes from a fill on main's first-parent line from the base; every other pass runs its package, and a
-// pass that is there and can't be trusted is said. Mutants: a pass looked up by its package (the pass under another
-// key is reused); the key it names left unread (the pass naming another key is reused); the commit's line left unread
-// (the pass from off the line is reused); a line that can't be read taken as on it.
-func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
+// package, and its commit is one of main's landings; every other pass runs its package, and a pass that is there and
+// can't be trusted is said. Mutants: a pass looked up by its package (the pass under another key is reused); the key it
+// names left unread (the pass naming another key is reused); the landings unasked (the pass no landing made is reused).
+func TestVerdictsReuseOnlyAPassUnderTheKeyFromALanding(test *testing.T) {
 	test.Parallel()
 	const key = "1111111111111111111111111111111111111111111111111111111111111111"
 	const otherKey = "2222222222222222222222222222222222222222222222222222222222222222"
 	const onMain = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	const offMain = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	const passLine = "ok  \t" + libraryPackage + "\t0.004s"
-	const unreadable = "unreadable"
 	passOf := func(key string, importPath string, commit string) string {
 		encoded, encodeError := json.Marshal(verdictPass{Key: key, Package: importPath, PassLine: passLine,
 			Commit: commit})
@@ -984,27 +984,24 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
 	for _, row := range []struct {
 		name   string
 		files  map[string]string
-		line   string
 		reused bool
 		says   string
 	}{
-		{"a pass under its key from main's line", map[string]string{key: passOf(key, libraryPackage, onMain)}, "",
+		{"a pass under its key from a landing", map[string]string{key: passOf(key, libraryPackage, onMain)},
 			true, ""},
-		{"no pass", map[string]string{}, "", false, ""},
-		{"a pass under another key", map[string]string{otherKey: passOf(otherKey, libraryPackage, onMain)}, "",
+		{"no pass", map[string]string{}, false, ""},
+		{"a pass under another key", map[string]string{otherKey: passOf(otherKey, libraryPackage, onMain)},
 			false, ""},
-		{"a pass naming another key", map[string]string{key: passOf(otherKey, libraryPackage, onMain)}, "", false,
+		{"a pass naming another key", map[string]string{key: passOf(otherKey, libraryPackage, onMain)}, false,
 			"says the key " + otherKey},
-		{"a pass of another package", map[string]string{key: passOf(key, "standin/other", onMain)}, "", false,
+		{"a pass of another package", map[string]string{key: passOf(key, "standin/other", onMain)}, false,
 			"the package standin/other"},
-		{"a pass from off main's line", map[string]string{key: passOf(key, libraryPackage, offMain)}, "", false,
-			"isn't on main's first-parent line"},
-		{"a line that can't be read", map[string]string{key: passOf(key, libraryPackage, onMain)}, unreadable,
-			false, "the history answered nothing"},
-		{"a pass that isn't JSON", map[string]string{key: "ok"}, "", false, "can't be read"},
+		{"a pass no landing made", map[string]string{key: passOf(key, libraryPackage, offMain)}, false,
+			"isn't on the list of main's landings, which goes back from " + onMain + " to " + onMain},
+		{"a pass that isn't JSON", map[string]string{key: "ok"}, false, "can't be read"},
 		{"a pass with a field it doesn't know", map[string]string{key: strings.TrimSuffix(passOf(key,
-			libraryPackage, onMain), "}") + `,"seconds":3}`}, "", false, "unknown field"},
-		{"a pass whose commit is short", map[string]string{key: passOf(key, libraryPackage, onMain[:12])}, "",
+			libraryPackage, onMain), "}") + `,"seconds":3}`}, false, "unknown field"},
+		{"a pass whose commit is short", map[string]string{key: passOf(key, libraryPackage, onMain[:12])},
 			false, "isn't named whole"},
 	} {
 		shared := filepath.Join(test.TempDir(), "shared")
@@ -1017,14 +1014,8 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
 				test.Fatal(writeError)
 			}
 		}
-		onLine := func(commit string) (bool, error) {
-			if row.line == unreadable {
-				return false, errors.New("the history answered nothing")
-			}
-			return commit == onMain, nil
-		}
 		keys := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library"}}
-		reused, said := reusableOf(keys, shared, onLine)
+		reused, said := reusableOf(keys, shared, landingsHeld(onMain))
 		if row.reused != (len(reused) == 1) {
 			test.Errorf("%s: reused %+v, want reused %v", row.name, reused, row.reused)
 		}
@@ -1040,7 +1031,7 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
 }
 
 // A package a product input the floor can't read holds from reuse (unit_key's Result.Held) never reuses a pass, though
-// the pass is there under its key from main's line, and the step says why, naming the first such site; the same
+// the pass is there under its key from a landing, and the step says why, naming the first such site; the same
 // package held by nothing reuses it. Mutant: the reuse refusal dropped, and the held package reuses its pass.
 func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
 	test.Parallel()
@@ -1060,11 +1051,8 @@ func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
 		nil {
 		test.Fatal(writeError)
 	}
-	onLine := func(commit string) (bool, error) {
-		return commit == onMain, nil
-	}
 	held := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library", held: []string{site}}}
-	reused, said := reusableOf(held, shared, onLine)
+	reused, said := reusableOf(held, shared, landingsHeld(onMain))
 	if len(reused) != 0 {
 		test.Errorf("a held package reused %+v, want it to run", reused)
 	}
@@ -1073,34 +1061,8 @@ func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
 		test.Errorf("said %q, want one line saying the package reuses no pass, naming %q", said, site)
 	}
 	free := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library"}}
-	if reused, said := reusableOf(free, shared, onLine); len(reused) != 1 || len(said) != 0 {
+	if reused, said := reusableOf(free, shared, landingsHeld(onMain)); len(reused) != 1 || len(said) != 0 {
 		test.Errorf("the package held by nothing reused %+v and said %q, want its pass reused", reused, said)
-	}
-}
-
-// main's first-parent line from a base holds the base and each first parent below it, and never a commit a merge
-// brought in as its second parent. Mutant: the line read without --first-parent (the side branch's commit is on it).
-func TestVerdictsFirstParentLineHoldsMainsCommitsAlone(test *testing.T) {
-	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	first := made.Commit(map[string]string{"main.txt": "first\n"})
-	trunk := made.Git("rev-parse", "--abbrev-ref", "HEAD")
-	made.Git("checkout", "--quiet", "-b", "side")
-	side := made.Commit(map[string]string{"side.txt": "side\n"})
-	made.Git("checkout", "--quiet", trunk)
-	second := made.Commit(map[string]string{"main.txt": "second\n"})
-	made.Git("merge", "--quiet", "--no-ff", "--no-edit", "side")
-	base := made.Git("rev-parse", "HEAD")
-	onLine := firstParentLine(filepath.Join(made.Root, ".git"), base)
-	for commit, want := range map[string]bool{first: true, second: true, base: true, side: false} {
-		on, lineError := onLine(commit)
-		if lineError != nil || on != want {
-			test.Errorf("%s is on the line: %v (%v), want %v", commit, on, lineError, want)
-		}
-	}
-	if _, lineError := firstParentLine(filepath.Join(made.Root, ".git"), strings.Repeat("c", 40))(first); lineError ==
-		nil {
-		test.Error("a base the history doesn't hold read a line, want an error")
 	}
 }
 

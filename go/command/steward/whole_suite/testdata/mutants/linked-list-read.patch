@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/main_landings.go
++++ b/go/command/steward/whole_suite/main_landings.go
+@@ -59,7 +59,7 @@
+ 			"told to be its own", history, historySuffix)
+ 	}
+ 	path := filepath.Join(filepath.Dir(history), repository+landingsSuffix)
+-	information, statError := os.Lstat(path)
++	information, statError := os.Stat(path)
+ 	switch {
+ 	case errors.Is(statError, fs.ErrNotExist):
+ 		return mainLandings{}, fmt.Errorf("no list of main's landings is laid at %s", path)

@@ -1,0 +1,12 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -242,8 +242,7 @@
+ func planReuse(stepContext *steward.Context, plan verdictPlan, shared string, history string) verdictPlan {
+ 	landings, landingsError := readMainLandings(history)
+ 	if landingsError != nil {
+-		planSaid(stepContext, "every package runs, since no pass can be told to have landed on main: %v", landingsError)
+-		return plan
++		landings = mainLandings{}
+ 	}
+ 	reused, said := reusableOf(plan.keys, shared, landings)
+ 	for _, line := range said {

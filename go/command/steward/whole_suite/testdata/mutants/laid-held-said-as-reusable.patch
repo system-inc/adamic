@@ -1,16 +1,16 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -520,7 +520,12 @@
- 	if plan.compared == "" {
+@@ -528,7 +528,12 @@
+ 			"to have landed on main: %v", plan.unlisted)
  		return
  	}
--	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+-	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
 +	unheld := map[string]keyedPackage{}
 +	for importPath, keyed := range plan.keys {
 +		keyed.held = nil
 +		unheld[importPath] = keyed
 +	}
-+	reusable, said := reusableOf(unheld, plan.compared, plan.onLine)
++	reusable, said := reusableOf(unheld, plan.compared, plan.landings)
  	for _, each := range reusable {
  		saves := "it didn't end here"
  		if took, ended := events.tookPackages[each.importPath]; ended {

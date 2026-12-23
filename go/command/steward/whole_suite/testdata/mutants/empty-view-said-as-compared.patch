@@ -1,7 +1,7 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -224,7 +224,7 @@
- 		onLine = firstParentLine(history, *stepContext.BaseCommit())
+@@ -221,7 +221,7 @@
+ 		plan.commit = commit
  	}
  	if compares {
 -		if laid := laidPasses(keys, shared); laid > 0 {
