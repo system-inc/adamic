@@ -1,0 +1,11 @@
+--- a/go/command/steward/receipts/table.go
++++ b/go/command/steward/receipts/table.go
+@@ -129,7 +129,7 @@
+ // links than a path may, lands where it stopped, which is a link.
+ func (table *Table) Land(name string, last bool) landing {
+ 	found := landing{at: "."}
+-	waiting := strings.Split(name, "/")
++	waiting := strings.Split(path.Clean(name), "/")
+ 	for len(waiting) > 0 {
+ 		part := waiting[0]
+ 		waiting = waiting[1:]
