@@ -7,8 +7,11 @@ import (
 
 // wildcardRegExpProducers are tsc's two wildcard producers, each pinned by its file and its text's digest.
 var wildcardRegExpProducers = map[string]struct{ file, digest string }{
-	"getRegexFromPattern":    {"utilities.ts", "105331b7ee226acb2a986888ba27efdb8e95e186d424d20a023d53afe0360d2a"},
-	"getWildcardDirectories": {"commandLineParser.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
+	"getRegexFromPattern": {"utilities.ts", "105331b7ee226acb2a986888ba27efdb8e95e186d424d20a023d53afe0360d2a"},
+	"getWildcardDirectories": {
+		"commandLineParser.ts",
+		"6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7",
+	},
 }
 
 // wildcardRegExpSite is whether node is a new RegExp whose nearest function is one of the pinned producers.
@@ -53,14 +56,14 @@ func (lowering *lowering) wildcardRegExp(arguments []*ast.Node) (ir.Expression, 
 }
 
 func (lowering *lowering) wildcardRegExpFlags(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if flags, ok := lowering.constantPattern(node, 0); ok {
+	bare := ast.SkipParentheses(node)
+	if flags, ok := lowering.constantPattern(bare, 0); ok {
 		return flags == "" || flags == "i"
 	}
-	if node.Kind != ast.KindConditionalExpression {
+	if bare.Kind != ast.KindConditionalExpression {
 		return false
 	}
-	choice := node.AsConditionalExpression()
+	choice := bare.AsConditionalExpression()
 	yes, yesConstant := lowering.constantPattern(choice.WhenTrue, 0)
 	no, noConstant := lowering.constantPattern(choice.WhenFalse, 0)
 	return yesConstant && noConstant && (yes == "" || yes == "i") && (no == "" || no == "i")
