@@ -1,9 +1,9 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -521,6 +521,9 @@
+@@ -544,6 +544,9 @@
  		return
  	}
- 	reusable, said := reusableOf(plan.keys, plan.compared, plan.onLine)
+ 	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)
 +	for importPath := range plan.keys {
 +		reusable = append(reusable, reusedPackage{importPath: importPath})
 +	}
