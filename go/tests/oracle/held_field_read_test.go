@@ -134,16 +134,17 @@ func TestAFieldHeldBareIsNotFollowedAsAnAddress(test *testing.T) {
 			if got.exitCode != 70 || string(got.stdout) != pin.stdout || !stop.Match(got.stderr) {
 				test.Fatalf("native: %s", optionsBaseShown(got))
 			}
-			unguarded := filepath.Join(test.TempDir(), "unguarded")
+			directory := test.TempDir()
 			options := native_runtime.Options{Sanitize: true}
 			code := native.CWithOptions(program, native.EmitOptions{Options: options, UnguardedFieldReads: true})
 			if strings.Contains(code, "adamic_field_held_boxed(") {
 				test.Fatal("the mutant still holds the guard")
 			}
-			if buildError := native.Build(code, unguarded, options); buildError != nil {
+			if buildError := native.Build(code, filepath.Join(directory, "unguarded"), options); buildError != nil {
 				test.Fatal(buildError)
 			}
-			if mutant := execute(test, unguarded); mutant.exitCode == 70 && stop.Match(mutant.stderr) {
+			mutant := execute(test, filepath.Join(directory, "unguarded"))
+			if mutant.exitCode == 70 && stop.Match(mutant.stderr) {
 				test.Fatalf("without the guard it still stops the same way: %s", optionsBaseShown(mutant))
 			}
 		})
