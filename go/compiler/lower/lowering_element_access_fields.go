@@ -33,13 +33,16 @@ func (lowering *lowering) finiteElementRead(node *ast.Node, object ir.Expression
 	var read ir.Expression
 	for index, name := range names {
 		stored, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(fields[index]))
-		read = ir.Property{
+		property := ir.Property{
 			Object: heldObject,
 			Name:   name,
 			Of:     stored,
 			Absent: fields[index].Flags()&ast.SymbolFlagsOptional != 0,
 		}
-		read = fit(read, result)
+		if stored == ir.Union {
+			property.HeldWhere = lowering.program.Where(node)
+		}
+		read = fit(property, result)
 		if read.Type() != result {
 			return nil, lowering.notYet(node, "a computed field with differently represented alternatives")
 		}

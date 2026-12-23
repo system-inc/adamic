@@ -31,6 +31,17 @@ func (lowering *lowering) writeSite(receiver *ast.Node) int {
 	return len(lowering.writeSites)
 }
 
+// writeWheres is where each recorded write stands, by site less one, for ir.Program's WriteWheres.
+func (lowering *lowering) writeWheres() []string {
+	wheres := make([]string, len(lowering.writeSites))
+	for index, site := range lowering.writeSites {
+		if site.node != nil {
+			wheres[index] = lowering.program.Where(site.node)
+		}
+	}
+	return wheres
+}
+
 // writeSiteWhere is where a write lowering recorded with writeSite stands, its receiver's line and
 // column, or the file alone for a write with no recorded site (0, a dispatcher made for a read).
 func (lowering *lowering) writeSiteWhere(site int) string {

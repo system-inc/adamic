@@ -12,10 +12,11 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
-// runtimeNotYetStop is a run-time NotYet (#zhgxzjg, Adamic, Nov 2): an honest stop where a key or a
-// receiver can't be known before the read. It's no type lie, so it never sits among the negative
-// witnesses. Both backends stop with exit 70 and the entry's one allowlisted message after printing
-// exactly what Node printed so far, and Node, running the source, goes on to the end.
+// runtimeNotYetStop is a run-time NotYet (#zhgxzjg, Adamic, Nov 2): an honest stop where a key, a
+// receiver or how an object holds a field can't be known before the read. It's no type lie, so it never sits
+// among the negative witnesses. Both backends stop with exit 70 and the entry's one allowlisted message after
+// printing exactly what Node printed so far, and Node, running the source, goes on to the end. A form of
+// runtimeNotYetNativeForms is native's alone: the JavaScript backend answers it whole, as Node does.
 type runtimeNotYetStop struct {
 	Path        string `json:"path"`
 	RulingTask  string `json:"ruling_task"`
@@ -117,16 +118,40 @@ var runtimeNotYetKeyless = map[string]string{
 // runtimeNotYetKeylessPrefix is what every keyless message is said after.
 const runtimeNotYetKeylessPrefix = "adamic: panic: "
 
+// runtimeNotYetNativeForms is the closed allowlist of the stops native makes alone, each said as
+// "adamic: panic: <file>:<line>:<column>: <form> (reading 'key')", or (writing 'key') for a write's, and the ruling
+// that made it. The JavaScript backend holds one value one way, so it has nothing to stop at: its run must equal
+// Node's whole. A field held as a bare number or boolean, read through a wider type, is one (Adamic, Dec 23,
+// #nsg2vpm), and a field held another way, written through a wider type, the other (#20e582f), both lifted by
+// #wrgk8wr: the program is valid and Node is right, and how the object holds the field can't be known before then.
+var runtimeNotYetNativeForms = map[string]string{
+	ir.FieldHeldBareStop:    "#nsg2vpm",
+	ir.FieldHeldWrittenStop: "#20e582f",
+}
+
+// runtimeNotYetSitedMessage is a sited stop's whole stderr: the one anchored site, then the form and the key it
+// was reading or writing. The file is the display name relative to the entry's directory, never a machine's path.
+var runtimeNotYetSitedMessage = regexp.MustCompile(
+	`^adamic: panic: [^/\n:][^\n:]*\.(?:a|ts):[1-9][0-9]*:[1-9][0-9]*: (.+?) \((reading|writing) '[^\n]*'\)\n$`,
+)
+
 // taskReference is a task named as the lists name one, #id.
 var taskReference = regexp.MustCompile(`^#[0-9a-z]+$`)
 
 // runtimeNotYetForm is the allowlisted form the stop message says, with the ruling that made it, or
-// false: a keyed form of runtimeNotYetForms, a keyless conversion of runtimeNotYetConversions, or a
-// whole keyless message of runtimeNotYetKeyless, the message whole in both keyless cases. A compiler bug
-// said out loud never qualifies, even if its words were listed.
+// false: a sited form of runtimeNotYetNativeForms, a keyed form of runtimeNotYetForms, a keyless conversion of
+// runtimeNotYetConversions, or a whole keyless message of runtimeNotYetKeyless, the message whole in both
+// keyless cases. A compiler bug said out loud never qualifies, even if its words were listed.
 func runtimeNotYetForm(stderr string) (string, string, bool) {
 	if strings.Contains(stderr, "compiler bug") {
 		return "", "", false
+	}
+	if message := runtimeNotYetSitedMessage.FindStringSubmatch(stderr); message != nil {
+		// Only the write's form says it was writing.
+		ruling, allowed := runtimeNotYetNativeForms[message[1]]
+		if allowed && (message[2] == "writing") == (message[1] == ir.FieldHeldWrittenStop) {
+			return message[1], ruling, true
+		}
 	}
 	if message := runtimeNotYetMessage.FindStringSubmatch(stderr); message != nil {
 		ruling, allowed := runtimeNotYetForms[message[1]]
@@ -194,17 +219,24 @@ func readRuntimeNotYetStops(path string) (runtimeNotYetStopList, error) {
 
 // acceptsRuntimeNotYet says a run is the listed stop: Node runs the source to the end, exit 0, printing
 // more than the backends did, and each backend prints exactly Node's first bytes, then stops with exit 70
-// and the entry's whole message.
+// and the entry's whole message. Under a native-only form native does that, and JavaScript equals Node.
 func acceptsRuntimeNotYet(stop runtimeNotYetStop, node, javascript, native observation) bool {
 	if node.Error != "" || node.Exit != 0 {
 		return false
 	}
-	for _, backend := range []observation{javascript, native} {
+	stopping := []observation{javascript, native}
+	if form, _, allowed := runtimeNotYetForm(stop.Stderr); allowed && runtimeNotYetNativeForms[form] != "" {
+		if javascript.Error != "" || javascript.Exit != node.Exit || javascript.Stdout != node.Stdout {
+			return false
+		}
+		stopping = []observation{native}
+	}
+	for _, backend := range stopping {
 		if backend.Error != "" || backend.Exit != 70 || backend.Stderr != stop.Stderr {
 			return false
 		}
 	}
-	return javascript.Stdout == native.Stdout &&
+	return (len(stopping) == 1 || javascript.Stdout == native.Stdout) &&
 		strings.HasPrefix(node.Stdout, native.Stdout) &&
 		len(node.Stdout) > len(native.Stdout)
 }

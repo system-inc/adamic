@@ -1688,6 +1688,8 @@ func scanLowerWithElementKey(
 
 	// The base name only, so the same program emits the same C on every machine.
 	lowering.result.Source = filepath.Base(program.FileName(entry))
+	lowering.result.SourceDirectory = filepath.Dir(program.FileName(entry))
+	defer func() { lowering.result.WriteWheres = lowering.writeWheres() }()
 	// As lowerWithElementKey does: the program bit range types are held by, before any representation.
 	lowering.rangeArraysPresent()
 	modules, moduleOrderError := lowering.moduleOrder(entry)

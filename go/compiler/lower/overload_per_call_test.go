@@ -178,6 +178,8 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 	}
 	lowering.moduleFormat = ModuleFormatEcmaScript
 	lowering.result.Source = filepath.Base(program.FileName(entry))
+	lowering.result.SourceDirectory = filepath.Dir(program.FileName(entry))
+	defer func() { lowering.result.WriteWheres = lowering.writeWheres() }()
 	modules, moduleOrderError := lowering.moduleOrder(entry)
 	if moduleOrderError != nil {
 		test.Fatalf("moduleOrder: %v", moduleOrderError)

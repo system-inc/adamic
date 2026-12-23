@@ -267,6 +267,7 @@ func lowerWithElementKey(
 	defer func() { loweringError = lowering.hostMemberPending(lowering.regexpServedPending(loweringError)) }()
 	// The program hands back every trap the lowering recorded, wherever it returns (lowering_first_link_traps.go).
 	defer func() { lowering.result.Traps = lowering.traps }()
+	defer func() { lowering.result.WriteWheres = lowering.writeWheres() }()
 	lowering.debug = debug
 	lowering.moduleFormat = moduleFormat
 	lowering.firstLinkTraps = firstLinkTraps
@@ -277,6 +278,7 @@ func lowerWithElementKey(
 
 	// The base name only, so the same program emits the same C on every machine.
 	lowering.result.Source = filepath.Base(program.FileName(entry))
+	lowering.result.SourceDirectory = filepath.Dir(program.FileName(entry))
 	// Before any representation is asked, so a closed range type is held one way for the whole lowering
 	// (lowering_range_types.go).
 	lowering.rangeArraysPresent()

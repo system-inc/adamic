@@ -93,7 +93,13 @@ func (lowering *lowering) lowerUnionReferenceRead(
 	value := builder.read(
 		builder.declare(
 			"reference",
-			ir.Property{Object: held, Name: name, Of: ir.Union, Readiness: sourceExpression(node)},
+			ir.Property{
+				Object:    held,
+				Name:      name,
+				Of:        ir.Union,
+				Readiness: sourceExpression(node),
+				HeldWhere: lowering.program.Where(node),
+			},
 		),
 	)
 	kind := builder.read(builder.declare("kind", ir.UnknownKind{Value: value}))

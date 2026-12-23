@@ -67,6 +67,14 @@ type Program struct {
 	// Source is the entry file's base name, as written, for the header of what the backends emit.
 	Source string
 
+	// SourceDirectory is the entry's directory, as sites name it, and is never emitted: a stop's site is said
+	// relative to it, so the same program stops in the same words on every machine.
+	SourceDirectory string
+
+	// WriteWheres is where each write into a slot stands, file:line:column, by its IR node's Site less one, empty
+	// where lowering made the write without a node. A write's stop names it; nothing else is emitted from it.
+	WriteWheres []string
+
 	// MainModules preserves module boundaries after lowering concatenates Main.
 	MainModules []MainModule
 

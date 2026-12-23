@@ -7,7 +7,10 @@ type Property struct {
 	ViewTypeId         int
 	ViewReceiverTypeId int
 	ViewWhere          string
-	ViewOrdinary       bool
+	// HeldWhere is a union read's site, file:line:column, where no view names one, for native's stop
+	// (field_stops.go).
+	HeldWhere    string
+	ViewOrdinary bool
 
 	// View names a required field read whose presence, readiness and representation are checked.
 	View        string

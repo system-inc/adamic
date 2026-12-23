@@ -1956,6 +1956,53 @@ adamic_object *adamic_write_text_file(const adamic_string *path, const adamic_st
 // adamic_panic writes "adamic: panic: <message>" to stderr and exits 70 (EX_SOFTWARE).
 _Noreturn void adamic_panic(const char *message, size_t length);
 
+// adamic_field_bare_stop stops a field read held as a union that found a slot it can't follow: before is the
+// stop's site and words, and name the field it read.
+_Noreturn void adamic_field_bare_stop(const char *before, const char *name);
+
+// adamic_field_held_boxed is slot, object's field name read as a union, where the object holds that field as a
+// reference. A bare number or boolean, or a kind this doesn't know, stops: its bits aren't an address. A NULL
+// slot is an absent field or receiver, which the read takes as undefined.
+static inline adamic_value *adamic_field_held_boxed(const adamic_object *object, adamic_value *slot, const char *name, const char *before) {
+	if (slot == NULL) { return slot; }
+	// A static field may live in a parent class's object, whose shape is the one that says. The distance is
+	// unsigned, so a slot below an object's first is past its count too.
+	const adamic_object *owner = object;
+	while ((uintptr_t)slot - (uintptr_t)owner->slots >= owner->shape->count * sizeof *slot) {
+		if (owner->class == NULL || !owner->class->is_static || owner->class->static_parent == 0) {
+			adamic_field_bare_stop(before, name);
+		}
+		owner = owner->slots[owner->class->static_parent - 1].reference;
+	}
+	if (owner->shape->kinds == NULL || owner->shape->kinds[slot - owner->slots] != adamic_field_reference) {
+		adamic_field_bare_stop(before, name);
+	}
+	return slot;
+}
+
+// adamic_field_written_stop stops a field write into a slot the object holds another way: before is the stop's site
+// and words, and name the field it wrote.
+_Noreturn void adamic_field_written_stop(const char *before, const char *name);
+
+// adamic_field_held_written is slot, object's field name about to take a value of kind, where the object holds that
+// field as that kind or as also, which the value fits too (kind again where it fits no other). Any other stops before
+// the store: it would let go of bits that aren't an address, or leave bits where an address is followed. A NULL slot
+// stores nothing and is left to the write that found it.
+static inline adamic_value *adamic_field_held_written(const adamic_object *object, adamic_value *slot, adamic_field_kind kind, adamic_field_kind also, const char *name, const char *before) {
+	if (slot == NULL) { return slot; }
+	const adamic_object *owner = object;
+	while ((uintptr_t)slot - (uintptr_t)owner->slots >= owner->shape->count * sizeof *slot) {
+		if (owner->class == NULL || !owner->class->is_static || owner->class->static_parent == 0) {
+			adamic_field_written_stop(before, name);
+		}
+		owner = owner->slots[owner->class->static_parent - 1].reference;
+	}
+	if (owner->shape->kinds == NULL || (owner->shape->kinds[slot - owner->slots] != kind && owner->shape->kinds[slot - owner->slots] != also)) {
+		adamic_field_written_stop(before, name);
+	}
+	return slot;
+}
+
 // adamic_first_link_trap writes "adamic: first-link trap: <message>" to stderr and exits 75 (EX_TEMPFAIL):
 // the program reached a unit a first-link lowering couldn't lower (lower's Options.FirstLinkTraps), so its
 // run is never a pass.

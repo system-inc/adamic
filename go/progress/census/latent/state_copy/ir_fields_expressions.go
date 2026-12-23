@@ -699,6 +699,11 @@ var irExpressionFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"Property.HeldWhere": {
+		"string",
+		copiedIr,
+		"scalar or aggregate of immutable values; assignment owns its entire value",
+	},
 	"Property.ViewOrdinary": {
 		"bool",
 		copiedIr,

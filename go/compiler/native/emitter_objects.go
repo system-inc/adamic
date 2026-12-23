@@ -512,6 +512,7 @@ func (nativeEmitter *emitter) shapeWith(fieldNames []string, fieldTypes []ir.Typ
 		references = append(references, strconv.FormatBool(fieldTypes[index].IsReference()))
 		storage = append(storage, fieldStorageKind(fieldTypes[index]))
 	}
+	nativeEmitter.noteHeldFields(fieldNames, fieldTypes)
 	fields := fieldNames
 	layout := storage
 	if nativeEmitter.dynamicProperties() {

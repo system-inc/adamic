@@ -152,6 +152,11 @@ var irProgramFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"Binding.Where": {
+		"string",
+		copiedIr,
+		"scalar or aggregate of immutable values; assignment owns its entire value",
+	},
 	"Block.Body": {
 		"[]Statement",
 		deepIr,
@@ -1096,6 +1101,16 @@ var irProgramFields = map[string]irFieldPolicy{
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
+	},
+	"Program.SourceDirectory": {
+		"string",
+		copiedIr,
+		"scalar or aggregate of immutable values; assignment owns its entire value",
+	},
+	"Program.WriteWheres": {
+		"[]string",
+		deepIr,
+		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"Program.MainModules": {
 		"[]MainModule",
