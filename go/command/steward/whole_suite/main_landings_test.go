@@ -1,6 +1,7 @@
 package whole_suite
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -167,9 +168,10 @@ func TestOnlyAPlainFileBesideTheHistoryIsAList(test *testing.T) {
 }
 
 // A merge takes a pass whose commit is on the list, though its own history doesn't reach that commit, and runs the
-// package of one that isn't. Without a list it reuses none, says why once and names no package, and says it hasn't
-// looked, so it counts no reuse. Mutant: a list that isn't there passed over (each package is said to run by itself,
-// and the merge counts none reused of those it looked at).
+// package of one that isn't. Without a list it reuses none, says why once and names no package, and counts no reuse,
+// since it hasn't looked: it reports why in a PassesUnread Finding, which fails nothing, and a run that reuses nothing
+// anyway, only comparing, makes none. Mutants: a list that isn't there passed over (each package is said to run by
+// itself, and the merge counts none reused of those it looked at); the Finding left out.
 func TestAMergeReusesByTheListAlone(test *testing.T) {
 	test.Parallel()
 	shared := emptyDirectory(test)
@@ -185,21 +187,23 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 		}
 	}
 	listed := layList(test, "standin.git", landingsText("standin", []string{landingNamed(9), landed}))
+	bothCounts := []string{"Tests PackagesReused 1", "Tests PackagesKeyed 2"}
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	for _, row := range []struct {
 		name    string
 		history string
 		reused  []string
-		looked  bool
+		counted []string
+		unread  int
 		said    []string
 	}{
-		{"with the list", listed, []string{libraryPackage}, true, []string{
+		{"with the list", listed, []string{libraryPackage}, bothCounts, 0, []string{
 			otherImportPath + " runs: its pass is from " + unlanded + ", which isn't on the list of main's landings",
 			libraryPackage + " reuses its pass recorded at " + landed,
 			"1 of the 2 packages keyed reuse a pass recorded on main",
 		}},
-		{"without one", filepath.Join(test.TempDir(), "standin"+historySuffix), []string{}, false, []string{
+		{"without one", filepath.Join(test.TempDir(), "standin"+historySuffix), []string{}, []string{}, 1, []string{
 			"every package runs, since no pass can be told to have landed on main: no list of main's landings is laid",
 		}},
 	} {
@@ -208,7 +212,14 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 			plan = planReuse(stepContext, verdictPlan{keys: keys}, shared, row.history)
 			return nil
 		}
-		steps := []steward.Step{{Name: ProductsName, Phase: report.PhaseTest, Run: planning}}
+		counting := func(stepContext *steward.Context) error {
+			compares := verdictPlan{keys: keys, compared: shared, unlisted: errors.New("no list is laid")}
+			return errors.Join(countReuse(stepContext, plan), countReuse(stepContext, compares))
+		}
+		steps := []steward.Step{
+			{Name: ProductsName, Phase: report.PhaseTest, Run: planning},
+			{Name: TestsName, Phase: report.PhaseTest, Run: counting},
+		}
 		run := verifyOnTheRoad(fixture, steps, report.RunReasonIntegrate, merge, noTools(test))
 		said := []string{}
 		for line := range strings.Lines(run.StandardOutput) {
@@ -220,11 +231,21 @@ func TestAMergeReusesByTheListAlone(test *testing.T) {
 		for _, each := range plan.reused {
 			reused = append(reused, each.importPath)
 		}
-		if !slices.Equal(reused, row.reused) || plan.mayReuse != row.looked ||
+		if run.ExitCode != 0 || !slices.Equal(reused, row.reused) ||
 			!slices.EqualFunc(said, row.said, strings.HasPrefix) {
-			test.Errorf("%s: the merge reuses %q, having looked %v, and says\n%s\nwant %q, %v and lines that open\n%s",
-				row.name, reused, plan.mayReuse, strings.Join(said, "\n"), row.reused, row.looked,
-				strings.Join(row.said, "\n"))
+			test.Errorf("%s: the merge exited %d, reuses %q and says\n%s\nwant 0, %q and lines that open\n%s", row.name,
+				run.ExitCode, reused, strings.Join(said, "\n"), row.reused, strings.Join(row.said, "\n"))
+		}
+		unread := findingsOf(run, "PassesUnread")
+		if counted := reuseCounted(test, run); !slices.Equal(counted, row.counted) || len(unread) != row.unread {
+			test.Errorf("%s: the merge counts %q and reports %+v, want %q and %d PassesUnread", row.name, counted,
+				unread, row.counted, row.unread)
+		}
+		for _, finding := range unread {
+			if !strings.HasPrefix(finding.Message, "every package ran, since no pass can be told to have landed") {
+				test.Errorf("%s: the merge reports %q, which doesn't say why every package ran", row.name,
+					finding.Message)
+			}
 		}
 	}
 }

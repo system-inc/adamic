@@ -90,6 +90,10 @@ const imageTool = "image"
 // key the shared view holds a pass for, and failed again when it was run once more, alone (contradictedFinding).
 const KeyTooNarrowRule = "KeyTooNarrow"
 
+// PassesUnreadRule is the rule of the Finding a merge makes in place of its reuse's counts when it could take no pass,
+// since it has no list of main's landings (countReuse). Loom's comment on a pull request reads it by this name.
+const PassesUnreadRule = "PassesUnread"
+
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
 var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
@@ -238,11 +242,13 @@ func planVerdicts(
 
 // planReuse is plan, whose packages are keyed, with each it reuses by a pass shared holds and that can be trusted
 // (reusableOf), its commit one of main's landings by the list beside history (readMainLandings). Without that list it
-// reuses none and says why once, and it hasn't looked for a pass, so the run counts no reuse (countReuse).
+// reuses none and says why once, and it hasn't looked for a pass, so the run counts no reuse and reports why
+// (countReuse).
 func planReuse(stepContext *steward.Context, plan verdictPlan, shared string, history string) verdictPlan {
 	landings, landingsError := readMainLandings(history)
 	if landingsError != nil {
 		planSaid(stepContext, "every package runs, since no pass can be told to have landed on main: %v", landingsError)
+		plan.unlisted = landingsError
 		return plan
 	}
 	reused, said := reusableOf(plan.keys, shared, landings)
@@ -269,7 +275,16 @@ const (
 // countReuse counts, once each, the packages plan leaves out of the run since main already passed them, and the
 // packages keyed, which they're out of. A run that found none to reuse counts zero, so it reads apart from one that
 // didn't look: a run that reuses nothing by its reason or its replay, or that has no cache or no keys, counts neither.
+// A merge that couldn't look, for want of a list of main's landings, counts neither and says why in a Finding, which
+// fails nothing.
 func countReuse(stepContext *steward.Context, plan verdictPlan) error {
+	if plan.unlisted != nil && plan.compared == "" {
+		return stepContext.Finding(report.Finding{
+			Rule: PassesUnreadRule,
+			Message: fmt.Sprintf("every package ran, since no pass can be told to have landed on main: %v",
+				plan.unlisted),
+		})
+	}
 	if !plan.mayReuse {
 		return nil
 	}

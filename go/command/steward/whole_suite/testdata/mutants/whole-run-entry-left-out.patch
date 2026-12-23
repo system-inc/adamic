@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -457,7 +457,7 @@
+@@ -472,7 +472,7 @@
  	if listError != nil {
  		return nil, listError
  	}

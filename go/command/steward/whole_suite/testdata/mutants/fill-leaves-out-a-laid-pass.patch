@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -220,7 +220,7 @@
+@@ -224,7 +224,7 @@
  		plan.layer = layer
  		plan.commit = commit
  	}

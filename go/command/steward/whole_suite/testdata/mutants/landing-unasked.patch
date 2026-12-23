@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -492,11 +492,6 @@
+@@ -507,11 +507,6 @@
  				keyed.held[0]))
  			continue
  		}

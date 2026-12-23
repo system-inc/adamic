@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -529,6 +529,9 @@
+@@ -544,6 +544,9 @@
  		return
  	}
  	reusable, said := reusableOf(plan.keys, plan.compared, plan.landings)

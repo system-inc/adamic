@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -528,7 +528,12 @@
+@@ -543,7 +543,12 @@
  			"to have landed on main: %v", plan.unlisted)
  		return
  	}
