@@ -104,7 +104,7 @@
     {
         "package": "go/compiler/lower",
         "function": "TestCycleEqualityProgramInputsTrackImportedModules",
-        "digest": "a79e117ed77046d7ffb92f00aea6e70c7367459689d49acb3f4df8771dc71a35",
+        "digest": "0f80c13532c9594ed8e427c062c076b379b550bd0e4d1e443526285e0df60679",
         "unrun": "It builds nothing: it keys a stand-in."
     },
     {
@@ -116,8 +116,8 @@
     {
         "package": "go/compiler/lower",
         "function": "cycleEqualityProduct",
-        "digest": "8b273acdf0c1e1b602cc3e535613d8177258bcc70f826d9a0c1ad17fb17e26bb",
-        "run": "J-z8284t5"
+        "digest": "3521cc4e042e922ff3e2244a968196607013b045a9d6021672960a43763421d2",
+        "run": "J-6xk0mfh"
     },
     {
         "package": "go/compiler/lower",
@@ -189,14 +189,14 @@
     {
         "package": "go/compiler/native",
         "function": "debugProductInputs",
-        "digest": "a189fcb5104a0c4ad74e9690323919f39d97ff8e79cce914ce708d152564e15b",
-        "run": "J-z8284t5"
+        "digest": "a8a7093ee63a0f20bc73afa452038b7e60b99553479e0ae4306101dab7e1543c",
+        "run": "J-6xk0mfh"
     },
     {
         "package": "go/compiler/native",
         "function": "debugReviewInputs",
-        "digest": "33a1b2730179a259663d015b10d31cfbdb9e6459c3af535f365ad67251404aac",
-        "run": "J-z8284t5",
+        "digest": "3d02919e32e0ea4ac693aab94f61647b82c4122e2122e0e344617a2a8e66de33",
+        "run": "J-6xk0mfh",
         "note": "Read before the build: go/tests/oracle/testdata/review: only to choose which programs are built, and each product's Files hold its own."
     },
     {
@@ -353,8 +353,8 @@
     {
         "package": "go/compiler/native",
         "function": "stableSplitProduct",
-        "digest": "e6f20eb8d39a685a93c0193c7028657fd21a4c55c67b83220f009cb9ab8ccc64",
-        "run": "J-z8284t5"
+        "digest": "68ab5e64b55991f990932919e4995b08cdf476dacd10d3876be999ad5e2b5354",
+        "run": "J-6xk0mfh"
     },
     {
         "package": "go/compiler/native",
