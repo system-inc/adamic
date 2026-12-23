@@ -266,6 +266,7 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 	if toolsRootError != nil {
 		return nil, toolsRootError
 	}
+	askWhole(root)
 	facts := &traceFacts{
 		root:        root,
 		cache:       cache,
@@ -1299,6 +1300,7 @@ type recipeListing struct {
 // tree, each package's directory listing, each module's go.mod and go.sum, the modules the main module replaces with a
 // directory of the tree, and the workspace file.
 func recipeListed(root string, process journalEntry, listings []recipeListing) recipe {
+	askWhole(root)
 	// The binary's own build settings over toolchain's environment, the one GoBuild's go builds under.
 	var tags []string
 	var environment []string
