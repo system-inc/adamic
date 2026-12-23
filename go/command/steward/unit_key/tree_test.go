@@ -216,6 +216,7 @@ func TestAnOpenTreeRefusesATreeThatIsNotItsCommit(test *testing.T) {
 			writeTreeTestFile(test, repository.Root, "a.txt", "edited\n")
 		}},
 		{"a tracked file made executable", func(test *testing.T, repository gate_fixture.Repository) {
+			// Not WriteProgram: the mode is the change git has to see, and nothing runs it
 			if chmodError := os.Chmod(filepath.Join(repository.Root, "a.txt"), 0o755); chmodError != nil {
 				test.Fatal(chmodError)
 			}

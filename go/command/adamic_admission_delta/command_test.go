@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -32,41 +31,12 @@ func TestCommandHelper(test *testing.T) {
 	os.Exit(exitCode(run(arguments)))
 }
 
-// Exclude forks until the writable descriptor is closed; rename alone preserves its inode.
+// writeExecutable is child_guard.WriteProgram for a script, ending the test when the write fails, so the many tests
+// here that lay a stand-in compiler don't each check for it.
 func writeExecutable(test *testing.T, path, script string) {
 	test.Helper()
-	var temporary string
-	defer func() {
-		if temporary != "" {
-			// Ignored: after the rename the temporary name is gone, so this fails by design; after a failure before
-			// it, the test has already failed, and a stray dot file in its own temporary directory is all that's left.
-			os.Remove(temporary)
-		}
-	}()
-	func() {
-		syscall.ForkLock.Lock()
-		defer syscall.ForkLock.Unlock()
-		file, temporaryFileError := os.CreateTemp(filepath.Dir(path), ".executable-*")
-		if temporaryFileError != nil {
-			test.Fatal(temporaryFileError)
-		}
-		temporary = file.Name()
-		if _, writeStringError := file.WriteString(script); writeStringError != nil {
-			// Ignored: the write's failure fails the test below, and the file is never run.
-			file.Close()
-			test.Fatal(writeStringError)
-		}
-		if chmodError := file.Chmod(0o700); chmodError != nil {
-			// Ignored: the chmod's failure fails the test below, and the file is never run.
-			file.Close()
-			test.Fatal(chmodError)
-		}
-		if closeError := file.Close(); closeError != nil {
-			test.Fatal(closeError)
-		}
-	}()
-	if renameError := os.Rename(temporary, path); renameError != nil {
-		test.Fatal(renameError)
+	if writeError := child_guard.WriteProgram(path, []byte(script)); writeError != nil {
+		test.Fatal(writeError)
 	}
 }
 
@@ -81,7 +51,7 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 		); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o755); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

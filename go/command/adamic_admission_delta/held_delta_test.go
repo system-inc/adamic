@@ -77,7 +77,7 @@ func heldDeltaCommand(test *testing.T, testCase heldDeltaCase) (observation, rep
 	files["go/tests/admission/held-stops.json"] = string(data)
 	paths := []string{}
 	for path, text := range files {
-		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o755); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 		paths = append(paths, path)
