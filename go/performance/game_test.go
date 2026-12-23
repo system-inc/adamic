@@ -206,11 +206,11 @@ func TestTheRootBenchMovesToHoldsWhatItReads(test *testing.T) {
 	if benchDirectoryError != nil {
 		test.Fatal(benchDirectoryError)
 	}
-	// Reads: go/command/adamic/help.go
+	// Reads: go/command/adamic/main.go
 	// Reads: go/tests/oracle/node/node.mjs
 	// Reads: go/tests/oracle/node/adamic.mjs
 	for _, path := range []string{
-		filepath.Join(root, "go", "command", "adamic", "help.go"),
+		filepath.Join(root, "go", "command", "adamic", "main.go"),
 		benchmark.NodeCommand("floor.a", true, root)[2],
 		adamicModule(root),
 		filepath.Join(directory, "game", "programs.json"),
