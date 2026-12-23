@@ -2,7 +2,7 @@
 // candidate is faster, slower, or no different at 95% confidence, with the variation that verdict
 // rests on.
 //
-//	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-only trees] \
+//	go run ./go/performance -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-only trees] \
 //		[-plant candidate [-plant-ms 25]] [-seed n]
 //
 // go/command/adamic is built at each commit in a detached worktree, and every program in the suite is built
@@ -217,7 +217,7 @@ const control = "control"
 // so the planted program still gives Node's answer, and only its time can tell it apart.
 func plantLoop(milliseconds int) string {
 	return fmt.Sprintf(`
-// Planted by go run ./bench -compare -plant candidate (go/performance/compare.go): a fixed %d ms of busy CPU.
+// Planted by go run ./go/performance -compare -plant candidate (go/performance/compare.go): a fixed %d ms of busy CPU.
 const adamicBenchPlantStart = Date.now();
 while (Date.now() - adamicBenchPlantStart < %d) {
 	// Spins, printing nothing.
@@ -235,11 +235,10 @@ func compareCommits(request compareRequest) {
 	if request.plant != "" && (request.plantInMilliseconds < 1 || request.plantInMilliseconds > 60000) {
 		fail(fmt.Errorf("-plant-ms must be from 1 to 60000, not %d", request.plantInMilliseconds))
 	}
-	directory, benchDirectoryError := benchDirectory()
+	root, directory, benchDirectoryError := benchDirectory()
 	if benchDirectoryError != nil {
 		fail(benchDirectoryError)
 	}
-	root := filepath.Dir(directory)
 	members, harnesses, loadSuiteError := loadSuite(
 		filepath.Join(directory, "suites.json"),
 		request.suite,
