@@ -1,45 +1,48 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":4897,"standardErrorBytes":428}
-{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-output","Output":"# standin/unbuilt [standin/unbuilt.test]\n"}
-{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-output","Output":"unbuilt/unbuilt_test.go:5:6: missing function body\n"}
-{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-fail"}
-{"Time":"2026-12-22T05:31:41.08030301Z","Action":"start","Package":"standin/crashes"}
-{"Time":"2026-12-22T05:31:41.094928876Z","Action":"run","Package":"standin/crashes","Test":"TestCrashes"}
-{"Time":"2026-12-22T05:31:41.095028167Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"=== RUN   TestCrashes\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.095069279Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"    crashes_test.go:6: the test waits on a goroutine\n"}
-{"Time":"2026-12-22T05:31:41.097592525Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"panic: a goroutine outside the fixture's test panics\n"}
-{"Time":"2026-12-22T05:31:41.097608199Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\n"}
-{"Time":"2026-12-22T05:31:41.097611544Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"goroutine 7 [running]:\n"}
-{"Time":"2026-12-22T05:31:41.097617072Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"standin/crashes.TestCrashes.func1()\n"}
-{"Time":"2026-12-22T05:31:41.097620708Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\tstandin/crashes/crashes_test.go:8 +0x25\n"}
-{"Time":"2026-12-22T05:31:41.097623192Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"created by standin/crashes.TestCrashes in goroutine 6\n"}
-{"Time":"2026-12-22T05:31:41.097625435Z","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\tstandin/crashes/crashes_test.go:8 +0x58\n"}
-{"Time":"2026-12-22T05:31:41.100275291Z","Action":"start","Package":"standin/library"}
-{"Time":"2026-12-22T05:31:41.100380842Z","Action":"start","Package":"standin/starts"}
-{"Time":"2026-12-22T05:31:41.100517148Z","Action":"start","Package":"standin/unbuilt"}
-{"Time":"2026-12-22T05:31:41.100530007Z","Action":"output","Package":"standin/unbuilt","Output":"FAIL\tstandin/unbuilt [build failed]\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.100536117Z","Action":"fail","Package":"standin/unbuilt","Elapsed":0,"FailedBuild":"standin/unbuilt [standin/unbuilt.test]"}
-{"Time":"2026-12-22T05:31:41.101081774Z","Action":"output","Package":"standin/crashes","Output":"FAIL\tstandin/crashes\t0.013s\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.101110007Z","Action":"fail","Package":"standin/crashes","Elapsed":0.021}
-{"Time":"2026-12-22T05:31:41.111648665Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
-{"Time":"2026-12-22T05:31:41.111698191Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.111818673Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.112251008Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
-{"Time":"2026-12-22T05:31:41.112260052Z","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.113136735Z","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.013s\n"}
-{"Time":"2026-12-22T05:31:41.11315318Z","Action":"pass","Package":"standin/library","Elapsed":0.013}
-{"Time":"2026-12-22T05:31:41.117514344Z","Action":"output","Package":"standin/starts","Output":"panic: the fixture's TestMain panics before any test\n"}
-{"Time":"2026-12-22T05:31:41.11755183Z","Action":"output","Package":"standin/starts","Output":"\n"}
-{"Time":"2026-12-22T05:31:41.117555526Z","Action":"output","Package":"standin/starts","Output":"goroutine 1 [running]:\n"}
-{"Time":"2026-12-22T05:31:41.117558561Z","Action":"output","Package":"standin/starts","Output":"standin/starts.TestMain(...)\n"}
-{"Time":"2026-12-22T05:31:41.117561215Z","Action":"output","Package":"standin/starts","Output":"\tstandin/starts/starts_test.go:5\n"}
-{"Time":"2026-12-22T05:31:41.117564279Z","Action":"output","Package":"standin/starts","Output":"main.main()\n"}
-{"Time":"2026-12-22T05:31:41.117566513Z","Action":"output","Package":"standin/starts","Output":"\t_testmain.go:48 +0xaa\n"}
-{"Time":"2026-12-22T05:31:41.117805469Z","Action":"output","Package":"standin/starts","Output":"FAIL\tstandin/starts\t0.017s\n","OutputType":"frame"}
-{"Time":"2026-12-22T05:31:41.117821273Z","Action":"fail","Package":"standin/starts","Elapsed":0.017}
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nreused=\" $9 \" running=\nfor package in $packages; do\n\tcase \"$reused\" in\n\t\t*\" $package \"*) ;;\n\t\t*) running=\"$running $package\" ;;\n\tesac\ndone\npackages=$running\necho \"suite: set up in $SECONDS s\"\nif [ -n \"$packages\" ]; then\n\tsandboxed_products $packages || exit 92\nelse\n\techo \"suite: every package with tests reuses its pass, so no product had to be built\"\nfi\n{ declare -px \u0026\u0026 declare -p packages; } \u003e \"${10}\" || exit 90\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs","","{{temporary}}/settled-state.sh"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":449}
 suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 WASI_SYSROOT={{test}}/005/block/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath
 sandboxed-job: submodules at their pins
 sandboxed-job: the image's TypeScript source copied
 sandboxed-job: npm installed offline in 2 projects
+suite: set up in 0 s
 sandboxed-job: products settled for ./crashes ./library ./starts ./unbuilt
+
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\nunset packages $(compgen -e)\n. \"$9\"\nif [ -z \"${packages+named}\" ]; then\n\techo \"suite: the state the products settled in can't be read from $9\"\n\texit 90\nfi\ngo build ./... || exit 93\ngo vet ./... || exit 94\n[ -n \"$packages\" ] || exit 0\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs","{{temporary}}/settled-state.sh"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":5069,"standardErrorBytes":0}
+{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-output","Output":"# standin/unbuilt [standin/unbuilt.test]\n"}
+{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-output","Output":"unbuilt/unbuilt_test.go:5:6: missing function body\n"}
+{"ImportPath":"standin/unbuilt [standin/unbuilt.test]","Action":"build-fail"}
+{"Time":"2026-12-22T14:30:03.371970784-07:00","Action":"start","Package":"standin/crashes"}
+{"Time":"2026-12-22T14:30:03.403026848-07:00","Action":"run","Package":"standin/crashes","Test":"TestCrashes"}
+{"Time":"2026-12-22T14:30:03.403096249-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"=== RUN   TestCrashes\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.403122349-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"    crashes_test.go:6: the test waits on a goroutine\n"}
+{"Time":"2026-12-22T14:30:03.410320333-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"panic: a goroutine outside the fixture's test panics\n"}
+{"Time":"2026-12-22T14:30:03.410389134-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\n"}
+{"Time":"2026-12-22T14:30:03.410473935-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"goroutine 19 [running]:\n"}
+{"Time":"2026-12-22T14:30:03.410531536-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"standin/crashes.TestCrashes.func1()\n"}
+{"Time":"2026-12-22T14:30:03.410625437-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\tstandin/crashes/crashes_test.go:8 +0x25\n"}
+{"Time":"2026-12-22T14:30:03.410692838-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"created by standin/crashes.TestCrashes in goroutine 18\n"}
+{"Time":"2026-12-22T14:30:03.410697938-07:00","Action":"output","Package":"standin/crashes","Test":"TestCrashes","Output":"\tstandin/crashes/crashes_test.go:8 +0x58\n"}
+{"Time":"2026-12-22T14:30:03.421070159-07:00","Action":"output","Package":"standin/crashes","Output":"FAIL\tstandin/crashes\t0.048s\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.42111596-07:00","Action":"fail","Package":"standin/crashes","Elapsed":0.049}
+{"Time":"2026-12-22T14:30:03.42886795-07:00","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-22T14:30:03.429211754-07:00","Action":"start","Package":"standin/starts"}
+{"Time":"2026-12-22T14:30:03.429334356-07:00","Action":"start","Package":"standin/unbuilt"}
+{"Time":"2026-12-22T14:30:03.429358056-07:00","Action":"output","Package":"standin/unbuilt","Output":"FAIL\tstandin/unbuilt [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.429420757-07:00","Action":"fail","Package":"standin/unbuilt","Elapsed":0,"FailedBuild":"standin/unbuilt [standin/unbuilt.test]"}
+{"Time":"2026-12-22T14:30:03.444676135-07:00","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-22T14:30:03.444738036-07:00","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.444766636-07:00","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.444774337-07:00","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-22T14:30:03.444783037-07:00","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.449564893-07:00","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.020s\n"}
+{"Time":"2026-12-22T14:30:03.449624493-07:00","Action":"pass","Package":"standin/library","Elapsed":0.021}
+{"Time":"2026-12-22T14:30:03.452069022-07:00","Action":"output","Package":"standin/starts","Output":"panic: the fixture's TestMain panics before any test\n"}
+{"Time":"2026-12-22T14:30:03.452148523-07:00","Action":"output","Package":"standin/starts","Output":"\n"}
+{"Time":"2026-12-22T14:30:03.452158223-07:00","Action":"output","Package":"standin/starts","Output":"goroutine 1 [running]:\n"}
+{"Time":"2026-12-22T14:30:03.452163023-07:00","Action":"output","Package":"standin/starts","Output":"standin/starts.TestMain(...)\n"}
+{"Time":"2026-12-22T14:30:03.452167223-07:00","Action":"output","Package":"standin/starts","Output":"\tstandin/starts/starts_test.go:5\n"}
+{"Time":"2026-12-22T14:30:03.452170723-07:00","Action":"output","Package":"standin/starts","Output":"main.main()\n"}
+{"Time":"2026-12-22T14:30:03.452174323-07:00","Action":"output","Package":"standin/starts","Output":"\t_testmain.go:48 +0xaa\n"}
+{"Time":"2026-12-22T14:30:03.45277753-07:00","Action":"output","Package":"standin/starts","Output":"FAIL\tstandin/starts\t0.023s\n","OutputType":"frame"}
+{"Time":"2026-12-22T14:30:03.452927532-07:00","Action":"fail","Package":"standin/starts","Elapsed":0.024}
 
