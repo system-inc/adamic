@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_element_fit.go
++++ b/go/compiler/lower/lowering_element_fit.go
+@@ -499,7 +499,7 @@
+ 			// A method's call is dispatched by its class, which converts each argument to what the method takes, so
+ 			// only a function's own slots are a type argument's to judge.
+ 			bound := lowering.fieldFitBound
+-			lowering.fieldFitBound = bound && field.Flags()&ast.SymbolFlagsMethod == 0
++			lowering.fieldFitBound = bound
+ 			found := lowering.elementsSeenAs(
+ 				lowering.checker.GetTypeOfSymbol(inside),
+ 				lowering.checker.GetTypeOfSymbol(field),
