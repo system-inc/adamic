@@ -146,11 +146,20 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 			// through the graph, since the old may be a member edge with no count of its own to release
 			// (#89tq0ef). The new reference is taken before the old is let go: they may be the same.
 			old := nativeEmitter.temporary()
-			nativeEmitter.line("void *%s = %s->reference;", old, slot)
+			nativeEmitter.line(
+				"void *%s = %s->reference;",
+				old,
+				nativeEmitter.holdWritten(receiver, slot, write.Name, storage, write.Site),
+			)
 			nativeEmitter.line("%s->reference = %s;", slot, nativeEmitter.heldReferenceIn(receiver, value))
 			nativeEmitter.dropIn(receiver, old)
 		} else {
-			nativeEmitter.line("%s->%s = %s;", slot, member(storage), slotted(storage, value))
+			nativeEmitter.line(
+				"%s->%s = %s;",
+				nativeEmitter.holdWritten(receiver, slot, write.Name, storage, write.Site),
+				member(storage),
+				slotted(storage, value),
+			)
 		}
 		if nativeEmitter.fieldTypesNeeded() {
 			nativeEmitter.line(

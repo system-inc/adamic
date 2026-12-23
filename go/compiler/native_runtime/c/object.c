@@ -59,6 +59,12 @@ _Noreturn void adamic_field_bare_stop(const char *before, const char *name) {
 	adamic_panic(message, length < 0 ? 0 : (size_t)length < sizeof message ? (size_t)length : sizeof message - 1);
 }
 
+_Noreturn void adamic_field_written_stop(const char *before, const char *name) {
+	char message[4096];
+	int length = snprintf(message, sizeof message, "%s (writing '%s')", before, name);
+	adamic_panic(message, length < 0 ? 0 : (size_t)length < sizeof message ? (size_t)length : sizeof message - 1);
+}
+
 adamic_object *adamic_object_copy_checked(const adamic_object *source, const char *expression) {
 	if (adamic_record_is(source)) adamic_panic("NotYet: spread of record storage", sizeof "NotYet: spread of record storage" - 1);
 	const adamic_shape *shape = source->class == NULL ? source->shape : source->class->public_shape;

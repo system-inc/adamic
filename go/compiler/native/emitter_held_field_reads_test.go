@@ -141,40 +141,33 @@ func TestEveryIrFieldReadIsDecided(test *testing.T) {
 	}
 }
 
-// runtimeBareFieldNames is every name the runtime's own shapes hold as a number or a boolean, read out of its
-// sources, so a new shape's bare field can't go unguarded.
-func TestRuntimeBareFieldNamesAreListed(test *testing.T) {
+// runtimeHeldFieldKinds is every name the runtime's own shapes hold, with each kind they hold it as, read out of its
+// sources, so a shape added there can't go unasked.
+func TestRuntimeHeldFieldKindsAreListed(test *testing.T) {
 	test.Parallel()
 	// Reads: go/compiler/native_runtime/c/*
-	named := bareNamesInRuntime(test)
-	for _, name := range named {
-		if !slices.Contains(runtimeBareFieldNames, name) {
-			test.Errorf("the runtime holds %q bare and runtimeBareFieldNames doesn't list it", name)
-		}
-	}
-	for _, name := range runtimeBareFieldNames {
-		if !slices.Contains(named, name) {
-			test.Errorf("runtimeBareFieldNames lists %q, which no runtime shape holds bare", name)
-		}
+	named := kindsInRuntime(test)
+	if !maps.Equal(named, runtimeHeldFieldKinds) {
+		test.Errorf("runtimeHeldFieldKinds isn't what the runtime's shapes hold, which is %#v", named)
 	}
 }
 
 // runtimeShapesBuiltAsItRuns are the files that build a shape's kinds while the program runs, so its names can't
-// be read out here, and why that needs no name in runtimeBareFieldNames.
+// be read out here, and why that needs no name in runtimeHeldFieldKinds.
 var runtimeShapesBuiltAsItRuns = map[string]string{
 	"object_spread.c":           "copies the kinds of the shapes it spreads, each declared",
 	"regexp_compile_bytecode.c": "named capture groups, every one a reference",
 	"regexp_compile_runtime.c":  "a regex's named groups and its #compiler, every one a reference",
 }
 
-// bareNamesInRuntime is each name a shape initializer in the runtime's sources holds as a number or a boolean.
-func bareNamesInRuntime(test *testing.T) []string {
+// kindsInRuntime is each name a shape initializer in the runtime's sources holds, with the kinds it holds it as.
+func kindsInRuntime(test *testing.T) map[string]uint8 {
 	test.Helper()
 	paths, globError := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.[ch]"))
 	if globError != nil || len(paths) == 0 {
 		test.Fatal("no runtime sources", globError)
 	}
-	bare := map[string]bool{}
+	held := map[string]uint8{}
 	for _, path := range paths {
 		source, readError := os.ReadFile(path)
 		if readError != nil {
@@ -200,18 +193,20 @@ func bareNamesInRuntime(test *testing.T) []string {
 					continue
 				}
 				for position, kind := range kinds {
-					if kind[0].text != "adamic_field_reference" {
-						name, unquoteError := strconv.Unquote(names[position][0].text)
-						if unquoteError != nil {
-							test.Fatal(path, unquoteError)
-						}
-						bare[name] = true
+					name, unquoteError := strconv.Unquote(names[position][0].text)
+					if unquoteError != nil {
+						test.Fatal(path, unquoteError)
 					}
+					bit, known := heldKindBits[kind[0].text]
+					if !known {
+						test.Fatalf("%s: a slot kind this doesn't know: %s", path, kind[0].text)
+					}
+					held[name] |= bit
 				}
 			}
 		}
 	}
-	return slices.Sorted(maps.Keys(bare))
+	return held
 }
 
 // shapeInitializers is the braces' contents of each adamic_shape initialized at tokens[index]: one for a shape or

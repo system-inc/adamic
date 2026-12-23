@@ -1980,6 +1980,28 @@ static inline adamic_value *adamic_field_held_boxed(const adamic_object *object,
 	return slot;
 }
 
+// adamic_field_written_stop stops a field write into a slot the object holds another way: before is the stop's site
+// and words, and name the field it wrote.
+_Noreturn void adamic_field_written_stop(const char *before, const char *name);
+
+// adamic_field_held_written is slot, object's field name about to take a value of kind, where the object holds that
+// field as that kind. Any other stops before the store: it would let go of bits that aren't an address, or leave bits
+// where an address is followed. A NULL slot stores nothing and is left to the write that found it.
+static inline adamic_value *adamic_field_held_written(const adamic_object *object, adamic_value *slot, adamic_field_kind kind, const char *name, const char *before) {
+	if (slot == NULL) { return slot; }
+	const adamic_object *owner = object;
+	while ((uintptr_t)slot - (uintptr_t)owner->slots >= owner->shape->count * sizeof *slot) {
+		if (owner->class == NULL || !owner->class->is_static || owner->class->static_parent == 0) {
+			adamic_field_written_stop(before, name);
+		}
+		owner = owner->slots[owner->class->static_parent - 1].reference;
+	}
+	if (owner->shape->kinds == NULL || owner->shape->kinds[slot - owner->slots] != kind) {
+		adamic_field_written_stop(before, name);
+	}
+	return slot;
+}
+
 // adamic_first_link_trap writes "adamic: first-link trap: <message>" to stderr and exits 75 (EX_TEMPFAIL):
 // the program reached a unit a first-link lowering couldn't lower (lower's Options.FirstLinkTraps), so its
 // run is never a pass.

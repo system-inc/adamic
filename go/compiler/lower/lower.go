@@ -267,6 +267,7 @@ func lowerWithElementKey(
 	defer func() { loweringError = lowering.hostMemberPending(lowering.regexpServedPending(loweringError)) }()
 	// The program hands back every trap the lowering recorded, wherever it returns (lowering_first_link_traps.go).
 	defer func() { lowering.result.Traps = lowering.traps }()
+	defer func() { lowering.result.WriteWheres = lowering.writeWheres() }()
 	lowering.debug = debug
 	lowering.moduleFormat = moduleFormat
 	lowering.firstLinkTraps = firstLinkTraps

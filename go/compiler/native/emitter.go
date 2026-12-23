@@ -93,10 +93,10 @@ type emitter struct {
 	fieldOffsets  map[string]int
 	uniformShapes map[string][]string
 
-	// heldReads are the field reads held as a union, settled once every shape is declared, and bareFields
-	// the names those shapes hold bare (emitter_held_field_reads.go).
+	// heldReads are the field reads held as a union and the field writes, settled once every shape is declared, and
+	// heldKinds how those shapes hold each name (emitter_held_field_reads.go).
 	heldReads           []heldRead
-	bareFields          map[string]bool
+	heldKinds           map[string]uint8
 	unguardedFieldReads bool
 
 	// initialized is every global main declares, in the order their declarations run: modules in

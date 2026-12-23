@@ -468,10 +468,14 @@ func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, receiver, 
 		nativeEmitter.line("%s->reference = view_new_value;", slot)
 		nativeEmitter.line("} else {")
 	}
+	// asked is the slot behind the question of how the object holds it, at the store's first use of it.
+	asked := func() string {
+		return nativeEmitter.holdWritten(object, slot, statement.Name, statement.Value.Type(), statement.Site)
+	}
 	if statement.Value.Type().IsReference() {
 		// The new reference is taken before the old is let go: they may be the same.
 		old := nativeEmitter.temporary()
-		nativeEmitter.line("void *%s = %s->reference;", old, slot)
+		nativeEmitter.line("void *%s = %s->reference;", old, asked())
 		nativeEmitter.line("%s->reference = %s;", slot, keptValue)
 		if len(nativeEmitter.program.GraphTypes) != 0 {
 			nativeEmitter.dropIn(object, old)
@@ -479,7 +483,12 @@ func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, receiver, 
 			nativeEmitter.line("if (%s != NULL) adamic_release(%s);", old, old)
 		}
 	} else {
-		nativeEmitter.line("%s->%s = %s;", slot, member(statement.Value.Type()), slotted(statement.Value.Type(), value))
+		nativeEmitter.line(
+			"%s->%s = %s;",
+			asked(),
+			member(statement.Value.Type()),
+			slotted(statement.Value.Type(), value),
+		)
 	}
 	if nativeEmitter.fieldTypesNeeded() {
 		nativeEmitter.line(

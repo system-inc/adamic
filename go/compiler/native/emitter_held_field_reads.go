@@ -19,42 +19,50 @@ import (
 // alone, the C a read without any of this writes, where it isn't. The names are the declared shapes' own and never a
 // list of the places that let a wider view through.
 
-// heldRead is one field read as a union: the field's name as a C expression, the names it can be (more than one for a
-// computed key), and the site its stop names. The object and the slot it loads are in the C, inside the read's mark.
+// heldRead is one field read as a union, or one field written (emitter_held_field_writes.go): the field's name as a C
+// expression, the names it can be (more than one for a computed key), and the site its stop names. wants is the slot
+// kind a write stores, and empty for a read. The object and the slot are in the C, inside the access's mark.
 type heldRead struct {
 	name  string
 	names []string
 	where string
+	wants string
 }
 
-// runtimeBareFieldNames are the fields the runtime's own shapes hold bare: a Stats', a match's, an iterator's result
-// and the rest. TestRuntimeBareFieldNamesAreListed reads them out of the runtime's sources.
-var runtimeBareFieldNames = []string{
-	"#identity", "#time", "0", "1", "__program", "atimeMs", "birthtimeMs", "blksize", "blocks",
-	"ctimeMs", "dev", "done", "dotAll", "duration", "errno", "finalized", "gid", "global", "hasIndices", "heapUsed",
-	"ignoreCase", "index", "ino", "key", "lastIndex", "mode", "mtimeMs", "multiline", "nlink", "nodeKind", "offset",
-	"part", "planned", "rdev", "set", "size", "startTime", "status", "sticky", "symbolicLink", "timeOrigin", "type",
-	"uid", "unicode", "unicodeSets", "value",
+// The kinds a shape may hold a field as, one bit each (adamic.h's adamic_field_kind).
+const (
+	heldNumber uint8 = 1 << iota
+	heldBoolean
+	heldReference
+)
+
+// heldKindBits is the bit of each slot kind, by its name in C (fieldStorageKind).
+var heldKindBits = map[string]uint8{
+	"adamic_field_number":    heldNumber,
+	"adamic_field_boolean":   heldBoolean,
+	"adamic_field_reference": heldReference,
 }
+
+// runtimeHeldFieldKinds are the fields the runtime's own shapes hold, a Stats', a match's, an iterator's result and
+// the rest, each with the kinds it's held as. TestRuntimeHeldFieldKindsAreListed reads them out of the runtime.
+var runtimeHeldFieldKinds = map[string]uint8{}
 
 // holdBoxed is slot, a field of object read as a union, marked for settleHeldReads. name is the field's name as a C
 // expression and names what it can be. where is the read's site, file:line:column. The object and the slot are written
 // inside the mark, so a later pass over the C that renames a local (emitter_outline.go) renames it there too. A mark
 // is \x01 index \x02 object \x03 slot \x04, bytes no literal holds (cLiteral escapes them).
 func (nativeEmitter *emitter) holdBoxed(object, slot, name string, names []string, where string) string {
-	nativeEmitter.heldReads = append(nativeEmitter.heldReads, heldRead{name, names, where})
+	nativeEmitter.heldReads = append(nativeEmitter.heldReads, heldRead{name: name, names: names, where: where})
 	return fmt.Sprintf("\x01%d\x02%s\x03%s\x04", len(nativeEmitter.heldReads)-1, object, slot)
 }
 
-// noteBareFields records the names a declared shape holds bare, each a number or a boolean or either beside undefined.
-func (nativeEmitter *emitter) noteBareFields(names []string, types []ir.Type) {
+// noteHeldFields records how a declared shape holds each of its names.
+func (nativeEmitter *emitter) noteHeldFields(names []string, types []ir.Type) {
+	if nativeEmitter.heldKinds == nil {
+		nativeEmitter.heldKinds = map[string]uint8{}
+	}
 	for index, name := range names {
-		if !types[index].IsReference() {
-			if nativeEmitter.bareFields == nil {
-				nativeEmitter.bareFields = map[string]bool{}
-			}
-			nativeEmitter.bareFields[name] = true
-		}
+		nativeEmitter.heldKinds[name] |= heldKindBits[fieldStorageKind(types[index])]
 	}
 }
 
@@ -77,39 +85,51 @@ func (nativeEmitter *emitter) fromEntry(where string) string {
 	return filepath.ToSlash(file) + where[line:]
 }
 
-// settleHeldReads is the program's C with each marked read written: behind the guard where some shape could hold the
-// name bare, and as the slot alone otherwise.
+// settleHeldReads is the program's C with each marked access written: behind the guard where some shape could hold
+// the name another way, and as the slot alone otherwise.
 func (nativeEmitter *emitter) settleHeldReads(source string) string {
 	if len(nativeEmitter.heldReads) == 0 {
 		return source
 	}
-	shared := map[string]bool{}
-	for _, name := range runtimeBareFieldNames {
-		shared[name] = true
+	return nativeEmitter.settleMarks(source, nativeEmitter.everyHeldKind())
+}
+
+// everyHeldKind is how any object of the program may hold each name: the declared shapes', the runtime's own, a
+// decoded JSON object's and a spread copy's replaced fields.
+func (nativeEmitter *emitter) everyHeldKind() map[string]uint8 {
+	held := map[string]uint8{}
+	for name, kinds := range runtimeHeldFieldKinds {
+		held[name] |= kinds
 	}
-	for name := range nativeEmitter.bareFields {
-		shared[name] = true
+	for name, kinds := range nativeEmitter.heldKinds {
+		held[name] |= kinds
 	}
-	// A decoded JSON object's shape is built as it runs (json_decode.c), from the schema's names.
+	// Two shapes are built as the program runs: a decoded JSON object's (json_decode.c), from the schema's names,
+	// and a spread copy with fields replaced (object_spread.c), whose replaced slots hold what the literal gives.
 	walkExpressions(nativeEmitter.program, func(expression ir.Expression) {
-		decode, ok := expression.(ir.JsonDecode)
-		if !ok {
-			return
-		}
-		for _, node := range decode.Schema.Nodes {
-			for _, field := range node.Fields {
-				if !decode.Schema.Nodes[field.Node].Of.IsReference() {
-					shared[field.Name] = true
+		switch made := expression.(type) {
+		case ir.JsonDecode:
+			for _, node := range made.Schema.Nodes {
+				for _, field := range node.Fields {
+					held[field.Name] |= heldKindBits[fieldStorageKind(made.Schema.Nodes[field.Node].Of)]
 				}
 			}
+		case ir.ObjectLiteral:
+			if made.SpreadWith {
+				for _, field := range made.Fields {
+					held[field.Name] |= heldKindBits[fieldStorageKind(field.Value.Type())]
+				}
+			}
+		default:
+			// Every other expression makes no shape of its own.
 		}
 	})
-	return nativeEmitter.settleMarks(source, shared)
+	return held
 }
 
 // settleMarks replaces each held read's mark with the C it becomes: the guard, where a shape may hold one of its
 // names bare, and otherwise the slot alone. A mark inside another closes first, so it's written first.
-func (nativeEmitter *emitter) settleMarks(source string, shared map[string]bool) string {
+func (nativeEmitter *emitter) settleMarks(source string, held map[string]uint8) string {
 	type mark struct {
 		index, split int
 		text         strings.Builder
@@ -141,7 +161,7 @@ func (nativeEmitter *emitter) settleMarks(source string, shared map[string]bool)
 			open = open[:len(open)-1]
 			text := top.text.String()
 			read := nativeEmitter.heldReads[top.index]
-			open[len(open)-1].text.WriteString(nativeEmitter.settled(read, shared, text[:top.split], text[top.split:]))
+			open[len(open)-1].text.WriteString(nativeEmitter.settled(read, held, text[:top.split], text[top.split:]))
 			position++
 		}
 	}
@@ -152,15 +172,26 @@ func (nativeEmitter *emitter) settleMarks(source string, shared map[string]bool)
 	return open[0].text.String()
 }
 
-// settled is the C one held read becomes.
-func (nativeEmitter *emitter) settled(read heldRead, shared map[string]bool, object, slot string) string {
+// settled is the C one held access becomes. A read follows its slot, so a name any object holds bare is asked; a
+// write is asked where any object holds the name as another kind than it stores.
+func (nativeEmitter *emitter) settled(read heldRead, held map[string]uint8, object, slot string) string {
+	other := heldNumber | heldBoolean
+	if read.wants != "" {
+		other = (heldNumber | heldBoolean | heldReference) &^ heldKindBits[read.wants]
+	}
 	if nativeEmitter.unguardedFieldReads ||
-		len(read.names) > 0 && !slices.ContainsFunc(read.names, func(name string) bool { return shared[name] }) {
+		len(read.names) > 0 && !slices.ContainsFunc(read.names, func(name string) bool { return held[name]&other != 0 }) {
 		return slot
 	}
-	before := ir.FieldHeldBareStop
+	before, guard := ir.FieldHeldBareStop, "adamic_field_held_boxed"
+	if read.wants != "" {
+		before, guard = ir.FieldHeldWrittenStop, "adamic_field_held_written"
+	}
 	if read.where != "" {
 		before = nativeEmitter.fromEntry(read.where) + ": " + before
 	}
-	return fmt.Sprintf("adamic_field_held_boxed(%s, %s, %s, %s)", object, slot, read.name, cString(before))
+	if read.wants != "" {
+		return fmt.Sprintf("%s(%s, %s, %s, %s, %s)", guard, object, slot, read.wants, read.name, cString(before))
+	}
+	return fmt.Sprintf("%s(%s, %s, %s, %s)", guard, object, slot, read.name, cString(before))
 }
