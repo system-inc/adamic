@@ -54,8 +54,8 @@ func init() {
 	}
 }
 
-// fileSystemWatchPrograms are the programs a product here compiles, by their folder. Every one of the products names it,
-// so the build floor reads what it's built from.
+// fileSystemWatchPrograms are the programs a product here compiles, by their folder. Every one of the products names
+// it, so the build floor reads what it's built from.
 func fileSystemWatchPrograms() []string {
 	return []string{"go/tests/oracle/testdata/host_watch"}
 }
