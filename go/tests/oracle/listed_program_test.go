@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -65,6 +66,10 @@ func filesLoaded(test *testing.T, at string) []string {
 	var files []string
 	for _, file := range loaded.SourceFiles() {
 		name := filepath.ToSlash(file.FileName().AsString())
+		// The checker knows x.a as x.a.ts, a name no file has.
+		if _, statError := os.Lstat(name); statError != nil {
+			name = strings.TrimSuffix(name, ".ts")
+		}
 		if relative, isInside := strings.CutPrefix(name, filepath.ToSlash(root)+"/"); isInside {
 			files = append(files, relative)
 		}
