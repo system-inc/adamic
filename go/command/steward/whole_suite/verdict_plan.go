@@ -455,10 +455,11 @@ func gateInputsOf(change gate.Change, scripts suiteScripts) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// wholeRunObjects are the paths whose change runs every test (whole_run_paths), each by its git object at the commit
-// the run judges. It is the judged commit's and never the base's, so a merge that changes steward writes its passes
-// under keys that hold the steward that made them, and the merge behind it finds them. That lets no change pass itself:
-// Loom reads the list from landed main and gives a merge that changes any of it nothing to reuse.
+// wholeRunObjects are the files whose change runs every test (whole_run_paths), each by its git object at the commit
+// the run judges, without those under a listed folder that judge nothing. It is the judged commit's and never the
+// base's, so a merge that changes steward writes its passes under keys that hold the steward that made them, and the
+// merge behind it finds them. That lets no change pass itself: Loom reads the list from landed main and gives a merge
+// that changes any of it nothing to reuse.
 func wholeRunObjects(change gate.Change) (map[string]string, error) {
 	content, held, readError := gate.ReadPolicy(change, whole_run_paths.ListPath, contentOf)
 	if readError != nil {
@@ -468,11 +469,11 @@ func wholeRunObjects(change gate.Change) (map[string]string, error) {
 		return nil, fmt.Errorf("%s holds no %s, so nothing says what a pass is judged by", change.Candidate,
 			whole_run_paths.ListPath)
 	}
-	entries, listError := whole_run_paths.Listed(content)
+	list, listError := whole_run_paths.Listed(content)
 	if listError != nil {
 		return nil, listError
 	}
-	return whole_run_paths.Objects(change.Git(), change.Candidate, entries)
+	return whole_run_paths.Objects(change.Git(), change.Candidate, list)
 }
 
 // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line

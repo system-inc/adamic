@@ -1,0 +1,11 @@
+--- a/steward/Verify.jsonc
++++ b/steward/Verify.jsonc
+@@ -22,7 +22,7 @@
+         "go.work.sum",
+     ],
+     "neverJudge": {
+-        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/product_recipes/recipes.json"],
++        "files": ["go/command/steward/policy/executors.txt", "go/command/steward/unit_key/build_floor/baseline.json"],
+         "endings": ["_test.go", ".md", ".patch"],
+         "folders": ["testdata"],
+     },
