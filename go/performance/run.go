@@ -35,6 +35,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -423,11 +424,21 @@ func flagGiven(name string) bool {
 // the root, -game can't build adamic, -compare finds no cohere, and Node's side of a .a program runs
 // through a script that isn't there.
 func benchDirectory() (string, string, error) {
-	output, outputError := exec.Command("git", "rev-parse", "--show-toplevel").Output()
-	if outputError != nil {
-		return "", "", fmt.Errorf("bench runs inside the adamic repository: %w", outputError)
+	root, rootError := os.Getwd()
+	if rootError != nil {
+		return "", "", rootError
 	}
-	root := strings.TrimSpace(string(output))
+	// go.work sits at the repository's root and nowhere else in it, so the nearest one above is the root's.
+	for {
+		_, statError := os.Stat(filepath.Join(root, "go.work"))
+		if statError == nil {
+			break
+		}
+		if !errors.Is(statError, fs.ErrNotExist) || filepath.Dir(root) == root {
+			return "", "", fmt.Errorf("bench runs inside the adamic repository, under its go.work: %w", statError)
+		}
+		root = filepath.Dir(root)
+	}
 	if chdirError := os.Chdir(root); chdirError != nil {
 		return "", "", chdirError
 	}

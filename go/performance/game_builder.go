@@ -77,7 +77,7 @@ func (builder gameBuilder) floors() ([]*gameRunner, error) {
 }
 
 // row builds one program's runners. A build that stops makes its runner a gap, with the compiler's
-// line, and marks a Go or Rust entry unbuilt; only the work directory failing stops the measurement.
+// line; only the work directory failing stops the measurement.
 func (builder gameBuilder) row(selected gameProgram) (*gameRow, error) {
 	binaries := filepath.Join(builder.work, "bin")
 	if createDirectoryError := os.MkdirAll(binaries, 0o755); createDirectoryError != nil {
@@ -143,7 +143,6 @@ func (builder gameBuilder) row(selected gameProgram) (*gameRow, error) {
 		}
 		if stopped != nil {
 			runner.failure = stopped.Error()
-			runner.unbuilt = true
 		}
 		row.runners = append(row.runners, runner)
 	}

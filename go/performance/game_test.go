@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -183,29 +182,15 @@ func TestEveryEntryIsBuiltAsTheGameBuiltIt(test *testing.T) {
 
 // Every path bench builds from the root it moves to is there. go/performance sits two folders below the
 // root (#bbx919d), and no other test here runs a mode far enough to see a root that's wrong.
-// Git is handed an empty repository of the test's own with this checkout as its work tree, since a tree
-// laid for a sandboxed job has no .git.
 // Not parallel: benchDirectory moves the whole process to the repository's root.
 func TestTheRootBenchMovesToHoldsWhatItReads(test *testing.T) {
-	checkout, absoluteError := filepath.Abs(filepath.Join("..", ".."))
-	if absoluteError != nil {
-		test.Fatal(absoluteError)
-	}
-	repository := test.TempDir()
-	test.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	test.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	initialize := exec.Command("git", "init", "--quiet", repository)
-	if output, combinedOutputError := initialize.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("git init: %v %s", combinedOutputError, output)
-	}
-	test.Setenv("GIT_DIR", filepath.Join(repository, ".git"))
-	test.Setenv("GIT_WORK_TREE", checkout)
 	// Puts the process back where the test started once benchDirectory has moved it.
 	test.Chdir(".")
 	root, directory, benchDirectoryError := benchDirectory()
 	if benchDirectoryError != nil {
 		test.Fatal(benchDirectoryError)
 	}
+	// Reads: go.work
 	// Reads: go/command/adamic/main.go
 	// Reads: go/tests/oracle/node/node.mjs
 	// Reads: go/tests/oracle/node/adamic.mjs
@@ -241,8 +226,8 @@ func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
 		toolchain string
 		want      string
 	}{
-		{"false", "3 of the game's entries didn't build, so they have no timing, " +
-			"each with why under the gaps above: nbody go-3, nbody rust-9, nbody rust-3"},
+		{"false", "3 of the game's entries have no timing, each with why under the gaps above: " +
+			"nbody go-3, nbody rust-9, nbody rust-3"},
 		{"true", ""},
 	} {
 		builder := gameBuilder{
@@ -261,12 +246,30 @@ func TestAnEntryThatDoesntBuildEndsTheRunRed(test *testing.T) {
 			test.Fatal("Adamic's build with false as adamic read no failure, so this case holds nothing about it")
 		}
 		got := ""
-		if unbuilt := unbuiltError([]*gameRow{row}); unbuilt != nil {
-			got = unbuilt.Error()
+		if untimed := untimedError([]*gameRow{row}); untimed != nil {
+			got = untimed.Error()
 		}
 		if got != testCase.want {
 			test.Errorf("with %s as go and rustc the run ends %q; want %q", testCase.toolchain, got, testCase.want)
 		}
+	}
+}
+
+// An entry that built and then didn't run, or didn't answer as Node did, has no timing either, and ends
+// the run red the same way. Adamic's and Node's own failures are gaps the report names, and don't.
+func TestAnEntryThatBuiltAndHasNoTimingEndsTheRunRed(test *testing.T) {
+	test.Parallel()
+	row := &gameRow{benchmark: gameProgram{Name: "regexredux"}, runners: []*gameRunner{
+		{name: adamicLanguage, language: adamicLanguage, failure: "its output isn't Node's"},
+		{name: nodeLanguage, language: nodeLanguage, failure: "checking its output, it exit status 1"},
+		{name: "go-5", language: goLanguage, failure: "checking its output, it exit status 127"},
+		{name: "rust-7", language: rustLanguage, failure: "in sample 2 its output wasn't Node's"},
+		{name: "go-timed", language: goLanguage},
+	}}
+	want := "2 of the game's entries have no timing, each with why under the gaps above: " +
+		"regexredux go-5, regexredux rust-7"
+	if untimed := untimedError([]*gameRow{row}); untimed == nil || untimed.Error() != want {
+		test.Errorf("the run ends %v; want %q", untimed, want)
 	}
 }
 

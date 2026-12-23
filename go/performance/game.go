@@ -14,7 +14,7 @@
 // its headers and libraries and their runs LD_LIBRARY_PATH at them; without it, the system's. Every
 // build is a named step, bounded as compare.go bounds its steps; one that stops is a gap with the
 // compiler's line. The report is printed whole either way, and the run then ends red when one of the
-// game's entries didn't build.
+// game's entries has no timing, whether it didn't build, didn't run or didn't answer as Node did.
 //
 // Every runner's output is checked against Node's byte for byte, at the row's size, before any time
 // counts, and again on every timed run: a runner whose output isn't Node's is a gap, never a timing.
@@ -181,7 +181,6 @@ type gameRunner struct {
 	// for an entry that links `PCRE`.
 	environment []string
 	failure     string // why it has no timing: its build stopped, its output isn't Node's, a run failed
-	unbuilt     bool   // one of the game's entries whose build stopped, which ends the run red
 	runs        []measurement
 	// instructions holds each perf run's instructions:u, and instructionsFailure why one had none.
 	instructions        []int64
@@ -212,8 +211,8 @@ const (
 	withinTheNoise = "within the noise"
 )
 
-// measureGame prints the whole report, then returns an error when one of the game's entries didn't
-// build, so the run that left it out ends red.
+// measureGame prints the whole report, then returns an error when one of the game's entries has no
+// timing, so the run that left it out ends red.
 func measureGame(request gameRequest) error {
 	if request.samples < 1 {
 		fail(fmt.Errorf("-samples must be at least 1, not %d", request.samples))
@@ -480,29 +479,31 @@ func measureGame(request gameRequest) error {
 	printGameReport(&report, file, results)
 	printReport("%s", report.String())
 	printReport("\nload after: %s\n", loadAverage())
-	return unbuiltError(rows)
+	return untimedError(rows)
 }
 
-// unbuiltError names every Go or Rust entry whose build stopped, or is nil when all of them built.
-// A program Adamic can't build yet is a gap the report names and expects, but the game's own entry
-// failing to build means the box is missing something the measurement needs, and a run that leaves it
-// out mustn't read as a pass (J-rg3p9ng exited 0 with no crate found).
-func unbuiltError(rows []*gameRow) error {
-	unbuilt := []string{}
+// untimedError names every Go or Rust entry with no timing, or is nil when each has one: its build
+// stopped, it wouldn't run, or its output wasn't Node's. A program Adamic can't build yet is a gap the
+// report names and expects, but the game's own entry going untimed means the box or the run is missing
+// something the measurement needs, and a run that leaves it out mustn't read as a pass (J-rg3p9ng
+// exited 0 with no crate found).
+func untimedError(rows []*gameRow) error {
+	untimed := []string{}
 	for _, row := range rows {
 		for _, runner := range row.runners {
-			if runner.unbuilt {
-				unbuilt = append(unbuilt, row.benchmark.Name+" "+runner.name)
+			entry := runner.language == goLanguage || runner.language == rustLanguage
+			if entry && runner.failure != "" {
+				untimed = append(untimed, row.benchmark.Name+" "+runner.name)
 			}
 		}
 	}
-	if len(unbuilt) == 0 {
+	if len(untimed) == 0 {
 		return nil
 	}
 	return fmt.Errorf(
-		"%d of the game's entries didn't build, so they have no timing, each with why under the gaps above: %s",
-		len(unbuilt),
-		strings.Join(unbuilt, ", "),
+		"%d of the game's entries have no timing, each with why under the gaps above: %s",
+		len(untimed),
+		strings.Join(untimed, ", "),
 	)
 }
 
