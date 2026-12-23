@@ -3,6 +3,7 @@ package native
 import (
 	"bytes"
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -55,6 +56,35 @@ func TestMainPartsCutBetweenStatements(test *testing.T) {
 	parameters := append([]string{"\tadamic_use(argc);\n"}, statements...)
 	if got := mainParts(parameters, 1); len(got) != 1 {
 		test.Fatalf("a statement reading argc was cut away from main: %q", got)
+	}
+}
+
+// A part of main is named by its C with each held read as its slot alone, so guarding a read renames no part.
+// Mutant: named from the marked C, the guarded and unguarded builds name their parts apart.
+func TestAHeldReadLeavesMainsPartsNamed(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.ts")
+	source := `interface Wide { v: string | number }
+const held: { v: number } = { v: 1 };
+const wide: Wide = held;
+console.log('before');
+console.log(String(wide.v));
+console.log(String(wide.v));
+`
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	program := loopProgram(test, path)
+	calls := regexp.MustCompile(`(?m)^\tadamic_main_[A-Za-z0-9_]+\(\);\n`)
+	guarded := cProgram(program, -1, 1)
+	unguarded := cProgram(program, -1, 1, EmitOptions{UnguardedFieldReads: true})
+	const guard = "adamic_field_held_boxed("
+	if !strings.Contains(guarded, guard) || strings.Contains(unguarded, guard) {
+		test.Fatal("the two builds don't differ by the guard")
+	}
+	got, want := calls.FindAllString(guarded, -1), calls.FindAllString(unguarded, -1)
+	if len(got) < 2 || !slices.Equal(got, want) {
+		test.Fatalf("parts:\n%q\nunguarded:\n%q", got, want)
 	}
 }
 

@@ -235,6 +235,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		// version of a fresh function was emitted before it (#kha2ea0: Worker.allocate's region version
 		// left this set, and async_methods' Worker.work was named and signed as a region version).
 		emitter.inRegion = false
+		// A function with no source of its own is a helper the compiler made (emitter_held_field_reads.go).
+		emitter.helperBody = function.Source.Module == ""
 		if function.Async {
 			emitter.resetCounters()
 			bodies.WriteString(emitter.asyncFunction(index))
@@ -245,8 +247,6 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			bodies.WriteString(emitter.generatorFunction(index))
 			continue
 		}
-		// A function with no source of its own is a helper the compiler made (emitter_held_field_reads.go).
-		emitter.helperBody = function.Source.Module == ""
 		for _, inRegion := range emitter.regionVariants(index) {
 			emitter.inRegion = inRegion
 			emitter.resetCounters()
@@ -307,13 +307,18 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		}
 	}
 	partNames := make([]string, len(parts))
-	definedParts := map[string]bool{}
+	definedParts := map[string]string{}
 	if len(parts) > 1 {
 		for index, part := range parts {
-			partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+part)
-			if !definedParts[partNames[index]] {
+			// A part is named by its C with each mark read as its slot, so no mark changes a name. Parts that are
+			// alike only that way are told apart by their marks.
+			partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+emitter.slotsAlone(part))
+			if defined, found := definedParts[partNames[index]]; found && defined != part {
+				partNames[index] = stableName("adamic_main", program.Source, program.Source+"/"+part)
+			}
+			if _, found := definedParts[partNames[index]]; !found {
 				fmt.Fprintf(&bodies, "static void %s(void) {\n%s}\n\n", partNames[index], part)
-				definedParts[partNames[index]] = true
+				definedParts[partNames[index]] = part
 			}
 		}
 	}
