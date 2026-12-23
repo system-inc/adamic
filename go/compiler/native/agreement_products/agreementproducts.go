@@ -48,13 +48,13 @@ func NativeFiles() []string {
 // Product is the directory holding the native agreement binary, native, that the C at source, a file of the lower
 // agreement C (FindC), builds, linked with the runtime archive in archive (a runtime_products product's directory).
 // split is ADAMIC_NATIVE_SPLIT as the caller read it: native.BuildLean builds one translation unit, and a split build
-// reads the unit cache, so split on is refused.
+// reads the unit cache, so split on is refused. held is the inputs of the archive's own product (NativeInputs).
 //
 // clang is found here, outside the build's window, as Build finds it (toolchain.Path), keyed by its report under the
 // binary's triple (build_cache.Tool, which names what it is and never where), and handed to the build by its absolute
 // path, the third of handed.Paths: a handed path never keys, so the key is the same on every machine running the same
 // clang, and the window values what it reads there by content. A Flags entry would key the path's spelling, per box.
-func Product(test testing.TB, source string, archive string, split string) string {
+func Product(test testing.TB, source string, archive string, held build_cache.Inputs, split string) string {
 	test.Helper()
 	if split == "1" {
 		test.Fatal(
@@ -78,32 +78,44 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	digest, archiveDigestError := archiveDigest(archive)
-	if archiveDigestError != nil {
-		test.Fatal(archiveDigestError)
-	}
-	// clang's report is read under the triple the binary is built for, which picks clang's config files (#5xsd2ha).
-	resolved, resolveTargetError := native_runtime.ResolveTarget(options())
-	if resolveTargetError != nil {
-		test.Fatal(resolveTargetError)
-	}
-	inputs := build_cache.Inputs{
-		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
-		Name:  "lower agreement native v3",
-		Files: append(NativeFiles(), "go/compiler/native/agreement_products"),
-		Flags: append(
-			native_runtime.Flags(options()),
-			fmt.Sprintf("C=%x", sha256.Sum256(code)),
-			"archive="+digest,
-			"ADAMIC_NATIVE_SPLIT="+split,
-		),
-		Toolchain: append(platform(), build_cache.Tool(compiler, "--target="+resolved.Target, "--version")),
+	inputs, inputsError := NativeInputs(build_cache.Absolute("<repository>"), code, compiler, held, split)
+	if inputsError != nil {
+		test.Fatal(inputsError)
 	}
 	return build_cache.LeanProductOf(
 		test,
 		build_cache.Handed{Inputs: inputs, Paths: []string{source, archive, compiler}},
 		BuildAgreementNative,
 	)
+}
+
+// NativeInputs key the native agreement binary of code, compiled with compiler and linked with the archive held keys,
+// in the tree at root. The C is held by what it holds, since most edits of the compiler emit the same C, and by the
+// key of the product it comes from each of them would build every binary again. The archive is held by its product's
+// key: the C includes system headers of its own, which that key names and the archive's bytes don't say.
+func NativeInputs(
+	root string,
+	code []byte,
+	compiler string,
+	held build_cache.Inputs,
+	split string,
+) (build_cache.Inputs, error) {
+	// clang's report is read under the triple the binary is built for, which picks clang's config files (#5xsd2ha).
+	resolved, resolveTargetError := native_runtime.ResolveTarget(options())
+	if resolveTargetError != nil {
+		return build_cache.Inputs{}, resolveTargetError
+	}
+	return build_cache.HoldingProducts(root, build_cache.Inputs{
+		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
+		Name:  "lower agreement native v3",
+		Files: append(NativeFiles(), "go/compiler/native/agreement_products"),
+		Flags: append(
+			native_runtime.Flags(options()),
+			fmt.Sprintf("C=%x", sha256.Sum256(code)),
+			"ADAMIC_NATIVE_SPLIT="+split,
+		),
+		Toolchain: append(platform(), build_cache.Tool(compiler, "--target="+resolved.Target, "--version")),
+	}, held)
 }
 
 // BuildAgreementNative builds what it's handed, the C, the archive's directory and clang, into directory as native.
@@ -141,25 +153,4 @@ func platform() []string {
 
 func options() native_runtime.Options {
 	return native_runtime.Options{}
-}
-
-// archiveDigest is the sha256 of every file the archive's directory holds, each by its name and the sha256 of what it
-// holds: so a build outside a trace, keyed by Inputs alone, keys apart on another runtime.
-func archiveDigest(directory string) (string, error) {
-	entries, readDirectoryError := os.ReadDir(directory)
-	if readDirectoryError != nil {
-		return "", readDirectoryError
-	}
-	hash := sha256.New()
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
-			continue
-		}
-		content, readError := os.ReadFile(filepath.Join(directory, entry.Name()))
-		if readError != nil {
-			return "", readError
-		}
-		fmt.Fprintf(hash, "%s %x\n", entry.Name(), sha256.Sum256(content))
-	}
-	return fmt.Sprintf("%x", hash.Sum(nil)), nil
 }
