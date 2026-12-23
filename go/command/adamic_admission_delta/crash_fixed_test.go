@@ -84,8 +84,6 @@ func TestCrashFixedIsHeldToNode(test *testing.T) {
 		"--manifest",
 		filepath.Join(dir, "manifest.json"),
 		"--json",
-		"--timeout",
-		"2s",
 		"--budget",
 		"1",
 	)

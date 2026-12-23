@@ -33,8 +33,10 @@ func TestExitedLeaderClosesDescendantPipes(test *testing.T) {
 	child, heartbeat := test_fixture.Tree(test, "fake-clang")
 	factory, ready := test_fixture.ReadyContext(test, heartbeat)
 	installReadyClock(test, factory)
+	// The pipes' own deadline, WaitDelay after the leader exits, is what has to end this run, so the command's is far
+	// past it however slowly a busy machine gets the leader to its exit.
 	command, release := Command(
-		3*time.Second,
+		5*time.Minute,
 		"/bin/sh",
 		"-c",
 		`"$1" & while [ ! -s "$2.ready" ]; do sleep .01; done; exit 0`,

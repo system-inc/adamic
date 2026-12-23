@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -118,20 +119,25 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 		name        string
 		head        string
 		environment func(test *testing.T) []string
-		extra       []string
-		reason      string
+		// limited is the flag whose limit this row's head sleeps past, and first the limit it starts at. A row with
+		// none has neither.
+		limited string
+		first   time.Duration
+		reason  string
 	}{
 		{
-			name:   "compile timeout",
-			head:   "#!/bin/sh\nsleep 5\n",
-			extra:  []string{"--compile-timeout", "300ms"},
-			reason: "corpus/input.a: compile timeout",
+			name:    "compile timeout",
+			head:    "#!/bin/sh\nsleep 1000\n",
+			limited: "--compile-timeout",
+			first:   300 * time.Millisecond,
+			reason:  "corpus/input.a: compile timeout",
 		},
 		{
-			name:   "runtime timeout",
-			head:   "#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\njs) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nsleep 10\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
-			extra:  []string{"--timeout", "4s"},
-			reason: "corpus/input.a: native timeout",
+			name:    "runtime timeout",
+			head:    "#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\njs) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nsleep 1000\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
+			limited: "--timeout",
+			first:   firstSleeperLimit,
+			reason:  "corpus/input.a: native timeout",
 		},
 		{
 			// The fixture's head builds a program printing 41 against Node's 42, so a run that went ahead would be red.
@@ -152,7 +158,7 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 			if testCase.environment != nil {
 				environment = testCase.environment(test)
 			}
-			arguments := append([]string{
+			arguments := []string{
 				"--base",
 				sha,
 				"--head",
@@ -164,22 +170,34 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 				"--manifest",
 				filepath.Join(dir, "manifest.json"),
 				"--json",
-			}, testCase.extra...)
-			observation := invokeCommandWith(test, dir, environment, arguments...)
-			var report report
-			if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
-				test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
+			}
+			var observation observation
+			var result report
+			for limit := testCase.first; ; limit *= 2 {
+				limited := arguments
+				if testCase.limited != "" {
+					limited = append(slices.Clone(arguments), testCase.limited, limit.String())
+				}
+				observation = invokeCommandWith(test, dir, environment, limited...)
+				result = report{}
+				if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {
+					test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
+				}
+				// Node and the compiles share the native run's limit, and a slow box can keep them past it.
+				if testCase.limited == "" || !tooSlow(test, limit, timedOutBeside(result.Programs, "native")) {
+					break
+				}
 			}
 			if observation.Exit != 3 ||
-				!report.Void ||
-				report.Verdict != "void" ||
-				!strings.HasPrefix(report.VoidReason, testCase.reason) {
+				!result.Void ||
+				result.Verdict != "void" ||
+				!strings.HasPrefix(result.VoidReason, testCase.reason) {
 				test.Fatalf(
 					"exit %d, void %v, verdict %s, reason %q, want exit 3 and a void for %q: %s",
 					observation.Exit,
-					report.Void,
-					report.Verdict,
-					report.VoidReason,
+					result.Void,
+					result.Verdict,
+					result.VoidReason,
 					testCase.reason,
 					observation.Stderr,
 				)
@@ -241,26 +259,39 @@ func TestUnrecognisedCompilerErrorStaysRed(test *testing.T) {
 	writeExecutable(
 		test,
 		base,
-		"#!/bin/sh\ncase \"$2\" in\n*slow.a) sleep 5;;\nesac\necho 'missing input' >&2\nexit 1\n",
+		"#!/bin/sh\ncase \"$2\" in\n*slow.a) sleep 1000;;\nesac\necho 'missing input' >&2\nexit 1\n",
 	)
-	observation = invokeCommand(
-		test,
-		dir,
-		"--base",
-		"HEAD",
-		"--base-binary",
-		base,
-		"--head-binary",
-		base,
-		"--corpus",
-		"corpus",
-		"--json",
-		"--compile-timeout",
-		"300ms",
-	)
-	result = report{}
-	if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {
-		test.Fatal(decodeError, observation.Stderr)
+	// Both compiles run under the one limit, and input.a's has to end inside it, so a run where a slow box kept it from
+	// that is run again with the limit doubled.
+	for limit := 300 * time.Millisecond; ; limit *= 2 {
+		observation = invokeCommand(
+			test,
+			dir,
+			"--base",
+			"HEAD",
+			"--base-binary",
+			base,
+			"--head-binary",
+			base,
+			"--corpus",
+			"corpus",
+			"--json",
+			"--compile-timeout",
+			limit.String(),
+		)
+		result = report{}
+		if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {
+			test.Fatal(decodeError, observation.Stderr)
+		}
+		var slowed []string
+		for _, program := range result.Programs {
+			if program.Path == "corpus/input.a" && program.Class == "compiler-timeout" {
+				slowed = append(slowed, "input.a's compile")
+			}
+		}
+		if !tooSlow(test, limit, slowed) {
+			break
+		}
 	}
 	if observation.Exit != 1 ||
 		result.Void ||

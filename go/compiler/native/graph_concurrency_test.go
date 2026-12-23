@@ -6,10 +6,8 @@ import (
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
 )
 
 // These witnesses exercise runtime allocation and ownership directly, before any
@@ -57,17 +55,19 @@ func graphRuntimeGuard(test *testing.T, source, file, old, changed, diagnostic s
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := bounded_run.Command(5*time.Second, binary)
-		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
-		output, combinedOutputError := command.CombinedOutput()
-		release()
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+			binary,
+		)
+		output := string(stdout) + string(stderr)
 		if mutant {
-			if combinedOutputError == nil || !strings.Contains(string(output), diagnostic) {
-				test.Fatalf("mutant survived or failed differently: %v\n%s", combinedOutputError, output)
+			if runError == nil || !strings.Contains(output, diagnostic) {
+				test.Fatalf("mutant survived or failed differently: %v\n%s", runError, output)
 			}
 			test.Logf("caught %s mutant by %s", file, diagnostic)
-		} else if combinedOutputError != nil {
-			test.Fatalf("control: %v\n%s", combinedOutputError, output)
+		} else if runError != nil {
+			test.Fatalf("control: %v\n%s", runError, output)
 		}
 	}
 }
@@ -241,16 +241,14 @@ func graphRefusalGuard(test *testing.T, source string, mutant bool) {
 		test.Fatal(cachedRuntimeError)
 	}
 	binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-	command, release := bounded_run.Command(5*time.Second, binary)
-	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-	output, combinedOutputError := command.CombinedOutput()
-	release()
+	stdout, stderr, runError := runToExit(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary)
+	output := string(stdout) + string(stderr)
 	expected := "graph adoption needs a new allocation"
 	if mutant {
 		expected = "Assertion"
 	}
-	if combinedOutputError == nil || !strings.Contains(string(output), expected) {
-		test.Fatalf("mutant=%t: %v %s", mutant, combinedOutputError, output)
+	if runError == nil || !strings.Contains(output, expected) {
+		test.Fatalf("mutant=%t: %v %s", mutant, runError, output)
 	}
 }
 
@@ -321,18 +319,20 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := bounded_run.Command(10*time.Second, binary)
-		command.Env = append(os.Environ(), "ADAMIC_THREADS=2", "TSAN_OPTIONS=halt_on_error=1")
-		output, combinedOutputError := command.CombinedOutput()
-		release()
+		stdout, stderr, runError := runToExit(
+			test,
+			[]string{"ADAMIC_THREADS=2", "TSAN_OPTIONS=halt_on_error=1"},
+			binary,
+		)
+		output := string(stdout) + string(stderr)
 		expected := "a graph region can't cross into parallel work yet"
 		if mutant {
 			expected = "WARNING: ThreadSanitizer: data race"
 		}
-		if combinedOutputError == nil || !strings.Contains(string(output), expected) {
-			test.Fatalf("mutant=%t: %v\n%s", mutant, combinedOutputError, output)
+		if runError == nil || !strings.Contains(output, expected) {
+			test.Fatalf("mutant=%t: %v\n%s", mutant, runError, output)
 		}
-		if mutant && !strings.Contains(string(output), "graph_regions.c") {
+		if mutant && !strings.Contains(output, "graph_regions.c") {
 			test.Fatalf("race did not involve region counts: %s", output)
 		}
 		test.Logf("mutant=%t caught by %s", mutant, expected)
@@ -425,15 +425,14 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := bounded_run.Command(5*time.Second, binary)
-		output, combinedOutputError := command.CombinedOutput()
-		release()
+		stdout, stderr, runError := runToExit(test, nil, binary)
+		output := string(stdout) + string(stderr)
 		if mutant {
-			if combinedOutputError == nil || !strings.Contains(string(output), "Assertion") {
-				test.Fatalf("relocation mutant: %v %s", combinedOutputError, output)
+			if runError == nil || !strings.Contains(output, "Assertion") {
+				test.Fatalf("relocation mutant: %v %s", runError, output)
 			}
-		} else if combinedOutputError != nil {
-			test.Fatalf("relocation control: %v %s", combinedOutputError, output)
+		} else if runError != nil {
+			test.Fatalf("relocation control: %v %s", runError, output)
 		}
 	}
 }
@@ -583,9 +582,7 @@ int main(void) {
 	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true, Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	command, release := bounded_run.Command(5*time.Second, binary)
-	defer release()
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("canonical discard ownership: %v\n%s", combinedOutputError, output)
+	if stdout, stderr, runError := runToExit(test, nil, binary); runError != nil {
+		test.Fatalf("canonical discard ownership: %v\n%s%s", runError, stdout, stderr)
 	}
 }

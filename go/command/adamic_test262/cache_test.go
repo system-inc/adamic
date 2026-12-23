@@ -316,7 +316,7 @@ func TestCompilerCacheProgram(test *testing.T) {
 		if buildError := native.Build(compiled.Stdout, binary, native_runtime.Options{}); buildError != nil {
 			test.Fatal(buildError)
 		}
-		result := runCommand(15*time.Second, nil, binary)
+		result := runCommand(hangLimit, nil, binary)
 		if result.Stdout != word+"\n" {
 			test.Fatalf("changed compiler program served %q, want %q", result.Stdout, word+"\n")
 		}

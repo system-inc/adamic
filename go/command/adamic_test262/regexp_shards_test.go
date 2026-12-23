@@ -110,7 +110,7 @@ func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 	linkArguments = append(linkArguments, native_runtime.RuntimeLinkFlags(filepath.Join(directory, "runtime.a"))...)
 	linkArguments = append(linkArguments, native_runtime.WasiLinkFlags(options)...)
 	linkArguments = append(linkArguments, "-Wl,--export=__stack_low", "-lm")
-	linked := runCommand(20*time.Second, nil, request.Compiler, linkArguments...)
+	linked := runCommand(hangLimit, nil, request.Compiler, linkArguments...)
 	if linked.Exit != 0 {
 		test.Fatalf("WASI link: %+v", linked)
 	}
