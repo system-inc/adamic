@@ -26,8 +26,9 @@ change=$(git "${as[@]}" commit-tree "$(cat probe/head-tree)" -p "$base" -m chang
 git checkout -q --detach "$change" || exit 3
 
 export GOFLAGS="-buildvcs=false -trimpath"
-steps=(Plan Renames Records Build Generated GoGenerate Vet DarwinVet CohereCheck ACheck Catalog Workers Mutants
-	AdmissionDelta Adaptation)
+# Every step of a merge but FirstParent, which judges the merge commit itself, Box, which judges the machine, and Tests.
+steps=(Plan Renames Records Build Generated GoGenerate Vet DarwinVet Darwin CohereCheck Catalog CatalogApply ACheck
+	Workers Mutants AdmissionDelta Adaptation)
 named=()
 for step in "${steps[@]}"; do named+=(--step "$step"); done
 STEWARD_BASE_COMMIT="$base" go tool steward verify "${named[@]}" > "$TMPDIR/steps" 2>&1

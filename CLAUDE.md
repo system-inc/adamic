@@ -87,6 +87,7 @@ What those quick steps have refused lately:
 - A change under `go/tests/typescript/fixtures/` or `go/progress/meter/`, other than a Go test or test data, with no file whose name says `mutant`.
 - An edited `*.mutants.md` that is prose. It needs the table a machine can run, with a patch for each row.
 - A change in an adapter's folder, under `adamic/language/adapt/`, without its ledger entry, its mutants and a test of what it emits (`Adaptation`).
+- A change under `go/internal/apple/`, a test there too. It needs a Mac's record, and a pull request can't bring one yet (`Darwin`, #4vs808e).
 
 The suite then refuses an edited product recipe that no run has covered. The failing test prints the command for one.
 
