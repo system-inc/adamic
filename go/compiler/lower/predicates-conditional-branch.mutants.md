@@ -8,3 +8,5 @@ require the branch to lower in tsc's two shapes, and keep every other unread par
 | ------ | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A      | Remove the conditional's branch return. | `go/compiler/lower/mutants/predicates-conditional-branch/drop-branch-return.patch` | `TestCheckedPredicateConditionalBranchIsRead` | `source go/setup/sandboxed-job.sh && sandboxed_products ./go/compiler/lower && go test -count=1 -run '^TestCheckedPredicateConditionalBranchIsRead$' ./go/compiler/lower/` |
 | B      | Take the return for every parent kind.  | `go/compiler/lower/mutants/predicates-conditional-branch/every-parent-kind.patch`  | `TestCheckedPredicateUnreadShapesArePending`  | `source go/setup/sandboxed-job.sh && sandboxed_products ./go/compiler/lower && go test -count=1 -run '^TestCheckedPredicateUnreadShapesArePending$' ./go/compiler/lower/`  |
+
+Read again.
