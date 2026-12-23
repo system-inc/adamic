@@ -14,6 +14,26 @@ type judging struct {
 	questions Questions
 	refusals  map[Rule]*Refusal
 	unfolded  map[string]bool
+	now       string
+}
+
+// every is what the run was shown and did at one path, in words.
+func (seen *sight) every() string {
+	said := seen.String()
+	for _, each := range []struct {
+		is   bool
+		name string
+	}{{seen.Content, ", read"}, {seen.Listed, ", listed"}, {seen.Made, ", made"}, {seen.Failed != "", ", " + seen.Failed}} {
+		if each.is {
+			said += each.name
+		}
+	}
+	return said
+}
+
+// Heard says the run was shown name, or made it.
+func (run *Run) Heard(name string) bool {
+	return run.sights[lookAt{name, true}] != nil || run.sights[lookAt{name, false}] != nil || run.isOwn(name)
 }
 
 func btoi(value bool) int {
@@ -24,6 +44,9 @@ func btoi(value bool) int {
 }
 
 func (judged *judging) refuse(rule Rule, name string, by string) {
+	if judged.job.Every != nil {
+		judged.job.Every(rule, name, by, judged.now)
+	}
 	if held := judged.refusals[rule]; held != nil {
 		held.Paths++
 		return
