@@ -262,6 +262,10 @@ var symbolComparers = map[string]symbolComparer{
 		2,
 		"a cycle guard keyed by the symbol it follows through a const's initializer, never a reference match; the identifier it starts from is an expression, never a shorthand name",
 	},
+	"standsForValue": {
+		1,
+		"a type parameter's name where a type is written; no shorthand reads one, and a property of its name has its own symbol",
+	},
 	"staticDeclaration": {
 		1,
 		"an extends clause's expression, against the base class declaration's own name",

@@ -1,0 +1,1 @@
+NotYet 2:63 a { readonly v: U | undefined; } where { readonly v: string | number | undefined; } goes: its field v, a U | undefined, is stored as each caller's own type holds it, and read there as string | number | undefined, held as a boxed union

@@ -1,0 +1,1 @@
+NotYet 13:13 a { readonly kind: "a"; readonly v: number; } bound to T, whose bound is A | B: its field v, a number, is stored as number and read there as string | number, held as a boxed union (give it the slot's type where it's made, or copy its fields into one)

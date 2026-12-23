@@ -1,0 +1,11 @@
+--- a/go/compiler/lower/lowering_generic.go
++++ b/go/compiler/lower/lowering_generic.go
+@@ -117,7 +117,7 @@
+ 	if typeArgumentsError := lowering.typeArgumentsHeldOtherwise(
+ 		call,
+ 		declaration,
+-		lowering.requestMapper(declaration, target, resolved, mapper),
++		mapper,
+ 	); typeArgumentsError != nil {
+ 		return 0, typeArgumentsError
+ 	}
