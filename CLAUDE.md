@@ -82,6 +82,7 @@ gh api graphql -f id="$id" -f query='mutation($id:ID!){dequeuePullRequest(input:
 ```
 
 What those quick steps have refused lately:
+
 - A renamed file that some line, a README's included, still calls by its old name.
 - A change under `go/tests/typescript/fixtures/` or `go/progress/meter/`, other than a Go test or test data, with no file whose name says `mutant`.
 - An edited `*.mutants.md` that is prose. It needs the table a machine can run, with a patch for each row.
