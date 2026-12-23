@@ -1,0 +1,10 @@
+--- a/go/command/steward/policy/product-order.json
++++ b/go/command/steward/policy/product-order.json
+@@ -771,7 +771,6 @@
+         "go/compiler/native TestProduct_SourceMutantPendingUntilQuiet": [],
+         "go/compiler/native TestProduct_SourceMutantRefPendsClose": [],
+         "go/compiler/native TestProduct_SourceMutantRefStaleAdmitted": [],
+-        "go/compiler/native TestProduct_FsWatchHarnessRelease": [],
+         "go/compiler/native TestProduct_FsWatchHarnessSanitized": [],
+         "go/compiler/native TestProduct_FsWatchHarnessMutantErrorKeepsSource": [],
+         "go/compiler/native TestProduct_FsWatchHarnessMutantAddErrorDropsSyscall": [],

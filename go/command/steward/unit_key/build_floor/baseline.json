@@ -1353,11 +1353,6 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestFileSystemWatchHarnessProductOrderIsCurrent",
-            "callHash": "6eb62f414d9a8214af2534588a86084041b9d85a79ccc1f4475d89efff712203"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestFileSystemWatchMutantAddErrorDropsSyscall",
             "callHash": "e7808e463a8d790d9363ae45dded8a49ac68f8487bd4bca6f297bf8c416e5727"
         },
@@ -1875,11 +1870,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestSourceMutants",
             "callHash": "7beb883b491b2103e46ea0c4f4da23c37e6e91d2ce39a8e86fc7de3000b6721a"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestSourceProductOrderIsCurrent",
-            "callHash": "6eb62f414d9a8214af2534588a86084041b9d85a79ccc1f4475d89efff712203"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -5730,6 +5720,16 @@
             "package": "github.com/system-inc/adamic/go/tests/oracle/count_products",
             "function": "realpathRun",
             "callHash": "659249cedfb2641c499a751ff3e91ff50abab5429ecf235adc68b0d15b0664f5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/product_orders",
+            "function": "TestFileSystemWatchHarnessProductOrderIsCurrent",
+            "callHash": "6eb62f414d9a8214af2534588a86084041b9d85a79ccc1f4475d89efff712203"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/product_orders",
+            "function": "TestSourceProductOrderIsCurrent",
+            "callHash": "6eb62f414d9a8214af2534588a86084041b9d85a79ccc1f4475d89efff712203"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/typescript/fixtures",
