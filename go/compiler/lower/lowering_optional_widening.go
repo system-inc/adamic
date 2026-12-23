@@ -435,15 +435,7 @@ func (lowering *lowering) optionalAtSite(node *ast.Node) (*optionalWidening, *re
 		if target == nil {
 			return nil, nil
 		}
-		skip := map[string]bool{}
-		after := false
-		for _, property := range node.Parent.AsObjectLiteralExpression().Properties.Nodes {
-			if property == node {
-				after = true
-			} else if after && property.Name() != nil {
-				skip[property.Name().Text()] = true
-			}
-		}
+		skip := lowering.literalKeysAfter(node)
 		expression := ast.SkipParentheses(node.AsSpreadAssignment().Expression)
 		if expression.Kind != ast.KindObjectLiteralExpression {
 			found = lowering.optionalWidened(

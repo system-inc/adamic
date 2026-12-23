@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_caller_part.go b/go/compiler/lower/lowering_caller_part.go
+--- a/go/compiler/lower/lowering_caller_part.go
++++ b/go/compiler/lower/lowering_caller_part.go
+@@ -146,7 +146,7 @@
+ func (lowering *lowering) requiredKey(key, of *checker.Type) bool {
+ 	name, isName := literalKeyName(key)
+ 	constraint := lowering.checker.GetBaseConstraintOfType(of)
+-	if _, notNumber := strconv.ParseFloat(name, 64); !isName || constraint == nil || notNumber == nil {
++	if _, notNumber := strconv.ParseFloat(name, 64); !isName || constraint == nil || notNumber == nil && false {
+ 		return false
+ 	}
+ 	property := lowering.checker.GetPropertyOfType(constraint, name)
