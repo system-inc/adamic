@@ -22,7 +22,7 @@ const (
 	baselineSiteCount             = 1155
 	baselineCompilerSiteCount     = 76
 	baselineProductInputSiteCount = 17
-	baselineRuledCount            = 20
+	baselineRuledCount            = 19
 )
 
 // baselineRows is the sha256 of every row of baseline.json, by its list, package, function and call hash, so a row
