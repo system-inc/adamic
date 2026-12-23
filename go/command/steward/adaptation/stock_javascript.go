@@ -17,17 +17,29 @@ import (
 )
 
 // The stock JavaScript rule's pieces: the candidate's adamic/language/apply.py, run from a worktree of the candidate so
-// what it writes beside itself reaches no tree another step reads, with the checkout's adamic/language/api install
-// linked in where it holds one; and the candidate's go/command/adamic_stock_js, built from that worktree and run in the
-// change's tree. The steward that judges a change is built from it, so the tool is the change's own too: a change that
-// edits the tool is held by the review of its guarded paths on Loom's integrate road. The candidate must hold the
-// tool's directory for the rule to judge.
+// what it writes beside itself reaches no tree another step reads, with adamic/language/api's install in it, the
+// checkout's linked in where it holds one and otherwise laid there (layAndApply); and the candidate's
+// go/command/adamic_stock_js, built from that worktree and run in it, since it compares with that install. The steward
+// that judges a change is built from it, so the tool is the change's own too: a change that edits the tool is held by
+// the review of its guarded paths on Loom's integrate road. The candidate must hold the tool's directory for the rule to
+// judge.
 const (
 	applyScript      = "adamic/language/apply.py"
 	apiInstall       = "adamic/language/api/node_modules"
 	stockJsDirectory = "go/command/adamic_stock_js"
 	stockJsPackage   = "./" + stockJsDirectory
 )
+
+// layAndApply is the script bash applies the adapters with where the checkout holds no install, as in a merge, whose
+// suite lays one only after this step: from the worktree's root it lays the install there by the candidate's
+// go/setup/sandboxed-job.sh, as a planted fault's row does, and runs its first argument, apply.py, on its second. The
+// image's TypeScript source is root's, so git won't say its commit to the job, which apply.py asks, and the job's own
+// copy stands in for it. With no source named, the product store may still hold the tree.
+const layAndApply = `source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api &&
+	{ [ -z "${ADAMIC_TYPESCRIPT_SOURCE:-}" ] || sandboxed_typescript_source; } && exec python3 "$1" "$2"`
+
+// worktreeRole says which tree the rule's tools run in, for steward's own words about them.
+const worktreeRole = "a checkout of the change"
 
 // What the rule's scratch holds: the candidate's worktree, the adapted tree apply.py writes, and the candidate's tool,
 // built. The scratch is made in the machine's temporary directory under scratchPrefix, and removed whole by that name
@@ -49,26 +61,21 @@ const (
 // checkStockJs is the stock JavaScript rule over the type-only adapters the change adds or edits, by their
 // directories: each leaves tsc's emitted JavaScript meaning what stock's does, since that is what type-only says. It
 // writes the candidate's adapted tree (`python3 adamic/language/apply.py <tree>`, which restores it from the product
-// store or builds it), builds the candidate's tool (`go build -C <worktree> -o <tool> ./go/command/adamic_stock_js`)
-// and runs it in the change's tree (`<tool> --json --tree <tree> <adapter>...`, gate.InJudgedTree), each with the
-// gate's variables. Every place the tool finds an adapter's JavaScript different is a red on the adapter.
+// store or builds it; layAndApply lays the install first where the checkout holds none), builds the candidate's tool
+// (`go build -C <worktree> -o <tool> ./go/command/adamic_stock_js`) and runs it (`<tool> --json --tree <tree>
+// <adapter>...`), each in the worktree with the gate's variables. Every place the tool finds an adapter's JavaScript
+// different is a red on the adapter.
 //
-// A box without the checkout's adamic/language/api install, or whose tree apply.py can't make, with no product store to
-// restore it from and no TypeScript source to build it with, answers why as its second answer, and so does a candidate
-// that holds no tool or whose tool doesn't build here, and a tool that judged nothing here; none of these is ever a
-// red. An error is the step's refusal, or its run's end. Everything the rule writes is in one scratch directory,
+// A box that holds no adamic/language/api install and can't lay it, or whose tree apply.py can't make, with no product
+// store to restore it from and no TypeScript source to build it with, answers why as its second answer, and so does a
+// candidate that holds no tool or whose tool doesn't build here, and a tool that judged nothing here; none of these is
+// ever a red. An error is the step's refusal, or its run's end. Everything the rule writes is in one scratch directory,
 // removed as it ends (removeStockScratch).
 func checkStockJs(
 	stepContext *steward.Context,
 	change gate.Change,
 	adapters []string,
 ) ([]report.Finding, string, error) {
-	install := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(apiInstall))
-	if information, statError := os.Stat(install); statError != nil || !information.IsDir() {
-		return nil, fmt.Sprintf("this box's checkout holds no %s, the install the adapted tree is built and its "+
-			"JavaScript compared with, so the type-only adapters' JavaScript wasn't judged; a box that lays it "+
-			"(sandboxed_npm adamic/language/api) can judge it", apiInstall), nil
-	}
 	git := change.Git()
 	held, heldError := git(nil, "ls-tree", "--name-only", change.Candidate, "--", stockJsDirectory)
 	if heldError != nil {
@@ -94,43 +101,79 @@ func checkStockJs(
 		return nil, "", rootError
 	}
 	links := gate.SubmoduleLinks(root, gitlinks)
-	links[apiInstall] = install
+	install := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(apiInstall))
+	information, statError := os.Stat(install)
+	isLaid := statError == nil && information.IsDir()
+	if isLaid {
+		links[apiInstall] = install
+	}
 	scratch, scratchError := os.MkdirTemp("", scratchPrefix)
 	if scratchError != nil {
 		return nil, fmt.Sprintf("this box can't make a scratch directory for the adapted tree: %v", scratchError), nil
 	}
 	defer removeStockScratch(stepContext, scratch)
-	tree := filepath.Join(scratch, adaptedTreeName)
 	worktree, addError := gate.AddWorktree(change, change.Candidate, filepath.Join(scratch, worktreeName), links)
 	defer removeWorktree(stepContext, worktree)
 	if addError != nil {
 		return nil, "", steward.Refuse(fmt.Sprintf("no worktree of %s to apply its adapters in: %v",
 			change.Candidate, addError))
 	}
+	var reds []report.Finding
+	var unjudged string
+	var judgeError error
+	if treeError := stepContext.InTree(worktreeRole, worktree.Directory, func() error {
+		reds, unjudged, judgeError = judgeStockJs(stepContext, adapters, worktree.Directory, scratch, isLaid)
+		return nil
+	}); treeError != nil {
+		return nil, "", treeError
+	}
+	return reds, unjudged, judgeError
+}
+
+// judgeStockJs is checkStockJs's work once its worktree is there, every tool it runs running in the worktree: the
+// adapted tree and the candidate's tool, each made in scratch, and the tool run over the tree. isLaid says the worktree
+// holds the checkout's install, so nothing lays one. Its answers are checkStockJs's.
+func judgeStockJs(
+	stepContext *steward.Context,
+	adapters []string,
+	worktree string,
+	scratch string,
+	isLaid bool,
+) ([]report.Finding, string, error) {
+	tree := filepath.Join(scratch, adaptedTreeName)
 	// apply.py's standard output goes to the step's, so what the run keeps is its error stream alone, whose last line
 	// says why it failed.
-	applied, applyError := stepContext.RunTool(steward.Tool{
+	apply := steward.Tool{
 		Name:           "python3",
-		Arguments:      []string{filepath.Join(worktree.Directory, filepath.FromSlash(applyScript)), tree},
+		Arguments:      []string{filepath.Join(worktree, filepath.FromSlash(applyScript)), tree},
 		Variables:      gate.Variables(""),
 		StandardOutput: stepContext.StandardOutput,
-	})
+	}
+	if !isLaid {
+		apply.Name = "bash"
+		apply.Arguments = append([]string{"-c", layAndApply, AdaptationName}, apply.Arguments...)
+	}
+	applied, applyError := stepContext.RunTool(apply)
 	if applyError != nil {
 		if stepContext.Err() != nil {
 			return nil, "", applyError
 		}
-		return nil, fmt.Sprintf("python3 couldn't run %s on this box: %v", applyScript, applyError), nil
+		return nil, fmt.Sprintf("%s couldn't run %s on this box: %v", apply.Name, applyScript, applyError), nil
 	}
 	if applied.Failed() {
+		made := applyScript
+		if !isLaid {
+			made = "laying " + apiInstall + " and running " + applyScript
+		}
 		return nil, fmt.Sprintf("the adapted tree couldn't be made on this box, so the type-only adapters' "+
 			"JavaScript wasn't judged (%s exited %d: %s); a box whose product store holds the tree, or with "+
-			"adamic/language/api's install and the pinned TypeScript source to build it, can judge it", applyScript,
+			"adamic/language/api's install and the pinned TypeScript source to build it, can judge it", made,
 			applied.ExitCode, errorLine(applied.Lines())), nil
 	}
 	tool := filepath.Join(scratch, stockJsBinary)
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
-		Arguments: []string{"build", "-C", worktree.Directory, "-o", tool, stockJsPackage},
+		Arguments: []string{"build", "-C", worktree, "-o", tool, stockJsPackage},
 		Variables: gate.Variables(""),
 	})
 	if buildError != nil {
@@ -146,19 +189,12 @@ func checkStockJs(
 			"adapters' JavaScript wasn't judged", stockJsPackage, built.ExitCode, errorLine(built.Lines())), nil
 	}
 	var printed bytes.Buffer
-	var judged steward.ToolResult
-	var judgeError error
-	if treeError := gate.InJudgedTree(stepContext, func(string) error {
-		judged, judgeError = stepContext.RunTool(steward.Tool{
-			Name:           tool,
-			Arguments:      append([]string{"--json", "--tree", tree}, names(adapters)...),
-			Variables:      gate.Variables(""),
-			StandardOutput: &printed,
-		})
-		return nil
-	}); treeError != nil {
-		return nil, "", treeError
-	}
+	judged, judgeError := stepContext.RunTool(steward.Tool{
+		Name:           tool,
+		Arguments:      append([]string{"--json", "--tree", tree}, names(adapters)...),
+		Variables:      gate.Variables(""),
+		StandardOutput: &printed,
+	})
 	if judgeError != nil {
 		if stepContext.Err() != nil {
 			return nil, "", judgeError

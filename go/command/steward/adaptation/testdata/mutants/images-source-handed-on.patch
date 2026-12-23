@@ -1,0 +1,7 @@
+--- a/go/command/steward/adaptation/stock_javascript.go
++++ b/go/command/steward/adaptation/stock_javascript.go
+@@ -37,3 +37,3 @@
+ const layAndApply = `source go/setup/sandboxed-job.sh && sandboxed_npm adamic/language/api &&
+-	{ [ -z "${ADAMIC_TYPESCRIPT_SOURCE:-}" ] || sandboxed_typescript_source; } && exec python3 "$1" "$2"`
++	exec python3 "$1" "$2"`
+ 
