@@ -28,6 +28,8 @@ type Job struct {
 	Products Products
 	// GoCache is go's build cache, which a test that builds reads.
 	GoCache string
+	// Every is told each path a rule refused, by which program, and what the run was shown there.
+	Every func(run *Run, rule Rule, name string, by string, seen string)
 
 	// strangers are the names in each folder git doesn't hold, written are the tracked paths something wrote, and
 	// writtenBelow the folders above them.
@@ -41,7 +43,7 @@ type Job struct {
 // Every receipt asks what each .gitattributes holds, since they decide which bytes git writes for a file it holds.
 func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 	job.ready()
-	judged := &judging{job, run, Questions{}, map[Rule]*Refusal{}, map[string]bool{}}
+	judged := &judging{job, run, Questions{}, map[Rule]*Refusal{}, map[string]bool{}, ""}
 	for name := range job.Table.entries {
 		if path.Base(name) == ".gitattributes" {
 			judged.asks(QuestionContent, name, "")
@@ -54,6 +56,7 @@ func (job *Job) Judge(run *Run) (Questions, []Refusal) {
 		return cmp.Or(strings.Compare(one.Path, other.Path), cmp.Compare(btoi(one.Itself), btoi(other.Itself)))
 	})
 	for _, look := range looks {
+		judged.now = run.sights[look].every()
 		judged.look(look, run.sights[look])
 	}
 	refusals := []Refusal{}

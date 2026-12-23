@@ -11,6 +11,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"cmp"
 	"compress/gzip"
@@ -60,6 +61,7 @@ func main() {
 	machine := flag.String("machine", "", "the folders the key and the machine's match answer for, by commas")
 	temporary := flag.String("temporary", "/tmp", "the temporary folders, by commas")
 	goCache := flag.String("gocache", "", "go's build cache")
+	every := flag.String("every", "", "a file for each path refused, one a line")
 	workers := flag.Int("workers", runtime.NumCPU(), "how many traces are read at once")
 	flag.Parse()
 	job := &receipts.Job{
@@ -69,6 +71,20 @@ func main() {
 		Cache:     *cache,
 		GoCache:   *goCache,
 		Wrote:     map[string]string{},
+	}
+	if *every != "" {
+		file, createError := os.Create(*every)
+		if createError != nil {
+			fmt.Fprintln(os.Stderr, "count_receipts:", createError)
+			os.Exit(1)
+		}
+		listed := bufio.NewWriter(file)
+		defer file.Close()
+		defer listed.Flush()
+		job.Every = func(run *receipts.Run, rule receipts.Rule, name string, by string, seen string) {
+			folder, _ := filepath.Rel(job.Root, run.Folder)
+			fmt.Fprintf(listed, "%s\t%s\t%s\t%s\t%s\n", folder, rule, by, seen, strings.ReplaceAll(name, "\t", " "))
+		}
 	}
 	if countError := count(job, *commit, *untracked, *workers, flag.Args()); countError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
