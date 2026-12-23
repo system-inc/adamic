@@ -129,6 +129,7 @@ func (nativeEmitter *emitter) settleMarks(source string, shared map[string]bool)
 			digits, _, found := strings.Cut(source[position+1:], "\x02")
 			index, parseError := strconv.Atoi(digits)
 			if !found || parseError != nil {
+				// Invariant: holdBoxed alone writes \x01, always with its index and \x02, and cLiteral escapes both.
 				panic("native: compiler bug: a held read's mark has no index")
 			}
 			open = append(open, &mark{index: index})
