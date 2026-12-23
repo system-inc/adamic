@@ -124,7 +124,12 @@ func TestDeltaRuledRunWithASanitizersReportFails(test *testing.T) {
 		test,
 		"console.log('backends');",
 		"echo backends\n"+nonHaltingReportScript,
-		map[string]string{"go/tests/oracle/testdata/backend_divergences.json": string(divergences)},
+		map[string]string{
+			"go/tests/oracle/testdata/backend_divergences.json": string(divergences),
+			// The fixture's Node prints by what the file holds, so the emitted JavaScript can print the row's line.
+			"go/tests/oracle/node/node.mjs": "import {readFileSync} from 'node:fs';" +
+				"console.log(readFileSync(process.argv[2],'utf8').includes('backends')?'backends':'42');\n",
+		},
 	)
 	failedForAMemoryError(test, run, result)
 	if result.RuledBackendDivergences != 0 || !result.Programs[0].RuledBackendDivergence {
