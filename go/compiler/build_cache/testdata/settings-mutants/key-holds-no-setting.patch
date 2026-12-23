@@ -1,10 +1,11 @@
 --- a/go/compiler/build_cache/buildcache.go
 +++ b/go/compiler/build_cache/buildcache.go
-@@ -761,7 +761,6 @@
+@@ -770,7 +770,7 @@
  	for _, tool := range inputs.Toolchain {
  		field("tool", portable(root, tool))
  	}
--	settings(root, inputs.Unreached, field)
+-	if machineError := machineFields(root, inputs, field); machineError != nil {
++	if machineError := error(nil); machineError != nil {
+ 		return "", machineError
+ 	}
  	return hex.EncodeToString(hash.Sum(nil)), nil
- }
- 
