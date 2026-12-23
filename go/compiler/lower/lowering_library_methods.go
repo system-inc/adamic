@@ -598,17 +598,7 @@ func (lowering *lowering) newExpression(node *ast.Node) (ir.Expression, error) {
 
 // fitMapValue preserves null when a legacy nullable reference enters a boxed Map slot.
 func (lowering *lowering) fitMapValue(node *ast.Node, value ir.Expression, to ir.Type) ir.Expression {
-	if _, literalNull := value.(ir.Null); !literalNull &&
-		to == ir.Union &&
-		value != nil &&
-		value.Type() != ir.Union &&
-		value.Type().IsReference() {
-		proven := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
-		if lowering.includesNull(proven) && !lowering.includesUndefined(proven) {
-			return lowering.boxNullableReference(value)
-		}
-	}
-	return fit(value, to)
+	return lowering.fitNullable(value, lowering.checker.GetTypeAtLocation(node), to)
 }
 
 // mapMethod lowers map.get, set, has and delete.
@@ -751,7 +741,7 @@ func (lowering *lowering) shorthand(property *ast.Node) (ir.Expression, error) {
 	if making != nil {
 		return lowering.neverReadTrap(property.Name(), read, making), nil
 	}
-	return read, nil
+	return lowering.nullableObjectBoundary(property.Name(), read), nil
 }
 
 func (lowering *lowering) stringCall(node *ast.Node, receiver *ast.Node, name string) (ir.Expression, bool, error) {
