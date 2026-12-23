@@ -1,0 +1,77 @@
+package whole_suite
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// A scaffold, never landed: what go test inherits in the one shell the whole recipe runs in, and in the shell Tests
+// restores, over the real image and tree, line by line.
+func TestBothShellsHandGoTestTheSame(test *testing.T) {
+	tree := os.Getenv("SHELL_STATE_TREE")
+	one := "packages=\" ./go/tests/helpers/tracked\"\n"
+	inherits := "{ env -0 | sort -z | tr '\\n\\0' '\\001\\n'; echo ---; ulimit -a; umask; nice; pwd -P; ls -l /proc/self/fd | sed 's/.*[0-9] \\([0-9]* ->\\)/\\1/'; } >&3 3>&-\n"
+	run := func(name string, script string, more ...string) []string {
+		temporary := filepath.Join(os.Getenv("SHELL_STATE_SCRATCH"), "both")
+		// One path for both, moved aside after each, so no value differs by its name.
+		if makeError := os.MkdirAll(temporary, 0o700); makeError != nil {
+			test.Fatal(makeError)
+		}
+		command := exec.Command("bash", slices.Concat([]string{"-c", script, "adamic-tests", tree, Block, "", "", "", "",
+			"/dev/null", temporary}, more)...)
+		for _, entry := range os.Environ() {
+			if key, _, _ := strings.Cut(entry, "="); key != jobScratchVariable && suiteVariables("")[key] == "" {
+				command.Env = append(command.Env, entry)
+			}
+		}
+		for key, value := range suiteVariables(temporary) {
+			command.Env = append(command.Env, key+"="+value)
+		}
+		var said strings.Builder
+		command.Stderr = &said
+		output, runError := command.Output()
+		if runError != nil {
+			lines := strings.Split(said.String(), "\n")
+			test.Fatalf("%s: %v\n%s", name, runError, strings.Join(lines[max(0, len(lines)-12):], "\n"))
+		}
+		return strings.Split(strings.TrimRight(string(output), "\n"), "\n")
+	}
+	scratch := os.Getenv("SHELL_STATE_SCRATCH")
+	aside := func(name string) {
+		if renameError := os.Rename(filepath.Join(scratch, "both"), filepath.Join(scratch, name)); renameError != nil {
+			test.Fatal(renameError)
+		}
+	}
+	whole := strings.Replace(suiteScriptWith("", one), testStage, inherits, 1)
+	first := run("the one shell", strings.Replace(whole, buildStages, "", 1))
+	aside("one")
+	state := filepath.Join(scratch, "state.sh")
+	run("Products' shell", strings.Replace(productsScript, reusedStage, one, 1), "", state)
+	rest := strings.Replace(strings.Replace(testsScript, buildStages, "", 1), testStage, inherits, 1)
+	second := run("Tests' shell", rest, state)
+	test.Logf("the one shell hands on %d lines, the restored one %d", len(first), len(second))
+	apart := 0
+	for _, side := range []struct {
+		name  string
+		lines []string
+		other []string
+	}{{"only in the one shell", first, second}, {"only in the restored one", second, first}} {
+		for _, line := range side.lines {
+			if !slices.Contains(side.other, line) {
+				apart++
+				test.Logf("%s: %.300s", side.name, line)
+			}
+		}
+	}
+	test.Logf("%d lines apart", apart)
+	if len(first) < 60 {
+		test.Errorf("only %d lines were read, too few to be a whole environment", len(first))
+	}
+	if writeError := os.WriteFile(filepath.Join(scratch, "restored.sh"), []byte("unset $(compgen -e)\n. "+state+"\n"), 0o600); writeError != nil {
+		test.Fatal(writeError)
+	}
+}
