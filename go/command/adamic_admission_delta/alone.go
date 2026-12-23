@@ -45,8 +45,9 @@ func (retries *aloneRetries) notRunAgain() string {
 
 // aloneLimits are one run alone's limits, each command cut to what is left of the bound when it starts.
 type aloneLimits struct {
-	run, build time.Duration
-	deadline   time.Time
+	// ordinary is the run's limit outside a run alone, which Node's time is read against.
+	run, build, ordinary time.Duration
+	deadline             time.Time
 	// cut names each command of the latest run that started with less than its long limit, so its timeout says
 	// nothing about the program.
 	cut map[string]bool
@@ -66,11 +67,11 @@ func within(long time.Duration, deadline time.Time) time.Duration {
 	return max(min(long, time.Until(deadline)), time.Nanosecond)
 }
 
-// lowerAgain classifies again, alone, each program whose lowering timed out beside the other workers. One the bound
-// left no time for keeps its class, its void reason saying so.
+// lowerAgain classifies again, alone, each program whose lowering timed out beside the other workers, lower being
+// what classifyPrograms returned. One the bound left no time for keeps its class, its void reason saying so.
 //
 // Mutates: programs, each retried program's compiles and class.
-func (retries *aloneRetries) lowerAgain(tree, base, head string, programs []entry) {
+func (retries *aloneRetries) lowerAgain(programs []entry, lower func(record *entry, limits func() time.Duration)) {
 	for index := range programs {
 		record := &programs[index]
 		if record.Class != "compiler-timeout" {
@@ -82,13 +83,7 @@ func (retries *aloneRetries) lowerAgain(tree, base, head string, programs []entr
 		}
 		started := time.Now()
 		deadline := started.Add(retries.budget - retries.spent)
-		classifyProgram(
-			tree,
-			base,
-			head,
-			record,
-			func() time.Duration { return within(retries.lowerLimit, deadline) },
-		)
+		lower(record, func() time.Duration { return within(retries.lowerLimit, deadline) })
 		took := time.Since(started)
 		retries.spent += took
 		retries.ran = append(
@@ -126,14 +121,16 @@ func (runner *programRunner) runAlone(
 	*record = before
 	// The deadline counts from where the run's time is taken, so a run cut at it has spent the whole of the bound.
 	started := time.Now()
+	ordinary, ordinaryCompile := runner.limit, runner.compileLimit
 	runner.alone = &aloneLimits{
 		run:      retries.runLimit,
 		build:    retries.buildLimit,
+		ordinary: ordinary,
 		deadline: started.Add(retries.budget - retries.spent),
 		cut:      map[string]bool{},
 	}
 	workError := work()
-	runner.alone = nil
+	runner.alone, runner.limit, runner.compileLimit = nil, ordinary, ordinaryCompile
 	took := time.Since(started)
 	retries.spent += took
 	retries.ran = append(retries.ran, ranAgain{

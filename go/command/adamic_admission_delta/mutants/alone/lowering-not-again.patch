@@ -1,8 +1,8 @@
 diff --git a/go/command/adamic_admission_delta/alone.go b/go/command/adamic_admission_delta/alone.go
 --- a/go/command/adamic_admission_delta/alone.go
 +++ b/go/command/adamic_admission_delta/alone.go
-@@ -73,7 +73,7 @@
- func (retries *aloneRetries) lowerAgain(tree, base, head string, programs []entry) {
+@@ -74,7 +74,7 @@
+ func (retries *aloneRetries) lowerAgain(programs []entry, lower func(record *entry, limits func() time.Duration)) {
  	for index := range programs {
  		record := &programs[index]
 -		if record.Class != "compiler-timeout" {
