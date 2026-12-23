@@ -1,0 +1,11 @@
+--- a/go/tests/oracle/listed_program_test.go
++++ b/go/tests/oracle/listed_program_test.go
+@@ -26,7 +26,7 @@
+ // clean, so a program that leaves its folder by a `..` lies in none.
+ func listsProgram(listed []string, program string) bool {
+ 	return path.Clean(program) == program && slices.ContainsFunc(listed, func(each string) bool {
+-		return program == each || strings.HasPrefix(program, each+"/")
++		return program == each || strings.HasPrefix(program, each)
+ 	})
+ }
+ 
