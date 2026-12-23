@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 )
@@ -48,29 +49,16 @@ func byPathCheckout(test *testing.T) string {
 	return root
 }
 
-// listedOf are the paths the repository at root was asked for, sorted.
-func listedOf(root string) []string {
-	files := repositoryAt(root)
-	files.mutex.Lock()
-	defer files.mutex.Unlock()
-	return slices.Sorted(maps.Keys(files.listed))
+// byPathName is a name of byPathCheckout, asked for as a directory or not, and whether the tree carries it.
+type byPathName struct {
+	name      string
+	directory bool
+	want      bool
 }
 
-// Asking git by path gives every name the answer a listing of the whole repository does: a name asked for alone, one
-// in a folder asked for before it, and one with everything asked for. A name below a submodule with no git directory
-// of its own, or reached through a link, counts, though git answers nothing of it, as it does of a name nobody tracks.
-// Mutants: a name taken for untracked with git never asked; nothing asked above a name git lists nothing at, and a name
-// below the bare submodule or the link, asked for alone, is untracked; a name git listed nothing at in a folder asked
-// for before it taken for untracked, and one below either entry in that folder is.
-// Not parallel: repositories is the process's.
-func TestGitAskedByPathSaysWhatTheWholeListingSays(test *testing.T) {
-	root := byPathCheckout(test)
-	test.Cleanup(forgetTracked)
-	for _, row := range []struct {
-		name      string
-		directory bool
-		want      bool
-	}{
+// byPathNames are byPathCheckout's names, of every kind git can be asked for.
+func byPathNames() []byPathName {
+	return []byPathName{
 		{"source/a.c", false, true},
 		{"source/deep/b.c", false, true},
 		{"source/deleted.c", false, true},
@@ -91,7 +79,28 @@ func TestGitAskedByPathSaysWhatTheWholeListingSays(test *testing.T) {
 		{"library/bare", true, true},
 		{"library/bare/deep/inner.c", false, true},
 		{"library/bare/deep", true, true},
-	} {
+	}
+}
+
+// listedOf are the paths the repository at root was asked for, sorted.
+func listedOf(root string) []string {
+	files := repositoryAt(root)
+	files.mutex.Lock()
+	defer files.mutex.Unlock()
+	return slices.Sorted(maps.Keys(files.listed))
+}
+
+// Asking git by path gives every name the answer a listing of the whole repository does: a name asked for alone, one
+// in a folder asked for before it, and one with everything asked for. A name below a submodule with no git directory
+// of its own, or reached through a link, counts, though git answers nothing of it, as it does of a name nobody tracks.
+// Mutants: a name taken for untracked with git never asked; nothing asked above a name git lists nothing at, and a name
+// below the bare submodule or the link, asked for alone, is untracked; a name git listed nothing at in a folder asked
+// for before it taken for untracked, and one below either entry in that folder is.
+// Not parallel: repositories is the process's.
+func TestGitAskedByPathSaysWhatTheWholeListingSays(test *testing.T) {
+	root := byPathCheckout(test)
+	test.Cleanup(forgetTracked)
+	for _, row := range byPathNames() {
 		for asked, before := range map[string][]string{
 			"alone":                       nil,
 			"after its folder":            {"source", "library"},
@@ -195,5 +204,67 @@ func TestARunOfGitThatFailsNeverReadsAsNothingTracked(test *testing.T) {
 	}
 	if _, _, clean := cleanObject(root, name, info); clean {
 		test.Error("a file is valued by the index's id after git failed")
+	}
+}
+
+// Tests that run in parallel ask one repository at once, and what git was asked for grows as they do. Eight goroutines
+// each go through every name from a place of their own, some asking for its folder first, and each name has the answer
+// and each file the value it has asked for alone.
+// Mutants: a name taken for untracked with git never asked. Tracked, objectOf, dirtyOf, askListed or askDirty taking no
+// lock, which is the race detector's to show.
+// Not parallel: repositories is the process's.
+func TestManyAskingAtOnceGetTheAnswersOfOneAskingAlone(test *testing.T) {
+	root := byPathCheckout(test)
+	test.Cleanup(forgetTracked)
+	write(test, root, "source/a.c", "int edited;\n")
+	time.Sleep(1100 * time.Millisecond) // past the margin a clean file must be older than, so git is asked of each
+	names := byPathNames()
+	valueOf := func(name string) string {
+		path := filepath.Join(root, name)
+		info, statError := os.Lstat(path)
+		if statError != nil || !info.Mode().IsRegular() {
+			return "no file"
+		}
+		value, gitValueError := gitValue(root, path, info)
+		if gitValueError != nil {
+			return gitValueError.Error()
+		}
+		return value
+	}
+	alone := map[string]string{}
+	for _, row := range names {
+		forgetTracked()
+		alone[row.name] = valueOf(row.name)
+	}
+	const askers = 8
+	for range 5 {
+		forgetTracked()
+		start := make(chan struct{})
+		var group sync.WaitGroup
+		for asker := range askers {
+			group.Go(func() {
+				<-start
+				for step := range names {
+					row := names[(asker*len(names)/askers+step)%len(names)]
+					path := filepath.Join(root, row.name)
+					switch asker % 4 {
+					case 1:
+						askListed(root, []string{filepath.Dir(path)})
+					case 2:
+						askDirty(root, []string{path, filepath.Join(root, "sources.c")})
+					}
+					if got := Tracked(root, path, row.directory); got != row.want {
+						test.Errorf("%s (a directory: %t), asked among others: tracked %t, want %t", row.name,
+							row.directory, got, row.want)
+					}
+					if got := valueOf(row.name); got != alone[row.name] {
+						test.Errorf("%s, asked among others, is valued %q, want %q as alone", row.name, got,
+							alone[row.name])
+					}
+				}
+			})
+		}
+		close(start)
+		group.Wait()
 	}
 }
