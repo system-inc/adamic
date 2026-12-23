@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/at_once.go
++++ b/go/command/steward/mutants/at_once.go
+@@ -91,3 +91,3 @@
+ 	}
+-	room := make(chan struct{}, atOnce)
++	room := make(chan struct{}, len(rows))
+ 	var group sync.WaitGroup

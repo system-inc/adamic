@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/mutants.go
++++ b/go/command/steward/mutants/mutants.go
+@@ -321,3 +321,3 @@
+ 	variables := gate.Variables("")
+-	variables["TMPDIR"], variables[jobTemporaryVariable] = temporary, temporary
++	variables["TMPDIR"], variables[jobTemporaryVariable] = filepath.Dir(temporary), filepath.Dir(temporary)
+ 	ran, runError := stepContext.RunTool(steward.Tool{

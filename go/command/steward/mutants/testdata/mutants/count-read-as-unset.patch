@@ -1,0 +1,8 @@
+--- a/go/command/steward/mutants/at_once.go
++++ b/go/command/steward/mutants/at_once.go
+@@ -69,2 +69,5 @@
+ 	if parseError != nil || count < 1 {
++		return 1, nil
++	}
++	if count < 0 {
+ 		return 0, steward.Refuse(fmt.Sprintf("%s is %q, and says how many mutants run side by side: 1 or more",

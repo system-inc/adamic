@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/at_once.go
++++ b/go/command/steward/mutants/at_once.go
+@@ -41,3 +41,3 @@
+ func (ended outcome) isDoubted() bool {
+-	return ended.failure != nil || ended.red != nil && ended.red.Rule == redOnAnotherTest
++	return ended.failure != nil
+ }

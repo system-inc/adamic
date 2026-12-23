@@ -141,7 +141,8 @@ var mutantsStep = steward.Step{
 
 // verifyMutants runs Mutants, then passes, over the change from base to candidate in made's checkout, its tools run
 // through tools, with go reading no go env file, using only the local toolchain and reaching no proxy
-// (gate_fixture.GoVariables). An empty base runs it with none.
+// (gate_fixture.GoVariables). An empty base runs it with none. Its rows run one at a time, so a recording holds what
+// the tools said in one order.
 func verifyMutants(
 	made gate_fixture.Repository,
 	base string,
@@ -153,6 +154,7 @@ func verifyMutants(
 		variables[steward.VariableBaseCommit] = base
 	}
 	variables[steward.VariableChangeCommit] = candidate
+	variables[RowsAtOnceVariable] = "1"
 	return made.VerifyGiven([]steward.Step{mutantsStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 

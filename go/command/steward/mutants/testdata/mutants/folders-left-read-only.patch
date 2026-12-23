@@ -1,0 +1,7 @@
+--- a/go/command/steward/mutants/mutants.go
++++ b/go/command/steward/mutants/mutants.go
+@@ -398,3 +398,3 @@
+ 		if pathError == nil && entry.IsDir() {
+-			_ = os.Chmod(path, 0o700)
++			_ = os.Chmod(path, entry.Type().Perm()|0o500)
+ 		}
